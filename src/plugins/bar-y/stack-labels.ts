@@ -4,9 +4,8 @@ import type {PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getDataCategoryValue, isBandScale} from '~core/utils';
-import {sumDecimals} from '~core/utils/math';
 
-import {getStackLabelValue} from '../stack-labels';
+import {getStackLabelGroups, getStackLabelValue} from '../stack-labels';
 import type {StackLabelAnchor} from '../stack-labels';
 import {resolveStackLabelsOptions} from '../stack-labels-options';
 
@@ -53,14 +52,8 @@ export function getBarYStackLabelAnchors(
     for (const items of stacks.values()) {
         const options = optionsBySeries.get(items[0].series);
         if (!options?.enabled) continue;
-        const pointsBySign = group(
-            items.filter((item) => typeof item.data.x === 'number' && Number.isFinite(item.data.x)),
-            (item) => Number(item.data.x) < 0,
-        );
-        for (const negative of [false, true]) {
-            const points = pointsBySign.get(negative);
-            if (!points?.length) continue;
-            const axisTotal = sumDecimals(points.map((item) => Number(item.data.x)));
+        const groups = getStackLabelGroups(items, (item) => item.data.x, options.mode);
+        for (const {points, edgePoints, negative, total: axisTotal, hideZeroTotal} of groups) {
             const total =
                 typeof options.aggregation === 'function'
                     ? getStackLabelValue(
@@ -69,14 +62,15 @@ export function getBarYStackLabelAnchors(
                           axisTotal,
                       )
                     : axisTotal;
-            const isZeroGroup = axisTotal === 0;
-            if (isZeroGroup && total === 0 && pointsBySign.has(true)) continue;
+            if (hideZeroTotal && total === 0) continue;
 
+            const perSign = options.mode === 'perSign';
+            const isZeroGroup = perSign && axisTotal === 0;
             const extendsRight = negative === reversed;
             const anchorPoints =
-                items[0].series.stacking === 'normal' && !isZeroGroup
-                    ? points.filter((item) => item.data.x !== 0)
-                    : points;
+                perSign && items[0].series.stacking === 'normal' && !isZeroGroup
+                    ? edgePoints.filter((item) => item.data.x !== 0)
+                    : edgePoints;
             const outer = anchorPoints.reduce((end, item) =>
                 (extendsRight ? item.x + item.width > end.x + end.width : item.x < end.x)
                     ? item
