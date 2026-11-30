@@ -113,7 +113,9 @@ export interface StackLabelsOptions<T = MeaningfulAny> {
     mode?: 'perSign' | 'allSigns';
     /**
      * Calculate the label value from the points grouped by `mode`.
-     * Return a finite number; NaN and infinite results hide the label. Returning zero does not itself hide it.
+     * Return a finite number. NaN and infinite results hide the label.
+     * In `perSign` mode, a group of zero axis values has no separate label if its total is zero
+     * and a participating series contributes a negative value to the same stack at that position.
      * Area totals include isolated real points. `allSigns` can anchor the label to a visible marker at a gap.
      * - `'sum'`: Sum raw values (`x` for bar-y, `y` for bar-x and area).
      * @default 'sum'
