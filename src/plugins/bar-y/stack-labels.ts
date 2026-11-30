@@ -4,7 +4,7 @@ import type {PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import type {PreparedBarYData} from '~core/shapes/bar-y/types';
-import {getDataCategoryValue} from '~core/utils';
+import {getDataCategoryValue, isBandScale} from '~core/utils';
 
 import {getStackLabelGroups, getStackLabelValue} from '../stack-labels';
 import type {StackLabelAnchor} from '../stack-labels';
@@ -33,6 +33,7 @@ export function getBarYStackLabelAnchors(
     );
     const [rangeStart, rangeEnd] = xScale.range();
     const reversed = rangeStart > rangeEnd;
+    const valueScale = isBandScale(xScale) ? undefined : xScale;
     const stacks = group(
         data.filter((item) => item.series.stacking && optionsBySeries.get(item.series)?.enabled),
         (item) =>
@@ -51,14 +52,39 @@ export function getBarYStackLabelAnchors(
         const options = optionsBySeries.get(items[0].series);
         if (!options?.enabled) continue;
         const groups = getStackLabelGroups(items, (item) => item.data.x, options.mode);
-        for (const {points, edgePoints, negative, total} of groups) {
+        for (const {
+            points,
+            edgePoints,
+            negative,
+            total: axisTotal,
+            hasSeparateNegativeGroup,
+        } of groups) {
+            const total = getStackLabelValue({
+                options,
+                points,
+                axisTotal,
+                hasSeparateNegativeGroup,
+                getPoint: (item) => item.data,
+            });
+            if (total === undefined) continue;
+
+            const perSign = options.mode === 'perSign';
+            const isZeroGroup = perSign && axisTotal === 0;
             const extendsRight = negative === reversed;
-            const outer = edgePoints.reduce((end, item) =>
+            const anchorPoints =
+                perSign && items[0].series.stacking === 'normal' && !isZeroGroup
+                    ? edgePoints.filter((item) => item.data.x !== 0)
+                    : edgePoints;
+            const outer = anchorPoints.reduce((end, item) =>
                 (extendsRight ? item.x + item.width > end.x + end.width : item.x < end.x)
                     ? item
                     : end,
             );
             let x = extendsRight ? outer.x + outer.width : outer.x;
+            if (isZeroGroup && outer.series.stacking === 'normal' && valueScale) {
+                x = valueScale(0);
+            }
+
             // Percent bars may extend beyond the plot due to border compensation.
             if (items[0].series.stacking === 'percent') {
                 x = Math.max(0, Math.min(boundsWidth, x));
@@ -67,14 +93,7 @@ export function getBarYStackLabelAnchors(
                 options,
                 x,
                 y: outer.y + outer.height / 2,
-                total:
-                    typeof options.aggregation === 'function'
-                        ? getStackLabelValue(
-                              options,
-                              points.map((item) => item.data),
-                              total,
-                          )
-                        : total,
+                total,
                 direction: extendsRight ? 'right' : 'left',
                 plotIndex: 0,
             });
