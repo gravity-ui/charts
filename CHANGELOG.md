@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.74.0](https://github.com/gravity-ui/charts/compare/v1.73.1...v1.74.0) (2026-11-30)
+
+
+### Features
+
+* add an option to show a single total for mixed-sign stacks ([#870](https://github.com/gravity-ui/charts/issues/870)) ([9e8f8c5](https://github.com/gravity-ui/charts/commit/9e8f8c5a18e75cf24f7c7f0e0f84e6e0a2572698))
+
+
+### Bug Fixes
+
+* preserve custom totals for zero stack values ([#873](https://github.com/gravity-ui/charts/issues/873)) ([e8b5523](https://github.com/gravity-ui/charts/commit/e8b5523bb6e10ea33e5ae061fa7f33a19e5e549f))
+
 ## [1.73.1](https://github.com/gravity-ui/charts/compare/v1.73.0...v1.73.1) (2026-11-10)
 
 
