@@ -25,6 +25,7 @@ interface StackBoundary {
     plotIndex: number;
     prev?: Boundary;
     next?: Boundary;
+    seriesEnd?: Boundary;
     marker?: Boundary;
     zeroMarker?: Boundary;
     hasPositiveBoundary?: boolean;
@@ -64,10 +65,14 @@ function getAllSignsAnchor(
         : positive?.marker;
     const negativeBoundary = getOuterBoundary(negative) ?? negative?.marker;
     const useNegative = !positiveBoundary && Boolean(negativeBoundary);
-    const stack = useNegative ? negative : positive;
-    const boundary = useNegative
+    let stack = useNegative ? negative : positive;
+    let boundary = useNegative
         ? negativeBoundary
         : (positiveBoundary ?? getOuterBoundary(positive) ?? positive?.zeroMarker);
+    if (!boundary) {
+        stack = positive?.seriesEnd ? positive : negative;
+        boundary = stack?.seriesEnd;
+    }
     if (!stack || !boundary) return undefined;
 
     const total = getStackLabelValue({
@@ -166,12 +171,19 @@ export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: Prepare
             for (const side of ['prev', 'next'] as const) {
                 const neighborPoints = pointsByX[index + (side === 'prev' ? -1 : 1)];
                 const neighbor = neighborPoints?.[side === 'prev' ? neighborPoints.length - 1 : 0];
-                // Keep clipped boundaries so label layout can hide their totals.
-                if (allSignsPoints && (!neighbor || neighbor.y === null)) continue;
-                // Explicit nulls open a gap; synthetic missing points are zero-height sections.
-                if (neighbor?.data.y === null && item.series.nullMode !== 'zero') continue;
                 const boundaryPoint = side === 'prev' ? point : points[points.length - 1];
                 if (boundaryPoint.y === null) continue;
+
+                if (allSignsPoints && !neighbor) {
+                    stack.seriesEnd = {
+                        y: pickOuterY(stack.seriesEnd?.y ?? boundaryPoint.y, boundaryPoint.y),
+                    };
+                    continue;
+                }
+                // Skip gaps, but keep clipped boundaries so label layout can hide their totals.
+                if (allSignsPoints && neighbor?.y === null) continue;
+                // Explicit nulls open a gap; synthetic missing points are zero-height sections.
+                if (neighbor?.data.y === null && item.series.nullMode !== 'zero') continue;
                 if (allSignsPoints && value > 0) stack.hasPositiveBoundary = true;
                 const boundary = stack[side];
                 if (boundary) {
