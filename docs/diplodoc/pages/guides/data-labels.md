@@ -111,4 +111,4 @@ Returning `0` from the callback does not by itself hide the label. For example, 
 
 Both the default sum and custom aggregation include real points on both sides of an area gap, including points isolated between two nulls. Synthetic points added during layout are excluded.
 
-In `'allSigns'` mode, the label uses the positive area boundary or a visible positive marker. At a gap, it can fall back to the negative area boundary or a visible negative marker, then to a visible zero marker. A boundary outside the plot hides its label. Isolated points without a visible marker can still contribute to the total.
+In `'allSigns'` mode, the label uses the positive area boundary or a visible positive marker. At a gap, it can fall back to the negative area boundary or a visible negative marker, then to a visible zero marker. If none of these is available, the first or last point of a series can anchor the label. A boundary outside the plot hides its label. Isolated points without a visible marker can still contribute to the total.

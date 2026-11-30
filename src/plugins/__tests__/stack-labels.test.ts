@@ -503,6 +503,20 @@ describe.each(plugins)('$type stack labels', (plugin) => {
 });
 
 describe('area stack labels', () => {
+    const seriesEndCases = [
+        {name: 'a single category', values: [[100], [-30]], expected: ['70']},
+        {name: 'isolated points at both ends', values: [[30, null, 50]], expected: ['30', '50']},
+    ];
+
+    test.each(seriesEndCases)('shows combined totals for $name', async ({values, expected}) => {
+        const {result} = await prepare(areaPlugin, values, 'normal', {
+            enabled: true,
+            mode: 'allSigns',
+        });
+
+        expect(texts(result.labels)).toEqual(expected);
+    });
+
     test('hides combined totals when the positive boundary is clipped', async () => {
         const values = [
             [130, 130, 130, 50],
