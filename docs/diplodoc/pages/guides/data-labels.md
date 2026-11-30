@@ -105,8 +105,6 @@ Here, stack height shows revenue while the total label sums `custom.orders`. For
 
 The callback must return a finite number. Returning `NaN`, `Infinity` or `-Infinity` hides the total label.
 
-A group with positive axis values can display a custom total of `0`.
-
 ### Area gaps and isolated points
 
 Both the default sum and custom aggregation include real points on both sides of an area gap, including points isolated between two nulls. Synthetic points added during layout are excluded.

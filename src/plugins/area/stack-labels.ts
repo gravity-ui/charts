@@ -70,8 +70,13 @@ function getAllSignsAnchor(
         : (positiveBoundary ?? getOuterBoundary(positive) ?? positive?.zeroMarker);
     if (!stack || !boundary) return undefined;
 
-    const axisTotal = sumDecimals(points.map((point) => Number(point.y)));
-    return createAnchor(stack, boundary, getStackLabelValue(stack.options, points, axisTotal));
+    const total = getStackLabelValue({
+        options: stack.options,
+        points,
+        axisTotal: sumDecimals(points.map((point) => Number(point.y))),
+        getPoint: (point) => point,
+    });
+    return total === undefined ? undefined : createAnchor(stack, boundary, total);
 }
 
 export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: PrepareShapeDataArgs) {
@@ -190,9 +195,14 @@ export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: Prepare
             const boundary = getOuterBoundary(stack);
             if (!boundary) continue;
 
-            const axisTotal = sumDecimals(stack.points.map((point) => Number(point.y)));
-            const total = getStackLabelValue(stack.options, stack.points, axisTotal);
-            if (axisTotal === 0 && total === 0 && boundariesBySign.has(true)) continue;
+            const total = getStackLabelValue({
+                options: stack.options,
+                points: stack.points,
+                axisTotal: sumDecimals(stack.points.map((point) => Number(point.y))),
+                hasSeparateNegativeGroup: boundariesBySign.has(true),
+                getPoint: (point) => point,
+            });
+            if (total === undefined) continue;
 
             anchors.push(createAnchor(stack, boundary, total));
         }

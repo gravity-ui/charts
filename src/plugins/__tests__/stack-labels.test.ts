@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
-import {scaleLinear, scaleOrdinal} from 'd3-scale';
+import {scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
@@ -125,6 +125,25 @@ describe('bar-x stack label anchors', () => {
         },
     );
 });
+
+test.each([barXPlugin, barYPlugin])(
+    '$type shows the logarithmic stack total after a leading zero',
+    async (plugin) => {
+        const {args} = await prepare(plugin, [[0], [10]]);
+        const valueScale = scaleLog().domain([1, 100]);
+        if (plugin.type === 'bar-y') {
+            args.xAxis = {type: 'logarithmic'} as PreparedXAxis;
+            args.xScale = valueScale.range([0, args.boundsWidth]);
+        } else {
+            args.yAxis = [{type: 'logarithmic', plotIndex: 0}] as PreparedYAxis[];
+            args.yScale = [valueScale.range([args.boundsHeight, 0])];
+        }
+
+        const result = await plugin.prepareShapeData(args);
+
+        expect(texts(result.labels)).toEqual(['10']);
+    },
+);
 
 describe.each([barXPlugin, barYPlugin])('$type combined stack labels', (plugin) => {
     test('sums both signs and shows zero when fractions cancel in either order', async () => {

@@ -53,16 +53,21 @@ export function getBarYStackLabelAnchors(
         const options = optionsBySeries.get(items[0].series);
         if (!options?.enabled) continue;
         const groups = getStackLabelGroups(items, (item) => item.data.x, options.mode);
-        for (const {points, edgePoints, negative, total: axisTotal, hideZeroTotal} of groups) {
-            const total =
-                typeof options.aggregation === 'function'
-                    ? getStackLabelValue(
-                          options,
-                          points.map((item) => item.data),
-                          axisTotal,
-                      )
-                    : axisTotal;
-            if (hideZeroTotal && total === 0) continue;
+        for (const {
+            points,
+            edgePoints,
+            negative,
+            total: axisTotal,
+            hasSeparateNegativeGroup,
+        } of groups) {
+            const total = getStackLabelValue({
+                options,
+                points,
+                axisTotal,
+                hasSeparateNegativeGroup,
+                getPoint: (item) => item.data,
+            });
+            if (total === undefined) continue;
 
             const perSign = options.mode === 'perSign';
             const isZeroGroup = perSign && axisTotal === 0;

@@ -39,20 +39,24 @@ export function getBarXStackLabelAnchors(data: PreparedBarXData[], args: Prepare
         const plotIndex = args.yAxis?.[yAxisIndex]?.plotIndex ?? 0;
         const yScale = args.yScale?.[yAxisIndex];
         const groups = getStackLabelGroups(items, (item) => item.data.y, options.mode);
-        for (const {points, edgePoints, total: axisTotal, hideZeroTotal} of groups) {
-            const total =
-                typeof options.aggregation === 'function'
-                    ? getStackLabelValue(
-                          options,
-                          points.map((item) => item.data),
-                          axisTotal,
-                      )
-                    : axisTotal;
-            if (hideZeroTotal && total === 0) continue;
+        for (const {points, edgePoints, total: axisTotal, hasSeparateNegativeGroup} of groups) {
+            const total = getStackLabelValue({
+                options,
+                points,
+                axisTotal,
+                hasSeparateNegativeGroup,
+                getPoint: (item) => item.data,
+            });
+            if (total === undefined) continue;
 
-            const isZeroGroup = options.mode === 'perSign' && axisTotal === 0;
-            const extendsUp = edgePoints[0].extendsUp;
-            const outer = edgePoints.reduce((end, item) =>
+            const perSign = options.mode === 'perSign';
+            const isZeroGroup = perSign && axisTotal === 0;
+            const anchorPoints =
+                perSign && items[0].series.stacking === 'normal' && !isZeroGroup
+                    ? edgePoints.filter((item) => item.data.y !== 0)
+                    : edgePoints;
+            const extendsUp = anchorPoints[0].extendsUp;
+            const outer = anchorPoints.reduce((end, item) =>
                 (extendsUp ? item.y < end.y : item.y + item.height > end.y + end.height)
                     ? item
                     : end,
