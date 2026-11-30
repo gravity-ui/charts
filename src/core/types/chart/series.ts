@@ -106,7 +106,9 @@ export interface StackLabelsOptions<T = MeaningfulAny> {
     enabled?: boolean;
     /**
      * Calculate the label value without changing stack geometry or sign grouping.
-     * Return a finite number; NaN and infinite results hide the label. Returning zero does not itself hide it.
+     * Return a finite number. NaN and infinite results hide the label.
+     * A group of zero axis values has no separate label if its total is zero
+     * and a participating series contributes a negative value to the same stack at that position.
      * Area totals include isolated real points, but no label is shown without an area boundary at that X.
      * - `'sum'`: Sum raw values (`x` for bar-y, `y` for bar-x and area).
      * @default 'sum'

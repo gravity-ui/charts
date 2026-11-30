@@ -28,14 +28,27 @@ export interface StackLabelAnchor {
     plotIndex: number;
 }
 
-export function getStackLabelValue(
-    options: StackLabelsOptions | undefined,
-    points: StackLabelsAggregationArgs['points'],
-    total: number,
-): number {
-    return typeof options?.aggregation === 'function'
-        ? options.aggregation({points: points.map(getSourcePoint)})
-        : total;
+interface GetStackLabelValueArgs<T> {
+    points: readonly T[];
+    axisTotal: number;
+    options?: StackLabelsOptions;
+    hasSeparateNegativeGroup?: boolean;
+    getPoint: (item: T) => StackLabelsAggregationArgs['points'][number];
+}
+
+export function getStackLabelValue<T>({
+    points,
+    axisTotal,
+    options,
+    hasSeparateNegativeGroup,
+    getPoint,
+}: GetStackLabelValueArgs<T>): number | undefined {
+    const total =
+        typeof options?.aggregation === 'function'
+            ? options.aggregation({points: points.map((item) => getSourcePoint(getPoint(item)))})
+            : axisTotal;
+
+    return hasSeparateNegativeGroup && axisTotal === 0 && total === 0 ? undefined : total;
 }
 
 interface StackLabelCandidate extends LabelRect {
