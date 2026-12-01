@@ -2,7 +2,7 @@ import type {SERIES_TYPE} from '../../constants';
 import type {MeaningfulAny} from '../misc';
 
 import type {BarSeriesDataLabelPlacementOptions} from './bar-data-labels';
-import type {BaseDataLabels, BaseSeries, BaseSeriesData} from './base';
+import type {BaseDataLabels, BaseSeries, BaseSeriesData, ValueFormat} from './base';
 import type {ChartLegendItem, RectLegendSymbolOptions} from './legend';
 
 export interface WaterfallSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
@@ -81,13 +81,28 @@ export interface WaterfallSeries<T = MeaningfulAny> extends BaseSeries {
         color?: string;
         /** Override the legend text or hide the entry while keeping the columns visible. */
         legend?: {
+            /**
+             * Show the subtotal entry when the series legend is enabled.
+             * @default true
+             */
             enabled?: boolean;
+            /** Label for the subtotal legend entry. Defaults to the resolved `subtotal.name`. */
             itemText?: string;
         };
-        /** Tooltip settings for checkpoints. Unspecified options inherit from the series. */
-        tooltip?: BaseSeries['tooltip'];
-        /** Label visibility and formatting for checkpoints. Unspecified options inherit from the series. */
-        dataLabels?: Pick<BaseDataLabels, 'enabled' | 'format'>;
+        /** Tooltip settings for subtotal points. */
+        tooltip?: {
+            /** Show subtotal points in the tooltip. Defaults to `series.tooltip.enabled`. */
+            enabled?: boolean;
+            /** Format the subtotal balance in the tooltip. Defaults to `series.tooltip.valueFormat`. */
+            valueFormat?: ValueFormat;
+        };
+        /** Data label settings for subtotal points. */
+        dataLabels?: {
+            /** Show data labels for subtotal points. Defaults to `series.dataLabels.enabled`. */
+            enabled?: boolean;
+            /** Format the subtotal balance in data labels. Defaults to `series.dataLabels.format`. */
+            format?: ValueFormat;
+        };
     };
     /** Lines connecting adjacent waterfall bars. */
     connectors?: {
@@ -101,7 +116,7 @@ export interface WaterfallSeries<T = MeaningfulAny> extends BaseSeries {
      * Defines how to handle null values in the data.
      *
      * - `'zero'`: Treat null values as zero
-     * - `'skip'`: Omit data points with null values (don't render them)
+     * - `'skip'`: Omit change and total points with null values. Subtotals still show the running balance.
      * @default 'skip'
      */
     nullMode?: 'zero' | 'skip';

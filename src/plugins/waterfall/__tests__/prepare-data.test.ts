@@ -414,27 +414,31 @@ test.each(['skip', 'zero'] as const)(
     },
 );
 
-test('subtotal presentation inherits series settings and the resolved total color', () => {
-    const [, , total, subtotal] = prepareWaterfallSeries({
-        series: [
-            {
-                type: 'waterfall',
-                name: 'Cash',
-                data: [{role: 'subtotal'}],
-                dataLabels: {enabled: false, format: {type: 'number', precision: 1}},
-                tooltip: {enabled: false, valueFormat: {type: 'number', prefix: '$'}},
-            },
-        ],
-        colorScale: scaleOrdinal<string, string>().range(['#135790']),
-        colors: [],
-        legend: {enabled: true} as PreparedLegend,
-    });
-    expect(subtotal).toMatchObject({
-        name: 'Subtotal',
-        color: '#135790',
-        legend: {enabled: true, itemText: 'Subtotal'},
-        dataLabels: {enabled: false, format: {type: 'number', precision: 1}},
-        tooltip: {enabled: false, valueFormat: {type: 'number', prefix: '$'}},
-    });
-    expect(subtotal.color).toBe(total.color);
-});
+test.each([undefined, ''])(
+    'subtotal presentation inherits series settings and the resolved total color with color %j',
+    (color) => {
+        const [, , total, subtotal] = prepareWaterfallSeries({
+            series: [
+                {
+                    type: 'waterfall',
+                    name: 'Cash',
+                    data: [{role: 'subtotal'}],
+                    dataLabels: {enabled: false, format: {type: 'number', precision: 1}},
+                    tooltip: {enabled: false, valueFormat: {type: 'number', prefix: '$'}},
+                    subtotal: {color},
+                },
+            ],
+            colorScale: scaleOrdinal<string, string>().range(['#135790']),
+            colors: [],
+            legend: {enabled: true} as PreparedLegend,
+        });
+        expect(subtotal).toMatchObject({
+            name: 'Subtotal',
+            color: '#135790',
+            legend: {enabled: true, itemText: 'Subtotal'},
+            dataLabels: {enabled: false, format: {type: 'number', precision: 1}},
+            tooltip: {enabled: false, valueFormat: {type: 'number', prefix: '$'}},
+        });
+        expect(subtotal.color).toBe(total.color);
+    },
+);

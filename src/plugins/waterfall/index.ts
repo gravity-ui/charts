@@ -113,7 +113,7 @@ export const waterfallPlugin: SeriesPlugin<WaterfallSeries, TooltipDataChunkWate
     },
     prepareSeries: prepareWaterfallSeries,
     validate: ({series}) => validateWaterfallSeries(series),
-    getColorValue: (point) => (point.role === 'subtotal' ? undefined : point.y),
+    getColorValue: (point) => (getWaterfallPointRole(point) === 'change' ? point.y : undefined),
     prepareShapeData,
     renderShapes: function ({
         plot,
@@ -134,9 +134,16 @@ export const waterfallPlugin: SeriesPlugin<WaterfallSeries, TooltipDataChunkWate
         prepareData: getTooltipData,
         getValue: (args) => {
             const {data, subTotal} = args.item;
-            return data.role === 'subtotal' ? subTotal : getTooltipYValue(args);
+            return getWaterfallPointRole(data) === 'change' ? getTooltipYValue(args) : subTotal;
         },
-        header: {getValue: getTooltipXValue, axis: 'x'},
+        header: {
+            getValue: getTooltipXValue,
+            axis: 'x',
+            getPointGroupEnabled: ({data, series}) =>
+                'subtotal' in series && getWaterfallPointRole(data) === 'subtotal'
+                    ? series.subtotal?.tooltip?.enabled
+                    : undefined,
+        },
         rows: ({data}) => {
             const role = getWaterfallPointRole(data);
             if (role !== 'change') {

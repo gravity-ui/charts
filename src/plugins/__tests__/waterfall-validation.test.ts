@@ -1,7 +1,7 @@
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
-import type {WaterfallSeries} from '../../types';
+import type {ValueFormat, WaterfallSeries} from '../../types';
 
 function validateConnectors(connectors: unknown) {
     const series: WaterfallSeries = {
@@ -102,4 +102,92 @@ describe('waterfall subtotals', () => {
             expect(() => validateData({series: {data: [series]}})).not.toThrow();
         },
     );
+
+    test.each([
+        {options: {multiplier: 'abc'}, path: 'dataLabels.format.multiplier'},
+        {options: {multiplier: Infinity}, path: 'tooltip.valueFormat.multiplier'},
+        {options: {prefix: {toString: null}}, path: 'dataLabels.format.prefix'},
+        {options: {postfix: 1}, path: 'tooltip.valueFormat.postfix'},
+        {options: {showRankDelimiter: 'false'}, path: 'tooltip.valueFormat.showRankDelimiter'},
+        {options: {format: 'currency'}, path: 'dataLabels.format.format'},
+        {options: {labelMode: false}, path: 'dataLabels.format.labelMode'},
+        {options: {lang: 'en_US'}, path: 'tooltip.valueFormat.lang'},
+        {options: {lang: ['en']}, path: 'dataLabels.format.lang'},
+        {options: {units: 'bytes'}, path: 'tooltip.valueFormat.units'},
+        {options: {units: {factor: 1024}}, path: 'dataLabels.format.units.postfix'},
+        {options: {units: {scale: [null]}}, path: 'dataLabels.format.units.scale[0]'},
+        {
+            options: {units: {scale: {base: 1000}}},
+            path: 'tooltip.valueFormat.units.scale.postfixes',
+        },
+        {
+            options: {units: {scale: [{factor: 1, postfix: {en: 1}}]}},
+            path: 'dataLabels.format.units.scale[0].postfix.en',
+        },
+        {
+            options: {units: {scale: [{factor: -1, postfix: 'B'}]}},
+            path: 'dataLabels.format.units.scale[0].factor',
+        },
+    ])('rejects invalid numeric format at subtotal.$path', ({options, path}) => {
+        const format = {type: 'number', ...options} as ValueFormat;
+        const series: WaterfallSeries = {
+            type: 'waterfall',
+            name: 'Balance',
+            data: [{role: 'subtotal'}],
+            subtotal: path.startsWith('tooltip')
+                ? {tooltip: {valueFormat: format}}
+                : {dataLabels: {format}},
+        };
+
+        expect(() => validateData({series: {data: [series]}})).toThrow(
+            expect.objectContaining({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: expect.stringContaining(`waterfall.subtotal.${path} must`),
+            }),
+        );
+    });
+
+    test.each([0, -1000])('accepts a subtotal multiplier of %s', (multiplier) => {
+        const series: WaterfallSeries = {
+            type: 'waterfall',
+            name: 'Balance',
+            data: [{role: 'subtotal'}],
+            subtotal: {
+                dataLabels: {
+                    format: {
+                        type: 'number',
+                        format: 'number',
+                        multiplier,
+                        prefix: '',
+                        postfix: ' USD',
+                        showRankDelimiter: false,
+                    },
+                },
+            },
+        };
+
+        expect(() => validateData({series: {data: [series]}})).not.toThrow();
+    });
+
+    test.each([
+        {factor: 1024, postfix: {en: 'KB', ru: 'КБ'}},
+        {
+            scale: [
+                {factor: 1, postfix: 'B'},
+                {factor: 1024, postfix: 'KB'},
+            ],
+            delimiter: '',
+        },
+        {scale: {base: 1000, postfixes: ['', {en: 'K'}]}},
+        {scale: []},
+    ])('accepts a subtotal unit scale %j with a BCP 47 locale', (units) => {
+        const series: WaterfallSeries = {
+            type: 'waterfall',
+            name: 'Balance',
+            data: [{role: 'subtotal'}],
+            subtotal: {dataLabels: {format: {type: 'number', units, lang: 'en-GB'}}},
+        };
+
+        expect(() => validateData({series: {data: [series]}})).not.toThrow();
+    });
 });

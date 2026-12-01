@@ -235,6 +235,11 @@ export interface SeriesPlugin<
         header?: {
             /** Unformatted header value, resolved once before applying headerFormat. */
             getValue(args: GetTooltipValueArgs<TTooltipChunk>): AxisDomainValue;
+            /** Visibility override for a point's group when determining the default header format. */
+            getPointGroupEnabled?(args: {
+                data: T['data'][number];
+                series: T | Extract<PreparedSeries, {type: T['type']}>;
+            }): boolean | undefined;
             /** Axis supplying this header's value and category formatting context. */
             axis?: 'x' | 'y';
             /** Require an explicit headerFormat before displaying this header. Defaults to false. */

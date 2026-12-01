@@ -26,6 +26,7 @@ import type {
     TooltipDataChunkRadar,
     TooltipDataChunkSankey,
     TooltipDataChunkScatter,
+    WaterfallSeriesData,
 } from '../../../../types';
 import {DefaultTooltipContent} from '../index';
 import {getPreparedHovered} from '../utils';
@@ -250,23 +251,33 @@ describe('DefaultTooltipContent — header values', () => {
 describe('DefaultTooltipContent — plugin aggregate values', () => {
     afterEach(() => jest.restoreAllMocks());
 
-    test('sums the calculated waterfall subtotal with the other hovered values', () => {
+    test.each<{name: string; point: WaterfallSeriesData; row: string}>([
+        {name: 'subtotal', point: {role: 'subtotal', y: -999}, row: 'Balance 100'},
+        {name: 'total', point: {role: 'total'}, row: 'Total 100'},
+        {name: 'legacy total', point: {total: true, y: -999}, row: 'Total 100'},
+    ])('sorts and sums a waterfall $name by its displayed balance', ({point, row}) => {
         const hovered: TooltipDataChunk[] = [
             {
-                data: {x: 1, role: 'subtotal', y: 999},
-                series: {type: 'waterfall', name: 'Quarter end', data: []},
+                data: {x: 1, ...point},
+                series: {type: 'waterfall', name: 'Balance', data: []},
                 subTotal: 100,
             },
             makeLineChunk('Comparison', 25),
         ];
+        const prepared = getPreparedHovered({hovered, sorting: {key: 'value'}});
 
         renderTooltip(
             <DefaultTooltipContent
-                hovered={hovered}
+                hovered={prepared.hovered}
+                hoveredValues={prepared.values}
                 totals={{enabled: true, aggregation: 'sum'}}
             />,
         );
 
+        expect(screen.getAllByRole('row')).toEqual([
+            screen.getByRole('row', {name: 'Comparison 25'}),
+            screen.getByRole('row', {name: row}),
+        ]);
         expect(screen.getByText('125', {exact: true})).toBeDefined();
     });
 

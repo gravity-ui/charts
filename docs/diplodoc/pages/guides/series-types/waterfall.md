@@ -52,32 +52,34 @@ To highlight one checkpoint, set its point color. The legend swatch keeps the gr
 
 ## Legend
 
-Enable the chart legend with `legend.enabled: true`. On the series, `legend.itemText` accepts names for `positive`, `negative`, and `totals`. When the data contains subtotals, they share one entry. Hiding that entry hides the checkpoints and preserves the closing balance. Hiding increases or decreases recalculates every visible balance.
+Enable the chart legend with `legend.enabled: true`. On the series, `legend.itemText` accepts names for `positive`, `negative`, and `totals`.
 
-Set `subtotal.name` to name both the legend entry and tooltip row. The default is `Subtotal`. Use `subtotal.legend.itemText` for a separate legend label, or `subtotal.legend.enabled: false` to keep the columns visible without offering a toggle. See [Legend](../legend.md) for selection behavior and layout.
+Subtotals share a legend entry. Set `subtotal.name` to name both the legend entry and tooltip row. The default is `Subtotal`. Use `subtotal.legend.itemText` to give the legend entry its own label.
+
+Hiding subtotals through the legend removes their columns and preserves the closing balance. Hiding increases or decreases recalculates every visible balance. Set `subtotal.legend.enabled: false` to keep the subtotal columns visible without a legend toggle. See [Legend](../legend.md) for selection behavior and layout.
 
 ## Label quarter-end balances
 
-To label only checkpoints, turn off series labels and enable subtotal labels. These series options also show the balance to two decimal places in the tooltip.
+To label only checkpoints, turn off series labels and enable subtotal labels.
 
 ```js
 dataLabels: {enabled: false},
-subtotal: {
-    name: 'Quarter end',
-    dataLabels: {enabled: true},
-    tooltip: {valueFormat: {type: 'number', precision: 2}},
-}
+subtotal: {dataLabels: {enabled: true}},
 ```
 
 Subtotal labels inherit the series label format. Set `subtotal.dataLabels.format` to format checkpoint balances separately. To label a single point, set its `dataLabels.enabled` and, optionally, its `label`. See [Per-point override](../data-labels.md#per-point-override).
 
-Subtotal tooltips inherit the series tooltip settings. To turn them off, set `subtotal.tooltip.enabled: false`. Change points still show their own value and running balance. A point’s `tooltip.enabled` overrides the group setting. Custom tooltips can read the computed balance from `subTotal`.
+## Tooltip
+
+Subtotal tooltips inherit the series tooltip settings. Use `subtotal.tooltip.valueFormat` to format the balance, or set `subtotal.tooltip.enabled: false` to hide the subtotal row. A point’s `tooltip.enabled` overrides the group setting.
+
+Change points show their own value and the running balance. Custom tooltips can read the computed balance from `subTotal`.
 
 ## Data label placement
 
 <a id="data-label-placement"></a>
 
-By default, labels appear outside the value end of each column. In this example, adaptive placement moves the refund and closing labels inside the columns at the lower edge.
+Labels are enabled by default and appear outside the value end. Use adaptive placement to move a label inside when it would extend beyond the plot. In this example, the opening balance is labeled above its column, while the refund and closing balance labels move inside near the lower edge.
 
 <div data-chart-example="data-labels/waterfall-placement"></div>
 
@@ -88,13 +90,21 @@ dataLabels: {
 }
 ```
 
-With `'auto'`, the chart tries `'outside'` followed by `'inside-end'`. To choose your own order, pass an array of positions. Use `'inside-center'` to center a label within the visible column.
+With `'auto'`, the chart tries `'outside'` first, then `'inside-end'`. Pass an array to choose which positions to try and in what order.
 
-Each position must fit within the plot. Inside positions also need room for `dataLabels.padding` at both ends of the visible column. When none fits, the default fallback `'show'` shifts the first candidate into the plot. Use `'hide'` to omit the label.
+- `'outside'` places the label beyond the value end.
+- `'inside-end'` places the label inside the visible column, near the value end.
+- `'inside-center'` centers the label in the visible column.
+
+Every candidate must fit within the plot. Inside candidates must also fit within the visible column, with `dataLabels.padding` at both ends along the Y axis.
+
+With `placement` set, `placementFallback` controls what happens when no candidate fits. The default `'show'` shifts the first candidate into the plot. Set `'hide'` to omit the label.
+
+To label only the total, disable labels for the series and enable the label on the total point. See [Per-point override](../data-labels.md#per-point-override).
 
 {% note info %}
 
-With an automatic Y-axis minimum, set `yAxis[0].padding.min` to a size such as `'16px'` to reserve room below the lowest value.
+With an automatic Y-axis minimum, set `yAxis[0].padding.min` to a size such as `'16px'` to reserve room for labels below the lowest value.
 
 {% endnote %}
 

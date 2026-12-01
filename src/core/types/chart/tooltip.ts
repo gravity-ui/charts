@@ -123,6 +123,7 @@ export interface TooltipDataChunkSankey<T = MeaningfulAny> {
 export interface TooltipDataChunkWaterfall<T = MeaningfulAny> {
     data: WaterfallSeriesData<T>;
     series: WaterfallSeries<T>;
+    /** Running balance after this point. This is the displayed value for subtotal and total points. */
     subTotal?: number;
 }
 
@@ -372,12 +373,13 @@ export interface ChartTooltip<T = MeaningfulAny> {
               /**
                * Determines what data should be used to sort by.
                * `'value'` uses the numeric value of each series point: `y` for most series
-               * (line, area, bar-x, scatter, waterfall), `x` for bar-y, and `value` for
+               * (line, area, bar-x, scatter), `x` for bar-y, and `value` for
                * pie, radar, heatmap, treemap, funnel. Category indices are resolved on each
                * series' axis. Ascending order is missing values, numbers, then category
                * strings (lexicographically). NaN precedes other numbers. Descending
                * order reverses these groups.
-               * Area-range uses its width (y1 - y0); x-range uses its duration (abs(x1 - x0)).
+               * Waterfall uses `y` for changes and the running balance for subtotals and totals.
+               * Area-range uses its width (y1 - y0). X-range uses its duration (abs(x1 - x0)).
                * On category X axes, x-range has no sorting value.
                * Leave unset to disable sorting.
                */

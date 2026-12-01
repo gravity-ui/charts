@@ -75,6 +75,7 @@ export function prepareWaterfallSeries(
     };
 
     function createGroup(
+        role: 'positive' | 'negative' | 'total' | 'subtotal',
         name: string,
         color: string,
         data: PreparedWaterfallSeriesData[],
@@ -85,10 +86,11 @@ export function prepareWaterfallSeries(
             ...common,
             id: getUniqId(),
             name: groupName,
-            color: options?.color ?? color,
+            color: options?.color || color,
             legend: {
                 ...common.legend,
                 groupId: getUniqId(),
+                selectionKey: [series.name, role],
                 itemText: options?.legend?.itemText ?? groupName,
                 enabled: common.legend.enabled && (options?.legend?.enabled ?? true),
             },
@@ -131,19 +133,21 @@ export function prepareWaterfallSeries(
     const names = series.legend?.itemText;
     const groups = [
         createGroup(
+            'positive',
             names?.positive ?? `${series.name} ↑`,
             series.positiveColor || positiveColor,
             changesUp,
         ),
         createGroup(
+            'negative',
             names?.negative ?? `${series.name} ↓`,
             series.negativeColor || negativeColor,
             changesDown,
         ),
-        createGroup(names?.totals ?? series.name, totalColor, totals),
+        createGroup('total', names?.totals ?? series.name, totalColor, totals),
     ];
     if (subtotals.length) {
-        groups.push(createGroup('Subtotal', totalColor, subtotals, series.subtotal));
+        groups.push(createGroup('subtotal', 'Subtotal', totalColor, subtotals, series.subtotal));
     }
     return groups;
 }
