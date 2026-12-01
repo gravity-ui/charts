@@ -18,6 +18,7 @@ import {createLabelMeasurer} from '~core/utils/text';
 
 import type {BarXSeriesData, HtmlItem, LabelData} from '../../types';
 
+import {barXDefaults} from './defaults';
 import type {PreparedBarXSeries} from './prepared-series';
 import type {PreparedBarXData} from './types';
 import {getBarXRect, getBarXStackKey} from './utils';
@@ -150,10 +151,16 @@ export const prepareBarXData = async (args: {
         split,
         isRangeSlider,
     } = args;
-    const configuredStackGap = seriesOptions['bar-x'].stackGap;
+    const {
+        barMaxWidth = barXDefaults.barMaxWidth,
+        barPadding = barXDefaults.barPadding,
+        groupPadding = barXDefaults.groupPadding,
+        stackGap: configuredStackGap = barXDefaults.stackGap,
+        dataSorting: sortingOptions,
+        annotation,
+    } = seriesOptions['bar-x'] ?? {};
     const stackGap = Number.isFinite(configuredStackGap) ? Math.max(0, configuredStackGap) : 0;
     const categories = xAxis?.categories ?? [];
-    const sortingOptions = get(seriesOptions, 'bar-x.dataSorting');
     const comparator = sortingOptions?.direction === 'desc' ? descending : ascending;
     const sortKey = (() => {
         switch (sortingOptions?.key) {
@@ -228,7 +235,6 @@ export const prepareBarXData = async (args: {
 
     const result: PreparedBarXData[] = [];
 
-    const {barMaxWidth, barPadding, groupPadding} = seriesOptions['bar-x'];
     const bandSize = getBandSize({
         domain: Array.from(domain),
         scale: xScale as AxisScale<AxisDomain>,
@@ -372,8 +378,8 @@ export const prepareBarXData = async (args: {
                             yValue.data.annotation && !isRangeSlider
                                 ? await prepareAnnotation({
                                       annotation: yValue.data.annotation,
-                                      optionsLabel: seriesOptions['bar-x']?.annotation?.label,
-                                      optionsPopup: seriesOptions['bar-x']?.annotation?.popup,
+                                      optionsLabel: annotation?.label,
+                                      optionsPopup: annotation?.popup,
                                   })
                                 : undefined,
                         annotations: [],

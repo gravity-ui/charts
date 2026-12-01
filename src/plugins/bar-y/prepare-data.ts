@@ -20,6 +20,7 @@ import {createLabelMeasurer} from '~core/utils/text';
 
 import type {LabelData} from '../../types';
 
+import {barYDefaults} from './defaults';
 import {getBarYLayout, groupBarYDataByYValue} from './layout';
 import type {PreparedBarYSeries} from './prepared-series';
 import type {BarYShapesArgs, PreparedBarYData} from './types';
@@ -52,7 +53,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
         yScale: [yScale],
     } = args;
 
-    const stackGap = seriesOptions['bar-y'].stackGap;
+    const options = seriesOptions['bar-y'];
+    const {stackGap = barYDefaults.stackGap, dataSorting: sortingOptions} = options ?? {};
     const xLinearScale = xScale as ScaleLinear<number, number>;
     const [rangeStart, rangeEnd] = xLinearScale.range();
     const yLinearScale = yScale as ScaleLinear<number, number> | undefined;
@@ -61,7 +63,6 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
         return [];
     }
 
-    const sortingOptions = get(seriesOptions, 'bar-y.dataSorting');
     const comparator = sortingOptions?.direction === 'desc' ? descending : ascending;
     const sortKey = (() => {
         switch (sortingOptions?.key) {
@@ -80,7 +81,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
     const groupedData = groupBarYDataByYValue(series, yAxis);
     const {bandSize, barGap, barSize, barSlotSize, groupSize} = getBarYLayout({
         groupedData,
-        seriesOptions,
+        options,
         scale: yScale,
     });
 

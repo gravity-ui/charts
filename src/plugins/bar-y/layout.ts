@@ -3,14 +3,14 @@ import get from 'es-toolkit/compat/get';
 
 import type {PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getSeriesStackId} from '~core/series/utils';
 import {getBarBandContentSize, getBarLayout} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isBandScale} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
 
-import type {BarYSeriesData} from '../../types';
+import type {BarYSeriesData, ChartSeriesOptions} from '../../types';
 
+import {barYDefaults} from './defaults';
 import type {PreparedBarYSeries} from './prepared-series';
 
 /**
@@ -61,12 +61,16 @@ export function groupBarYDataByYValue(series: PreparedBarYSeries[], yAxis: Prepa
 }
 
 export function getBarYLayout(args: {
-    seriesOptions: PreparedSeriesOptions;
+    options: ChartSeriesOptions['bar-y'];
     groupedData: ReturnType<typeof groupBarYDataByYValue>;
     scale: ChartScale | undefined;
 }) {
-    const {groupedData, seriesOptions, scale} = args;
-    const {barMaxWidth, barPadding, groupPadding} = seriesOptions['bar-y'];
+    const {groupedData, options, scale} = args;
+    const {
+        barMaxWidth = barYDefaults.barMaxWidth,
+        barPadding = barYDefaults.barPadding,
+        groupPadding = barYDefaults.groupPadding,
+    } = options ?? {};
     const domain = Object.keys(groupedData);
     const bandSize = getBandSize({domain, scale: scale as AxisScale<AxisDomain>});
     const layoutSeries = new Set<PreparedBarYSeries>();

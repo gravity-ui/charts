@@ -29,7 +29,7 @@ export function getBarYStackLabelAnchors(
     const optionsBySeries = new Map(
         [...new Set(data.map((item) => item.series))].map((series) => [
             series,
-            resolveStackLabelsOptions(seriesOptions['bar-y'].stackLabels, series.stackLabels),
+            resolveStackLabelsOptions(seriesOptions['bar-y']?.stackLabels, series.stackLabels),
         ]),
     );
     const [rangeStart, rangeEnd] = xScale.range();
