@@ -7,6 +7,10 @@ interface IdentityQueue {
     index: number;
 }
 
+function getLegendIdentity(series: PreparedSeries) {
+    return JSON.stringify([series.type, series.legend.selectionKey ?? series.name]);
+}
+
 export function reconcileLegendSelection(
     selected: string[],
     previousSeries: PreparedSeries[],
@@ -19,9 +23,9 @@ export function reconcileLegendSelection(
 
     for (const series of previousSeries) {
         previousIds.add(series.legend.groupId);
-        // Reserve surviving groups before matching regenerated IDs by name.
+        // Reserve surviving IDs before matching regenerated groups by identity.
         if (nextIds.has(series.legend.groupId) || !isNil(series.legend.source?.groupId)) continue;
-        const identity = JSON.stringify([series.type, series.name]);
+        const identity = getLegendIdentity(series);
         let queue = previousByIdentity.get(identity);
         if (!queue) {
             queue = {series: [], index: 0};
@@ -36,7 +40,7 @@ export function reconcileLegendSelection(
         if (previousIds.has(series.legend.groupId)) {
             visible = selectedIds.has(series.legend.groupId);
         } else if (isNil(series.legend.source?.groupId)) {
-            const queue = previousByIdentity.get(JSON.stringify([series.type, series.name]));
+            const queue = previousByIdentity.get(getLegendIdentity(series));
             const previous = queue?.series[queue.index++];
             visible = previous ? selectedIds.has(previous.legend.groupId) : series.visible;
         } else {

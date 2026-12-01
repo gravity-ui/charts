@@ -178,6 +178,7 @@ export interface SeriesPlugin<
      * Returns the value of a data point that places it on a continuous color scale.
      * `getDomainForContinuousColorScale` coerces the result to a number and builds the `[min, max]`
      * domain from it, over the raw series data (before shape data is prepared).
+     * Return undefined for points that do not contribute a color value.
      * Omit for types that do not support a continuous color scale (e.g. treemap, sankey, radar).
      */
     getColorValue?(data: T['data'][number]): number | string | null | undefined;
@@ -234,6 +235,11 @@ export interface SeriesPlugin<
         header?: {
             /** Unformatted header value, resolved once before applying headerFormat. */
             getValue(args: GetTooltipValueArgs<TTooltipChunk>): AxisDomainValue;
+            /** Visibility override for a point's group when determining the default header format. */
+            getPointGroupEnabled?(args: {
+                data: T['data'][number];
+                series: T | Extract<PreparedSeries, {type: T['type']}>;
+            }): boolean | undefined;
             /** Axis supplying this header's value and category formatting context. */
             axis?: 'x' | 'y';
             /** Require an explicit headerFormat before displaying this header. Defaults to false. */
@@ -257,7 +263,8 @@ export interface SeriesPlugin<
          */
         rows:
             | ReadonlyArray<TooltipRowDef>
-            | ((chunk: TooltipDataChunk) => ReadonlyArray<TooltipRowDef>);
+            // A method signature lets the registry store plugins with distinct chunk types.
+            | {getRows(chunk: TTooltipChunk): ReadonlyArray<TooltipRowDef>}['getRows'];
     };
 }
 

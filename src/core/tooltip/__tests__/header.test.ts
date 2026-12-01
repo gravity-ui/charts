@@ -63,6 +63,39 @@ it('honors point-level enabling over a disabled series', () => {
     ).toEqual({type: 'number'});
 });
 
+it.each([
+    {seriesEnabled: false, subtotalEnabled: true, pointEnabled: undefined, format: 'DD.MM.YY'},
+    {seriesEnabled: true, subtotalEnabled: false, pointEnabled: undefined, format: 'DD.MM.YY'},
+    {seriesEnabled: true, subtotalEnabled: false, pointEnabled: true, format: 'DD.MM.YY HH:mm'},
+    {seriesEnabled: false, subtotalEnabled: true, pointEnabled: false, format: undefined},
+])(
+    'uses waterfall tooltip visibility for header precision ($seriesEnabled, $subtotalEnabled, $pointEnabled)',
+    ({seriesEnabled, subtotalEnabled, pointEnabled, format}) => {
+        const header = getDefaultTooltipHeaderFormat({
+            seriesData: [
+                {
+                    type: 'waterfall',
+                    name: 'Cash flow',
+                    tooltip: {enabled: seriesEnabled},
+                    subtotal: {tooltip: {enabled: subtotalEnabled}},
+                    data: [
+                        {x: 0, y: 10},
+                        {
+                            x: TIME_UNITS.minute,
+                            role: 'subtotal',
+                            tooltip: {enabled: pointEnabled},
+                        },
+                        {x: TIME_UNITS.day, y: 20},
+                    ],
+                },
+            ],
+            xAxis: {type: 'datetime'},
+        });
+
+        expect(header).toEqual(format ? {type: 'date', format} : undefined);
+    },
+);
+
 it.each([0, 1])('excludes non-header Y values on axis %s from date precision', (yAxis) => {
     expect(
         getDefaultTooltipHeaderFormat({
