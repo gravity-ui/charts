@@ -20,6 +20,7 @@ import {createLabelMeasurer} from '~core/utils/text';
 
 import type {LabelData} from '../../types';
 
+import {barYDefaults} from './defaults';
 import {getBarYLayout, groupBarYDataByYValue} from './layout';
 import type {PreparedBarYSeries} from './prepared-series';
 import type {BarYShapesArgs, PreparedBarYData} from './types';
@@ -52,7 +53,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
         yScale: [yScale],
     } = args;
 
-    const stackGap = seriesOptions['bar-y'].stackGap;
+    const options = seriesOptions['bar-y'];
+    const {stackGap = barYDefaults.stackGap, dataSorting: sortingOptions} = options ?? {};
     const xLinearScale = xScale as ScaleLinear<number, number>;
     const [rangeStart, rangeEnd] = xLinearScale.range();
     const yLinearScale = yScale as ScaleLinear<number, number> | undefined;
@@ -61,7 +63,6 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
         return [];
     }
 
-    const sortingOptions = get(seriesOptions, 'bar-y.dataSorting');
     const comparator = sortingOptions?.direction === 'desc' ? descending : ascending;
     const sortKey = (() => {
         switch (sortingOptions?.key) {
@@ -80,7 +81,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
     const groupedData = groupBarYDataByYValue(series, yAxis);
     const {bandSize, barGap, barSize, barSlotSize, groupSize} = getBarYLayout({
         groupedData,
-        seriesOptions,
+        options,
         scale: yScale,
     });
 
@@ -118,15 +119,20 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
         const currentBarHeight = barSize * groupedCount + barGap * Math.max(0, groupedCount - 1);
         let groupedIndex = 0;
         stacks.forEach((measureValues) => {
-            const independent =
-                measureValues[0].series.grouping === false && !measureValues[0].series.stacking;
+            const firstItem = measureValues[0];
+            const independent = firstItem.series.grouping === false && !firstItem.series.stacking;
             const slotIndex = measureValues.some((item) => item.series.grouping !== false)
                 ? groupedIndex++
                 : 0;
             const baseValue = xAxis.type === 'logarithmic' ? 0 : xLinearScale(0);
+            const borderSeries =
+                firstItem.series.stacking === 'normal' && Number(firstItem.data.x) === 0
+                    ? (measureValues.find(({data}) => Number(data.x) !== 0)?.series ??
+                      firstItem.series)
+                    : firstItem.series;
             const base = independent
                 ? baseValue
-                : baseValue - (borderWidthBySeries.get(measureValues[0].series) ?? 0);
+                : baseValue - (borderWidthBySeries.get(borderSeries) ?? 0);
             let positiveStack = base;
             let negativeStack = base;
 
@@ -134,6 +140,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
             const sortedData = sortKey
                 ? sort(measureValues, (a, b) => comparator(get(a, sortKey), get(b, sortKey)))
                 : measureValues;
+            const firstNonzeroIndex = sortedData.findIndex(({data}) => Number(data.x) !== 0);
 
             let ratio = 1;
             let percentTotal = 0;
@@ -176,7 +183,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                 const seriesBorderWidth = borderWidthBySeries.get(s) ?? 0;
                 const borderWidth =
                     !overlay || shapeWidth > seriesBorderWidth * 2 ? seriesBorderWidth : 0;
-                const isFirstInStack = xValueIndex === 0;
+                const isFirstInStack =
+                    s.stacking === 'normal' ? xValueIndex === firstNonzeroIndex : xValueIndex === 0;
                 const isLastStackItem = independent || xValueIndex === sortedData.length - 1;
                 const extendsRight = xPixel > baseValue;
                 const endAtMax = xValue === 0 ? rangeEnd >= rangeStart : extendsRight;
@@ -228,6 +236,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                 };
 
                 stackItems.push(item);
+
+                if (s.stacking === 'normal' && xValue === 0) return;
 
                 if (extendsRight) {
                     positiveStack += width;

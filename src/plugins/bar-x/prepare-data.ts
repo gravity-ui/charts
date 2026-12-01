@@ -8,8 +8,7 @@ import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
 import type {PreparedSeriesOptions} from '~core/series/types';
-import {MIN_BAR_GROUP_GAP} from '~core/shapes/bar-constants';
-import {getBarLayout, getBarWidthBySeries} from '~core/shapes/bar-width';
+import {getBarBandContentSize, getBarLayout, getBarWidthBySeries} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isPointDataLabelEnabled} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
 import {getFormattedValue} from '~core/utils/format';
@@ -19,6 +18,7 @@ import {createLabelMeasurer} from '~core/utils/text';
 
 import type {BarXSeriesData, HtmlItem, LabelData} from '../../types';
 
+import {barXDefaults} from './defaults';
 import type {PreparedBarXSeries} from './prepared-series';
 import type {PreparedBarXData} from './types';
 import {getBarXRect, getBarXStackKey} from './utils';
@@ -151,10 +151,16 @@ export const prepareBarXData = async (args: {
         split,
         isRangeSlider,
     } = args;
-    const configuredStackGap = seriesOptions['bar-x'].stackGap;
+    const {
+        barMaxWidth = barXDefaults.barMaxWidth,
+        barPadding = barXDefaults.barPadding,
+        groupPadding = barXDefaults.groupPadding,
+        stackGap: configuredStackGap = barXDefaults.stackGap,
+        dataSorting: sortingOptions,
+        annotation,
+    } = seriesOptions['bar-x'] ?? {};
     const stackGap = Number.isFinite(configuredStackGap) ? Math.max(0, configuredStackGap) : 0;
     const categories = xAxis?.categories ?? [];
-    const sortingOptions = get(seriesOptions, 'bar-x.dataSorting');
     const comparator = sortingOptions?.direction === 'desc' ? descending : ascending;
     const sortKey = (() => {
         switch (sortingOptions?.key) {
@@ -229,15 +235,11 @@ export const prepareBarXData = async (args: {
 
     const result: PreparedBarXData[] = [];
 
-    const barMaxWidth = get(seriesOptions, 'bar-x.barMaxWidth');
-    const barPadding = get(seriesOptions, 'bar-x.barPadding');
-    const groupPadding = get(seriesOptions, 'bar-x.groupPadding');
     const bandSize = getBandSize({
         domain: Array.from(domain),
         scale: xScale as AxisScale<AxisDomain>,
     });
-    const groupGap = Math.max(bandSize * groupPadding, MIN_BAR_GROUP_GAP);
-    const groupSize = Math.max(0, bandSize - groupGap);
+    const groupSize = getBarBandContentSize(bandSize, groupPadding);
     const barSlotSize = groupSize / maxGroupSize;
     const {width: rectWidth, gap: rectGap} = getBarLayout(
         layoutSeries,
@@ -376,8 +378,8 @@ export const prepareBarXData = async (args: {
                             yValue.data.annotation && !isRangeSlider
                                 ? await prepareAnnotation({
                                       annotation: yValue.data.annotation,
-                                      optionsLabel: seriesOptions['bar-x']?.annotation?.label,
-                                      optionsPopup: seriesOptions['bar-x']?.annotation?.popup,
+                                      optionsLabel: annotation?.label,
+                                      optionsPopup: annotation?.popup,
                                   })
                                 : undefined,
                         annotations: [],

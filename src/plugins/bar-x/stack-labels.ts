@@ -1,7 +1,7 @@
 import {group} from 'd3-array';
 
 import type {PrepareShapeDataArgs} from '~core/series/plugin';
-import {getDataCategoryValue} from '~core/utils';
+import {getDataCategoryValue, isBandScale} from '~core/utils';
 
 import {getStackLabelGroups, getStackLabelValue} from '../stack-labels';
 import type {StackLabelAnchor} from '../stack-labels';
@@ -14,7 +14,7 @@ export function getBarXStackLabelAnchors(data: PreparedBarXData[], args: Prepare
     const optionsBySeries = new Map(
         [...new Set(data.map((item) => item.series))].map((series) => [
             series,
-            resolveStackLabelsOptions(args.seriesOptions['bar-x'].stackLabels, series.stackLabels),
+            resolveStackLabelsOptions(args.seriesOptions['bar-x']?.stackLabels, series.stackLabels),
         ]),
     );
     const stacks = group(
@@ -35,28 +35,47 @@ export function getBarXStackLabelAnchors(data: PreparedBarXData[], args: Prepare
     for (const items of stacks.values()) {
         const options = optionsBySeries.get(items[0].series);
         if (!options?.enabled) continue;
-        const plotIndex = args.yAxis?.[items[0].series.yAxis]?.plotIndex ?? 0;
+        const yAxisIndex = items[0].series.yAxis;
+        const plotIndex = args.yAxis?.[yAxisIndex]?.plotIndex ?? 0;
+        const yScale = args.yScale?.[yAxisIndex];
         const groups = getStackLabelGroups(items, (item) => item.data.y, options.mode);
-        for (const {points, edgePoints, total} of groups) {
-            const extendsUp = edgePoints[0].extendsUp;
-            const outer = edgePoints.reduce((end, item) =>
+        for (const {points, edgePoints, total: axisTotal, hasSeparateNegativeGroup} of groups) {
+            const total = getStackLabelValue({
+                options,
+                points,
+                axisTotal,
+                hasSeparateNegativeGroup,
+                getPoint: (item) => item.data,
+            });
+            if (total === undefined) continue;
+
+            const perSign = options.mode === 'perSign';
+            const isZeroGroup = perSign && axisTotal === 0;
+            const anchorPoints =
+                perSign && items[0].series.stacking === 'normal' && !isZeroGroup
+                    ? edgePoints.filter((item) => item.data.y !== 0)
+                    : edgePoints;
+            const extendsUp = anchorPoints[0].extendsUp;
+            const outer = anchorPoints.reduce((end, item) =>
                 (extendsUp ? item.y < end.y : item.y + item.height > end.y + end.height)
                     ? item
                     : end,
             );
-            const y = extendsUp ? outer.y : outer.y + outer.height;
+            let y = extendsUp ? outer.y : outer.y + outer.height;
+            if (
+                isZeroGroup &&
+                outer.series.stacking === 'normal' &&
+                yScale &&
+                !isBandScale(yScale)
+            ) {
+                y = (args.split?.plots[plotIndex]?.top ?? 0) + yScale(0);
+            }
+
             anchors.push({
                 options,
                 x: outer.x + outer.width / 2,
                 y,
-                total:
-                    typeof options.aggregation === 'function'
-                        ? getStackLabelValue(
-                              options,
-                              points.map((item) => item.data),
-                              total,
-                          )
-                        : total,
+                total,
                 direction: extendsUp ? 'top' : 'bottom',
                 plotIndex,
             });

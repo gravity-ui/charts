@@ -71,6 +71,34 @@ test('datetime Y keeps explicit bounds when interpolated values are fractional',
     ).toEqual([1001, 1002]);
 });
 
+describe.each(['bar-x', 'bar-y'] as const)('%s position axis', (type) => {
+    test.each(['linear', 'datetime'] as const)(
+        '%s uses the closest positions for edge padding in either data order',
+        async (axisType) => {
+            for (const positions of [
+                [10, 50, 20],
+                [10, 20, 50],
+            ]) {
+                const series = await prepare([
+                    {
+                        type,
+                        name: 'Bars',
+                        data: positions.map((value) =>
+                            type === 'bar-x' ? {x: value, y: 1} : {x: 1, y: value},
+                        ),
+                    },
+                ]);
+                const positionAxis = {...axis, type: axisType};
+                const scale =
+                    type === 'bar-x'
+                        ? createXScale({axis: positionAxis, series, boundsWidth: 600})
+                        : createYScale({axis: positionAxis, series, boundsHeight: 600});
+                expect(scale?.domain().map(Number)).toEqual([5, 55]);
+            }
+        },
+    );
+});
+
 test.each(['bar-x', 'bar-y', 'area'] as const)(
     '%s preserves positive/negative baselines, explicit limits and zoom',
     async (type) => {

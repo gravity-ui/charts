@@ -25,6 +25,7 @@ interface StackBoundary {
     plotIndex: number;
     prev?: Boundary;
     next?: Boundary;
+    seriesEnd?: Boundary;
     marker?: Boundary;
     zeroMarker?: Boundary;
     hasPositiveBoundary?: boolean;
@@ -42,17 +43,12 @@ function getOuterBoundary(stack?: StackBoundary) {
     return nextIsOuter ? stack.next : stack.prev;
 }
 
-function createAnchor(
-    stack: StackBoundary,
-    boundary: Boundary,
-    points: AreaSeriesData[],
-    total: number,
-): StackLabelAnchor {
+function createAnchor(stack: StackBoundary, boundary: Boundary, total: number): StackLabelAnchor {
     return {
         options: stack.options,
         x: stack.x,
         y: boundary.y,
-        total: getStackLabelValue(stack.options, points, total),
+        total,
         plotIndex: stack.plotIndex,
         direction: stack.extendsUp ? 'top' : 'bottom',
     };
@@ -69,18 +65,23 @@ function getAllSignsAnchor(
         : positive?.marker;
     const negativeBoundary = getOuterBoundary(negative) ?? negative?.marker;
     const useNegative = !positiveBoundary && Boolean(negativeBoundary);
-    const stack = useNegative ? negative : positive;
-    const boundary = useNegative
+    let stack = useNegative ? negative : positive;
+    let boundary = useNegative
         ? negativeBoundary
         : (positiveBoundary ?? getOuterBoundary(positive) ?? positive?.zeroMarker);
+    if (!boundary) {
+        stack = positive?.seriesEnd ? positive : negative;
+        boundary = stack?.seriesEnd;
+    }
     if (!stack || !boundary) return undefined;
 
-    return createAnchor(
-        stack,
-        boundary,
+    const total = getStackLabelValue({
+        options: stack.options,
         points,
-        sumDecimals(points.map((point) => Number(point.y))),
-    );
+        axisTotal: sumDecimals(points.map((point) => Number(point.y))),
+        getPoint: (point) => point,
+    });
+    return total === undefined ? undefined : createAnchor(stack, boundary, total);
 }
 
 export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: PrepareShapeDataArgs) {
@@ -170,12 +171,19 @@ export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: Prepare
             for (const side of ['prev', 'next'] as const) {
                 const neighborPoints = pointsByX[index + (side === 'prev' ? -1 : 1)];
                 const neighbor = neighborPoints?.[side === 'prev' ? neighborPoints.length - 1 : 0];
-                // Keep clipped boundaries so label layout can hide their totals.
-                if (allSignsPoints && (!neighbor || neighbor.y === null)) continue;
-                // Explicit nulls open a gap; synthetic missing points are zero-height sections.
-                if (neighbor?.data.y === null && item.series.nullMode !== 'zero') continue;
                 const boundaryPoint = side === 'prev' ? point : points[points.length - 1];
                 if (boundaryPoint.y === null) continue;
+
+                if (allSignsPoints && !neighbor) {
+                    stack.seriesEnd = {
+                        y: pickOuterY(stack.seriesEnd?.y ?? boundaryPoint.y, boundaryPoint.y),
+                    };
+                    continue;
+                }
+                // Skip gaps, but keep clipped boundaries so label layout can hide their totals.
+                if (allSignsPoints && neighbor?.y === null) continue;
+                // Explicit nulls open a gap; synthetic missing points are zero-height sections.
+                if (neighbor?.data.y === null && item.series.nullMode !== 'zero') continue;
                 if (allSignsPoints && value > 0) stack.hasPositiveBoundary = true;
                 const boundary = stack[side];
                 if (boundary) {
@@ -198,10 +206,17 @@ export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: Prepare
         for (const stack of boundariesBySign.values()) {
             const boundary = getOuterBoundary(stack);
             if (!boundary) continue;
-            const total = sumDecimals(stack.points.map((point) => Number(point.y)));
-            // Zero segments do not add a separate total beside a negative stack.
-            if (total === 0 && boundariesBySign.has(true)) continue;
-            anchors.push(createAnchor(stack, boundary, stack.points, total));
+
+            const total = getStackLabelValue({
+                options: stack.options,
+                points: stack.points,
+                axisTotal: sumDecimals(stack.points.map((point) => Number(point.y))),
+                hasSeparateNegativeGroup: boundariesBySign.has(true),
+                getPoint: (point) => point,
+            });
+            if (total === undefined) continue;
+
+            anchors.push(createAnchor(stack, boundary, total));
         }
     }
     return anchors;

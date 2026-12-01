@@ -3,7 +3,7 @@
 import {scaleBand, scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
-import {seriesOptionsDefaults} from '~core/constants';
+import {getPreparedOptions} from '~core/series/prepare-options';
 import type {PreparedLegend} from '~core/series/types';
 import type {ShapeLabels} from '~core/shapes/types';
 import * as textUtils from '~core/utils/text';
@@ -23,6 +23,7 @@ interface PrepareOptions {
     logarithmic?: boolean;
     otherLayers?: ShapeLabels[];
     series?: Pick<BarYSeries, 'barPadding' | 'borderWidth' | 'borderRadius' | 'dataLabels'>;
+    borderWidths?: readonly number[];
     seriesOptions?: ChartSeriesOptions['bar-y'];
 }
 
@@ -41,6 +42,7 @@ async function prepare(
             name: String(index),
             stacking,
             ...options.series,
+            borderWidth: options.borderWidths?.[index] ?? options.series?.borderWidth,
             data: [{x, y: 'A'}],
         })),
         colorScale: scaleOrdinal([] as string[], ['#000']),
@@ -52,10 +54,7 @@ async function prepare(
         series,
         boundsWidth: width,
         boundsHeight: height,
-        seriesOptions: {
-            ...seriesOptionsDefaults,
-            'bar-y': {...seriesOptionsDefaults['bar-y'], ...options.seriesOptions},
-        },
+        seriesOptions: getPreparedOptions({'bar-y': options.seriesOptions}),
         xAxis: {type: options.logarithmic ? 'logarithmic' : 'linear'} as PreparedXAxis,
         xScale: (options.logarithmic ? scaleLog() : scaleLinear())
             .domain(domain)
@@ -131,6 +130,30 @@ test('resolves corner radii without rounding both signed stack ends', async () =
     });
     expect(shapes.map((shape) => shape.borderRadius)).toEqual([0, 0, 0, 3]);
 });
+
+const leadingZeroBorderCases = [
+    {value: 10, zeroBorderWidth: 2},
+    {value: -10, zeroBorderWidth: 4},
+];
+
+test.each(leadingZeroBorderCases)(
+    'preserves the bordered segment at $value after a leading zero with border $zeroBorderWidth',
+    async ({value, zeroBorderWidth}) => {
+        const seriesOptions = {stackGap: 0};
+        const {
+            shapes: [standalone],
+        } = await prepare([value], 'normal', 400, {
+            series: {borderWidth: 2},
+            seriesOptions,
+        });
+        const {shapes} = await prepare([0, value], 'normal', 400, {
+            borderWidths: [zeroBorderWidth, 2],
+            seriesOptions,
+        });
+
+        expect(shapes[1]).toMatchObject({x: standalone.x, width: standalone.width});
+    },
+);
 
 describe('bar-y suppressed borders', () => {
     test.each<{name: string; options: PrepareOptions}>([

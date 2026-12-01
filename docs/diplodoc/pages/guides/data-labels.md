@@ -93,7 +93,7 @@ Participants with the same type, `stackId` and value axis must have matching eff
 
 The combined label uses the outer edge of the positive part of the stack when available. For stacks with only negative values, it uses the negative edge. See [Area gaps and isolated points](#area-gaps-and-isolated-points) for placement at gaps.
 
-In `'perSign'` mode, a separate zero total is hidden when the same stack has negative values. This rule uses the original axis values, independently of the result of a custom aggregation.
+In `'perSign'` mode, a group of zero axis values has no separate label if its calculated total is zero and a visible series with stack labels enabled contributes a negative value to the same stack at that category or axis position.
 
 ### Custom stack totals
 
@@ -105,10 +105,8 @@ Here, stack height shows revenue while the total label sums `custom.orders`. For
 
 The callback must return a finite number. Returning `NaN`, `Infinity` or `-Infinity` hides the total label.
 
-Returning `0` from the callback does not by itself hide the label. For example, a positive stack can display a custom total of `0`.
-
 ### Area gaps and isolated points
 
 Both the default sum and custom aggregation include real points on both sides of an area gap, including points isolated between two nulls. Synthetic points added during layout are excluded.
 
-In `'allSigns'` mode, the label uses the positive area boundary or a visible positive marker. At a gap, it can fall back to the negative area boundary or a visible negative marker, then to a visible zero marker. A boundary outside the plot hides its label. Isolated points without a visible marker can still contribute to the total.
+In `'allSigns'` mode, the label uses the positive area boundary or a visible positive marker. At a gap, it can fall back to the negative area boundary or a visible negative marker, then to a visible zero marker. If none of these is available, the first or last point of a series can anchor the label. A boundary outside the plot hides its label. Isolated points without a visible marker can still contribute to the total.

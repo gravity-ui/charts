@@ -2,13 +2,12 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 
 import {isBandScale} from '../utils';
 
-export function getBandSize({
-    domain,
-    scale,
-}: {
+interface BandSizeArgs {
     domain: AxisDomain[];
     scale: AxisScale<AxisDomain> | undefined;
-}) {
+}
+
+export function getBandSize({domain, scale}: BandSizeArgs) {
     if (!scale || !domain.length) {
         return 0;
     }
@@ -17,27 +16,27 @@ export function getBandSize({
         return scale.bandwidth();
     }
 
-    const range = scale.range();
-    const plotHeight = Math.abs(range[0] - range[1]);
-
-    if (domain.length === 1) {
-        return plotHeight;
+    const distinct = new Set<number>();
+    for (const value of domain) {
+        const position = Number(value);
+        if (value !== null && Number.isFinite(position)) distinct.add(position);
     }
+    if (!distinct.size) return 0;
 
-    // for the numeric or datetime axes, you first need to count domain.length + 1,
-    // since the extreme points are located not in the center of the bar, but along the edges of the axes
-    let bandWidth = plotHeight / (domain.length - 1);
-    domain.forEach((current, index) => {
-        if (index > 0) {
-            const prev = domain[index - 1];
-            const prevY = scale(prev);
-            const currentY = scale(current);
-            if (typeof prevY === 'number' && typeof currentY === 'number') {
-                const distance = Math.abs(prevY - currentY);
-                bandWidth = Math.min(bandWidth, distance);
-            }
+    const range = scale.range();
+    const plotSize = Math.abs(range[0] - range[1]);
+    if (distinct.size === 1) return plotSize;
+
+    // Neighboring coordinates on a continuous axis can be far apart in the input array.
+    const positions = [...distinct].sort((a, b) => a - b);
+    let bandSize = plotSize / (positions.length - 1);
+    let previous = scale(positions[0]);
+    for (let i = 1; i < positions.length; i++) {
+        const current = scale(positions[i]);
+        if (typeof previous === 'number' && typeof current === 'number') {
+            bandSize = Math.min(bandSize, Math.abs(current - previous));
         }
-    });
-
-    return bandWidth;
+        previous = current;
+    }
+    return bandSize;
 }
