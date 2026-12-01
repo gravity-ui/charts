@@ -1,0 +1,5 @@
+@mixin styles {
+    user-select: none;
+    pointer-events: none;
+    dominant-baseline: hanging;
+}

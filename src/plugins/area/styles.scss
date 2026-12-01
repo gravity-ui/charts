@@ -1,7 +1,7 @@
+@use '../series-label';
+
 .gcharts-area {
     &__label {
-        user-select: none;
-        pointer-events: none;
-        dominant-baseline: hanging;
+        @include series-label.styles;
     }
 }
