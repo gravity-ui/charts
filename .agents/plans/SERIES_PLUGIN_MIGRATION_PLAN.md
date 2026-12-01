@@ -4,6 +4,8 @@ Remaining work toward plugins that can be supplied outside this repository. Remo
 
 Keep one `SeriesPlugin`, preserve existing built-in behavior and public configuration, and keep series-specific decisions inside plugins. The internal contract, complete new-series lifecycle, and [author walkthrough](../../docs/diplodoc/pages/development/adding-series-plugin.md) are verified; external packages remain a separate scope.
 
+Built-in plugins own series-specific styles. Shared SVG label styling comes from `renderDataLabels`.
+
 ## 1. Optional: external plugins and selective imports
 
 External registration and selective built-in imports can be delivered separately. Neither is required for adding a series inside this repository.

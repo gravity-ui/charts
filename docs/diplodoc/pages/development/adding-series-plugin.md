@@ -114,6 +114,8 @@ For namespace options, extend `ChartSeriesOptions`, add `options` to the plugin'
 
 ## 4. Add capabilities as needed
 
+Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
+
 - **Labels and markers:** return `markers`, `annotations`, `htmlLabels`, and `getHoverMarkers` for core rendering. These can accompany empty `renderData`. Reserve label groups through `labelLayout`; lower layers receive them as `otherLabelLayouts`. Draw layer-wide `svgLabels` in `labelsPlot`.
 - **Tooltip:** return explicit `lookupItems` from `layers.prepareData`. Their payload type defaults to the geometry type; core never copies `renderData` into lookup output. Declare `lookupItem` when the types differ. Tooltip and interaction share this lookup output, while every tooltip chunk uses the plugin's prepared series.
 - **Interaction:** independently implement `prepareNearestData` for chart queries and `getTargetElements` for painted SVG targets. Return original points; use `getClosestItem` for composite selections. Include permanent markers and exclude hover markers and labels.

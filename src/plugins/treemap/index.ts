@@ -22,8 +22,6 @@ import type {PreparedTreemapSeries} from './prepared-series';
 import {renderTreemap} from './renderer';
 import type {PreparedTreemapData, TreemapTooltipChunk} from './types';
 
-import './styles.scss';
-
 async function prepareLayer({
     series,
     boundsWidth,

@@ -253,6 +253,7 @@ export interface SeriesPluginColorScale<TTypes extends SeriesPluginTypes = Serie
      * Returns the raw point value used for the color-scale domain.
      * `getDomainForContinuousColorScale` coerces the result to a number and builds the `[min, max]`
      * domain from it, over the raw series data (before shape data is prepared).
+     * Return undefined for points that do not contribute a color value.
      * Omit colorScale for types without value-based coloring (e.g. treemap, sankey, radar).
      */
     getValue(data: TTypes['raw']['data'][number]): number | string | null | undefined;
@@ -349,7 +350,11 @@ export interface SeriesPluginTooltip<TTypes extends SeriesPluginTypes = SeriesPl
     getValue?(args: GetTooltipValueArgs<PluginChunk<TTypes>>): AxisDomainValue;
 
     /** Omit for series without a tooltip header. */
-    header?: SeriesPluginTooltipHeader<PluginChunk<TTypes>>;
+    header?: SeriesPluginTooltipHeader<
+        PluginChunk<TTypes>,
+        TTypes['raw']['data'][number],
+        TTypes['raw'] | TTypes['prepared']
+    >;
 
     /**
      * Returns series-specific fields passed to a custom tooltip value formatter.
@@ -371,9 +376,11 @@ export interface SeriesPluginTooltip<TTypes extends SeriesPluginTypes = SeriesPl
         | ((chunk: PluginChunk<TTypes>) => ReadonlyArray<TooltipRowDef<PluginChunk<TTypes>>>);
 }
 
-export interface SeriesPluginTooltipHeader<TChunk = unknown> {
+export interface SeriesPluginTooltipHeader<TChunk = unknown, TPoint = unknown, TSeries = unknown> {
     /** Unformatted header value, resolved once before applying headerFormat. */
     getValue(args: GetTooltipValueArgs<TChunk>): AxisDomainValue;
+    /** Visibility override for a point's group when determining the default header format. */
+    getPointGroupEnabled?(args: {data: TPoint; series: TSeries}): boolean | undefined;
     /** Axis supplying this header's value and category formatting context. */
     axis?: 'x' | 'y';
     /** Require an explicit headerFormat before displaying this header. Defaults to false. */

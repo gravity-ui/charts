@@ -1,6 +1,11 @@
 import type {BaseType, Selection, ValueFn} from 'd3-selection';
 
+import {block} from '../../utils/cn';
 import type {BaseTextStyle} from '../types/chart/base';
+
+import './data-labels.scss';
+
+const dataLabelClassName = block('series-label')();
 
 interface RenderableLabelData {
     text: string;
@@ -13,6 +18,7 @@ interface RenderableLabelData {
 }
 
 /**
+ * Renders decorative SVG labels whose y coordinates use a hanging baseline.
  * Replaces all contents of the label containers. Render stack labels into a shared
  * container only after this call, otherwise they will be removed.
  */
@@ -20,9 +26,15 @@ export function renderDataLabels<T extends RenderableLabelData, Datum>(args: {
     /** Dedicated label groups whose contents are replaced on each render. */
     container: Selection<SVGGElement, Datum, BaseType, unknown>;
     data: T[] | ValueFn<SVGGElement, Datum, T[]>;
-    className: string;
+    className: string | ValueFn<SVGTextElement, T, string>;
 }): Selection<SVGTextElement, T, SVGGElement, Datum> {
     const {container, data, className} = args;
+    const labelClass: string | ValueFn<SVGTextElement, T, string> =
+        typeof className === 'string'
+            ? `${dataLabelClassName} ${className}`
+            : function (label, index, group) {
+                  return `${dataLabelClassName} ${className.call(this, label, index, group)}`;
+              };
 
     container.selectAll('*').remove();
 
@@ -41,7 +53,7 @@ export function renderDataLabels<T extends RenderableLabelData, Datum>(args: {
             }
             return d.text;
         })
-        .attr('class', className)
+        .attr('class', labelClass)
         .attr('x', (d) => d.x)
         .attr('y', (d) => d.y)
         .attr('text-anchor', (d) => d.textAnchor)

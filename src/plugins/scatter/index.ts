@@ -26,8 +26,6 @@ import type {PreparedScatterSeries} from './prepared-series';
 import {renderScatter} from './renderer';
 import type {PreparedScatterData, PreparedScatterShapeData, ScatterTooltipChunk} from './types';
 
-import './styles.scss';
-
 async function prepareLayer(
     args: PrepareLayerArgs<PreparedScatterSeries, PreparedSeriesOptions, PreparedSeries>,
 ): Promise<PrepareLayerResult<PreparedScatterShapeData, PreparedScatterData>> {

@@ -228,18 +228,19 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
 }
 
 /**
- * Resolves the effective tooltip visibility for a point: point-level setting wins
- * over series-level. Both default to `true` when unset.
+ * Resolves tooltip visibility from the point, its group, and its series, in that order.
+ * Defaults to `true` when unset.
  */
 export function isPointTooltipEnabled<TData extends object>(args: {
     data?: (TData & {tooltip?: {enabled?: boolean}}) | null;
     series?: {tooltip?: {enabled?: boolean}} | null;
+    groupEnabled?: boolean;
 }): boolean {
     const pointEnabled = args.data?.tooltip?.enabled;
     if (pointEnabled !== undefined) {
         return pointEnabled;
     }
-    return args.series?.tooltip?.enabled ?? true;
+    return args.groupEnabled ?? args.series?.tooltip?.enabled ?? true;
 }
 
 export function isInsidePath(args: {

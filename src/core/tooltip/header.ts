@@ -1,6 +1,7 @@
 import type {ChartSeries, ChartSeriesData, ChartTooltip, ChartXAxis, ChartYAxis} from '../../types';
 import type {SeriesPluginTooltipHeader} from '../series/plugin';
 import {getSeriesPlugin} from '../series/seriesRegistry';
+import type {PreparedSeries} from '../series/types';
 import {getMinSpaceBetween} from '../utils/array';
 import {isPointTooltipEnabled} from '../utils/tooltip-helpers';
 
@@ -11,18 +12,12 @@ interface TooltipSeries {
     yAxis?: number;
 }
 
-interface TooltipHeaderSeries extends TooltipSeries {
-    data: ChartSeriesData | ChartSeriesData[];
-    visible?: boolean;
-    tooltip?: {enabled?: boolean};
-}
-
 interface TooltipHeaderItem {
     series: TooltipSeries;
 }
 
 interface PrepareTooltipHeaderFormatArgs {
-    seriesData: TooltipHeaderSeries[];
+    seriesData: (ChartSeries | PreparedSeries)[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
     dateTimeLabelFormats?: ChartTooltip['dateTimeLabelFormats'];
@@ -74,7 +69,11 @@ export function prepareTooltipHeaderFormat({
         if (!header) continue;
         const data = Array.isArray(series.data) ? series.data : [series.data];
         const points = data.filter((point) =>
-            isPointTooltipEnabled<ChartSeriesData>({data: point, series}),
+            isPointTooltipEnabled<ChartSeriesData>({
+                data: point,
+                series,
+                groupEnabled: header.getPointGroupEnabled?.({data: point, series}),
+            }),
         );
         // Empty series still provide a default format to getDefaultTooltipHeaderFormat callers.
         const enabled = data.length ? points.length > 0 : isPointTooltipEnabled({series});

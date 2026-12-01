@@ -13,6 +13,8 @@ import ru from './i18n/ru.json';
 
 const i18n = makeInstance('units', {ru, en});
 
+export const MAX_NUMBER_FORMAT_PRECISION = 20;
+
 function getUnitRate(value: number, exponent: number, unitsI18nKeys: string[]) {
     let resultUnitRate = 1;
     while (
@@ -42,7 +44,7 @@ const formatScaledNumber = (
 
     return new Intl.NumberFormat(lang ?? (i18nInstance.lang as string), {
         minimumFractionDigits: typeof precision === 'number' ? precision : 0,
-        maximumFractionDigits: 20,
+        maximumFractionDigits: MAX_NUMBER_FORMAT_PRECISION,
         useGrouping: showRankDelimiter,
     }).format(result);
 };

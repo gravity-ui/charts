@@ -73,9 +73,7 @@ export function renderXRange(
         container: select(elements.labelsPlot),
         data: svgLabels,
         className: b('label'),
-    })
-        .attr('dominant-baseline', 'central')
-        .attr('pointer-events', 'none');
+    });
 
     const hoverOptions = get(seriesOptions, 'x-range.states.hover');
     const inactiveOptions = get(seriesOptions, 'x-range.states.inactive');

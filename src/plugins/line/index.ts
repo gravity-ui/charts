@@ -32,8 +32,6 @@ import type {LineTooltipChunk, PreparedLineData} from './types';
 import {validateLabelAnchor} from './validation';
 import {filterLineData, getLineAxisData} from './zoom';
 
-import './styles.scss';
-
 async function prepareLayer(
     args: PrepareLayerArgs<PreparedLineSeries, PreparedSeriesOptions, PreparedSeries>,
 ): Promise<PrepareLayerResult<PreparedLineData, PreparedLineData>> {

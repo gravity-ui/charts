@@ -39,8 +39,6 @@ import {renderBarY} from './renderer';
 import {getBarYStackLabelAnchors} from './stack-labels';
 import type {BarYShapesArgs, BarYTooltipChunk, PreparedBarYData} from './types';
 
-import './styles.scss';
-
 async function prepareLayer(
     args: PrepareLayerArgs<PreparedBarYSeries, PreparedSeriesOptions, PreparedSeries>,
 ): Promise<PrepareLayerResult<BarYShapesArgs, PreparedBarYData>> {

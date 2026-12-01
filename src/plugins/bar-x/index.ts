@@ -39,8 +39,6 @@ import {getBarXStackLabelAnchors} from './stack-labels';
 import type {BarXTooltipChunk, PreparedBarXData} from './types';
 import {getBarXStackKey} from './utils';
 
-import './styles.scss';
-
 async function prepareLayer(
     args: PrepareLayerArgs<PreparedBarXSeries, PreparedSeriesOptions, PreparedSeries>,
 ): Promise<PrepareLayerResult<PreparedBarXData, PreparedBarXData>> {

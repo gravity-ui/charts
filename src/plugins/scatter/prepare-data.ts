@@ -232,11 +232,10 @@ export async function prepareScatterData(args: {
             cluster: true,
             text,
             x: item.point.x,
-            y: item.point.y,
+            y: item.point.y - size.height / 2 + size.hangingOffset,
             textAnchor: 'middle',
             style,
-            // Central-baseline text extends half its height above the anchor.
-            size: {...size, hangingOffset: size.height / 2},
+            size,
             series: {id: itemSeries.id},
         };
         const bounds = getLabelRect(label);

@@ -279,6 +279,54 @@ describe('legend and domain updates', () => {
         },
     );
 
+    test('keeps a hidden waterfall subtotal when a total with the same name is renamed', async () => {
+        function makeData(totalName: string): ChartData {
+            return {
+                legend: {enabled: true},
+                series: {
+                    data: [
+                        {
+                            type: 'waterfall',
+                            name: 'Cash',
+                            legend: {itemText: {totals: totalName}},
+                            subtotal: {legend: {itemText: 'Checkpoint'}},
+                            data: [
+                                {x: 0, y: 10},
+                                {x: 1, role: 'subtotal'},
+                                {x: 2, role: 'total'},
+                            ],
+                        },
+                    ],
+                },
+            };
+        }
+
+        const props = getProps(makeData('Subtotal'));
+        const {result, rerender} = renderHook(useChartInnerProps, {initialProps: props});
+        await waitFor(() => expect(result.current.shapesReady).toBe(true));
+        const subtotal = result.current.legendItems?.flat().find(({name}) => name === 'Checkpoint');
+        if (!subtotal) throw new Error('Expected the subtotal legend item');
+        act(() =>
+            result.current.handleLegendItemClick({
+                id: subtotal.id,
+                name: 'Checkpoint',
+                metaKey: true,
+            }),
+        );
+
+        const visibleGroups = () =>
+            result.current.preparedSeries
+                .filter(({visible}) => visible)
+                .map(({legend}) => legend.itemText);
+        await waitFor(() => expect(visibleGroups()).not.toContain('Checkpoint'));
+
+        const previous = result.current.allPreparedSeries;
+        rerender({...props, data: makeData('Closing')});
+        await waitFor(() => expect(result.current.allPreparedSeries).not.toBe(previous));
+        expect(visibleGroups()).toContain('Closing');
+        expect(visibleGroups()).not.toContain('Checkpoint');
+    });
+
     test('a new series without a legend item preserves restore-all clicks', async () => {
         const a = {
             type: 'bar-x' as const,

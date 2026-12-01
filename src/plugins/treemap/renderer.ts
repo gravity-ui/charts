@@ -6,6 +6,7 @@ import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
 import type {PreparedSeriesOptions} from '~core/series/types';
+import {renderDataLabels} from '~core/shapes/data-labels';
 
 import type {TooltipDataChunkTreemap, TreemapSeriesData} from '../../types';
 import {block} from '../../utils';
@@ -25,8 +26,6 @@ export function renderTreemap(
 ): () => void {
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
-    const labelsSvgElement = select(elements.labelsPlot);
-    labelsSvgElement.selectAll('*').remove();
     const {labelData, leaves, colors, series} = renderData;
     const leaf = svgElement
         .selectAll('g')
@@ -41,17 +40,11 @@ export function renderTreemap(
         .attr('fill', (d) => colors.get(d) ?? null)
         .attr('width', (d) => d.x1 - d.x0)
         .attr('height', (d) => d.y1 - d.y0);
-    const labelSelection = labelsSvgElement
-        .selectAll<SVGTextElement, typeof labelData>('tspan')
-        .data(labelData)
-        .join('text')
-        .html((d) => d.text)
-        .attr('class', b('label'))
-        .attr('x', (d) => d.x)
-        .attr('y', (d) => d.y)
-        .style('font-size', () => series.dataLabels.style.fontSize)
-        .style('font-weight', () => series.dataLabels.style?.fontWeight || null)
-        .style('fill', () => series.dataLabels.style?.fontColor || null);
+    const labelSelection = renderDataLabels({
+        container: select(elements.labelsPlot),
+        data: labelData,
+        className: b('label'),
+    });
 
     const eventName = `hover-shape.treemap`;
     const hoverOptions = get(seriesOptions, 'treemap.states.hover');

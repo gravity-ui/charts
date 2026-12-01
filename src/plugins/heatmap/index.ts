@@ -20,8 +20,6 @@ import type {PreparedHeatmapSeries} from './prepared-series';
 import {renderHeatmap} from './renderer';
 import type {HeatmapTooltipChunk, PreparedHeatmapData} from './types';
 
-import './styles.scss';
-
 async function prepareLayer(
     args: PrepareLayerArgs<PreparedHeatmapSeries, PreparedSeriesOptions, PreparedSeries>,
 ): Promise<PrepareLayerResult<PreparedHeatmapData, PreparedHeatmapData>> {

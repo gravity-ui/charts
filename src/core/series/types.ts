@@ -185,6 +185,8 @@ export type BasePreparedSeries<TTooltip = BaseSeries['tooltip']> = {
     legend: {
         color?: string;
         groupId: string;
+        /** Stable identity for a generated legend group whose display name may change. */
+        selectionKey?: readonly string[];
         /** Original series or point legend config, before defaults and ID generation. */
         source?: Readonly<BaseSeriesLegend>;
         itemText: string;

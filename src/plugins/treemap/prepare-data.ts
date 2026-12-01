@@ -117,6 +117,8 @@ async function getLabels(args: {
                       }),
                       x,
                       y,
+                      textAnchor: 'start',
+                      style,
                       nodeData: d.data,
                   };
 

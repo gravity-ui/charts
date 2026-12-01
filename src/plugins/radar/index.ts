@@ -21,8 +21,6 @@ import type {PreparedRadarSeries} from './prepared-series';
 import {renderRadar} from './renderer';
 import type {PreparedRadarData, RadarTooltipChunk} from './types';
 
-import './styles.scss';
-
 async function prepareLayer({
     series,
     boundsWidth,

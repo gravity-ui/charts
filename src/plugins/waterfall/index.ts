@@ -9,9 +9,7 @@ import {getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
 import type {ChartSeries, ChartSeriesOptions} from '~core/types';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {WaterfallSeries} from '../../types';
-import {validateBarLabelPlacement} from '../bar-label-placement';
 
 import {waterfallDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -23,6 +21,8 @@ import {prepareWaterfallPoints, prepareWaterfallSeries} from './prepare-waterfal
 import type {PreparedWaterfallSeries} from './prepared-series';
 import {renderWaterfall} from './renderer';
 import type {PreparedWaterfallData, WaterfallTooltipChunk} from './types';
+import {getWaterfallPointRole} from './utils';
+import {validateWaterfallSeries} from './validation';
 
 import './styles.scss';
 
@@ -61,31 +61,7 @@ export const waterfallPlugin = {
     type: 'waterfall',
     series: {
         optionsDefaults: waterfallDefaults,
-        validate: ({series}) => {
-            validateBarLabelPlacement(series.dataLabels);
-            const {connectors} = series;
-            if (connectors === undefined) {
-                return;
-            }
-
-            if (
-                typeof connectors !== 'object' ||
-                connectors === null ||
-                Array.isArray(connectors)
-            ) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: 'waterfall.connectors must be an object',
-                });
-            }
-
-            if (connectors.enabled !== undefined && typeof connectors.enabled !== 'boolean') {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: 'waterfall.connectors.enabled must be a boolean',
-                });
-            }
-        },
+        validate: ({series}) => validateWaterfallSeries(series),
         prepare: prepareWaterfallSeries,
     },
     axes: {
@@ -108,7 +84,7 @@ export const waterfallPlugin = {
         },
     },
     colorScale: {
-        getValue: (d) => d.y,
+        getValue: (point) => (getWaterfallPointRole(point) === 'change' ? point.y : undefined),
     },
     layers: {
         prepareData: prepareLayer,
@@ -157,17 +133,28 @@ export const waterfallPlugin = {
     },
     tooltip: {
         prepareData: getTooltipData,
-        getValue: getTooltipYValue,
-        header: {getValue: getTooltipXValue, axis: 'x'},
-        rows: (chunk) => {
-            if (chunk.data.total) {
+        getValue: (args) => {
+            const {data, subTotal} = args.item;
+            return getWaterfallPointRole(data) === 'change' ? getTooltipYValue(args) : subTotal;
+        },
+        header: {
+            getValue: getTooltipXValue,
+            axis: 'x',
+            getPointGroupEnabled: ({data, series}) =>
+                'subtotal' in series && getWaterfallPointRole(data) === 'subtotal'
+                    ? series.subtotal?.tooltip?.enabled
+                    : undefined,
+        },
+        rows: ({data}) => {
+            const role = getWaterfallPointRole(data);
+            if (role !== 'change') {
                 return [
                     {
-                        id: 'totals',
+                        id: role === 'total' ? 'totals' : 'subtotal',
                         cells: [
                             {
                                 id: 'name',
-                                source: () => 'Total',
+                                source: role === 'total' ? () => 'Total' : 'series.name',
                                 align: 'start',
                             },
                             {

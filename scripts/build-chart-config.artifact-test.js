@@ -196,6 +196,29 @@ describe('chart config artifacts', () => {
         );
     });
 
+    test('waterfall total flag remains available with a migration hint in both artifacts', () => {
+        const point = schema.definitions['WaterfallSeriesData<JsonValue>'].properties;
+        expect(point.total).toMatchObject({
+            type: 'boolean',
+            deprecated: expect.stringContaining("role: 'total'"),
+        });
+        expect(point.role.enum).toEqual(['change', 'subtotal', 'total']);
+        expect(declaration).toMatch(
+            /@deprecated [^\n]*role: 'total'[^\n]*\n\s*\*\/\s*total\?: boolean;/,
+        );
+    });
+
+    test('waterfall subtotal visibility inherits the series setting in both artifacts', () => {
+        const {subtotal} = schema.definitions['WaterfallSeries<JsonValue>'].properties;
+        for (const option of ['tooltip', 'dataLabels']) {
+            const {enabled} = subtotal.properties[option].properties;
+            const inheritedSetting = `series.${option}.enabled`;
+            expect(enabled.description).toContain(inheritedSetting);
+            expect(enabled).not.toHaveProperty('default');
+            expect(declaration).toContain(enabled.description);
+        }
+    });
+
     test('waterfall connectors are available in declarations and schema', () => {
         expect(() =>
             validateDeclaration(

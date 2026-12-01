@@ -20,8 +20,6 @@ import type {PreparedFunnelSeries} from './prepared-series';
 import {renderFunnel} from './renderer';
 import type {FunnelTooltipChunk, PreparedFunnelData} from './types';
 
-import './styles.scss';
-
 async function prepareLayer({
     series,
     boundsWidth,
