@@ -3,6 +3,7 @@ import get from 'es-toolkit/compat/get';
 import sortBy from 'es-toolkit/compat/sortBy';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
+import {seriesOptionsDefaults} from '~core/constants';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarWidth} from '~core/shapes/bar-width';
@@ -117,7 +118,10 @@ export const prepareWaterfallData = async (args: {
     const canPlaceLabels = bounds.width > 0 && bounds.height > 0;
     const measureLabel = createLabelMeasurer();
     const reversedYAxis = rangeStart < rangeEnd;
-    const {barMaxWidth, barPadding} = seriesOptions.waterfall;
+    const options = seriesOptions.waterfall;
+    const defaults = seriesOptionsDefaults.waterfall;
+    const barMaxWidth = options?.barMaxWidth ?? defaults.barMaxWidth;
+    const barPadding = options?.barPadding ?? defaults.barPadding;
 
     const data = sortBy<DataItem>(
         series.flatMap((s) => s.data.map((d) => ({data: d, series: s}))),

@@ -53,6 +53,13 @@ describe.each(cases)('$raw.type thickness', ({plugin, horizontal, raw}) => {
         {spacing: 0, options: {}, expected: 1},
         {spacing: 40, options: {barMaxWidth: 12}, expected: 12},
         {spacing: 40, options: {barPadding: 0.75}, expected: isWaterfall ? 10 : 9},
+        ...(raw.type === 'x-range'
+            ? [
+                  {spacing: 40, options: null, expected: 28.8},
+                  {spacing: 40, options: {barMaxWidth: null, barPadding: 0}, expected: 35},
+                  {spacing: 40, options: {barPadding: null}, expected: 28.8},
+              ]
+            : []),
     ])(
         'uses $expected px at $spacing px spacing with $options',
         async ({spacing, options, expected}) => {

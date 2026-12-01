@@ -3,6 +3,7 @@ import type {ScaleBand, ScaleLinear, ScaleTime} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
+import {seriesOptionsDefaults} from '~core/constants';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarBandContentSize, getBarWidth} from '~core/shapes/bar-width';
@@ -55,10 +56,11 @@ export async function prepareXRangeData(
             ? yScale.domain()
             : series.flatMap((s) => s.data.map((point) => Number(point.y)));
     const bandSize = getBandSize({domain, scale: yScale as AxisScale<AxisDomain>});
+    const defaults = seriesOptionsDefaults['x-range'];
     const barSize = getBarWidth(
         getBarBandContentSize(bandSize),
-        args.options.barPadding,
-        args.options.barMaxWidth,
+        args.options?.barPadding ?? defaults.barPadding,
+        args.options?.barMaxWidth ?? defaults.barMaxWidth,
     );
 
     const result: PreparedXRangeData[] = [];

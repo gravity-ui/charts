@@ -99,7 +99,7 @@ test('a null waterfall options object uses the default column width', async () =
 test.each([
     [{}, 50],
     [JSON.parse('{"barMaxWidth":null,"barPadding":0.9}'), 40],
-    [JSON.parse('{"barPadding":null,"barMaxWidth":17}'), 17],
+    [JSON.parse('{"barPadding":null,"barMaxWidth":350}'), 320],
     [{barPadding: 0.9}, 40],
     [{barMaxWidth: 0.5}, 1],
 ] as const)('sizes columns on a fixed linear X axis with options %j', async (waterfall, width) => {
