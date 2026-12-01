@@ -1,10 +1,8 @@
+import {DEFAULT_HOVER_STATE} from '~core/constants';
 import type {ChartSeriesOptions} from '~core/types';
 
 export const funnelDefaults = {
     states: {
-        hover: {
-            enabled: true,
-            brightness: 0.3,
-        },
+        hover: {...DEFAULT_HOVER_STATE},
     },
 } satisfies NonNullable<ChartSeriesOptions['funnel']>;

@@ -9,6 +9,7 @@ import {getUniqId} from '~core/utils';
 
 import type {XRangeSeries} from '../../types';
 
+import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
 
 export function prepareXRangeSeries(args: PrepareSeriesArgs<XRangeSeries>): PreparedXRangeSeries[] {
@@ -33,7 +34,10 @@ export function prepareXRangeSeries(args: PrepareSeriesArgs<XRangeSeries>): Prep
             },
             data: series.data,
             opacity: series.opacity ?? null,
-            borderRadius: series.borderRadius ?? seriesOptions?.['x-range']?.borderRadius ?? 0,
+            borderRadius:
+                series.borderRadius ??
+                seriesOptions?.['x-range']?.borderRadius ??
+                xRangeDefaults.borderRadius,
             borderWidth: series.borderWidth ?? seriesOptions?.['x-range']?.borderWidth ?? 0,
             borderColor:
                 series.borderColor ??

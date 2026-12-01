@@ -12,7 +12,7 @@ import type {BarXSeries, BarYSeries} from '../../../types';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
-import type {PreparedLegend} from '../../series/types';
+import type {PreparedLegend, PreparedSeriesOptions} from '../../series/types';
 import {getDomainDataXBySeries, getDomainDataYBySeries} from '../../utils/common';
 import {getClosestPoints} from '../../utils/get-closest-data';
 
@@ -35,6 +35,7 @@ interface PrepareOptions {
     valueSize?: number;
     categoryDomain?: string[];
     stackGap?: number;
+    preparedSeriesOptions?: PreparedSeriesOptions;
 }
 
 const legend = {enabled: false} as PreparedLegend;
@@ -46,7 +47,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
         reversed = false,
         options: PrepareOptions = {},
     ) {
-        const {valueSize = 400, categoryDomain, ...layoutOptions} = options;
+        const {valueSize = 400, categoryDomain, preparedSeriesOptions, ...layoutOptions} = options;
         const increases = type === 'bar-y' ? !reversed : reversed;
         const categories = Array.from(new Set(inputs.map((s) => s.category ?? 'A')));
         const categoryScale = scaleBand()
@@ -55,7 +56,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
         const valueScale = scaleLinear()
             .domain(inputs.some((s) => s.stacking === 'percent') ? [0, 100] : [-100, 100])
             .range(increases ? [0, valueSize] : [valueSize, 0]);
-        const seriesOptions = getPreparedOptions({[type]: layoutOptions});
+        const seriesOptions = preparedSeriesOptions ?? getPreparedOptions({[type]: layoutOptions});
         const common = {
             legend,
             seriesOptions,
@@ -153,6 +154,26 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
         });
         return {bars: geometry, domainValues};
     }
+
+    test.each([
+        {settings: 'no series options', preparedSeriesOptions: {}, gap: 1},
+        {settings: 'a zero stack gap', preparedSeriesOptions: {[type]: {stackGap: 0}}, gap: 0},
+    ])('resolves stack dimensions with $settings', async ({preparedSeriesOptions, gap}) => {
+        const {bars} = await prepare(
+            [
+                {value: 20, stacking: 'normal'},
+                {value: 30, stacking: 'normal'},
+            ],
+            200,
+            false,
+            {preparedSeriesOptions},
+        );
+
+        expect(bars.map((bar) => bar.thickness)).toEqual([50, 50]);
+        expect(bars.map((bar) => bar.center)).toEqual([100, 100]);
+        const [first, second] = bars.sort((a, b) => a.start - b.start);
+        expect(second.start - first.end).toBeCloseTo(gap);
+    });
 
     test('inherits width limits and lets series override them in both directions', async () => {
         const inputs = [{value: 40}, {value: 60}, {value: 80}];

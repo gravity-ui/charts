@@ -13,5 +13,5 @@ export const getPreparedOptions = (options?: ChartSeriesOptions): PreparedSeries
             defaults[type] = optionsDefaults;
         }
     }
-    return merge({}, defaults, options) as PreparedSeriesOptions;
+    return merge({}, defaults, options);
 };

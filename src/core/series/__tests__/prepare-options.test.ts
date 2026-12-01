@@ -16,11 +16,21 @@ it('merges shared user options independently and preserves plugin defaults', () 
     expect(options.line?.states?.hover).toEqual({enabled: false, brightness: 0.3});
     expect(options.line).not.toHaveProperty('barPadding');
     expect(common).toEqual({states: {hover: {enabled: false}}});
+    if (!options['bar-x']) throw new Error('Missing bar-x defaults');
     options['bar-x'].barPadding = 0.8;
     expect(getPreparedOptions()['bar-x']).toMatchObject({
         barPadding: 0.2,
         states: {hover: {enabled: true, brightness: 0.3}},
     });
+});
+
+it('preserves inactive defaults for each kind of series', () => {
+    const options = getPreparedOptions();
+
+    expect(options.area?.states?.inactive).toEqual({enabled: false, opacity: 0.5});
+    expect(options.radar?.states?.inactive).toEqual({enabled: true, opacity: 0.5});
+    expect(options.funnel?.states).toEqual({hover: {enabled: true, brightness: 0.3}});
+    expect(options.heatmap?.states).toEqual({hover: {enabled: true, brightness: 0.3}});
 });
 
 it('preserves the x-range width limit when overriding its padding', () => {

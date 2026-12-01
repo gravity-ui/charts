@@ -1,3 +1,4 @@
+import {DEFAULT_HOVER_STATE, DEFAULT_INACTIVE_STATE} from '~core/constants';
 import {
     DEFAULT_BAR_BAND_PADDING,
     DEFAULT_BAR_MAX_WIDTH,
@@ -11,13 +12,7 @@ export const barYDefaults = {
     groupPadding: DEFAULT_BAR_BAND_PADDING,
     stackGap: 1,
     states: {
-        hover: {
-            enabled: true,
-            brightness: 0.3,
-        },
-        inactive: {
-            enabled: false,
-            opacity: 0.5,
-        },
+        hover: {...DEFAULT_HOVER_STATE},
+        inactive: {...DEFAULT_INACTIVE_STATE},
     },
 } satisfies NonNullable<ChartSeriesOptions['bar-y']>;

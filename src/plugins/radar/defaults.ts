@@ -1,14 +1,9 @@
+import {DEFAULT_HOVER_STATE, DEFAULT_INACTIVE_STATE} from '~core/constants';
 import type {ChartSeriesOptions} from '~core/types';
 
 export const radarDefaults = {
     states: {
-        hover: {
-            enabled: true,
-            brightness: 0.3,
-        },
-        inactive: {
-            enabled: true,
-            opacity: 0.5,
-        },
+        hover: {...DEFAULT_HOVER_STATE},
+        inactive: {...DEFAULT_INACTIVE_STATE, enabled: true},
     },
 } satisfies NonNullable<ChartSeriesOptions['radar']>;
