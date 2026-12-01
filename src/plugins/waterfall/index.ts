@@ -65,7 +65,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
     return {renderData: data, tooltipItems: data};
 }
 
-export const waterfallPlugin: SeriesPlugin<WaterfallSeries> = {
+export const waterfallPlugin: SeriesPlugin<WaterfallSeries, TooltipDataChunkWaterfall> = {
     type: 'waterfall',
     optionsDefaults: waterfallDefaults,
     axes: {
@@ -133,13 +133,12 @@ export const waterfallPlugin: SeriesPlugin<WaterfallSeries> = {
     tooltip: {
         prepareData: getTooltipData,
         getValue: (args) => {
-            const {data, subTotal} = args.item as TooltipDataChunkWaterfall;
+            const {data, subTotal} = args.item;
             return data.role === 'subtotal' ? subTotal : getTooltipYValue(args);
         },
         header: {getValue: getTooltipXValue, axis: 'x'},
-        rows: (chunk) => {
-            const c = chunk as TooltipDataChunkWaterfall;
-            const role = getWaterfallPointRole(c.data);
+        rows: ({data}) => {
+            const role = getWaterfallPointRole(data);
             if (role !== 'change') {
                 return [
                     {

@@ -250,6 +250,26 @@ describe('DefaultTooltipContent — header values', () => {
 describe('DefaultTooltipContent — plugin aggregate values', () => {
     afterEach(() => jest.restoreAllMocks());
 
+    test('sums the calculated waterfall subtotal with the other hovered values', () => {
+        const hovered: TooltipDataChunk[] = [
+            {
+                data: {x: 1, role: 'subtotal', y: 999},
+                series: {type: 'waterfall', name: 'Quarter end', data: []},
+                subTotal: 100,
+            },
+            makeLineChunk('Comparison', 25),
+        ];
+
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={hovered}
+                totals={{enabled: true, aggregation: 'sum'}}
+            />,
+        );
+
+        expect(screen.getByText('125', {exact: true})).toBeDefined();
+    });
+
     test('keeps raw row formatter and renderer values independent of plugin totals', () => {
         const hovered = [makeLineChunk('First', 10), makeLineChunk('Second', 20)];
         jest.spyOn(getSeriesPlugin('line').tooltip, 'getValue').mockReturnValue(100);

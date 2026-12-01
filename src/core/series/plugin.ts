@@ -258,7 +258,8 @@ export interface SeriesPlugin<
          */
         rows:
             | ReadonlyArray<TooltipRowDef>
-            | ((chunk: TooltipDataChunk) => ReadonlyArray<TooltipRowDef>);
+            // A method signature lets the registry store plugins with distinct chunk types.
+            | {getRows(chunk: TTooltipChunk): ReadonlyArray<TooltipRowDef>}['getRows'];
     };
 }
 

@@ -1,4 +1,4 @@
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE, ChartError, MAX_NUMBER_FORMAT_PRECISION} from '../../libs';
 import type {ValueFormat, WaterfallSeries} from '../../types';
 import {validateBarLabelPlacement} from '../bar-label-placement';
 
@@ -30,8 +30,21 @@ function validateFormat(format: ValueFormat | undefined, path: string) {
     validateObject(format, path);
     if (format === undefined) return;
     switch (format.type) {
-        case 'number':
+        case 'number': {
+            const {precision} = format;
+            if (
+                precision !== undefined &&
+                precision !== 'auto' &&
+                (!Number.isInteger(precision) ||
+                    precision < 0 ||
+                    precision > MAX_NUMBER_FORMAT_PRECISION)
+            ) {
+                invalid(
+                    `${path}.precision must be "auto" or an integer from 0 to ${MAX_NUMBER_FORMAT_PRECISION}`,
+                );
+            }
             return;
+        }
         case 'date':
             validateString(format.format, `${path}.format`);
             return;

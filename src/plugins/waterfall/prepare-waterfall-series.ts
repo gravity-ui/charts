@@ -78,13 +78,34 @@ export function prepareWaterfallSeries(
         name: string,
         color: string,
         data: PreparedWaterfallSeriesData[],
+        options?: WaterfallSeries['subtotal'],
     ): PreparedWaterfallSeries {
+        const groupName = options?.name ?? name;
         return {
             ...common,
             id: getUniqId(),
-            name,
-            color,
-            legend: {...common.legend, groupId: getUniqId(), itemText: name},
+            name: groupName,
+            color: options?.color ?? color,
+            legend: {
+                ...common.legend,
+                groupId: getUniqId(),
+                itemText: options?.legend?.itemText ?? groupName,
+                enabled: common.legend.enabled && (options?.legend?.enabled ?? true),
+            },
+            tooltip: options?.tooltip
+                ? {
+                      ...common.tooltip,
+                      enabled: options.tooltip.enabled ?? common.tooltip.enabled,
+                      valueFormat: options.tooltip.valueFormat ?? common.tooltip.valueFormat,
+                  }
+                : common.tooltip,
+            dataLabels: options?.dataLabels
+                ? {
+                      ...common.dataLabels,
+                      enabled: options.dataLabels.enabled ?? common.dataLabels.enabled,
+                      format: options.dataLabels.format ?? common.dataLabels.format,
+                  }
+                : common.dataLabels,
             data,
             fullData: data,
         };
@@ -122,24 +143,7 @@ export function prepareWaterfallSeries(
         createGroup(names?.totals ?? series.name, totalColor, totals),
     ];
     if (subtotals.length) {
-        const options = series.subtotal;
-        const group = createGroup(
-            options?.name ?? 'Subtotal',
-            options?.color ?? totalColor,
-            subtotals,
-        );
-        group.legend.itemText = options?.legend?.itemText ?? group.name;
-        group.legend.enabled = common.legend.enabled && (options?.legend?.enabled ?? true);
-        group.tooltip = {
-            enabled: options?.tooltip?.enabled ?? common.tooltip.enabled,
-            valueFormat: options?.tooltip?.valueFormat ?? common.tooltip.valueFormat,
-        };
-        group.dataLabels = {
-            ...common.dataLabels,
-            enabled: options?.dataLabels?.enabled ?? common.dataLabels.enabled,
-            format: options?.dataLabels?.format ?? common.dataLabels.format,
-        };
-        groups.push(group);
+        groups.push(createGroup('Subtotal', totalColor, subtotals, series.subtotal));
     }
     return groups;
 }
