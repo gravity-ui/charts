@@ -17,6 +17,8 @@ import type {PreparedHeatmapSeries} from './prepared-series';
 import {renderHeatmap} from './renderer';
 import type {PreparedHeatmapData} from './types';
 
+import './styles.scss';
+
 async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
     const {series, xAxis, xScale, yAxis, yScale} = args;
 

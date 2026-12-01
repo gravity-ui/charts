@@ -22,6 +22,8 @@ import type {PreparedWaterfallSeries} from './prepared-series';
 import {renderWaterfall} from './renderer';
 import type {PreparedWaterfallData} from './types';
 
+import './styles.scss';
+
 function isPreparedWaterfallSeries(
     series: WaterfallSeries | PreparedWaterfallSeries,
 ): series is PreparedWaterfallSeries {

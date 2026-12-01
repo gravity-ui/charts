@@ -38,6 +38,8 @@ import type {PreparedAreaData} from './types';
 import {validateAreaInterpolation} from './validation';
 import {filterAreaData} from './zoom';
 
+import './styles.scss';
+
 export const areaPlugin: SeriesPlugin<AreaSeries, TooltipDataChunkArea, AreaFormatContext> = {
     type: 'area',
     optionsDefaults: areaDefaults,

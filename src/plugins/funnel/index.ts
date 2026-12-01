@@ -17,6 +17,8 @@ import type {PreparedFunnelSeries} from './prepared-series';
 import {renderFunnel} from './renderer';
 import type {PreparedFunnelData} from './types';
 
+import './styles.scss';
+
 async function prepareShapeData({
     series,
     boundsWidth,

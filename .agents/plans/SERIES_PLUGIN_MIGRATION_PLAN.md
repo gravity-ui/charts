@@ -12,9 +12,8 @@ Built-in plugins now declare series defaults through `optionsDefaults`. Core mer
 
 ### Consolidate plugin implementation and types
 
-Each plugin now owns its geometry, renderer, and tooltip lookup. The remaining steps are:
+Each plugin now owns its geometry, renderer, tooltip lookup, and series-specific styles. The remaining steps are:
 
-- Move the series-specific rules from [useShapes/styles.scss](../../src/hooks/useShapes/styles.scss) into the corresponding plugin stylesheets.
 - Keep reusable label, marker, measurement, and geometry primitives shared.
 - Associate plugin-owned raw series, prepared series, shape data, and interaction/tooltip payloads throughout the complete `SeriesPlugin` contract, without closed built-in unions or implementation imports from core. Verify the contract with a complete custom-plugin fixture using its own data types and the documented interface.
 - Reconcile `getAxisPadding` (paint extents) and `getXAxisPadding` (label-space reserve) into a coherent axis-padding contract. Specify their contexts, units, combination rules, and timing while preserving explicit bounds, zoom, and range-slider behavior.

@@ -29,6 +29,8 @@ import type {PreparedLineData} from './types';
 import {validateLabelAnchor} from './validation';
 import {filterLineData, getLineAxisData} from './zoom';
 
+import './styles.scss';
+
 async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
     const {
         series,

@@ -19,6 +19,8 @@ import type {PreparedTreemapSeries} from './prepared-series';
 import {renderTreemap} from './renderer';
 import type {PreparedTreemapData} from './types';
 
+import './styles.scss';
+
 async function prepareShapeData({
     series,
     boundsWidth,

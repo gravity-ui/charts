@@ -137,6 +137,18 @@ test.describe('Waterfall series', () => {
             });
         }
 
+        test('Uses the theme color for connectors', async ({mount}) => {
+            const component = await mount(<ChartTestStory data={createData()} />);
+            const stroke = 'rgb(12, 34, 56)';
+            await component.evaluate((root, color) => {
+                root.style.setProperty('--g-color-line-generic-active', color);
+            }, stroke);
+            await expect(component.locator('.gcharts-waterfall__connector').first()).toHaveCSS(
+                'stroke',
+                stroke,
+            );
+        });
+
         test('Toggle on chart updates', async ({mount}) => {
             const component = await mount(<ChartTestStory data={createData()} />);
             const connectors = component.locator('.gcharts-waterfall__connector');

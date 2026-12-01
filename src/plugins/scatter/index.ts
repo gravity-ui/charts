@@ -23,6 +23,8 @@ import type {PreparedScatterSeries} from './prepared-series';
 import {renderScatter} from './renderer';
 import type {PreparedScatterShapeData} from './types';
 
+import './styles.scss';
+
 async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
     const {
         series,
