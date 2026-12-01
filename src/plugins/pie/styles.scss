@@ -1,10 +1,4 @@
-@use '../series-label';
-
 .gcharts-pie {
-    &__label {
-        @include series-label.styles;
-    }
-
     &__segment {
         stroke: var(--g-color-base-background);
     }

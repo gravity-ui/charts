@@ -36,8 +36,6 @@ import {renderBarY} from './renderer';
 import {getBarYStackLabelAnchors} from './stack-labels';
 import type {BarYShapesArgs} from './types';
 
-import './styles.scss';
-
 async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
     const {series, seriesOptions, xAxis, xScale, yAxis, yScale, boundsHeight, boundsWidth} = args;
 

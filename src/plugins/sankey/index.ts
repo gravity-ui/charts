@@ -18,6 +18,8 @@ import type {PreparedSankeySeries} from './prepared-series';
 import {renderSankey} from './renderer';
 import type {PreparedSankeyData} from './types';
 
+import './styles.scss';
+
 function getLinkValue({target, data: source, value}: TooltipDataChunkSankey) {
     return value ?? source.links.find((link) => link.name === target?.name)?.value;
 }

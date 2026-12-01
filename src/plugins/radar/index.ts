@@ -18,8 +18,6 @@ import type {PreparedRadarSeries} from './prepared-series';
 import {renderRadar} from './renderer';
 import type {PreparedRadarData} from './types';
 
-import './styles.scss';
-
 async function prepareShapeData({
     series,
     boundsWidth,

@@ -1,4 +1,4 @@
-@mixin styles {
+:where(text.gcharts-series-label) {
     user-select: none;
     pointer-events: none;
     dominant-baseline: hanging;

@@ -7,6 +7,8 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {PreparedLegend, PreparedSeriesOptions} from '~core/series/types';
 import {getDomainDataXBySeries, getDomainDataYBySeries} from '~core/utils/common';
+import {getLabelRect} from '~core/utils/labels';
+import * as textUtils from '~core/utils/text';
 
 import type {AreaRangeSeries, AreaRangeSeriesData, ChartSeriesOptions} from '../../../types';
 import {formatAreaRangeDataLabel} from '../format';
@@ -48,6 +50,42 @@ function createArgs(
 }
 
 describe('area-range plugin', () => {
+    describe('data label placement', () => {
+        beforeEach(() => {
+            jest.spyOn(textUtils, 'createLabelMeasurer').mockReturnValue(
+                async (_text, _style, html) => ({
+                    width: 40,
+                    height: 20,
+                    hangingOffset: html ? 0 : 2,
+                }),
+            );
+        });
+
+        afterEach(() => jest.restoreAllMocks());
+
+        test.each([false, true])(
+            'centers labels in the visible range with html=%s',
+            async (html) => {
+                const args = createArgs(
+                    [
+                        {x: 1, y0: 14, y1: 30},
+                        {x: 2, y0: 20, y1: 70},
+                        {x: 3, y0: 39, y1: 40},
+                    ],
+                    {dataLabels: {enabled: true, padding: 6, html}},
+                );
+                const [result] = await prepareAreaRangeData(args);
+                const labels = html ? result.htmlLabels : result.svgLabels;
+
+                expect(labels.map(getLabelRect)).toMatchObject([
+                    {x: 80, y: 80},
+                    {x: 180, y: 40},
+                    {x: 280, y: 0},
+                ]);
+            },
+        );
+    });
+
     describe('boundary markers', () => {
         test('shows both hover boundaries by default for a real tooltip selection', async () => {
             const args = createArgs([{x: 1, y0: 5, y1: 10}]);

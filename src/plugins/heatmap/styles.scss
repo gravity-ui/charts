@@ -1,7 +1,0 @@
-@use '../series-label';
-
-.gcharts-heatmap {
-    &__label {
-        @include series-label.styles;
-    }
-}

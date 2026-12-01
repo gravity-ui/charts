@@ -36,8 +36,6 @@ import {getBarXStackLabelAnchors} from './stack-labels';
 import type {PreparedBarXData} from './types';
 import {getBarXStackKey} from './utils';
 
-import './styles.scss';
-
 async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
     const {
         series,

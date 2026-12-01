@@ -238,10 +238,7 @@ export function renderStackLabels(plot: SVGGElement, labels: SvgLabel[] = []) {
         container,
         data: labels,
         className: 'gcharts-stack-labels__label',
-    })
-        .style('dominant-baseline', 'hanging')
-        .style('pointer-events', 'none')
-        .style('user-select', 'none');
+    });
     // WebKit resets the baseline on nested tspans unless it is set explicitly.
     selection.selectAll('tspan').style('dominant-baseline', 'hanging');
 }

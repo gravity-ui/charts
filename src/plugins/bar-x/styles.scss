@@ -1,7 +1,0 @@
-@use '../series-label';
-
-.gcharts-bar-x {
-    &__label {
-        @include series-label.styles;
-    }
-}
