@@ -78,7 +78,7 @@ test('unzoomed columns on a linear X axis use the numeric spacing of points', as
         {x: 120, total: true},
     ]);
 
-    expect(shapes.map(({width}) => width)).toEqual([14.4, 14.4, 14.4, 14.4]);
+    expect(shapes.map(({width}) => width)).toEqual([16, 16, 16, 16]);
 });
 
 test('a single column on an unzoomed linear X axis is centered and uses the default maximum width', async () => {
@@ -98,9 +98,9 @@ test('a null waterfall options object uses the default column width', async () =
 
 test.each([
     [{}, 50],
-    [JSON.parse('{"barMaxWidth":null,"barPadding":0.9}'), 36],
+    [JSON.parse('{"barMaxWidth":null,"barPadding":0.9}'), 40],
     [JSON.parse('{"barPadding":null,"barMaxWidth":17}'), 17],
-    [{barPadding: 0.9}, 36],
+    [{barPadding: 0.9}, 40],
     [{barMaxWidth: 0.5}, 1],
 ] as const)('sizes columns on a fixed linear X axis with options %j', async (waterfall, width) => {
     const {shapes} = await prepareUnzoomedWaterfall(

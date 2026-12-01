@@ -5,7 +5,7 @@ import sortBy from 'es-toolkit/compat/sortBy';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesOptions} from '~core/series/types';
-import {getBarBandContentSize, getBarWidth} from '~core/shapes/bar-width';
+import {getBarWidth} from '~core/shapes/bar-width';
 import {PLOT_BOUNDS_PIXEL_TOLERANCE, getXValue, getYValue} from '~core/shapes/utils';
 import {isPointDataLabelEnabled} from '~core/utils';
 import {getBarBandSize} from '~core/utils/band-size';
@@ -129,7 +129,7 @@ export const prepareWaterfallData = async (args: {
         xAxis,
         xScale,
     });
-    const rectWidth = getBarWidth(getBarBandContentSize(bandWidth), barPadding, barMaxWidth);
+    const rectWidth = getBarWidth(bandWidth, barPadding, barMaxWidth);
 
     const result: PreparedWaterfallData[] = [];
     for (const item of data) {

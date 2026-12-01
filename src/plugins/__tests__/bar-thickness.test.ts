@@ -44,13 +44,15 @@ const cases: {plugin: SeriesPlugin; horizontal: boolean; raw: ChartSeries}[] = [
 ];
 
 describe.each(cases)('$raw.type thickness', ({plugin, horizontal, raw}) => {
+    const isWaterfall = raw.type === 'waterfall';
     test.each([
-        {spacing: 40, options: {}, expected: 28.8},
+        {spacing: 40, options: {}, expected: isWaterfall ? 32 : 28.8},
+        {spacing: 40, options: {barPadding: 0}, expected: isWaterfall ? 39 : 35},
         {spacing: 100, options: {}, expected: 50},
         {spacing: 0.5, options: {}, expected: 1},
         {spacing: 0, options: {}, expected: 1},
         {spacing: 40, options: {barMaxWidth: 12}, expected: 12},
-        {spacing: 40, options: {barPadding: 0.75}, expected: 9},
+        {spacing: 40, options: {barPadding: 0.75}, expected: isWaterfall ? 10 : 9},
     ])(
         'uses $expected px at $spacing px spacing with $options',
         async ({spacing, options, expected}) => {
