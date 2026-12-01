@@ -12,6 +12,7 @@ import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import type {XRangeSeries, XRangeSeriesData} from '../../types';
+import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
 import {xRangeDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -33,7 +34,8 @@ async function prepareLayer(
     }
 
     const data = await prepareXRangeData({
-        series: series,
+        series,
+        options: args.seriesOptions['x-range'],
         xAxis,
         xScale,
         yAxis: yAxis ?? [],
@@ -68,6 +70,11 @@ export const xRangePlugin = {
     type: 'x-range',
     series: {
         optionsDefaults: xRangeDefaults,
+        validate: ({seriesOptions}) => {
+            const options = seriesOptions?.['x-range'];
+            validateBarPadding(options?.barPadding ?? undefined);
+            validateBarMaxWidth(options?.barMaxWidth ?? undefined);
+        },
         prepare: prepareXRangeSeries,
     },
     axes: {

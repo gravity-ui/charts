@@ -6,11 +6,12 @@ import {getRegisteredSeriesTypes, getSeriesPlugin} from './seriesRegistry';
 import type {PreparedSeriesOptions} from './types';
 
 export const getPreparedOptions = (options?: ChartSeriesOptions): PreparedSeriesOptions => {
-    const defaults = Object.fromEntries(
-        getRegisteredSeriesTypes().flatMap((type) => {
-            const defaults = getSeriesPlugin(type).series.optionsDefaults;
-            return defaults ? [[type, defaults]] : [];
-        }),
-    );
-    return merge({} as PreparedSeriesOptions, defaults, options);
+    const defaults: Record<string, unknown> = {};
+    for (const type of getRegisteredSeriesTypes()) {
+        const {optionsDefaults} = getSeriesPlugin(type).series;
+        if (optionsDefaults) {
+            defaults[type] = optionsDefaults;
+        }
+    }
+    return merge({}, defaults, options);
 };

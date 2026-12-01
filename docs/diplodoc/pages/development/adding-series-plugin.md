@@ -110,7 +110,7 @@ After these changes, a chart can use:
 }
 ```
 
-For namespace options, extend `ChartSeriesOptions`, add `options` to the plugin's type map, and provide `series.optionsDefaults`. Layer preparation and rendering receive defaults merged with user options; `series.prepare` receives raw options and resolves its own fallbacks. Keep defaults immutable.
+For namespace options, extend `ChartSeriesOptions`, add `options` to the plugin's type map, and define defaults in the plugin’s `defaults.ts`. Assign them to `series.optionsDefaults`. Layer preparation and rendering receive nested defaults merged with user options; `series.prepare` receives raw options and resolves its own fallbacks. Keep defaults immutable.
 
 ## 4. Add capabilities as needed
 

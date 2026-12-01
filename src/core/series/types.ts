@@ -20,6 +20,7 @@ import type {
     BaseSeriesLegend,
     BaseTextStyle,
     ChartLegend,
+    ChartSeriesOptions,
     ChartSeriesRangeSliderOptions,
     LineSeriesLineBaseStyle,
     MeaningfulAny,
@@ -27,7 +28,7 @@ import type {
     RectLegendSymbolOptions,
     SymbolLegendSymbolOptions,
 } from '../../types';
-import type {DashStyle, SeriesOptionsDefaults, SymbolType} from '../constants';
+import type {DashStyle, SymbolType} from '../constants';
 
 export type PreparedAnnotation = {
     label: {
@@ -222,6 +223,6 @@ export type PreparedZoomableSeries = Extract<
     }
 >;
 
-export type PreparedSeriesOptions = SeriesOptionsDefaults;
+export type PreparedSeriesOptions = ChartSeriesOptions;
 
 export type StackedSeries = BarXSeries | AreaSeries | BarYSeries;

@@ -45,10 +45,7 @@ async function prepare(
     }) as PreparedBarXSeries[];
     return prepareBarXData({
         series,
-        seriesOptions: {
-            ...getPreparedOptions(),
-            'bar-x': {...getPreparedOptions()['bar-x'], stackGap: options.stackGap ?? 1},
-        },
+        seriesOptions: getPreparedOptions({'bar-x': {stackGap: options.stackGap}}),
         xAxis: {type: 'linear'} as PreparedXAxis,
         xScale: scaleLinear()
             .domain([0, 2])

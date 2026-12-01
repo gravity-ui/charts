@@ -1534,7 +1534,7 @@ test.describe('Bar-x series', () => {
             );
 
             await expect
-                .poll(async () => (await getLocatorBoundingBox(totalLabel)).x)
+                .poll(async () => (await totalLabel.boundingBox())?.x)
                 .toBeLessThan(before.x - 50);
             await expect(totalLabel).toHaveText('21');
             await expect(pointLabel).toHaveCount(0);
