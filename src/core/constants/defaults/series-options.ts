@@ -16,7 +16,7 @@ export type SeriesOptionsDefaults = Partial<ChartSeriesOptions> &
     DefaultBarXSeriesOptions &
     DefaultBarYSeriesOptions &
     DefaultWaterfallSeriesOptions & {
-        'x-range': {borderRadius: number};
+        'x-range': {barMaxWidth: number; barPadding: number; borderRadius: number};
     };
 
 export const seriesRangeSliderOptionsDefaults: Required<ChartSeriesRangeSliderOptions> = {

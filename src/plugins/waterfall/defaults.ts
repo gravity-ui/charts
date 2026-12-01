@@ -1,8 +1,9 @@
+import {DEFAULT_BAR_MAX_WIDTH, DEFAULT_BAR_PADDING} from '~core/shapes/bar-constants';
 import type {ChartSeriesOptions} from '~core/types';
 
 export const waterfallDefaults = {
-    barMaxWidth: 50,
-    barPadding: 0.2,
+    barMaxWidth: DEFAULT_BAR_MAX_WIDTH,
+    barPadding: DEFAULT_BAR_PADDING,
     states: {
         hover: {
             enabled: true,

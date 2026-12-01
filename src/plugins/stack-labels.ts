@@ -55,31 +55,45 @@ function getAllSignsStackLabelGroup<T>(points: T[], getValue: (item: T) => numbe
     });
     const total = sumDecimals(points.map(getValue));
 
-    return {points, edgePoints, negative, total};
+    return {points, edgePoints, negative, total, hasSeparateNegativeGroup: false};
 }
 
 function getPerSignStackLabelGroups<T>(points: T[], getValue: (item: T) => number) {
     const pointsBySign = group(points, (item) => getValue(item) < 0);
+    const hasSeparateNegativeGroup = pointsBySign.has(true);
 
     return [false, true].flatMap((negative) => {
         const signPoints = pointsBySign.get(negative);
         if (!signPoints) return [];
 
         const total = sumDecimals(signPoints.map(getValue));
-        if (total === 0 && pointsBySign.has(true)) return [];
-
-        return [{points: signPoints, edgePoints: signPoints, negative, total}];
+        return [
+            {points: signPoints, edgePoints: signPoints, negative, total, hasSeparateNegativeGroup},
+        ];
     });
 }
 
-export function getStackLabelValue(
-    options: StackLabelsOptions | undefined,
-    points: StackLabelsAggregationArgs['points'],
-    total: number,
-): number {
-    return typeof options?.aggregation === 'function'
-        ? options.aggregation({points: points.map(getSourcePoint)})
-        : total;
+interface GetStackLabelValueArgs<T> {
+    points: readonly T[];
+    axisTotal: number;
+    options?: StackLabelsOptions;
+    hasSeparateNegativeGroup?: boolean;
+    getPoint: (item: T) => StackLabelsAggregationArgs['points'][number];
+}
+
+export function getStackLabelValue<T>({
+    points,
+    axisTotal,
+    options,
+    hasSeparateNegativeGroup,
+    getPoint,
+}: GetStackLabelValueArgs<T>): number | undefined {
+    const total =
+        typeof options?.aggregation === 'function'
+            ? options.aggregation({points: points.map((item) => getSourcePoint(getPoint(item)))})
+            : axisTotal;
+
+    return hasSeparateNegativeGroup && axisTotal === 0 && total === 0 ? undefined : total;
 }
 
 interface StackLabelCandidate extends LabelRect {

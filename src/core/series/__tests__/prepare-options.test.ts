@@ -23,6 +23,12 @@ it('merges shared user options independently and preserves plugin defaults', () 
     });
 });
 
+it('preserves the x-range width limit when overriding its padding', () => {
+    const options = getPreparedOptions({'x-range': {barPadding: 0}});
+
+    expect(options['x-range']).toMatchObject({barMaxWidth: 50, barPadding: 0, borderRadius: 0});
+});
+
 it('reads defaults from the registered plugin', () => {
     jest.isolateModules(() => {
         const {registerSeriesPlugin} = jest.requireActual<typeof Registry>('../seriesRegistry');

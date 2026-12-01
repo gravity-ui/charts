@@ -113,7 +113,9 @@ export interface StackLabelsOptions<T = MeaningfulAny> {
     mode?: 'perSign' | 'allSigns';
     /**
      * Calculate the label value from the points grouped by `mode`.
-     * Return a finite number; NaN and infinite results hide the label. Returning zero does not itself hide it.
+     * Return a finite number. NaN and infinite results hide the label.
+     * In `perSign` mode, a group of zero axis values has no separate label if its total is zero
+     * and a participating series contributes a negative value to the same stack at that position.
      * Area totals include isolated real points. `allSigns` can anchor the label to a visible marker at a gap.
      * - `'sum'`: Sum raw values (`x` for bar-y, `y` for bar-x and area).
      * @default 'sum'
@@ -443,6 +445,20 @@ export interface ChartSeriesOptions<T = MeaningfulAny> {
         };
     };
     'x-range'?: {
+        /**
+         * Maximum interval height in pixels. The interval spans x0 to x1 on the X axis.
+         * @minimum 1
+         * @default 50
+         */
+        barMaxWidth?: number;
+        /**
+         * Vertical padding as a fraction of the space allocated to an interval.
+         * Larger values make thinner intervals centered on the same Y coordinate.
+         * @minimum 0
+         * @maximum 1
+         * @default 0.2
+         */
+        barPadding?: number;
         /**
          * The corner radius of the border surrounding each bar.
          * @default 0
