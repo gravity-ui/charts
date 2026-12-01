@@ -8,7 +8,7 @@ import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarWidth} from '~core/shapes/bar-width';
 import {PLOT_BOUNDS_PIXEL_TOLERANCE, getXValue, getYValue} from '~core/shapes/utils';
 import {isPointDataLabelEnabled} from '~core/utils';
-import {getBarBandSize} from '~core/utils/band-size';
+import {getBandSize} from '~core/utils/band-size';
 import {getFormattedValue} from '~core/utils/format';
 import {placeRectLabel} from '~core/utils/rect-label-placement';
 import {createLabelMeasurer} from '~core/utils/text';
@@ -78,7 +78,7 @@ function getBandWidth(args: {
         xAxis.type === 'category'
             ? xScale.domain()
             : series.flatMap((s) => s.data.map((point) => Number(point.x)));
-    return getBarBandSize({domain, scale: xScale as AxisScale<AxisDomain>});
+    return getBandSize({domain, scale: xScale as AxisScale<AxisDomain>});
 }
 
 interface DataItem {

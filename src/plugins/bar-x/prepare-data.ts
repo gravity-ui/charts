@@ -10,7 +10,7 @@ import {prepareAnnotation} from '~core/series/prepare-annotation';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarBandContentSize, getBarLayout, getBarWidthBySeries} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isPointDataLabelEnabled} from '~core/utils';
-import {getBarBandSize} from '~core/utils/band-size';
+import {getBandSize} from '~core/utils/band-size';
 import {getFormattedValue} from '~core/utils/format';
 import {getPositiveShare} from '~core/utils/percentage';
 import {hasOutsideOnlyPlacement, placeRectLabel} from '~core/utils/rect-label-placement';
@@ -229,7 +229,7 @@ export const prepareBarXData = async (args: {
     const result: PreparedBarXData[] = [];
 
     const {barMaxWidth, barPadding, groupPadding} = seriesOptions['bar-x'];
-    const bandSize = getBarBandSize({
+    const bandSize = getBandSize({
         domain: Array.from(domain),
         scale: xScale as AxisScale<AxisDomain>,
     });

@@ -7,7 +7,7 @@ import type {PreparedSeriesOptions} from '~core/series/types';
 import {getSeriesStackId} from '~core/series/utils';
 import {getBarBandContentSize, getBarLayout} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isBandScale} from '~core/utils';
-import {getBarBandSize} from '~core/utils/band-size';
+import {getBandSize} from '~core/utils/band-size';
 
 import type {BarYSeriesData} from '../../types';
 
@@ -68,7 +68,7 @@ export function getBarYLayout(args: {
     const {groupedData, seriesOptions, scale} = args;
     const {barMaxWidth, barPadding, groupPadding} = seriesOptions['bar-y'];
     const domain = Object.keys(groupedData);
-    const bandSize = getBarBandSize({domain, scale: scale as AxisScale<AxisDomain>});
+    const bandSize = getBandSize({domain, scale: scale as AxisScale<AxisDomain>});
     const layoutSeries = new Set<PreparedBarYSeries>();
     const categoryDomain = isBandScale(scale) ? new Set(scale.domain().map(String)) : undefined;
     let maxGroupSize = 1;

@@ -16,37 +16,27 @@ export function getBandSize({domain, scale}: BandSizeArgs) {
         return scale.bandwidth();
     }
 
+    const distinct = new Set<number>();
+    for (const value of domain) {
+        const position = Number(value);
+        if (value !== null && Number.isFinite(position)) distinct.add(position);
+    }
+    if (!distinct.size) return 0;
+
     const range = scale.range();
-    const plotHeight = Math.abs(range[0] - range[1]);
+    const plotSize = Math.abs(range[0] - range[1]);
+    if (distinct.size === 1) return plotSize;
 
-    if (domain.length === 1) {
-        return plotHeight;
-    }
-
-    // for the numeric or datetime axes, you first need to count domain.length + 1,
-    // since the extreme points are located not in the center of the bar, but along the edges of the axes
-    let bandWidth = plotHeight / (domain.length - 1);
-    domain.forEach((current, index) => {
-        if (index > 0) {
-            const prev = domain[index - 1];
-            const prevY = scale(prev);
-            const currentY = scale(current);
-            if (typeof prevY === 'number' && typeof currentY === 'number') {
-                const distance = Math.abs(prevY - currentY);
-                bandWidth = Math.min(bandWidth, distance);
-            }
+    // Neighboring coordinates on a continuous axis can be far apart in the input array.
+    const positions = [...distinct].sort((a, b) => a - b);
+    let bandSize = plotSize / (positions.length - 1);
+    let previous = scale(positions[0]);
+    for (let i = 1; i < positions.length; i++) {
+        const current = scale(positions[i]);
+        if (typeof previous === 'number' && typeof current === 'number') {
+            bandSize = Math.min(bandSize, Math.abs(current - previous));
         }
-    });
-
-    return bandWidth;
-}
-
-/** Bars on continuous axes share the smallest spacing between distinct positions. */
-export function getBarBandSize({domain, scale}: BandSizeArgs) {
-    if (scale && !isBandScale(scale)) {
-        const positions = [...new Set(domain.map(Number).filter(Number.isFinite))];
-        positions.sort((a, b) => a - b);
-        return getBandSize({domain: positions, scale});
+        previous = current;
     }
-    return getBandSize({domain, scale});
+    return bandSize;
 }

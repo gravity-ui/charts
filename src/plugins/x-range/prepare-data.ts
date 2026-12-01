@@ -13,7 +13,7 @@ import {
     getTextWithElipsis,
     isPointDataLabelEnabled,
 } from '~core/utils';
-import {getBarBandSize} from '~core/utils/band-size';
+import {getBandSize} from '~core/utils/band-size';
 import {getFormattedValue} from '~core/utils/format';
 
 import type {HtmlItem, LabelData} from '../../types';
@@ -54,7 +54,7 @@ export async function prepareXRangeData(
         yAxis[0].type === 'category'
             ? yScale.domain()
             : series.flatMap((s) => s.data.map((point) => Number(point.y)));
-    const bandSize = getBarBandSize({domain, scale: yScale as AxisScale<AxisDomain>});
+    const bandSize = getBandSize({domain, scale: yScale as AxisScale<AxisDomain>});
     const barSize = getBarWidth(
         getBarBandContentSize(bandSize),
         args.options.barPadding,
