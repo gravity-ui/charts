@@ -196,7 +196,7 @@ export async function prepareXRangeData(
                 style: dataLabels.style,
                 textAnchor: 'middle',
                 x: visibleCenterX,
-                y: item.y + item.height / 2,
+                y: item.y + (item.height - height) / 2 + hangingOffset,
                 series: item.series,
             };
             item.svgLabels.push(svgItem);

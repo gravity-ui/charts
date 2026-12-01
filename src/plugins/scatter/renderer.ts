@@ -20,6 +20,8 @@ import {block} from '../../utils';
 import type {MarkerData, PreparedScatterShapeData} from './types';
 
 const b = block('scatter');
+const pointLabelClassName = b('label');
+const clusterLabelClassName = b('cluster-label');
 
 export function renderScatter(
     elements: {
@@ -47,11 +49,8 @@ export function renderScatter(
     renderDataLabels({
         container: select(elements.labelsPlot),
         data: preparedData.svgLabels,
-        className: b('label'),
-    })
-        .attr('class', (data) => (data.cluster ? b('cluster-label') : b('label')))
-        .attr('dominant-baseline', (data) => (data.cluster ? 'central' : null))
-        .attr('pointer-events', (data) => (data.cluster ? 'none' : null));
+        className: (label) => (label.cluster ? clusterLabelClassName : pointLabelClassName),
+    });
 
     const hoverEnabled = hoverOptions?.enabled;
     const inactiveEnabled = inactiveOptions?.enabled;

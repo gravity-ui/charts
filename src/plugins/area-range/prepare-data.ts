@@ -2,16 +2,20 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {getXValue, getYValue} from '~core/shapes/utils';
-import {preparePointDataLabels, shouldPrepareSeriesDataLabels} from '~core/utils';
+import {isPointDataLabelEnabled, shouldPrepareSeriesDataLabels} from '~core/utils';
 import {createGradientColorResolver} from '~core/utils/gradient';
 import type {ProjectedGradientPoint} from '~core/utils/gradient-reference';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
+import {placeRectLabel} from '~core/utils/rect-label-placement';
+import {createLabelMeasurer} from '~core/utils/text';
 
 import {formatAreaRangeDataLabel} from './format';
 import {prepareAreaRangeMarkers} from './markers';
 import type {PreparedAreaRangeSeries} from './prepared-series';
 import type {AreaRangePointData, PreparedAreaRangeData} from './types';
 import {getRangeBBox, markHiddenRangePoints} from './utils';
+
+const labelPositions = ['inside-center'] as const;
 
 const boundaryPoints = new WeakMap<
     ProjectedGradientPoint[],
@@ -128,14 +132,16 @@ export async function prepareAreaRangeData(
     args: Parameters<typeof projectAreaRangeData>[0],
 ): Promise<PreparedAreaRangeData[]> {
     const {xScale, yAxis, yScale, split, isOutsideBounds, isRangeSlider} = args;
-    const xMax = Math.max(...xScale.range());
+    const boundsWidth = Math.max(...xScale.range());
     const result = projectAreaRangeData(args);
+    const measureLabel = createLabelMeasurer();
     for (const prepared of result) {
         const item = prepared.series;
         const seriesYAxis = yAxis[item.yAxis];
         const seriesYScale = yScale[item.yAxis];
         if (!seriesYScale) continue;
-        const yAxisTop = split.plots[seriesYAxis.plotIndex]?.top || 0;
+        const plot = split.plots[seriesYAxis.plotIndex];
+        const yAxisTop = plot?.top ?? 0;
         const {points, gradientBBox, fillGradientBBox} = prepared;
         prepared.gradientCoords = prepareGradientCoords({
             bbox: gradientBBox,
@@ -190,22 +196,65 @@ export async function prepareAreaRangeData(
                     ),
             }),
         );
-        if (!isRangeSlider && shouldPrepareSeriesDataLabels(item)) {
-            const labels = await preparePointDataLabels({
-                series: item,
-                points: points.filter((point) => !point.hiddenInTooltip),
-                getFormatContext: () => ({}),
-                getLabelText: (point) =>
-                    formatAreaRangeDataLabel({
-                        data: point.data,
-                        format: item.dataLabels.format,
-                    }),
-                xMax,
-                yAxisTop,
-                isOutsideBounds,
+        if (isRangeSlider || boundsWidth <= 0 || !shouldPrepareSeriesDataLabels(item)) {
+            continue;
+        }
+
+        const bounds = {
+            x: 0,
+            y: yAxisTop,
+            width: boundsWidth,
+            height: plot?.height ?? Math.max(...seriesYScale.range()),
+        };
+        if (bounds.height <= 0) continue;
+
+        const {style, html, padding, format} = item.dataLabels;
+        for (const point of points) {
+            if (
+                point.hiddenInTooltip ||
+                point.y0 === null ||
+                point.y1 === null ||
+                !isPointDataLabelEnabled({data: point.data, series: item})
+            ) {
+                continue;
+            }
+
+            const top = Math.max(Math.min(point.y0, point.y1), bounds.y);
+            const bottom = Math.min(Math.max(point.y0, point.y1), bounds.y + bounds.height);
+            if (top > bottom || isOutsideBounds(point.x, (top + bottom) / 2)) {
+                continue;
+            }
+
+            const text = formatAreaRangeDataLabel({data: point.data, format});
+            const {width, height, hangingOffset} = await measureLabel(text, style, html);
+            const size = {width, height};
+            const position = placeRectLabel({
+                // Each sample has a vertical interval and a single X coordinate.
+                anchor: {x: point.x - width / 2, y: top, width, height: bottom - top},
+                bounds,
+                size,
+                axis: 'y',
+                endAtMax: false,
+                padding,
+                positions: labelPositions,
+                fallback: 'show',
             });
-            prepared.svgLabels.push(...labels.svgLabels);
-            prepared.htmlLabels.push(...labels.htmlLabels);
+            if (!position) continue;
+
+            if (html) {
+                prepared.htmlLabels.push({content: text, style, size, ...position});
+            } else {
+                prepared.svgLabels.push({
+                    text,
+                    style,
+                    size: {...size, hangingOffset},
+                    textAnchor: 'middle',
+                    x: position.x + width / 2,
+                    y: position.y + hangingOffset,
+                    series: item,
+                    active: true,
+                });
+            }
         }
     }
     return result;

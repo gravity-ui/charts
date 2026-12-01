@@ -28,16 +28,18 @@ test('refreshes grouped labels without keeping stale labels or hover styling', (
         data: (d) => d.labels,
         className: 'label',
     }).attr('opacity', 0.2);
+    const [first, second] = groups.nodes();
+    expect(first.querySelector('text')?.matches('.gcharts-series-label.label')).toBe(true);
 
     data[0].labels = [{...label, text: 'Updated', x: 30}];
     data[1].labels = [];
     renderDataLabels({
         container: groups,
         data: (d) => d.labels,
-        className: 'label',
+        className: (datum) => `label-${datum.x}`,
     });
 
-    const [first, second] = groups.nodes();
+    expect(first.querySelector('text')?.matches('.gcharts-series-label.label-30')).toBe(true);
     expect(first.getAttribute('transform')).toBe('translate(100, 0)');
     expect(first.querySelectorAll('text')).toHaveLength(1);
     expect(first.querySelector('text')?.textContent).toBe('Updated');

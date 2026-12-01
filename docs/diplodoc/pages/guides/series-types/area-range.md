@@ -76,6 +76,8 @@ Line and fill gradient bounds include both boundaries. The legend uses the fill 
 
 Set `dataLabels.enabled: true` to show each interval as `lower — upper`. Use `dataLabels.format` to format the values; see [Data labels](../data-labels.md) and [Value formatting](../value-formatting.md).
 
+Labels are centered between the visible boundaries at each X position. If the range is too narrow for a label and its padding, the label can extend beyond the band and is shifted into the plot when it would cross the plot edge.
+
 ## Tooltip
 
 Hovering the chart highlights the selected range and shows both formatted boundaries in the tooltip. Built-in tooltip sorting and totals use the range width (`y1 - y0`) as the point value. Chart `pointermove` and `click` events receive the original point, including its `y0` and `y1` values.

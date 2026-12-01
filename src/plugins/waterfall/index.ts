@@ -22,6 +22,8 @@ import type {PreparedWaterfallData} from './types';
 import {getWaterfallPointRole} from './utils';
 import {validateWaterfallSeries} from './validation';
 
+import './styles.scss';
+
 function isPreparedWaterfallSeries(
     series: WaterfallSeries | PreparedWaterfallSeries,
 ): series is PreparedWaterfallSeries {

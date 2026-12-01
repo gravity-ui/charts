@@ -19,6 +19,8 @@ import type {PreparedPieSeries} from './prepared-series';
 import {renderPie} from './renderer';
 import type {PreparedPieData} from './types';
 
+import './styles.scss';
+
 async function prepareShapeData({
     series,
     boundsWidth,

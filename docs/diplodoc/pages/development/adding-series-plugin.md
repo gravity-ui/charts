@@ -71,6 +71,8 @@ Core retains member order, orders layers by first occurrence, prepares them in r
 
 Render geometry into `plot` and SVG labels into `labelsPlot`. Labels sit above shapes and markers. Optional `getClipPath` selects `'bounds'` (default), `'horizontal'`, or `false`.
 
+Use `renderDataLabels` to render prepared SVG labels. It applies the hanging baseline automatically and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
+
 {% note info %}
 
 Clipping applies to shapes and SVG labels. Marker, annotation, and HTML-label layers are separate. Line previews use bounds clipping.
@@ -106,6 +108,8 @@ A missing header value can be replaced by a custom formatter. An omitted header 
 ## 6. Register and integrate
 
 Register the plugin in [plugins/index.ts](https://github.com/gravity-ui/charts/blob/main/src/plugins/index.ts). If the series has default options, define them in its `defaults.ts` and assign them to `optionsDefaults` on the plugin. Chart preparation merges `series.options[type]` over these defaults, including nested fields.
+
+Put series-specific styles in the plugin's `styles.scss` and import it from the plugin's `index.ts`.
 
 Trace shared axes, scales, layers, zoom, and tooltip consumers. Extend the plugin contract when necessary; keep series-name branches and implementation imports out of shared runtime code.
 

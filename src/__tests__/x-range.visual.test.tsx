@@ -21,6 +21,63 @@ function getRangeSliderData(extraData?: DeepPartial<ChartData>): ChartData {
 }
 
 test.describe('X-Range series', () => {
+    test('centers SVG labels like bar-y with inside-center placement', async ({mount}) => {
+        const points = [
+            {x: 40, y: 'A', label: 'Design'},
+            {x: 65, y: 'B', label: 'Planning'},
+            {x: 90, y: 'C', label: 'Delivery'},
+        ];
+        const axes: Pick<ChartData, 'xAxis' | 'yAxis'> = {
+            xAxis: {min: 0, max: 100},
+            yAxis: [{type: 'category', categories: points.map(({y}) => y)}],
+        };
+        const dataLabels = {enabled: true, style: {fontSize: '20px'}};
+        const series: ChartData['series']['data'] = [
+            {
+                type: 'bar-y',
+                name: 'Work',
+                data: points,
+                dataLabels: {...dataLabels, placement: ['inside-center']},
+            },
+            {
+                type: 'x-range',
+                name: 'Work',
+                data: points.map(({x, ...point}) => ({...point, x0: 0, x1: x})),
+                dataLabels,
+            },
+        ];
+        const component = await mount(
+            <div style={{display: 'flex'}}>
+                {series.map((item) => (
+                    <ChartTestStory
+                        key={item.type}
+                        data={{...axes, legend: {enabled: false}, series: {data: [item]}}}
+                    />
+                ))}
+            </div>,
+        );
+
+        const barYLabels = component.locator('.gcharts-bar-y__label');
+        const xRangeLabels = component.locator('.gcharts-x-range__label');
+        const barYSegments = component.locator('.gcharts-bar-y__segment');
+        const xRangeSegments = component.locator('.gcharts-x-range__segment');
+        await expect(barYLabels).toHaveCount(points.length);
+        await expect(xRangeLabels).toHaveCount(points.length);
+        const baseline = await barYLabels.first().evaluate((element) => {
+            return getComputedStyle(element).dominantBaseline;
+        });
+        await expect(xRangeLabels.first()).toHaveCSS('dominant-baseline', baseline);
+
+        for (const [index, {label}] of points.entries()) {
+            const barYText = await getLocatorBoundingBox(barYLabels.filter({hasText: label}));
+            const xRangeText = await getLocatorBoundingBox(xRangeLabels.filter({hasText: label}));
+            const barYBar = await getLocatorBoundingBox(barYSegments.nth(index));
+            const xRangeBar = await getLocatorBoundingBox(xRangeSegments.nth(index));
+            expect(xRangeText.x - xRangeBar.x).toBeCloseTo(barYText.x - barYBar.x, 1);
+            expect(xRangeText.y - xRangeBar.y).toBeCloseTo(barYText.y - barYBar.y, 1);
+        }
+    });
+
     test('Basic', async ({mount}) => {
         const component = await mount(<ChartTestStory data={xRangeBasicData} />);
         await expect(component.locator('svg')).toHaveScreenshot();

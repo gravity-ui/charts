@@ -10,6 +10,38 @@ import {AreaRangeEventsTestStory} from './components/AreaRangeEventsTestStory';
 import {getLocatorBoundingBox} from './utils';
 
 test.describe('Area range series', () => {
+    test('SVG labels are centered without intercepting the pointer', async ({mount}) => {
+        const component = await mount(
+            <ChartTestStory
+                data={{
+                    legend: {enabled: false},
+                    xAxis: {min: 0, max: 4},
+                    yAxis: [{min: 0, max: 30}],
+                    series: {
+                        data: [
+                            {
+                                type: 'area-range',
+                                name: 'Expected temperature',
+                                dataLabels: {enabled: true, padding: 6, style: {fontSize: '16px'}},
+                                data: [
+                                    {x: 1, y0: 8, y1: 18},
+                                    {x: 2, y0: 11, y1: 23},
+                                    {x: 3, y0: 10, y1: 20},
+                                ],
+                            },
+                        ],
+                    },
+                }}
+            />,
+        );
+
+        const labels = component.locator('.gcharts-area-range__label');
+        await expect(labels).toHaveCount(3);
+        await expect(component.locator('svg')).toHaveScreenshot();
+        await expect(labels.first()).toHaveCSS('pointer-events', 'none');
+        await expect(labels.first()).toHaveCSS('user-select', 'none');
+    });
+
     test('hover halos follow both boundaries in both marker modes', async ({mount, page}) => {
         const component = await mount(
             <ChartTestStory
