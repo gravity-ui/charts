@@ -579,11 +579,10 @@ describe('axis padding', () => {
     });
 
     test('fits outside bar-y labels in the slider overview and preserves the selected domain', async () => {
-        const measure = jest.spyOn(textUtils, 'createLabelMeasurer').mockReturnValue(async () => ({
-            width: 40,
-            height: 10,
-            hangingOffset: 0,
-        }));
+        const measure = jest.spyOn(textUtils, 'createLayoutLabelMeasurer').mockReturnValue({
+            measure: () => ({width: 40, height: 10, hangingOffset: 0}),
+            dispose: jest.fn(),
+        });
         try {
             const args = await prepare([
                 {

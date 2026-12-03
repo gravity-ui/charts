@@ -39,6 +39,7 @@ import type {
     ZoomState,
 } from '../../hooks';
 import type {PreparedChart, PreparedTitle} from '../../hooks/types';
+import {prepareRangeSliderScales} from '../../hooks/useRangeSlider/prepare-scales';
 import type {GradientLayoutReference} from '../../hooks/useShapes/types';
 import type {ChartAxisType, ChartData, LegendConfig} from '../../types';
 import {getInitialRangeSliderState} from '../utils';
@@ -382,20 +383,35 @@ export function useChartInnerProps(props: Props) {
             });
 
             if (rangeSliderInitPendingRef.current && xScale && !isBandScale(xScale)) {
+                const {xScale: overviewScale} = await prepareRangeSliderScales({
+                    boundsHeight: preparedRangeSlider.height,
+                    boundsWidth,
+                    height,
+                    preparedChart,
+                    preparedLegend,
+                    legendConfig,
+                    preparedSeries: allPreparedSeries,
+                    preparedSeriesOptions,
+                    width,
+                    xAxis: data.xAxis,
+                    yAxis: data.yAxis,
+                });
                 // A superseded run must not consume the initialization requested by a newer one.
                 if (currentRunRef.current !== currentRun) {
                     return;
                 }
 
                 rangeSliderInitPendingRef.current = false;
-                const initialRangeSliderState = getInitialRangeSliderState({
-                    defaultRange: preparedRangeSlider.defaultRange,
-                    xScale,
-                });
+                if (overviewScale && !isBandScale(overviewScale)) {
+                    const initialRangeSliderState = getInitialRangeSliderState({
+                        defaultRange: preparedRangeSlider.defaultRange,
+                        xScale: overviewScale,
+                    });
 
-                if (!isEqual(initialRangeSliderState, rangeSliderState)) {
-                    updateRangeSliderState(initialRangeSliderState);
-                    return;
+                    if (!isEqual(initialRangeSliderState, rangeSliderState)) {
+                        updateRangeSliderState(initialRangeSliderState);
+                        return;
+                    }
                 }
             }
 

@@ -29,11 +29,13 @@ interface RectLabelPlacementArgs {
 }
 
 function contains(outer: Rect, inner: Rect) {
+    // Scale inversion and reprojection can leave an exact fit a fraction of a pixel outside.
+    const tolerance = 1e-6;
     return (
-        inner.x >= outer.x &&
-        inner.y >= outer.y &&
-        inner.x + inner.width <= outer.x + outer.width &&
-        inner.y + inner.height <= outer.y + outer.height
+        inner.x >= outer.x - tolerance &&
+        inner.y >= outer.y - tolerance &&
+        inner.x + inner.width <= outer.x + outer.width + tolerance &&
+        inner.y + inner.height <= outer.y + outer.height + tolerance
     );
 }
 

@@ -5,7 +5,7 @@ import {getChartDimensions, isAxisRelatedSeries} from '~core/utils';
 
 import type {RangeSliderState, ZoomState} from '../../hooks';
 import {getAxes} from '../../hooks/useAxis';
-import {createScales} from '../../hooks/useAxisScales';
+import {createScalesAfterFonts} from '../../hooks/useAxisScales';
 import type {ChartData} from '../../types';
 
 import {recalculateYAxisLabelsWidth} from './utils';
@@ -40,7 +40,7 @@ export async function prepareAxisLayout(args: Args) {
             chartWidth: args.width,
         });
         const scales = args.preparedSeries.some(isAxisRelatedSeries)
-            ? createScales({
+            ? await createScalesAfterFonts({
                   yDomainValues: args.yDomainValues,
                   boundsWidth,
                   boundsHeight,

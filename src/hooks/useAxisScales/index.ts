@@ -149,3 +149,13 @@ export const createScales = (args: Args) => {
     }
     return scales;
 };
+
+export async function createScalesAfterFonts(args: Args) {
+    await document.fonts.ready;
+    const scales = createScales(args);
+    if (document.fonts.status !== 'loading') return scales;
+
+    // Measuring a custom label may load a font that the axes did not use.
+    await document.fonts.ready;
+    return createScales(args);
+}

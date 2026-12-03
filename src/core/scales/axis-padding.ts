@@ -129,7 +129,7 @@ function fitAxis(args: {
     const afterEnabled = afterConfigured || (afterFree && points.some((p) => p[afterExtent] > 0));
     if (!beforeEnabled && !afterEnabled && !args.syncTicks) return;
     // Keep at least one pixel for data even when requested extents exceed the axis length.
-    const limit = (span - 1) / Math.max(1, Number(beforeEnabled) + Number(afterEnabled));
+    const limit = span - 1;
     const originalInverse =
         axis.type === 'datetime' ? scaleLinear().domain(domain).range(range) : scale;
     const constraints: PaddingConstraint[] = [];
@@ -167,6 +167,7 @@ function fitAxis(args: {
     for (let pass = 0; pass < 8; pass++) {
         let before = 0;
         let after = 0;
+        let exhausted = false;
         const projected = constraints.map((c) => ({...c, position: (scale(c.value) - lo) / span}));
         for (let iteration = 0; iteration < 32; iteration++) {
             let nextBefore = before;
@@ -188,6 +189,12 @@ function fitAxis(args: {
             }
             nextBefore = Math.min(limit, nextBefore);
             nextAfter = Math.min(limit, nextAfter);
+            if (nextBefore + nextAfter > limit) {
+                before = limit * (nextBefore / (nextBefore + nextAfter));
+                after = limit - before;
+                exhausted = true;
+                break;
+            }
             const delta = nextBefore - before + nextAfter - after;
             before = nextBefore;
             after = nextAfter;
@@ -248,7 +255,7 @@ function fitAxis(args: {
             });
             if (!isValidDomain(synced)) break;
             scale.domain(synced);
-            if (limited) break;
+            if (limited || exhausted) break;
             continue;
         }
         const expandedDomain = nextDomain.slice();
@@ -290,7 +297,12 @@ function fitAxis(args: {
             break;
         }
         scale.domain(nextDomain);
-        if (limited || nextDomain.every((value, index) => value === currentDomain[index])) break;
+        if (
+            limited ||
+            exhausted ||
+            nextDomain.every((value, index) => value === currentDomain[index])
+        )
+            break;
     }
 }
 

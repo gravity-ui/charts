@@ -5,23 +5,16 @@ import isEqual from 'es-toolkit/compat/isEqual';
 
 import type {UseBrushProps} from '~core/brush/types';
 import {getNormalizedSelection, isOneDimensionalSelection} from '~core/brush/utils';
-import type {PreparedSplit} from '~core/layout/split-types';
 import {getRangeSliderOffsetTop, getRangeSliderSelection} from '~core/range-slider/utils';
 import type {ChartScale} from '~core/scales/types';
 import {isBandScale} from '~core/utils';
 import {selectionToZoomBounds} from '~core/zoom/utils';
 
 import {useAsyncState} from '../../components/ChartInner/utils';
-import {getAxes} from '../useAxis';
-import {createScales} from '../useAxisScales';
 import {getShapes} from '../useShapes';
 
+import {EMPTY_PREPARED_SPLIT, prepareRangeSliderScales} from './prepare-scales';
 import type {PreparedRangeSliderProps, UseRangeSliderProps} from './types';
-
-export const EMPTY_PREPARED_SPLIT: PreparedSplit = {
-    plots: [],
-    gap: 0,
-};
 
 export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderProps {
     const {
@@ -63,8 +56,9 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         renderControllerRef.current?.abort();
         const controller = new AbortController();
         renderControllerRef.current = controller;
-        const {xAxis: preparedXAxis, yAxis: preparedYAxis} = await getAxes({
+        const {preparedXAxis, preparedYAxis, xScale, yScale} = await prepareRangeSliderScales({
             boundsHeight: preparedRangeSlider.height,
+            boundsWidth,
             height,
             preparedChart,
             preparedLegend,
@@ -74,16 +68,6 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
             width,
             xAxis,
             yAxis,
-        });
-        const {xScale, yScale} = createScales({
-            boundsHeight: preparedRangeSlider.height,
-            boundsWidth,
-            isRangeSlider: true,
-            series: preparedSeries,
-            seriesOptions: preparedSeriesOptions,
-            split: EMPTY_PREPARED_SPLIT,
-            xAxis: preparedXAxis,
-            yAxis: preparedYAxis,
         });
         const {shapes, rendering} = await getShapes({
             signal: controller.signal,

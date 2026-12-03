@@ -32,7 +32,6 @@ export type PreparedBarYSeries = {
         enabled: boolean;
         inside: boolean;
         style: BaseTextStyle;
-        measured?: ReadonlyMap<BarYSeriesData, MeasuredBarYLabel>;
         html: boolean;
         format?: BarYValueFormat;
         allowOverlap: boolean;
