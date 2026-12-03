@@ -114,7 +114,7 @@ export const waterfallPlugin: SeriesPlugin<WaterfallSeries, TooltipDataChunkWate
         },
     },
     prepareSeries: prepareWaterfallSeries,
-    validate: ({series}) => validateWaterfallSeries(series),
+    validate: validateWaterfallSeries,
     getColorValue: (point) => (getWaterfallPointRole(point) === 'change' ? point.y : undefined),
     prepareShapeData,
     renderShapes: function ({

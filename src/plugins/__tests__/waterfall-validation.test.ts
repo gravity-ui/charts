@@ -1,7 +1,41 @@
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
-import type {ValueFormat, WaterfallSeries} from '../../types';
+import type {LineSeries, ValueFormat, WaterfallSeries} from '../../types';
+
+describe('waterfall series count', () => {
+    const income: WaterfallSeries = {
+        type: 'waterfall',
+        name: 'Income',
+        data: [{x: 0, y: 100}],
+    };
+    const expenses: WaterfallSeries = {
+        type: 'waterfall',
+        name: 'Expenses',
+        data: [{x: 1, y: -30}],
+    };
+    const target: LineSeries = {
+        type: 'line',
+        name: 'Target',
+        data: [{x: 0, y: 80}],
+    };
+
+    test.each([
+        {scenario: 'adjacent', series: [income, expenses]},
+        {scenario: 'separated by a line series', series: [income, target, expenses]},
+    ])('rejects two waterfall series that are $scenario', ({series}) => {
+        expect(() => validateData({series: {data: series}})).toThrow(
+            expect.objectContaining({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: 'A chart supports at most one waterfall series',
+            }),
+        );
+    });
+
+    test('accepts a single waterfall series alongside a line series', () => {
+        expect(() => validateData({series: {data: [income, target]}})).not.toThrow();
+    });
+});
 
 function validateConnectors(connectors: unknown) {
     const series: WaterfallSeries = {

@@ -1,3 +1,4 @@
+import type {ValidateSeriesArgs} from '~core/series/plugin';
 import {
     validateEnabled,
     validateObject,
@@ -13,7 +14,15 @@ function invalid(message: string): never {
     throw new ChartError({code: CHART_ERROR_CODE.INVALID_DATA, message: `waterfall.${message}`});
 }
 
-export function validateWaterfallSeries(series: WaterfallSeries) {
+export function validateWaterfallSeries({series, allSeries}: ValidateSeriesArgs<WaterfallSeries>) {
+    const waterfallCount = allSeries.filter((item) => item.type === 'waterfall').length;
+    if (waterfallCount > 1) {
+        throw new ChartError({
+            code: CHART_ERROR_CODE.INVALID_DATA,
+            message: 'A chart supports at most one waterfall series',
+        });
+    }
+
     validateBarLabelPlacement(series.dataLabels);
     validateEnabled(series.connectors, 'waterfall.connectors');
 
