@@ -16,6 +16,7 @@ import {
 import type {LineSeries, TooltipDataChunkLine} from '../../types';
 import {getCurveFactory} from '../interpolation';
 import {validateInterpolation} from '../interpolation/validation';
+import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getLineAxisPadding} from './axis-padding';
 import {lineDefaults} from './defaults';
@@ -93,7 +94,7 @@ export const linePlugin: SeriesPlugin<LineSeries> = {
         x: {singleValueDomain: 'center'},
         y: {singleValueDomain: 'center', getData: getLineAxisData},
     },
-    getAxisPadding: getLineAxisPadding,
+    measureBounds: (args) => measureAutoBounds(args, getLineAxisPadding),
     getLayerKey: ({seriesKey}) => seriesKey,
     getClipPath: ({isRangeSlider, yAxis, zoomState}) => {
         if (isRangeSlider) return 'bounds';

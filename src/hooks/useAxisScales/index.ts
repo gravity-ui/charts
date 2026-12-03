@@ -131,19 +131,20 @@ export const createScales = (args: Args) => {
             : undefined,
         yScale,
     };
-    if (!isRangeSlider && xAxis && scales.xScale) {
+    if (xAxis && scales.xScale) {
+        const usesSliderScale = isRangeSlider || xAxis.rangeSlider?.enabled;
         applyAxisPadding({
             domainValues: yDomainValues,
             ...scales,
             xScale: scales.xScale,
-            xAxis,
+            // The preview and initial selection use the same domain without configured X padding.
+            xAxis: usesSliderScale ? {...xAxis, padding: undefined} : xAxis,
             yAxis,
             split,
             series,
             seriesOptions,
-            // The slider's initial selection is derived from this scale before its state exists.
-            fixedX: Boolean(xAxis.rangeSlider?.enabled || zoomState?.x || rangeSliderState),
-            fixedY: yAxis.map((_, i) => Boolean(zoomState?.y?.[i])),
+            fixedX: Boolean(zoomState?.x || rangeSliderState),
+            fixedY: yAxis.map((_, i) => Boolean(isRangeSlider || zoomState?.y?.[i])),
         });
     }
     return scales;

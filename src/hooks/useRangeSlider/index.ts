@@ -80,6 +80,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
             boundsWidth,
             isRangeSlider: true,
             series: preparedSeries,
+            seriesOptions: preparedSeriesOptions,
             split: EMPTY_PREPARED_SPLIT,
             xAxis: preparedXAxis,
             yAxis: preparedYAxis,

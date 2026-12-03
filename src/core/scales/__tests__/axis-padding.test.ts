@@ -5,12 +5,14 @@ import {scaleBand, scaleLinear, scaleLog, scaleOrdinal, scaleUtc} from 'd3-scale
 import {getAutomaticTickValues} from '../../../components/AxisY/utils';
 import {getNormalizedXAxis} from '../../../components/ChartInner/utils/normalized-original-data';
 import {createScales} from '../../../hooks/useAxisScales';
+import * as areaPadding from '../../../plugins/area/axis-padding';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
 import {getSeriesPlugin} from '../../series/seriesRegistry';
 import type {PreparedLegend, PreparedSeries} from '../../series/types';
 import type {ChartAxisPadding, ChartSeries, ChartSeriesOptions} from '../../types';
+import * as textUtils from '../../utils/text';
 import {validateData} from '../../validation';
 import {applyAxisPadding} from '../axis-padding';
 
@@ -381,7 +383,7 @@ describe('axis padding', () => {
             },
         ]);
         args.yAxis[0].padding = allAuto;
-        const measurement = jest.spyOn(getSeriesPlugin('area'), 'getAxisPadding');
+        const measurement = jest.spyOn(areaPadding, 'getAreaAxisPadding');
         try {
             applyAxisPadding(args);
             expect(measurement).not.toHaveBeenCalled();
@@ -574,6 +576,47 @@ describe('axis padding', () => {
         const preview = createScales({...common, isRangeSlider: true});
         expect(preview.xScale?.domain()).toEqual([0, 2]);
         expect(preview.yScale[0]?.domain()).toEqual([0, 100]);
+    });
+
+    test('fits outside bar-y labels in the slider overview and preserves the selected domain', async () => {
+        const measure = jest.spyOn(textUtils, 'createLabelMeasurer').mockReturnValue(async () => ({
+            width: 40,
+            height: 10,
+            hangingOffset: 0,
+        }));
+        try {
+            const args = await prepare([
+                {
+                    type: 'bar-y',
+                    name: 'Orders',
+                    data: [{x: 100, y: 'A'}],
+                    dataLabels: {enabled: true, placement: ['outside'], padding: 0},
+                },
+            ]);
+            const common = {
+                ...args,
+                boundsWidth: 600,
+                boundsHeight: 300,
+                xAxis: {
+                    ...args.xAxis,
+                    rangeSlider: {enabled: true} as PreparedXAxis['rangeSlider'],
+                },
+                yAxis: [{...args.yAxis[0], type: 'category' as const, categories: ['A']}],
+            };
+            const initial = createScales(common);
+            const preview = createScales({...common, isRangeSlider: true});
+            const {xScale} = initial;
+            if (!xScale || !('invert' in xScale)) throw new Error('Expected a continuous scale');
+            expect(xScale(100)).toBeCloseTo(560);
+            expect(preview.xScale?.domain()).toEqual(xScale.domain());
+
+            const selected = createScales({...common, rangeSliderState: {min: 0, max: 100}});
+            const explicit = createScales({...common, xAxis: {...common.xAxis, max: 100}});
+            expect(selected.xScale?.domain()).toEqual([0, 100]);
+            expect(explicit.xScale?.domain()).toEqual([0, 100]);
+        } finally {
+            measure.mockRestore();
+        }
     });
 
     test('lets maximum padding be disabled independently of minimum padding', async () => {

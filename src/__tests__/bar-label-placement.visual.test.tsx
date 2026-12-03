@@ -77,17 +77,22 @@ for (const type of ['bar-x', 'bar-y'] as const) {
     }
 }
 
-test('outside-only bar-y labels keep the legacy autoscale reserve', async ({mount}) => {
+test('bar-y fits each outside label at its own bar end', async ({mount}) => {
+    const shortBarLabel = 'A much wider label on the short bar';
     const data = (placement?: ['outside']): ChartData => ({
+        chart: {margin: {top: 0, right: 0, bottom: 0, left: 0}},
         legend: {enabled: false},
-        xAxis: {min: 0},
-        yAxis: [{type: 'category', categories: ['A']}],
+        xAxis: {min: 0, padding: {max: 0}, visible: false},
+        yAxis: [{type: 'category', categories: ['A', 'B'], visible: false}],
         series: {
             data: [
                 {
                     type: 'bar-y',
                     name: 'Orders',
-                    data: [{x: 98, y: 'A'}],
+                    data: [
+                        {x: 10, y: 'A', label: shortBarLabel},
+                        {x: 100, y: 'B', label: '100'},
+                    ],
                     dataLabels: {enabled: true, placement, placementFallback: 'hide'},
                 },
             ],
@@ -99,15 +104,18 @@ test('outside-only bar-y labels keep the legacy autoscale reserve', async ({moun
     const bars = component.locator('.gcharts-bar-y__segment');
     const labels = component.locator('.gcharts-bar-y__label');
     await expect.poll(() => readyCount).toBeGreaterThan(0);
-    const legacyBar = await getLocatorBoundingBox(bars);
+    await expect(labels).toHaveCount(2);
+    const defaultBar = await getLocatorBoundingBox(bars.nth(1));
     const previousCount = readyCount;
     await component.update(<ChartTestStory data={data(['outside'])} onRender={onRender} />);
     await expect.poll(() => readyCount).toBeGreaterThan(previousCount);
-    await expect(labels).toHaveCount(1);
-    const bar = await getLocatorBoundingBox(bars);
-    const label = await getLocatorBoundingBox(labels);
-    expect(bar.width).toBeCloseTo(legacyBar.width);
+    await expect(labels).toHaveCount(2);
+    const bar = await getLocatorBoundingBox(bars.nth(1));
+    const label = await getLocatorBoundingBox(labels.filter({hasText: /^100$/}));
+    const plot = await getLocatorBoundingBox(component.locator('svg').first());
+    expect(bar.width).toBeCloseTo(defaultBar.width);
     expect(label.x).toBeGreaterThanOrEqual(bar.x + bar.width + 6);
+    expect(label.x + label.width).toBeCloseTo(plot.x + plot.width, 0);
 });
 
 test('bar-y placement hides fully clipped stack segments regardless of fallback', async ({

@@ -4,17 +4,18 @@ import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {getSeriesStackId, prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import {getLabelsSize, getUniqId} from '~core/utils';
+import {getUniqId, isPointDataLabelEnabled} from '~core/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {hasOutsideOnlyPlacement} from '~core/utils/rect-label-placement';
 import {withSourcePoint} from '~core/utils/source-point';
+import {createLabelMeasurer} from '~core/utils/text';
 
 import type {BarYSeries, BarYSeriesData} from '../../types';
 import {resolveBarLabelPlacement} from '../bar-label-placement';
 import {resolveStackBarSizing} from '../bar-sizing';
 
 import {barYDefaults} from './defaults';
-import type {PreparedBarYSeries} from './prepared-series';
+import type {MeasuredBarYLabel, PreparedBarYSeries} from './prepared-series';
 
 const DEFAULT_LABEL_PADDING = 7;
 
@@ -30,34 +31,35 @@ function prepareSeriesData(series: BarYSeries): BarYSeriesData[] {
     }
 }
 
-async function prepareDataLabels(series: BarYSeries) {
+async function prepareDataLabels(
+    series: BarYSeries,
+    points: BarYSeriesData[],
+    measureLabel: ReturnType<typeof createLabelMeasurer>,
+): Promise<PreparedBarYSeries['dataLabels']> {
     const enabled = get(series, 'dataLabels.enabled', false);
     const style = Object.assign({}, DEFAULT_DATALABELS_STYLE, series.dataLabels?.style);
     const html = get(series, 'dataLabels.html', false);
     const placement = resolveBarLabelPlacement(series.dataLabels?.placement);
-    // Percent labels need the resolved share and never reserve axis space.
-    const labels =
-        enabled &&
-        series.stacking !== 'percent' &&
-        (placement === undefined || hasOutsideOnlyPlacement(placement))
-            ? series.data.map((d) =>
-                  getFormattedValue({
-                      value: d.label ?? d.x,
-                      format: series.dataLabels?.format,
-                      context: {data: d},
-                  }),
-              )
-            : [];
-    const {maxHeight = 0, maxWidth = 0} = await getLabelsSize({
-        labels,
-        style,
-        html,
-    });
     const inside = series.stacking === 'percent';
     const padding =
         enabled || placement !== undefined
             ? (series.dataLabels?.padding ?? DEFAULT_LABEL_PADDING)
             : 0;
+    // Measure outside-only labels before scale fitting. Adaptive labels use the available space.
+    let measured: Map<BarYSeriesData, MeasuredBarYLabel> | undefined;
+    if (!inside && (placement === undefined || hasOutsideOnlyPlacement(placement))) {
+        const labelSeries = {dataLabels: {enabled}};
+        for (const data of points) {
+            if (data.x === null || !isPointDataLabelEnabled({data, series: labelSeries})) continue;
+            const content = getFormattedValue({
+                value: data.label ?? data.x,
+                format: series.dataLabels?.format,
+                context: {data, percentage: undefined},
+            });
+            const {width, height, hangingOffset} = await measureLabel(content, style, html);
+            (measured ??= new Map()).set(data, {content, width, height, hangingOffset});
+        }
+    }
 
     return {
         enabled,
@@ -65,8 +67,7 @@ async function prepareDataLabels(series: BarYSeries) {
         placement,
         placementFallback: series.dataLabels?.placementFallback ?? 'show',
         style,
-        maxHeight,
-        maxWidth,
+        measured,
         html,
         format: series.dataLabels?.format,
         allowOverlap: series.dataLabels?.allowOverlap ?? false,
@@ -76,6 +77,7 @@ async function prepareDataLabels(series: BarYSeries) {
 
 export async function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
+    const measureLabel = createLabelMeasurer();
 
     const preparedSeries = await Promise.all(
         seriesList.map<Promise<Omit<PreparedBarYSeries, 'stackBarPadding' | 'stackBarMaxWidth'>>>(
@@ -83,6 +85,7 @@ export async function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
                 const name = series.name || '';
                 const color = series.color || colorScale(name);
                 const opacity = series.opacity ?? seriesOptions?.['bar-y']?.opacity ?? 1;
+                const data = prepareSeriesData(series);
 
                 return {
                     type: series.type,
@@ -98,7 +101,7 @@ export async function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
                         source: series.legend,
                         itemText: series.legend?.itemText ?? name,
                     },
-                    data: prepareSeriesData(series),
+                    data,
                     stacking: series.stacking,
                     grouping: series.grouping ?? true,
                     barPadding:
@@ -113,7 +116,7 @@ export async function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
                     resolvedStackId:
                         series.grouping === false && !series.stacking ? getUniqId() : undefined,
                     valueAxis: 'x',
-                    dataLabels: await prepareDataLabels(series),
+                    dataLabels: await prepareDataLabels(series, data, measureLabel),
                     cursor: get(series, 'cursor', null),
                     borderRadius:
                         series.borderRadius ?? seriesOptions?.['bar-y']?.borderRadius ?? 0,

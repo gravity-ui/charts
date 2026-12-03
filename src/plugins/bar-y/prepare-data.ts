@@ -3,6 +3,7 @@ import type {ScaleBand, ScaleLinear, ScaleTime} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
+import type {AxisPaddingPoint, MeasureBoundsArgs} from '~core/scales/axis-padding';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarWidthBySeries} from '~core/shapes/bar-width';
@@ -274,6 +275,49 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
     return result;
 }
 
+export function measureBarYBounds(args: MeasureBoundsArgs<PreparedBarYSeries>): AxisPaddingPoint[] {
+    const {series} = args;
+    if (!args.expandableAxes.x || !series.some((item) => item.dataLabels.measured?.size)) return [];
+    const [yScale] = args.yScale;
+    if (!yScale) return [];
+
+    const xMin = Math.min(...args.xScale.range());
+    const xMax = Math.max(...args.xScale.range());
+    const yMin = Math.min(...yScale.range());
+    const yMax = Math.max(...yScale.range());
+    if (xMax - xMin <= 1 || yMax <= yMin) return [];
+
+    const bounds: AxisPaddingPoint[] = [];
+    for (const {shape, valueAxisDirection} of prepareBarYGeometry({
+        ...args,
+        series,
+        seriesOptions: args.seriesOptions ?? {},
+    })) {
+        const {dataLabels} = shape.series;
+        const label = dataLabels.measured?.get(shape.data);
+        if (!label?.width) continue;
+
+        const rect = getBarYRect(shape);
+        if (rect.y + rect.height <= yMin || rect.y >= yMax) continue;
+        // The default placement follows the right edge, even for bars extending to the left.
+        const onRight = !dataLabels.placement || valueAxisDirection === 'right';
+        const x = onRight ? rect.x + rect.width : rect.x;
+        if (!Number.isFinite(x) || x < xMin - 0.5 || x > xMax + 0.5) continue;
+
+        const extent = label.width + dataLabels.padding;
+        bounds.push({
+            x,
+            y: 0,
+            yAxis: 0,
+            left: onRight ? 0 : extent,
+            right: onRight ? extent : 0,
+            top: 0,
+            bottom: 0,
+        });
+    }
+    return bounds;
+}
+
 export async function prepareBarYData(
     args: PrepareBarYDataArgs & {boundsWidth: number; boundsHeight: number},
 ): Promise<BarYShapesArgs> {
@@ -298,17 +342,17 @@ export async function prepareBarYData(
         }
         if (isPointDataLabelEnabled({data: prepared.data, series: prepared.series})) {
             const data = prepared.data;
-            const content = getFormattedValue({
-                value: data.label ?? data.x,
-                format: dataLabels.format,
-                context: {data, percentage: prepared.percentage},
-            });
+            const measured = dataLabels.measured?.get(data);
+            const content =
+                measured?.content ??
+                getFormattedValue({
+                    value: data.label ?? data.x,
+                    format: dataLabels.format,
+                    context: {data, percentage: prepared.percentage},
+                });
 
-            const {width, height, hangingOffset} = await measureLabel(
-                content,
-                dataLabels.style,
-                dataLabels.html,
-            );
+            const {width, height, hangingOffset} =
+                measured ?? (await measureLabel(content, dataLabels.style, dataLabels.html));
             let position: {x: number; y: number};
             if (dataLabels.placement) {
                 const placed = placeRectLabel({

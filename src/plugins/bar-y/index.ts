@@ -7,7 +7,6 @@ import type {
 import {getStackedDomainValues} from '~core/series/stacked-domain';
 import {getSeriesStackId} from '~core/series/utils';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import {hasOutsideOnlyPlacement} from '~core/utils/rect-label-placement';
 import {
     validateAxisPlotValues,
     validatePercentStackingValues,
@@ -30,7 +29,7 @@ import {barYDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareBarYSeries} from './prepare-bar-y-series';
-import {filterBarYDataLabels, prepareBarYData} from './prepare-data';
+import {filterBarYDataLabels, measureBarYBounds, prepareBarYData} from './prepare-data';
 import type {PreparedBarYSeries} from './prepared-series';
 import {renderBarY} from './renderer';
 import {getBarYStackLabelAnchors} from './stack-labels';
@@ -143,12 +142,7 @@ export const barYPlugin: SeriesPlugin<BarYSeries, TooltipDataChunkBarY, BarYForm
         validateBarGrouping({series, allSeries, getStackKey: getSeriesStackId});
         validatePercentStackingValues({series, valueKey: 'x', valueAxisType: xAxis?.type});
     },
-    getXAxisPadding: ({dataLabels, stacking}) =>
-        stacking !== 'percent' &&
-        (hasOutsideOnlyPlacement(dataLabels.placement) ||
-            (dataLabels.placement === undefined && !dataLabels.inside))
-            ? dataLabels.maxWidth + dataLabels.padding
-            : 0,
+    measureBounds: measureBarYBounds,
     getColorValue: (d) => d.x,
     prepareShapeData,
     renderShapes,

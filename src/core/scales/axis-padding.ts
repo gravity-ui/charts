@@ -29,9 +29,9 @@ export interface AxisPaddingPoint extends ChartMargin {
     yAxis: number;
 }
 
-export interface PrepareAxisPaddingArgs {
+export interface PrepareAxisPaddingArgs<TSeries = PreparedSeries> {
     split: PreparedSplit;
-    series: PreparedSeries[];
+    series: TSeries[];
     seriesOptions?: PreparedSeriesOptions;
     xAxis: PreparedXAxis;
     yAxis: PreparedYAxis[];
@@ -39,10 +39,41 @@ export interface PrepareAxisPaddingArgs {
     yScale: (ChartScale | undefined)[];
 }
 
+interface ExpandableEdge {
+    /** This edge requests geometry-based padding in the axis settings. */
+    autoPadding: boolean;
+}
+
+interface ExpandableAxis {
+    min?: ExpandableEdge;
+    max?: ExpandableEdge;
+}
+
+export interface MeasureBoundsArgs<
+    TSeries = PreparedSeries,
+> extends PrepareAxisPaddingArgs<TSeries> {
+    /** Axes with at least one adjustable end. Y entries retain the indices of yAxis. */
+    expandableAxes: {
+        x?: ExpandableAxis;
+        y: readonly (ExpandableAxis | undefined)[];
+    };
+}
+
 interface PaddingConstraint {
     value: number;
     before: number;
     after: number;
+}
+
+function canFit(axis: PreparedAxis) {
+    return axis.type !== 'category' && (axis.min === undefined || axis.max === undefined);
+}
+
+function getExpandableEdges(axis: PreparedAxis): ExpandableAxis {
+    return {
+        min: axis.min === undefined ? {autoPadding: axis.padding?.min === 'auto'} : undefined,
+        max: axis.max === undefined ? {autoPadding: axis.padding?.max === 'auto'} : undefined,
+    };
 }
 
 function hasPadding(axis: PreparedAxis) {
@@ -64,10 +95,9 @@ function fitAxis(args: {
     syncTicks?: boolean;
 }) {
     const {axis, direction, scale, series, points} = args;
-    if ((!hasPadding(axis) && !args.syncTicks) || !('invert' in scale)) return;
+    if ((!hasPadding(axis) && !points.length && !args.syncTicks) || !('invert' in scale)) return;
     const minOption = axis.min === undefined ? getVisualPadding(axis.padding?.min) : undefined;
     const maxOption = axis.max === undefined ? getVisualPadding(axis.padding?.max) : undefined;
-    if (minOption === undefined && maxOption === undefined && !args.syncTicks) return;
     const range = scale.range();
     const lo = Math.min(...range);
     const hi = Math.max(...range);
@@ -84,26 +114,33 @@ function fitAxis(args: {
     const reversed = range[0] > range[1];
     const beforeOption = reversed ? maxOption : minOption;
     const afterOption = reversed ? minOption : maxOption;
-    const beforeEnabled =
+    const beforeFree = reversed ? axis.max === undefined : axis.min === undefined;
+    const afterFree = reversed ? axis.min === undefined : axis.max === undefined;
+    const beforeExtent = direction === 'x' ? 'left' : 'top';
+    const afterExtent = direction === 'x' ? 'right' : 'bottom';
+    const beforeConfigured =
         beforeOption === 'auto' ||
         (calculateNumericProperty({value: beforeOption, base: span}) ?? 0) > 0;
-    const afterEnabled =
+    const afterConfigured =
         afterOption === 'auto' ||
         (calculateNumericProperty({value: afterOption, base: span}) ?? 0) > 0;
+    const beforeEnabled =
+        beforeConfigured || (beforeFree && points.some((p) => p[beforeExtent] > 0));
+    const afterEnabled = afterConfigured || (afterFree && points.some((p) => p[afterExtent] > 0));
+    if (!beforeEnabled && !afterEnabled && !args.syncTicks) return;
     // Keep at least one pixel for data even when requested extents exceed the axis length.
     const limit = (span - 1) / Math.max(1, Number(beforeEnabled) + Number(afterEnabled));
     const originalInverse =
         axis.type === 'datetime' ? scaleLinear().domain(domain).range(range) : scale;
     const constraints: PaddingConstraint[] = [];
-    if (beforeOption === 'auto' || afterOption === 'auto') {
-        for (const point of points) {
-            const coordinate = point[direction];
-            const before = direction === 'x' ? point.left : point.top;
-            const after = direction === 'x' ? point.right : point.bottom;
+    for (const point of points) {
+        const before = beforeFree ? Math.min(limit, point[beforeExtent]) : 0;
+        const after = afterFree ? Math.min(limit, point[afterExtent]) : 0;
+        if (before > 0 || after > 0) {
             constraints.push({
-                value: Number(originalInverse.invert(coordinate)),
-                before: beforeOption === 'auto' ? Math.min(limit, before) : 0,
-                after: afterOption === 'auto' ? Math.min(limit, after) : 0,
+                value: Number(originalInverse.invert(point[direction])),
+                before,
+                after,
             });
         }
     }
@@ -135,13 +172,13 @@ function fitAxis(args: {
             let nextBefore = before;
             let nextAfter = after;
             for (const c of projected) {
-                if (beforeEnabled && c.position < 1) {
+                if (beforeEnabled && c.before > 0 && c.position < 1) {
                     nextBefore = Math.max(
                         nextBefore,
                         (c.before - c.position * span + after * c.position) / (1 - c.position),
                     );
                 }
-                if (afterEnabled && c.position > 0) {
+                if (afterEnabled && c.after > 0 && c.position > 0) {
                     nextAfter = Math.max(
                         nextAfter,
                         (c.after - (1 - c.position) * span + before * (1 - c.position)) /
@@ -216,8 +253,13 @@ function fitAxis(args: {
         }
         const expandedDomain = nextDomain.slice();
         const defaultRounding = direction === 'x' || axis.type === 'datetime';
-        const roundMin = minEnabled && (axis.startOnTick ?? defaultRounding);
-        const roundMax = maxEnabled && (axis.endOnTick ?? defaultRounding);
+        // Implicit bounds only need the space occupied by the geometry. Configured padding may
+        // additionally align the expanded domain to ticks.
+        const roundMin =
+            (reversed ? afterConfigured : beforeConfigured) &&
+            (axis.startOnTick ?? defaultRounding);
+        const roundMax =
+            (reversed ? beforeConfigured : afterConfigured) && (axis.endOnTick ?? defaultRounding);
         if (direction === 'y' && axis.type !== 'datetime') {
             // Use the same tick thinning as the rendered Y axis. A generic nice()
             // alone may choose an end tick that gets dropped on a short chart.
@@ -260,7 +302,7 @@ export function applyAxisPadding(
     },
 ) {
     const {xAxis, yAxis, xScale, yScale, series} = args;
-    if (!hasPadding(xAxis) && !yAxis.some(hasPadding)) return;
+    if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) return;
     const visibleSeries = getOnlyVisibleSeries(series);
     const xSeries = visibleSeries.length ? visibleSeries : series;
     const ySeries = yAxis.map((_, index) => {
@@ -271,29 +313,28 @@ export function applyAxisPadding(
     const isFixed = (items: PreparedSeries[], direction: 'x' | 'y') =>
         Boolean(getSeriesAxisRequirements(items, direction).fixedDomain);
     const fixedY = ySeries.map((items, index) => args.fixedY?.[index] || isFixed(items, 'y'));
-    const padX = !args.fixedX && !isFixed(xSeries, 'x') && hasPadding(xAxis);
-    const padY = yAxis.map((axis, index) => !fixedY[index] && hasPadding(axis));
-    if (!padX && !padY.some(Boolean)) return;
+    const fitX = !args.fixedX && canFit(xAxis) && !isFixed(xSeries, 'x');
+    const fitY = yAxis.map((axis, index) => !fixedY[index] && canFit(axis));
+    if (!fitX && !fitY.some(Boolean)) return;
 
-    const needsAuto = (axis: PreparedAxis) =>
-        (axis.min === undefined && axis.padding?.min === 'auto') ||
-        (axis.max === undefined && axis.padding?.max === 'auto');
     const points: AxisPaddingPoint[] = [];
-    const autoX = padX && needsAuto(xAxis);
-    const autoY = yAxis.map((axis, index) => padY[index] && needsAuto(axis));
-    if (autoX || autoY.some(Boolean)) {
-        const measuredSeries = visibleSeries.filter(
-            (s) => autoX || autoY['yAxis' in s ? s.yAxis : 0],
-        );
-        for (const [type, items] of group(measuredSeries, (s) => s.type)) {
-            const contribution = getSeriesPlugin(type).getAxisPadding?.({...args, series: items});
-            if (contribution) {
-                for (const point of contribution) points.push(point);
-            }
+    const expandableAxes = {
+        x: fitX ? getExpandableEdges(xAxis) : undefined,
+        y: yAxis.map((axis, index) => (fitY[index] ? getExpandableEdges(axis) : undefined)),
+    };
+    const measuredSeries = visibleSeries.filter((s) => fitX || fitY['yAxis' in s ? s.yAxis : 0]);
+    for (const [type, items] of group(measuredSeries, (s) => s.type)) {
+        const contribution = getSeriesPlugin(type).measureBounds?.({
+            ...args,
+            series: items,
+            expandableAxes,
+        });
+        if (contribution) {
+            for (const point of contribution) points.push(point);
         }
     }
     // All measurements use the same original scales; axes can then expand independently.
-    if (padX) fitAxis({axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
+    if (fitX) fitAxis({axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
     const primaryAxes = new Map<PreparedYAxis, PreparedYAxis>();
     for (const [primary, secondary] of clusterYAxes(yAxis)) {
         if (secondary) primaryAxes.set(secondary, primary);
@@ -312,7 +353,7 @@ export function applyAxisPadding(
             axis.max === undefined &&
             shouldSyncAxisWithPrimary(axis, primary);
         const syncTicks = Boolean(syncWithPrimary && changedAxes.has(primary));
-        if (!padY[index] && !syncTicks) return;
+        if (!fitY[index] && !syncTicks) return;
         const primaryTicksCount = syncWithPrimary
             ? getAutomaticTickValues({
                   domainValues: args.domainValues?.[primaryIndex],
