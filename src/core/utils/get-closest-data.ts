@@ -27,8 +27,6 @@ interface Contender {
     layer: number;
 }
 
-export type {ShapePoint} from './tooltip-helpers';
-
 function getContender(
     chunk: TooltipCandidate,
     distance: number | undefined,

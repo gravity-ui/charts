@@ -97,10 +97,6 @@ it('keeps shared code and public types independent of plugin internals', () => {
                         !(
                             relativePath === 'core/series/types.ts' &&
                             dependency.endsWith('/prepared-series')
-                        ) &&
-                        !(
-                            relativePath === 'core/constants/defaults/series-options.ts' &&
-                            dependency.endsWith('/defaults')
                         ),
                 )
                 .map((dependency) => `${relativePath}: ${dependency}`)

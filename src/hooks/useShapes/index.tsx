@@ -22,8 +22,6 @@ import type {PreparedXAxis, PreparedYAxis} from '../useAxis/types';
 import {SeriesShapes} from './SeriesShapes';
 import type {GradientLayoutReference} from './types';
 
-export type {SeriesLookupItem};
-
 interface Args {
     signal?: AbortSignal;
     boundsWidth: number;
