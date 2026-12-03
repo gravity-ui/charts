@@ -1,5 +1,7 @@
 import isEqual from 'es-toolkit/compat/isEqual';
 
+import {setXAxisLabelSettings} from '~core/axes/x-axis';
+import {getHorizontalAxisOffsets} from '~core/layout/chart-dimensions';
 import {getSplit} from '~core/layout/split';
 import {getChartDimensions, isAxisRelatedSeries} from '~core/utils';
 
@@ -20,8 +22,7 @@ interface Args extends AxisArgs {
 
 /** Use the same axis and plot layout for the visible chart and its full-series paint reference. */
 export async function prepareAxisLayout(args: Args) {
-    const {xAxis, yAxis: initialYAxis} = await getAxes(args);
-    let yAxis = initialYAxis;
+    let {xAxis, yAxis} = await getAxes(args);
 
     const calculate = async () => {
         const {boundsWidth, boundsHeight} = getChartDimensions({
@@ -52,20 +53,43 @@ export async function prepareAxisLayout(args: Args) {
                   zoomState: args.zoomState,
                   seriesOptions: args.preparedSeriesOptions,
               })
-            : {xScale: undefined, yScale: undefined};
+            : {xScale: undefined, yScale: undefined, xGeometryAdjusted: false};
         return {boundsWidth, boundsHeight, split, xAxis, yAxis, ...scales};
     };
 
-    const layout = await calculate();
+    let layout = await calculate();
     const adjustedYAxis = await recalculateYAxisLabelsWidth({
         yDomainValues: args.yDomainValues,
         seriesData: args.preparedSeries,
         yAxis,
         yScale: layout.yScale,
     });
-    if (isEqual(yAxis, adjustedYAxis)) {
-        return layout;
+    if (!isEqual(yAxis, adjustedYAxis)) {
+        yAxis = adjustedYAxis;
+        layout = await calculate();
     }
-    yAxis = adjustedYAxis;
-    return calculate();
+
+    if (xAxis?.labels.enabled && layout.xGeometryAdjusted) {
+        const adjustedXAxis = {...xAxis, labels: {...xAxis.labels}};
+        const offsets = getHorizontalAxisOffsets({
+            preparedYAxis: yAxis,
+            preparedLegend: args.preparedLegend,
+            legendConfig: args.legendConfig,
+        });
+        await setXAxisLabelSettings({
+            axis: adjustedXAxis,
+            scale: layout.xScale,
+            seriesData: args.preparedSeries.filter((series) => series.visible),
+            width: layout.boundsWidth,
+            axisLabels: args.xAxis?.labels,
+            labelBounds: {leftOverflow: offsets.left, rightOverflow: offsets.right},
+        });
+        if (xAxis.labels.height !== adjustedXAxis.labels.height) {
+            xAxis = adjustedXAxis;
+            return calculate();
+        }
+        return {...layout, xAxis: adjustedXAxis};
+    }
+
+    return layout;
 }

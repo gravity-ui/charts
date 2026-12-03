@@ -28,6 +28,7 @@ interface Args {
     boundsWidth: number;
     boundsHeight: number;
     series: PreparedSeries[];
+    seriesToMeasure?: PreparedSeries[];
     xAxis: PreparedXAxis | null;
     yAxis: PreparedYAxis[];
     split: PreparedSplit;
@@ -45,6 +46,7 @@ export const createScales = (args: Args) => {
         isRangeSlider,
         rangeSliderState,
         series,
+        seriesToMeasure,
         split,
         xAxis,
         yAxis,
@@ -131,23 +133,29 @@ export const createScales = (args: Args) => {
             : undefined,
         yScale,
     };
+    let xGeometryAdjusted = false;
     if (xAxis && scales.xScale) {
         const usesSliderScale = isRangeSlider || xAxis.rangeSlider?.enabled;
-        applyAxisPadding({
+        const initializesPresetRange =
+            !isRangeSlider &&
+            xAxis.rangeSlider?.enabled &&
+            xAxis.rangeSlider.defaultRange?.size !== undefined;
+        xGeometryAdjusted = applyAxisPadding({
             domainValues: yDomainValues,
             ...scales,
             xScale: scales.xScale,
-            // The preview and initial selection use the same domain without configured X padding.
+            // The viewport and overview ignore configured X padding when the slider is enabled.
             xAxis: usesSliderScale ? {...xAxis, padding: undefined} : xAxis,
             yAxis,
             split,
             series,
+            seriesToMeasure,
             seriesOptions,
-            fixedX: Boolean(zoomState?.x || rangeSliderState),
+            fixedX: Boolean(zoomState?.x || rangeSliderState || initializesPresetRange),
             fixedY: yAxis.map((_, i) => Boolean(isRangeSlider || zoomState?.y?.[i])),
         });
     }
-    return scales;
+    return {...scales, xGeometryAdjusted};
 };
 
 export async function createScalesAfterFonts(args: Args) {

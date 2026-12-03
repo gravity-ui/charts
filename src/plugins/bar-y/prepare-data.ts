@@ -24,7 +24,7 @@ import type {BarYSeriesData, LabelData} from '../../types';
 
 import {barYDefaults} from './defaults';
 import {getBarYLayout, groupBarYDataByYValue} from './layout';
-import type {MeasuredBarYLabel, PreparedBarYSeries} from './prepared-series';
+import type {PreparedBarYSeries} from './prepared-series';
 import type {BarYShapesArgs, PreparedBarYData} from './types';
 import {getBarYRect} from './utils';
 
@@ -46,6 +46,18 @@ interface BarYPreparationItem {
     isStackEnd: boolean;
     /** Screen direction from the segment's base toward its value along the value axis. */
     valueAxisDirection: 'left' | 'right';
+}
+
+interface MeasuredBarYLabel {
+    content: string;
+    width: number;
+    height: number;
+    hangingOffset: number;
+}
+
+interface BarYLabelMeasurements {
+    measurer: ReturnType<typeof createLayoutLabelMeasurer>;
+    labels: Map<BarYSeriesData, MeasuredBarYLabel>;
 }
 
 // Fitting and rendering share one X scale per layout. A new layout measures fresh labels.
@@ -316,14 +328,7 @@ export function measureBarYBounds(args: MeasureBoundsArgs<PreparedBarYSeries>): 
     const yMax = Math.max(...yScale.range());
     if (xMax - xMin <= 1 || yMax <= yMin) return [];
 
-    const measurements = new Map<
-        PreparedBarYSeries['dataLabels'],
-        Map<BarYSeriesData, MeasuredBarYLabel>
-    >();
-    const measurers = new Map<
-        PreparedBarYSeries['dataLabels'],
-        ReturnType<typeof createLayoutLabelMeasurer>
-    >();
+    const measurements = new Map<PreparedBarYSeries['dataLabels'], BarYLabelMeasurements>();
     const bounds: AxisPaddingPoint[] = [];
     try {
         for (const {shape, valueAxisDirection, valueStart, valueEnd} of prepareBarYGeometry({
@@ -344,24 +349,31 @@ export function measureBarYBounds(args: MeasureBoundsArgs<PreparedBarYSeries>): 
             const x = onRight ? valueEnd : valueStart;
             if (!Number.isFinite(x) || x < xMin - 0.5 || x > xMax + 0.5) continue;
 
-            let measurer = measurers.get(dataLabels);
-            if (!measurer) {
-                measurer = createLayoutLabelMeasurer(dataLabels.style, dataLabels.html);
-                measurers.set(dataLabels, measurer);
-                measurements.set(dataLabels, new Map());
+            let entry = measurements.get(dataLabels);
+            if (!entry) {
+                entry = {
+                    measurer: createLayoutLabelMeasurer(dataLabels.style, dataLabels.html),
+                    labels: new Map(),
+                };
+                measurements.set(dataLabels, entry);
             }
             const content = getFormattedValue({
                 value: data.label ?? data.x,
                 format: dataLabels.format,
                 context: {data, percentage: undefined},
             });
-            const size = measurer.measure(content);
-            measurements.get(dataLabels)?.set(data, {content, ...size});
-            if (!size.width) continue;
+            const size = entry.measurer.measure(content);
+            entry.labels.set(data, {content, ...size});
+            const labelSpace = size.width + dataLabels.padding;
+            const hiddenForHeight =
+                dataLabels.placement &&
+                dataLabels.placementFallback === 'hide' &&
+                size.height > yMax - yMin;
+            if (!size.width || labelSpace >= xMax - xMin || hiddenForHeight) continue;
 
             // Border and stack gap offsets stay in pixels when the domain expands.
             const offset = onRight ? rect.x + rect.width - x : x - rect.x;
-            const extent = size.width + dataLabels.padding + offset;
+            const extent = labelSpace + offset;
             bounds.push({
                 x,
                 y: 0,
@@ -370,12 +382,16 @@ export function measureBarYBounds(args: MeasureBoundsArgs<PreparedBarYSeries>): 
                 right: onRight ? extent : 0,
                 top: 0,
                 bottom: 0,
+                optional: true,
             });
         }
     } finally {
-        for (const measurer of measurers.values()) measurer.dispose();
+        for (const {measurer} of measurements.values()) measurer.dispose();
     }
-    labelsByScale.set(args.xScale, measurements);
+    labelsByScale.set(
+        args.xScale,
+        new Map(Array.from(measurements, ([settings, {labels}]) => [settings, labels])),
+    );
     return bounds;
 }
 

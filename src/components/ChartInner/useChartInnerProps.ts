@@ -383,35 +383,45 @@ export function useChartInnerProps(props: Props) {
             });
 
             if (rangeSliderInitPendingRef.current && xScale && !isBandScale(xScale)) {
-                const {xScale: overviewScale} = await prepareRangeSliderScales({
-                    boundsHeight: preparedRangeSlider.height,
-                    boundsWidth,
-                    height,
-                    preparedChart,
-                    preparedLegend,
-                    legendConfig,
-                    preparedSeries: allPreparedSeries,
-                    preparedSeriesOptions,
-                    width,
-                    xAxis: data.xAxis,
-                    yAxis: data.yAxis,
-                });
+                let initialScale = xScale;
+                // A preset window is anchored to the visible data. Only the unrestricted
+                // initial selection uses the full fitted overview domain.
+                if (
+                    preparedRangeSlider.defaultRange?.size === undefined &&
+                    !effectiveZoomState.x &&
+                    visiblePreparedSeries.every((series) => series.visible)
+                ) {
+                    const {xScale: overviewScale} = await prepareRangeSliderScales({
+                        activeLegendItems,
+                        boundsHeight: preparedRangeSlider.height,
+                        boundsWidth,
+                        height,
+                        preparedChart,
+                        preparedLegend,
+                        legendConfig,
+                        preparedSeries: allPreparedSeries,
+                        preparedSeriesOptions,
+                        width,
+                        xAxis: data.xAxis,
+                        yAxis: data.yAxis,
+                    });
+                    if (overviewScale && !isBandScale(overviewScale)) {
+                        initialScale = overviewScale;
+                    }
+                }
                 // A superseded run must not consume the initialization requested by a newer one.
                 if (currentRunRef.current !== currentRun) {
                     return;
                 }
 
                 rangeSliderInitPendingRef.current = false;
-                if (overviewScale && !isBandScale(overviewScale)) {
-                    const initialRangeSliderState = getInitialRangeSliderState({
-                        defaultRange: preparedRangeSlider.defaultRange,
-                        xScale: overviewScale,
-                    });
-
-                    if (!isEqual(initialRangeSliderState, rangeSliderState)) {
-                        updateRangeSliderState(initialRangeSliderState);
-                        return;
-                    }
+                const initialRangeSliderState = getInitialRangeSliderState({
+                    defaultRange: preparedRangeSlider.defaultRange,
+                    xScale: initialScale,
+                });
+                if (!isEqual(initialRangeSliderState, rangeSliderState)) {
+                    updateRangeSliderState(initialRangeSliderState);
+                    return;
                 }
             }
 

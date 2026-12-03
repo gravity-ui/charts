@@ -27,6 +27,8 @@ export interface AxisPaddingPoint extends ChartMargin {
     x: number;
     y: number;
     yAxis: number;
+    /** The geometry may overflow or be hidden if the requested space exceeds the plot. */
+    optional?: boolean;
 }
 
 export interface PrepareAxisPaddingArgs<TSeries = PreparedSeries> {
@@ -63,6 +65,7 @@ interface PaddingConstraint {
     value: number;
     before: number;
     after: number;
+    optional?: boolean;
 }
 
 function canFit(axis: PreparedAxis) {
@@ -141,6 +144,7 @@ function fitAxis(args: {
                 value: Number(originalInverse.invert(point[direction])),
                 before,
                 after,
+                optional: point.optional,
             });
         }
     }
@@ -190,6 +194,12 @@ function fitAxis(args: {
             nextBefore = Math.min(limit, nextBefore);
             nextAfter = Math.min(limit, nextAfter);
             if (nextBefore + nextAfter > limit) {
+                if (constraints.some((constraint) => constraint.optional)) {
+                    // Retry from the original domain so over-budget labels do not squeeze the data.
+                    scale.domain(domain);
+                    fitAxis({...args, points: points.filter((point) => !point.optional)});
+                    return;
+                }
                 before = limit * (nextBefore / (nextBefore + nextAfter));
                 after = limit - before;
                 exhausted = true;
@@ -306,15 +316,17 @@ function fitAxis(args: {
     }
 }
 
+/** Expands free axis boundaries and returns whether X geometry changed the X domain. */
 export function applyAxisPadding(
     args: PrepareAxisPaddingArgs & {
         fixedX?: boolean;
         fixedY?: boolean[];
         domainValues?: AxisDomainValue[][];
+        seriesToMeasure?: PreparedSeries[];
     },
 ) {
     const {xAxis, yAxis, xScale, yScale, series} = args;
-    if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) return;
+    if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) return false;
     const visibleSeries = getOnlyVisibleSeries(series);
     const xSeries = visibleSeries.length ? visibleSeries : series;
     const ySeries = yAxis.map((_, index) => {
@@ -327,14 +339,16 @@ export function applyAxisPadding(
     const fixedY = ySeries.map((items, index) => args.fixedY?.[index] || isFixed(items, 'y'));
     const fitX = !args.fixedX && canFit(xAxis) && !isFixed(xSeries, 'x');
     const fitY = yAxis.map((axis, index) => !fixedY[index] && canFit(axis));
-    if (!fitX && !fitY.some(Boolean)) return;
+    if (!fitX && !fitY.some(Boolean)) return false;
 
     const points: AxisPaddingPoint[] = [];
     const expandableAxes = {
         x: fitX ? getExpandableEdges(xAxis) : undefined,
         y: yAxis.map((axis, index) => (fitY[index] ? getExpandableEdges(axis) : undefined)),
     };
-    const measuredSeries = visibleSeries.filter((s) => fitX || fitY['yAxis' in s ? s.yAxis : 0]);
+    const measuredSeries = (args.seriesToMeasure ?? visibleSeries).filter(
+        (s) => fitX || fitY['yAxis' in s ? s.yAxis : 0],
+    );
     for (const [type, items] of group(measuredSeries, (s) => s.type)) {
         const contribution = getSeriesPlugin(type).measureBounds?.({
             ...args,
@@ -346,7 +360,16 @@ export function applyAxisPadding(
         }
     }
     // All measurements use the same original scales; axes can then expand independently.
-    if (fitX) fitAxis({axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
+    let xGeometryAdjusted = false;
+    if (fitX) {
+        const previousDomain = points.some((point) => point.left > 0 || point.right > 0)
+            ? xScale.domain().map(Number)
+            : undefined;
+        fitAxis({axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
+        xGeometryAdjusted =
+            previousDomain !== undefined &&
+            xScale.domain().some((value, index) => Number(value) !== previousDomain[index]);
+    }
     const primaryAxes = new Map<PreparedYAxis, PreparedYAxis>();
     for (const [primary, secondary] of clusterYAxes(yAxis)) {
         if (secondary) primaryAxes.set(secondary, primary);
@@ -389,4 +412,5 @@ export function applyAxisPadding(
         if (scale.domain().some((value, i) => Number(value) !== previousDomain[i]))
             changedAxes.add(axis);
     });
+    return xGeometryAdjusted;
 }

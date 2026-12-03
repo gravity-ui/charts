@@ -38,37 +38,26 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         gradientReference,
         onError,
     } = props;
-    const filteredPreparedSeries = React.useMemo(() => {
-        return preparedSeries.filter((s) => {
-            if (s.legend.enabled && !activeLegendItems.includes(s.legend.groupId)) {
-                return false;
-            }
-
-            if ('rangeSlider' in s && !s.rangeSlider.visible) {
-                return false;
-            }
-
-            return true;
-        });
-    }, [preparedSeries, activeLegendItems]);
     const renderControllerRef = React.useRef<AbortController>();
     const prepare = React.useCallback(async () => {
         renderControllerRef.current?.abort();
         const controller = new AbortController();
         renderControllerRef.current = controller;
-        const {preparedXAxis, preparedYAxis, xScale, yScale} = await prepareRangeSliderScales({
-            boundsHeight: preparedRangeSlider.height,
-            boundsWidth,
-            height,
-            preparedChart,
-            preparedLegend,
-            legendConfig,
-            preparedSeries,
-            preparedSeriesOptions,
-            width,
-            xAxis,
-            yAxis,
-        });
+        const {preparedXAxis, preparedYAxis, series, xScale, yScale} =
+            await prepareRangeSliderScales({
+                activeLegendItems,
+                boundsHeight: preparedRangeSlider.height,
+                boundsWidth,
+                height,
+                preparedChart,
+                preparedLegend,
+                legendConfig,
+                preparedSeries,
+                preparedSeriesOptions,
+                width,
+                xAxis,
+                yAxis,
+            });
         const {shapes, rendering} = await getShapes({
             signal: controller.signal,
             gradientReference,
@@ -77,7 +66,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
             clipPathId,
             htmlLayout,
             isRangeSlider: true,
-            series: filteredPreparedSeries,
+            series,
             seriesOptions: preparedSeriesOptions,
             split: EMPTY_PREPARED_SPLIT,
             xAxis: preparedXAxis,
@@ -101,7 +90,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         gradientReference,
         clipPathId,
         htmlLayout,
-        filteredPreparedSeries,
+        activeLegendItems,
     ]);
     React.useEffect(() => () => renderControllerRef.current?.abort(), [prepare]);
     const {value: prepared, isReady} = useAsyncState<{

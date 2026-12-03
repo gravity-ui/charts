@@ -3,13 +3,6 @@ import type {BasePreparedSeries} from '~core/series/types';
 import type {BarYSeries, BarYSeriesData, BarYValueFormat, BaseTextStyle} from '../../types';
 import type {PreparedBarLabelPlacement} from '../bar-label-placement';
 
-export interface MeasuredBarYLabel {
-    content: string;
-    width: number;
-    height: number;
-    hangingOffset: number;
-}
-
 export type PreparedBarYSeries = {
     opacity: number;
     type: BarYSeries['type'];
