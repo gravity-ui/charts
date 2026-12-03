@@ -45,6 +45,51 @@ test.describe('Default state', () => {
             await expect.poll(() => hovered).toMatchObject([{closest: true, data: {x: 1, y: 20}}]);
         });
 
+        test('selects the enabled x-range when a disabled range overlaps it', async ({
+            mount,
+            page,
+        }) => {
+            let hovered: ChartTooltipRendererArgs['hovered'] | undefined;
+            await mount(
+                <ChartTestStory
+                    data={{
+                        chart: {
+                            events: {
+                                pointermove: (data) => {
+                                    hovered = data?.hovered;
+                                },
+                            },
+                        },
+                        legend: {enabled: false},
+                        xAxis: {min: 0, max: 100},
+                        yAxis: [{type: 'category', categories: ['A']}],
+                        series: {
+                            data: [
+                                {
+                                    type: 'x-range',
+                                    name: 'Deployment',
+                                    data: [{x0: 40, x1: 90, y: 'A'}],
+                                },
+                                {
+                                    type: 'x-range',
+                                    name: 'Maintenance',
+                                    tooltip: {enabled: false},
+                                    data: [{x0: 40, x1: 60, y: 'A'}],
+                                },
+                            ],
+                        },
+                        defaultState: {hoveredPosition: {x: '50%', y: '50%'}},
+                    }}
+                />,
+            );
+            await expect(
+                page.locator('.gcharts-tooltip').getByText('Deployment', {exact: true}),
+            ).toBeVisible();
+            await expect
+                .poll(() => hovered)
+                .toMatchObject([{series: {name: 'Deployment'}, closest: true}]);
+        });
+
         test('keeps category B and its anchor under a CSS transform', async ({mount, page}) => {
             await page.setViewportSize({width: 1000, height: 600});
             const component = await mount(
