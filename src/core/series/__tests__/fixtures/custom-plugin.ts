@@ -265,7 +265,6 @@ export function checkAssociatedTypes(
                     values: series.flatMap((s) => s.data.map((p) => p.at)),
                 }),
             },
-            padding: {getXDomainReserve: (series) => series.data[0]?.at ?? 0},
         },
         zoom: {
             types: ['x'],

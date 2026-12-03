@@ -149,8 +149,8 @@ export const scatterPlugin = {
     axes: {
         x: {singleValueDomain: 'center'},
         y: {singleValueDomain: 'center'},
-        padding: {getPaintExtents: getScatterAxisPadding},
     },
+    getAxisPadding: getScatterAxisPadding,
     colorScale: {
         getValue: (d) => d.y,
     },

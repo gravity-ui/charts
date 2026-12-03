@@ -107,8 +107,8 @@ export const linePlugin = {
     axes: {
         x: {singleValueDomain: 'center'},
         y: {singleValueDomain: 'center', getData: getLineAxisData},
-        padding: {getPaintExtents: getLineAxisPadding},
     },
+    getAxisPadding: getLineAxisPadding,
     colorScale: {
         getValue: (d) => d.y,
     },

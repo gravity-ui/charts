@@ -7,7 +7,6 @@ import {getNormalizedXAxis} from '../../../components/ChartInner/utils/normalize
 import {createScales} from '../../../hooks/useAxisScales';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
-import {getSeriesAxisPadding} from '../../series/axis-policies';
 import {getPreparedOptions} from '../../series/prepare-options';
 import {getSeriesPlugin} from '../../series/seriesRegistry';
 import type {PreparedLegend, PreparedSeries} from '../../series/types';
@@ -382,7 +381,7 @@ describe('axis padding', () => {
             },
         ]);
         args.yAxis[0].padding = allAuto;
-        const measurement = jest.spyOn(getSeriesAxisPadding('area')!, 'getPaintExtents');
+        const measurement = jest.spyOn(getSeriesPlugin('area'), 'getAxisPadding');
         try {
             applyAxisPadding(args);
             expect(measurement).not.toHaveBeenCalled();

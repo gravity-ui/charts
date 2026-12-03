@@ -144,15 +144,13 @@ export const barYPlugin = {
                     ? {values: values as readonly number[]}
                     : {count: Math.min(count ?? values.length, values.length)},
         },
-        padding: {
-            getXDomainReserve: ({dataLabels, stacking}) =>
-                stacking !== 'percent' &&
-                (hasOutsideOnlyPlacement(dataLabels.placement) ||
-                    (dataLabels.placement === undefined && !dataLabels.inside))
-                    ? dataLabels.maxWidth + dataLabels.padding
-                    : 0,
-        },
     },
+    getXAxisPadding: ({dataLabels, stacking}) =>
+        stacking !== 'percent' &&
+        (hasOutsideOnlyPlacement(dataLabels.placement) ||
+            (dataLabels.placement === undefined && !dataLabels.inside))
+            ? dataLabels.maxWidth + dataLabels.padding
+            : 0,
     colorScale: {
         getValue: (d) => d.x,
     },

@@ -34,7 +34,13 @@ export interface SeriesPlugin<TTypes extends SeriesPluginTypes = SeriesPluginTyp
     type: TTypes['raw']['type'];
     series: SeriesPluginSeries<TTypes>;
     /** true enables scalar X/Y axes; omit or use false for series without axes. */
-    axes?: boolean | SeriesPluginAxes<TTypes>;
+    axes?: boolean | SeriesAxes<TTypes['raw'] | TTypes['prepared']>;
+    /** Cached paint extents used to fit markers within free continuous axis domains. */
+    getAxisPadding?(
+        args: PrepareAxisPaddingArgs<TTypes['prepared'], PluginOptions<TTypes>>,
+    ): AxisPaddingPoint[];
+    /** Extra space in pixels reserved at the max end of an autoscaled X domain. */
+    getXAxisPadding?(series: TTypes['prepared']): number;
     colorScale?: SeriesPluginColorScale<TTypes>;
     layers: SeriesPluginLayers<TTypes>;
     zoom?: SeriesPluginZoomOptions<TTypes['prepared']>;
@@ -241,13 +247,6 @@ export interface SeriesPluginSeries<TTypes extends SeriesPluginTypes = SeriesPlu
         | Promise<(TTypes['prepared'] & {type: TTypes['raw']['type']})[]>;
 }
 
-export interface SeriesPluginAxes<
-    TTypes extends SeriesPluginTypes = SeriesPluginTypes,
-> extends SeriesAxes<TTypes['raw'] | TTypes['prepared']> {
-    /** Two ordered axis-padding phases: initial label reserve, then projected paint extents. */
-    padding?: SeriesAxisPadding<TTypes['prepared'], PluginOptions<TTypes>>;
-}
-
 export interface SeriesPluginColorScale<TTypes extends SeriesPluginTypes = SeriesPluginTypes> {
     /**
      * Returns the raw point value used for the color-scale domain.
@@ -402,22 +401,4 @@ export interface TooltipRowDef<TTooltipChunk = PluginTooltipChunk> {
     /** Unique identifier within one chunk's row list. Used as part of the React key. */
     id: string;
     cells: ReadonlyArray<PluginTooltipRowCell<TTooltipChunk>>;
-}
-
-/** Padding is measured in plot-local pixels; both phases precede shape preparation. */
-export interface SeriesAxisPadding<TSeries, TOptions> {
-    /**
-     * Label-space reserve at the maximum X domain end, before tick rounding and paint fitting.
-     * Core takes the maximum nonnegative request across its visibility-selected prepared series.
-     * Configured max bounds suppress it outside zoom; fixed plugin domains always suppress it.
-     * Zoom and slider scale building retain this reserve.
-     */
-    getXDomainReserve?(series: TSeries): number;
-    /**
-     * Paint centers and extents projected once on the initial scales, after domain reserves.
-     * Called only for visible series when an unconstrained continuous edge uses padding: 'auto'.
-     * All plugins measure against the same scales; core then fits each free edge independently.
-     * Explicit bounds, zoom/slider bounds and fixed domains remain authoritative.
-     */
-    getPaintExtents?(args: PrepareAxisPaddingArgs<TSeries, TOptions>): AxisPaddingPoint[];
 }

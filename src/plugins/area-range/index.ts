@@ -94,8 +94,8 @@ export const areaRangePlugin = {
                 ),
             }),
         },
-        padding: {getPaintExtents: getAreaRangeAxisPadding},
     },
+    getAxisPadding: getAreaRangeAxisPadding,
     colorScale: {
         getValue: getAreaRangeWidth,
     },

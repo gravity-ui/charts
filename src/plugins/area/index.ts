@@ -81,8 +81,8 @@ export const areaPlugin = {
             getFixedDomain: getPercentStackDomain,
             getData: getAreaAxisData,
         },
-        padding: {getPaintExtents: getAreaAxisPadding},
     },
+    getAxisPadding: getAreaAxisPadding,
     colorScale: {
         getValue: (d) => d.y,
     },

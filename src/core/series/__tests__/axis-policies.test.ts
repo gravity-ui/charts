@@ -21,7 +21,6 @@ import {
     getAxisCoordinateValues,
     getAxisDomainValues,
 } from '../axis-domain';
-import type * as AxisPolicies from '../axis-policies';
 import {
     getAxisPaddingDefaults,
     getSeriesAxisRequirements,
@@ -159,7 +158,6 @@ test('axis opt-in and tick hooks work with an isolated registry', () => {
     jest.isolateModules(() => {
         const registry = jest.requireActual<typeof Registry>('../seriesRegistry');
         const domain = jest.requireActual<typeof AxisDomain>('../axis-domain');
-        const policies = jest.requireActual<typeof AxisPolicies>('../axis-policies');
         const {linePlugin} = jest.requireActual<typeof LinePlugin>('../../../plugins/line');
         const xTicks = jest.requireActual<typeof XTicks>('../../utils/axis/x-axis');
         const yTicks = jest.requireActual<typeof YTicks>('../../../components/AxisY/utils');
@@ -187,22 +185,12 @@ test('axis opt-in and tick hooks work with an isolated registry', () => {
         registry.registerSeriesPlugin({...linePlugin, axes: true});
         expect(domain.getAxisDomainValues(series, 'x')).toEqual([0, 10]);
         expect(domain.getAxisDomainValues(series, 'y')).toEqual([10, 30]);
-        expect(policies.getSeriesAxisPadding('line')).toBeUndefined();
-        registry.registerSeriesPlugin({
-            ...linePlugin,
-            axes: {
-                padding: linePlugin.axes.padding,
-            },
-        });
-        expect(domain.getAxisDomainValues(series, 'x')).toEqual([0, 10]);
-        expect(domain.getAxisDomainValues(series, 'y')).toEqual([10, 30]);
 
         registry.registerSeriesPlugin({
             ...linePlugin,
             axes: {
                 x: {getTicks: () => ({values: [2, 8]})},
                 y: {getTicks: () => ({values: [15, 25]})},
-                padding: linePlugin.axes.padding,
             },
         });
         const prepared = linePlugin.series.prepare({
