@@ -316,7 +316,7 @@ function fitAxis(args: {
     }
 }
 
-/** Expands free axis boundaries and returns whether X geometry changed the X domain. */
+/** Expands free axis boundaries and returns whether optional bounds changed the X domain. */
 export function applyAxisPadding(
     args: PrepareAxisPaddingArgs & {
         fixedX?: boolean;
@@ -362,7 +362,9 @@ export function applyAxisPadding(
     // All measurements use the same original scales; axes can then expand independently.
     let xGeometryAdjusted = false;
     if (fitX) {
-        const previousDomain = points.some((point) => point.left > 0 || point.right > 0)
+        const previousDomain = points.some(
+            (point) => point.optional && (point.left > 0 || point.right > 0),
+        )
             ? xScale.domain().map(Number)
             : undefined;
         fitAxis({axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});

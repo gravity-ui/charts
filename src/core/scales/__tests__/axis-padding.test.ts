@@ -602,12 +602,9 @@ describe('axis padding', () => {
                 },
                 yAxis: [{...args.yAxis[0], type: 'category' as const, categories: ['A']}],
             };
-            const initial = createScales(common);
-            const preview = createScales({...common, isRangeSlider: true});
-            const {xScale} = initial;
+            const {xScale} = createScales({...common, isRangeSlider: true});
             if (!xScale || !('invert' in xScale)) throw new Error('Expected a continuous scale');
             expect(xScale(100)).toBeCloseTo(560);
-            expect(preview.xScale?.domain()).toEqual(xScale.domain());
 
             const selected = createScales({...common, rangeSliderState: {min: 0, max: 100}});
             const explicit = createScales({...common, xAxis: {...common.xAxis, max: 100}});

@@ -198,6 +198,5 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         shapes,
         isReady: isReady && renderingReady,
         width: boundsWidth,
-        xScale,
     };
 }

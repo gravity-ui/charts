@@ -22,7 +22,6 @@ import {Legend} from '../Legend';
 import {LegendTooltip} from '../LegendTooltip';
 import {PlotTitle} from '../PlotTitle';
 import {RangeSlider} from '../RangeSlider';
-import type {RangeSliderHandle} from '../RangeSlider';
 import {Title} from '../Title';
 import {Tooltip} from '../Tooltip';
 
@@ -57,7 +56,6 @@ function ChartInnerComponent(
     const plotRef = React.useRef<SVGGElement | null>(null);
     const plotBeforeRef = React.useRef<SVGGElement | null>(null);
     const plotAfterRef = React.useRef<SVGGElement | null>(null);
-    const rangeSliderRef = React.useRef<RangeSliderHandle | null>(null);
     const dispatcher = React.useMemo(() => getDispatcher(), []);
     const clipPathId = useUniqId();
 
@@ -553,7 +551,6 @@ function ChartInnerComponent(
                         preparedSeriesOptions={preparedSeriesOptions}
                         preparedRangeSlider={xAxis.rangeSlider}
                         rangeSliderState={rangeSliderState}
-                        ref={rangeSliderRef}
                         width={width}
                         xAxis={data.xAxis}
                         yAxis={data.yAxis}
@@ -605,10 +602,7 @@ function ChartInnerComponent(
             {hasPlotArea && Object.keys(zoomState).length > 0 && preparedChart?.zoom && (
                 <Button
                     className={b('reset-zoom-button')}
-                    onClick={() => {
-                        updateZoomState({});
-                        rangeSliderRef.current?.resetState();
-                    }}
+                    onClick={() => updateZoomState({})}
                     ref={resetZoomButtonRef}
                     style={getResetZoomButtonStyle({
                         boundsHeight,

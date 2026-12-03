@@ -155,7 +155,6 @@ export function useChartInnerProps(props: Props) {
     const prevStateValue = React.useRef(chartState);
     const previousChartData = React.useRef<ChartData | null>(null);
     const previousRangeSliderRef = React.useRef<RangeSliderConfig>();
-    const rangeSliderInitPendingRef = React.useRef(false);
     const currentRunRef = React.useRef(0);
     const gradientReferenceRef = React.useRef<GradientReferenceCacheEntry>();
     const preparedRangeSlider = React.useMemo(
@@ -240,15 +239,12 @@ export function useChartInnerProps(props: Props) {
         const previousRangeSlider = previousRangeSliderRef.current;
         previousRangeSliderRef.current = rangeSlider;
 
-        if (isRangeSliderChanged(previousRangeSlider, rangeSlider)) {
-            // The slider is initialized from the x scale of the new data, once it is prepared
-            // without the previous range.
-            rangeSliderInitPendingRef.current = rangeSlider.enabled;
-
-            if (rangeSliderState !== undefined) {
-                updateRangeSliderState(undefined);
-                return;
-            }
+        if (
+            rangeSliderState !== undefined &&
+            isRangeSliderChanged(previousRangeSlider, rangeSlider)
+        ) {
+            updateRangeSliderState(undefined);
+            return;
         }
 
         (async function () {
@@ -382,7 +378,12 @@ export function useChartInnerProps(props: Props) {
                 zoomState,
             });
 
-            if (rangeSliderInitPendingRef.current && xScale && !isBandScale(xScale)) {
+            if (
+                rangeSlider.enabled &&
+                rangeSliderState === undefined &&
+                xScale &&
+                !isBandScale(xScale)
+            ) {
                 let initialScale = xScale;
                 // A preset window is anchored to the visible data. Only the unrestricted
                 // initial selection uses the full fitted overview domain.
@@ -409,20 +410,17 @@ export function useChartInnerProps(props: Props) {
                         initialScale = overviewScale;
                     }
                 }
-                // A superseded run must not consume the initialization requested by a newer one.
                 if (currentRunRef.current !== currentRun) {
                     return;
                 }
 
-                rangeSliderInitPendingRef.current = false;
-                const initialRangeSliderState = getInitialRangeSliderState({
-                    defaultRange: preparedRangeSlider.defaultRange,
-                    xScale: initialScale,
-                });
-                if (!isEqual(initialRangeSliderState, rangeSliderState)) {
-                    updateRangeSliderState(initialRangeSliderState);
-                    return;
-                }
+                updateRangeSliderState(
+                    getInitialRangeSliderState({
+                        defaultRange: preparedRangeSlider.defaultRange,
+                        xScale: initialScale,
+                    }),
+                );
+                return;
             }
 
             let gradientReference = gradientReferenceRef.current;
