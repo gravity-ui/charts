@@ -1,6 +1,7 @@
 import {sort} from 'd3-array';
 
 import {getDistanceToRoundedRect} from '~core/utils/geometry';
+import {isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 import type {GetTooltipDataArgs, GetTooltipDataResult} from '~core/utils/tooltip-helpers';
 
 import type {XRangeSeries} from '../../types';
@@ -14,7 +15,9 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedXRangeData>): Ge
 
     // The painted contour: rounded corners and the border drawn outside the rect.
     const pointsInRange = data.filter(
-        (d) => getDistanceToRoundedRect({point: position, ...getXRangeContour(d)}) === 0,
+        (point) =>
+            isPointTooltipEnabled(point) &&
+            getDistanceToRoundedRect({point: position, ...getXRangeContour(point)}) === 0,
     );
 
     if (pointsInRange.length === 0) {
