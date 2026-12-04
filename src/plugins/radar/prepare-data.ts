@@ -92,6 +92,7 @@ export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]>
     await Promise.all(
         preparedSeries.map(async (series) => {
             const {dataLabels} = series;
+            const markerColor = series.marker.states.normal.color;
 
             const markers: RadarMarkerData[] = [];
             categories.forEach((category, index) => {
@@ -114,6 +115,7 @@ export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]>
                         y,
                         series,
                         data: dataItem,
+                        color: dataItem.color ?? markerColor,
                     },
                     index,
                     position: [x, y],

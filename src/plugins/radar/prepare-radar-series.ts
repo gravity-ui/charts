@@ -7,9 +7,8 @@ import {
     DEFAULT_HALO_OPTIONS,
     DEFAULT_POINT_MARKER_OPTIONS,
 } from '~core/series/constants';
-import type {PreparedLegendOptions} from '~core/series/types';
+import type {PreparedLegendOptions, PreparedSeriesMarker} from '~core/series/types';
 import {prepareLegendSymbol} from '~core/series/utils';
-import type {PointMarkerOptions} from '~core/types/chart/marker';
 import {getUniqId} from '~core/utils';
 import {merge} from '~core/utils/merge';
 
@@ -30,14 +29,18 @@ export const DEFAULT_MARKER = {
     radius: 2,
 };
 
-function prepareMarker(series: RadarSeries, seriesOptions?: ChartSeriesOptions) {
+function prepareMarker(
+    series: RadarSeries,
+    seriesOptions?: ChartSeriesOptions,
+): PreparedSeriesMarker {
     const seriesHoverState = get(seriesOptions, 'radar.states.hover');
-    const markerNormalState: Required<Omit<PointMarkerOptions, 'color'>> = Object.assign(
-        {},
-        DEFAULT_MARKER,
-        seriesOptions?.radar?.marker,
-        series.marker,
-    );
+    const markerDefaults = seriesOptions?.radar?.marker;
+    const markerNormalState = {
+        ...DEFAULT_MARKER,
+        ...markerDefaults,
+        ...series.marker,
+        color: series.marker?.color ?? markerDefaults?.color,
+    };
     const hoveredMarkerDefaultOptions = {
         enabled: true,
         radius: markerNormalState.radius + 1,

@@ -54,7 +54,7 @@ export function prepareAreaRangeMarkers(args: {
             ) {
                 return [];
             }
-            const color = point.data.marker?.color ?? point.data.color;
+            const color = point.data.marker?.color ?? point.data.color ?? normal.color;
             return [
                 {
                     x: point.x,

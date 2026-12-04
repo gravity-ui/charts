@@ -8,9 +8,9 @@ import {
     DEFAULT_POINT_MARKER_OPTIONS,
 } from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
+import type {PreparedSeriesMarker} from '~core/series/types';
 import {getSeriesStackId, prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import type {PointMarkerOptions} from '~core/types/chart/marker';
 import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
@@ -26,14 +26,18 @@ export const DEFAULT_MARKER = {
     enabled: false,
 };
 
-function prepareMarker(series: AreaSeries, seriesOptions?: ChartSeriesOptions) {
+function prepareMarker(
+    series: AreaSeries,
+    seriesOptions?: ChartSeriesOptions,
+): PreparedSeriesMarker {
     const seriesHoverState = get(seriesOptions, 'area.states.hover');
-    const markerNormalState: Required<Omit<PointMarkerOptions, 'color'>> = Object.assign(
-        {},
-        DEFAULT_MARKER,
-        seriesOptions?.area?.marker,
-        series.marker,
-    );
+    const markerDefaults = seriesOptions?.area?.marker;
+    const markerNormalState = {
+        ...DEFAULT_MARKER,
+        ...markerDefaults,
+        ...series.marker,
+        color: series.marker?.color ?? markerDefaults?.color,
+    };
     const hoveredMarkerDefaultOptions = {
         enabled: true,
         enabledForNormal: seriesHoverState?.enabled !== false,
