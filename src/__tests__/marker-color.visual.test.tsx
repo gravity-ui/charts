@@ -211,7 +211,11 @@ test.describe('Marker fill colors', () => {
                                           key,
                                           maxValue: 10,
                                       })),
-                                      data: [{value: 5}, {value: 6, color: pointColor}, {value: 7}],
+                                      data: [
+                                          {value: 5, color: ''},
+                                          {value: 6, color: pointColor},
+                                          {value: 7},
+                                      ],
                                   },
                               ]
                             : [
