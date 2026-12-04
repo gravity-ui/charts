@@ -17,6 +17,7 @@ import {
 } from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import type {PreparedLegendSymbol, PreparedLineSeries} from '~core/series/types';
+import {prepareNormalMarker} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
@@ -87,10 +88,12 @@ function prepareLineLegendSymbol(
     };
 }
 
-function prepareMarker(series: LineSeries, seriesOptions?: ChartSeriesOptions) {
+function prepareMarker(
+    series: LineSeries,
+    seriesOptions?: ChartSeriesOptions,
+): PreparedLineSeries['marker'] {
     const seriesHoverState = get(seriesOptions, 'line.states.hover');
-    const markerNormalState = Object.assign(
-        {},
+    const markerNormalState = prepareNormalMarker(
         DEFAULT_MARKER,
         seriesOptions?.line?.marker,
         series.marker,

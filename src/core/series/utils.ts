@@ -1,12 +1,30 @@
 import memoize from 'lodash/memoize';
+import merge from 'lodash/merge';
 
 import type {RectLegendSymbolOptions} from '../../types';
 import {SymbolType} from '../constants';
+import type {PointMarkerOptions} from '../types/chart/marker';
 import {getSymbolBBoxWidth} from '../utils';
 import {getUniqId} from '../utils/misc';
 
 import {DEFAULT_LEGEND_SYMBOL_PADDING, DEFAULT_LEGEND_SYMBOL_SIZE} from './constants';
-import type {PathLegendSymbol, PreparedLegendSymbol, PreparedSeries, StackedSeries} from './types';
+import type {
+    PathLegendSymbol,
+    PreparedLegendSymbol,
+    PreparedSeries,
+    PreparedSeriesMarker,
+    StackedSeries,
+} from './types';
+
+export function prepareNormalMarker(
+    defaults: PreparedSeriesMarker['states']['normal'],
+    typeMarker?: PointMarkerOptions,
+    seriesMarker?: PointMarkerOptions,
+): PreparedSeriesMarker['states']['normal'] {
+    const marker = merge({...defaults}, typeMarker, seriesMarker);
+    marker.color = seriesMarker?.color || typeMarker?.color || defaults.color || undefined;
+    return marker;
+}
 
 export const getActiveLegendItems = (series: PreparedSeries[]) => {
     return [

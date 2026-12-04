@@ -4,7 +4,7 @@ import get from 'lodash/get';
 
 import {block} from '../../utils';
 import {SymbolType} from '../constants';
-import type {PreparedHaloOptions} from '../series/types';
+import type {PreparedSeriesMarker} from '../series/types';
 import {getSymbol} from '../utils';
 import {getDistanceToSymbol} from '../utils/symbol';
 
@@ -19,8 +19,23 @@ interface MarkerFillPoint {
     fill?: string;
 }
 
-export function getMarkerFill(point: MarkerFillPoint, seriesColor: string): string {
-    return point.fill ?? point.color ?? seriesColor;
+interface MarkerSeries {
+    color: string;
+    marker: PreparedSeriesMarker;
+}
+
+export function getMarkerFill(
+    point: MarkerFillPoint,
+    series: MarkerSeries,
+    state: 'normal' | 'hover' = 'normal',
+): string {
+    const {normal, hover} = series.marker.states;
+    if (state === 'hover' && hover.color) {
+        return hover.color;
+    }
+    const seriesMarkerColor =
+        point.color === undefined || point.color === null ? normal.color : undefined;
+    return seriesMarkerColor ?? point.fill ?? point.color ?? series.color;
 }
 
 /** Pixel distance from the pointer to the nearest visible marker; `Infinity` without markers. */
@@ -51,31 +66,7 @@ export interface BaseMarkerData {
         color?: string;
         fill?: string;
         data: unknown;
-        series: {
-            color: string;
-            marker: {
-                states: {
-                    normal: {
-                        symbol: `${SymbolType}`;
-                        enabled: boolean;
-                        radius: number;
-                        borderWidth: number;
-                        borderColor: string;
-                    };
-                    hover: {
-                        enabled: boolean;
-                        radius: number;
-                        borderWidth: number;
-                        borderColor: string;
-                        halo: {
-                            enabled: boolean;
-                            size: number;
-                            opacity: number;
-                        };
-                    };
-                };
-            };
-        };
+        series: MarkerSeries;
     };
     active: boolean;
     hovered: boolean;
@@ -104,15 +95,11 @@ export function renderMarker<T extends BaseMarkerData>(
             const haloSize = series.marker.states.hover.halo.size;
             return getMarkerSymbol(type, radius + haloSize);
         })
-        .attr('fill', (d) => getMarkerFill(d.point, d.point.series.color))
+        .attr('fill', ({point}) => getMarkerFill(point, point.series, 'hover'))
         .attr('opacity', (d) => d.point.series.marker.states.hover.halo.opacity)
         .attr('z-index', -1)
         .attr('visibility', getMarkerHaloVisibility);
-    markerSelection
-        .append('path')
-        .attr('class', symbolClassName)
-        .call(setMarker, 'normal')
-        .attr('fill', (d) => getMarkerFill(d.point, d.point.series.color));
+    markerSelection.append('path').attr('class', symbolClassName).call(setMarker, 'normal');
 
     return markerSelection;
 }
@@ -152,6 +139,7 @@ export function setMarker<T extends BaseType, D extends BaseMarkerData>(
             const size = radius + series.marker.states[state].borderWidth;
             return getMarkerSymbol(type, size);
         })
+        .attr('fill', ({point}) => getMarkerFill(point, point.series, state))
         .attr('stroke-width', (d) => d.point.series.marker.states[state].borderWidth)
         .attr('stroke', (d) => d.point.series.marker.states[state].borderColor);
 }
@@ -237,27 +225,9 @@ interface HoverMarkerPoint extends MarkerFillPoint {
     hiddenInLine?: boolean;
 }
 
-interface HoverMarkerSeries {
-    id: string;
-    color: string;
-    marker: {
-        states: {
-            normal: {enabled: boolean; symbol: `${SymbolType}`};
-            hover: {
-                enabled: boolean;
-                enabledForNormal?: boolean;
-                radius: number;
-                borderColor: string;
-                borderWidth: number;
-                halo?: PreparedHaloOptions;
-            };
-        };
-    };
-}
-
 export function buildHoverMarkerGetter(
     points: HoverMarkerPoint[],
-    series: HoverMarkerSeries,
+    series: MarkerSeries & {id: string},
     isOutsideBounds?: (x: number, y: number) => boolean,
 ): (hoveredData: HoveredShapeData[]) => MarkerItem[] {
     const {normal: normalState, hover: hoverState} = series.marker.states;
@@ -303,7 +273,7 @@ export function buildHoverMarkerGetter(
                 cy: point.y,
                 radius: hoverState.radius,
                 symbolType: normalState.symbol,
-                fill: getMarkerFill(point, series.color),
+                fill: getMarkerFill(point, series, 'hover'),
                 stroke: hoverState.borderColor,
                 strokeWidth: hoverState.borderWidth,
                 opacity: 1,

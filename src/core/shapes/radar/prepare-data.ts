@@ -113,6 +113,7 @@ export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]>
                         y,
                         series,
                         data: dataItem,
+                        color: dataItem.color || undefined,
                     },
                     index,
                     position: [x, y],
