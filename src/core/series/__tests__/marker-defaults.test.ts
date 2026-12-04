@@ -33,20 +33,49 @@ describe('marker halo defaults', () => {
     );
 });
 
-describe('marker color defaults', () => {
+describe('normal marker defaults', () => {
     test.each(['line', 'area', 'area-range', 'radar'] as const)(
-        '%s inherits the type default for an undefined marker color',
+        '%s inherits defaults for undefined options and empty colors',
         async (type) => {
             const prepared = await getPreparedSeries({
                 seriesData: [
-                    {type, name: 'Inherited', marker: {enabled: true, color: undefined}, data: []},
+                    {
+                        type,
+                        name: 'Inherited',
+                        marker: {enabled: undefined, color: undefined, radius: undefined},
+                        data: [],
+                    },
+                    {
+                        type,
+                        name: 'Empty color',
+                        marker: {enabled: false, color: '', radius: 0},
+                        data: [],
+                    },
                 ],
-                seriesOptions: {[type]: {marker: {color: '#ffffff'}}},
+                seriesOptions: {
+                    [type]: {
+                        marker: {
+                            enabled: true,
+                            color: '#ffffff',
+                            radius: 7,
+                            borderWidth: undefined,
+                        },
+                    },
+                },
                 colors: ['#3976b5'],
                 preparedLegend: {enabled: false} as PreparedLegendOptions,
             });
 
-            expect(prepared).toMatchObject([{marker: {states: {normal: {color: '#ffffff'}}}}]);
+            expect(prepared).toMatchObject([
+                {
+                    marker: {
+                        states: {
+                            normal: {enabled: true, color: '#ffffff', radius: 7, borderWidth: 0},
+                        },
+                    },
+                },
+                {marker: {states: {normal: {enabled: false, color: '#ffffff', radius: 0}}}},
+            ]);
         },
     );
 });

@@ -34,6 +34,7 @@ export function prepareAreaRangeMarkers(args: {
     const getters: Array<(data: HoveredShapeData[]) => MarkerItem[]> = [];
     const normalMarkersEnabled =
         normal.enabled || series.data.some((point) => point.marker?.states?.normal?.enabled);
+    const getGradientColor = normal.color ? undefined : args.getGradientColor;
 
     for (const boundary of ['y0', 'y1'] as const) {
         const boundaryPoints = points.flatMap((point) => {
@@ -54,22 +55,24 @@ export function prepareAreaRangeMarkers(args: {
             ) {
                 return [];
             }
-            const color = point.data.marker?.color ?? point.data.color ?? normal.color;
+            const color = point.data.marker?.color ?? point.color;
             return [
                 {
                     x: point.x,
                     y,
                     data: point.data,
                     color,
-                    fill: color === undefined ? args.getGradientColor?.(point.x, y) : undefined,
+                    fill: color === undefined ? getGradientColor?.(point.x, y) : undefined,
                 },
             ];
         });
-        args.preparePointFills?.(boundaryPoints, boundary);
+        if (!normal.color) {
+            args.preparePointFills?.(boundaryPoints, boundary);
+        }
         if (normalMarkersEnabled) {
             for (const point of boundaryPoints) {
                 if (!normal.enabled && !point.data.marker?.states?.normal?.enabled) continue;
-                const fill = getMarkerFill(point, series.color);
+                const fill = getMarkerFill(point, series);
                 markers.push({
                     cx: point.x,
                     cy: point.y,

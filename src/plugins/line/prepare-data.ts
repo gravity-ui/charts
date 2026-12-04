@@ -78,13 +78,12 @@ function projectLinePoints(args: {
     yAxisTop: number;
 }) {
     const {series, xAxis, xScale, yAxis, yScale, yAxisTop} = args;
-    const markerColor = series.marker.states.normal.color;
     const points = series.data.map<PointData>((data) => {
         const y = getYValue({point: data, points: series.data, yAxis, yScale});
         return {
             x: getXValue({point: data, points: series.data, xAxis, xScale}),
             y: y === null ? null : yAxisTop + y,
-            color: data.marker?.color ?? data.color ?? markerColor,
+            color: data.marker?.color ?? data.color,
             data,
             series,
         };
@@ -221,7 +220,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
                 cy: point.y,
                 radius: normal.radius,
                 symbolType: normal.symbol,
-                fill: getMarkerFill(point, s.color),
+                fill: getMarkerFill(point, s),
                 stroke: normal.borderColor,
                 strokeWidth: normal.borderWidth,
                 opacity: 1,

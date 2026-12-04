@@ -26,10 +26,16 @@ interface MarkerSeries {
 
 export function getMarkerFill(
     point: MarkerFillPoint,
-    seriesColor: string,
-    hoverColor?: string,
+    series: MarkerSeries,
+    state: 'normal' | 'hover' = 'normal',
 ): string {
-    return hoverColor ?? point.fill ?? point.color ?? seriesColor;
+    const {normal, hover} = series.marker.states;
+    if (state === 'hover' && hover.color) {
+        return hover.color;
+    }
+    const seriesMarkerColor =
+        point.color === undefined || point.color === null ? normal.color : undefined;
+    return seriesMarkerColor ?? point.fill ?? point.color ?? series.color;
 }
 
 /** Pixel distance from the pointer to the nearest visible marker; `Infinity` without markers. */
@@ -89,9 +95,7 @@ export function renderMarker<T extends BaseMarkerData>(
             const haloSize = series.marker.states.hover.halo.size;
             return getMarkerSymbol(type, radius + haloSize);
         })
-        .attr('fill', ({point}) =>
-            getMarkerFill(point, point.series.color, point.series.marker.states.hover.color),
-        )
+        .attr('fill', ({point}) => getMarkerFill(point, point.series, 'hover'))
         .attr('opacity', (d) => d.point.series.marker.states.hover.halo.opacity)
         .attr('z-index', -1)
         .attr('visibility', getMarkerHaloVisibility);
@@ -135,11 +139,7 @@ export function setMarker<T extends BaseType, D extends BaseMarkerData>(
             const size = radius + series.marker.states[state].borderWidth;
             return getMarkerSymbol(type, size);
         })
-        .attr('fill', ({point}) => {
-            const {color, marker} = point.series;
-            const hoverColor = state === 'hover' ? marker.states.hover.color : undefined;
-            return getMarkerFill(point, color, hoverColor);
-        })
+        .attr('fill', ({point}) => getMarkerFill(point, point.series, state))
         .attr('stroke-width', (d) => d.point.series.marker.states[state].borderWidth)
         .attr('stroke', (d) => d.point.series.marker.states[state].borderColor);
 }
@@ -273,7 +273,7 @@ export function buildHoverMarkerGetter(
                 cy: point.y,
                 radius: hoverState.radius,
                 symbolType: normalState.symbol,
-                fill: getMarkerFill(point, series.color, hoverState.color),
+                fill: getMarkerFill(point, series, 'hover'),
                 stroke: hoverState.borderColor,
                 strokeWidth: hoverState.borderWidth,
                 opacity: 1,

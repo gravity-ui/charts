@@ -16,7 +16,7 @@ For line, area, and area range series, set `marker.color` on the series to give 
 - The line gradient sampled at the marker position.
 - The series' `color`.
 
-For line and area series, the tooltip symbol uses the same color as the normal marker.
+For line and area series, the tooltip symbol uses the point's `marker.color` or `color`, then the sampled line gradient, then the series color. The series' `marker.color` applies only to markers on the chart.
 
 A radar marker uses the point's `color` first, then the series' `marker.color` or its default from `series.options.radar.marker.color`. If none is set, the marker uses the series color.
 

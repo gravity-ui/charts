@@ -1,4 +1,4 @@
-import {getDistanceToMarkers, getMarkerFill} from '~core/shapes/marker';
+import {getDistanceToMarkers} from '~core/shapes/marker';
 import {getDistanceToStrokedSegment} from '~core/utils/geometry';
 import type {Point} from '~core/utils/geometry';
 import type {
@@ -77,7 +77,7 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedLineData>): GetT
         for (const p of d.points) {
             if (p.y !== null && p.x !== null && !p.hiddenInLine) {
                 acc.push({
-                    color: getMarkerFill(p, p.series.color),
+                    color: p.fill ?? p.color ?? p.series.color,
                     data: p.data,
                     distance,
                     series: p.series,

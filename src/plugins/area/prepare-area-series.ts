@@ -9,7 +9,7 @@ import {
 } from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import type {PreparedSeriesMarker} from '~core/series/types';
-import {getSeriesStackId, prepareLegendSymbol} from '~core/series/utils';
+import {getSeriesStackId, prepareLegendSymbol, prepareNormalMarker} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
@@ -31,13 +31,11 @@ function prepareMarker(
     seriesOptions?: ChartSeriesOptions,
 ): PreparedSeriesMarker {
     const seriesHoverState = get(seriesOptions, 'area.states.hover');
-    const markerDefaults = seriesOptions?.area?.marker;
-    const markerNormalState = {
-        ...DEFAULT_MARKER,
-        ...markerDefaults,
-        ...series.marker,
-        color: series.marker?.color ?? markerDefaults?.color,
-    };
+    const markerNormalState = prepareNormalMarker(
+        DEFAULT_MARKER,
+        seriesOptions?.area?.marker,
+        series.marker,
+    );
     const hoveredMarkerDefaultOptions = {
         enabled: true,
         enabledForNormal: seriesHoverState?.enabled !== false,

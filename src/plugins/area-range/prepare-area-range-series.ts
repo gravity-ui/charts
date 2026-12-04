@@ -8,7 +8,7 @@ import {
     DEFAULT_POINT_MARKER_OPTIONS,
 } from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
-import {prepareLegendSymbol} from '~core/series/utils';
+import {prepareLegendSymbol, prepareNormalMarker} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
@@ -47,13 +47,11 @@ export function prepareAreaRangeSeries(
         const fillColor =
             typeof areaFillColor === 'string' ? areaFillColor : getGradientMidColor(areaFillColor);
         const yAxisIndex = get(series, 'yAxis', 0);
-        const marker = {
-            ...DEFAULT_POINT_MARKER_OPTIONS,
-            enabled: false,
-            ...markerDefaults,
-            ...series.marker,
-            color: series.marker?.color ?? markerDefaults?.color,
-        };
+        const marker = prepareNormalMarker(
+            {...DEFAULT_POINT_MARKER_OPTIONS, enabled: false},
+            markerDefaults,
+            series.marker,
+        );
         const hoverMarker = merge(
             {
                 enabled: true,

@@ -14,12 +14,13 @@ const pointMarkerColor = '#e8590c';
 const clusterColor = '#c2255c';
 const hoverColor = '#7048e8';
 const hoverBorder = '#123456';
+const gradientEndColor = '#0000ff';
 const gradient: LinearGradient = {
     type: 'linear-gradient',
     angle: 90,
     stops: [
         {offset: 0, color: '#ff0000'},
-        {offset: 1, color: '#0000ff'},
+        {offset: 1, color: gradientEndColor},
     ],
 };
 
@@ -76,12 +77,14 @@ function createCartesianData(
 }
 
 test.describe('Marker fill colors', () => {
-    test('line: renders white series markers with an outline', async ({mount}) => {
+    test('line: renders white markers with an outline and keeps the tooltip symbol in the line color', async ({
+        mount,
+        page,
+    }) => {
         const lineColor = '#3976b5';
         const data: ChartData = {
             chart: {margin: {top: 16, right: 20, bottom: 12, left: 12}},
             legend: {enabled: false},
-            tooltip: {enabled: false},
             xAxis: {
                 type: 'linear',
                 min: 0.6,
@@ -111,12 +114,16 @@ test.describe('Marker fill colors', () => {
         };
         const component = await mount(<ChartTestStory data={data} />);
 
-        await expect(
-            component.locator('.gcharts-marker__symbol[fill="#ffffff"]:visible'),
-        ).toHaveCount(5);
+        const markers = component.locator('.gcharts-marker__symbol[fill="#ffffff"]:visible');
+        await expect(markers).toHaveCount(5);
         await expect(component.locator('.gcharts-chart > svg')).toHaveScreenshot(
             'line-marker-fill.png',
         );
+
+        const target = await getLocatorBoundingBox(markers.nth(2));
+        await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+        const row = page.getByRole('row').filter({hasText: 'Weekly sales'});
+        await expect(row.locator('svg path')).toHaveAttribute('stroke', lineColor);
     });
 
     for (const type of ['line', 'area', 'area-range'] as const) {
@@ -143,6 +150,7 @@ test.describe('Marker fill colors', () => {
             const target = await getLocatorBoundingBox(seriesMarker.last());
             const svg = await getLocatorBoundingBox(plot);
             const hovered = symbols.and(component.locator(`[stroke="${hoverBorder}"]`));
+            const halo = component.locator(`.gcharts-marker__halo[fill="${hoverColor}"]:visible`);
             const moveToMarker = () =>
                 page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
             const moveOutside = () =>
@@ -150,13 +158,11 @@ test.describe('Marker fill colors', () => {
 
             await moveToMarker();
             await expect(hovered.and(seriesMarker)).toHaveCount(boundaries);
-            if (type !== 'area-range') {
-                const row = page.getByRole('row').filter({hasText: 'Series override'});
-                await expect(row.locator('svg path')).toHaveAttribute(
-                    type === 'line' ? 'stroke' : 'fill',
-                    seriesMarkerColor,
-                );
-            }
+            const row = page.getByRole('row').filter({hasText: 'Series override'});
+            await expect(row.locator('svg path')).toHaveAttribute(
+                type === 'line' ? 'stroke' : 'fill',
+                gradientEndColor,
+            );
             await moveOutside();
             await expect(hovered).toHaveCount(0);
 
@@ -166,11 +172,10 @@ test.describe('Marker fill colors', () => {
             await expect(hovered.and(component.locator(`[fill="${hoverColor}"]`))).toHaveCount(
                 2 * boundaries,
             );
-            await expect(
-                component.locator(`.gcharts-marker__halo[fill="${hoverColor}"]:visible`),
-            ).toHaveCount(2 * boundaries);
+            await expect(halo).toHaveCount(2 * boundaries);
             await moveOutside();
-            await expect(seriesMarker).toHaveCount(2 * boundaries);
+            await expect(hovered).toHaveCount(0);
+            await expect(halo).toHaveCount(0);
         });
     }
 
