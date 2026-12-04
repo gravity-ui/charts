@@ -219,7 +219,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
                 cy: point.y,
                 radius: normal.radius,
                 symbolType: normal.symbol,
-                fill: getMarkerFill(point, s.color),
+                fill: getMarkerFill(point, s),
                 stroke: normal.borderColor,
                 strokeWidth: normal.borderWidth,
                 opacity: 1,

@@ -8,7 +8,19 @@ Set `data.colors` to choose the chart palette. Series without an explicit color 
 
 Set a point's `color` to override its color. For line, area, and area range series, this changes markers and tooltip symbols, leaving the line and fill colors unchanged.
 
-Marker color priority is `data[].marker.color`, then `data[].color`, the gradient color at the marker position, and finally the series color. For line and area series, the tooltip symbol uses the same resolved color as the point's marker.
+For line, area, and area range series, set `marker.color` on the series to give its markers a common fill. The first available color in the list wins.
+
+- The point's `marker.color`.
+- The point's `color`.
+- The series' `marker.color`, with `series.options[type].marker.color` as its default.
+- The line gradient sampled at the marker position.
+- The series' `color`.
+
+For line and area series, the tooltip symbol uses the point's `marker.color` or `color`, then the sampled line gradient, then the series color. The series' `marker.color` applies only to markers on the chart.
+
+A radar marker uses the point's `color` first, then the series' `marker.color` or its default from `series.options.radar.marker.color`. If none is set, the marker uses the series color.
+
+Set `series.options[type].states.hover.marker.color` to override the hovered marker and its halo for line, area, area range, radar, and scatter series.
 
 ## Gradients
 

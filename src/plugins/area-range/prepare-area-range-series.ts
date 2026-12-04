@@ -10,9 +10,8 @@ import {
 } from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import type {PreparedAreaRangeSeries} from '~core/series/types';
-import {prepareLegendSymbol} from '~core/series/utils';
+import {prepareLegendSymbol, prepareNormalMarker} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import type {PointMarkerOptions} from '~core/types/chart/marker';
 import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 
 import type {AreaRangeSeries, AreaRangeSeriesData} from '../../types';
@@ -35,6 +34,7 @@ export function prepareAreaRangeSeries(
 ): PreparedAreaRangeSeries[] {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis, yAxis} = args;
     const defaultLineWidth = get(seriesOptions, 'area-range.lineWidth', DEFAULT_LINE_WIDTH);
+    const markerDefaults = seriesOptions?.['area-range']?.marker;
 
     return seriesList.map<PreparedAreaRangeSeries>((series) => {
         const name = series.name || '';
@@ -46,10 +46,9 @@ export function prepareAreaRangeSeries(
         const fillColor =
             typeof areaFillColor === 'string' ? areaFillColor : getGradientMidColor(areaFillColor);
         const yAxisIndex = get(series, 'yAxis', 0);
-        const marker: Required<Omit<PointMarkerOptions, 'color'>> = Object.assign(
-            {},
+        const marker = prepareNormalMarker(
             {...DEFAULT_POINT_MARKER_OPTIONS, enabled: false},
-            seriesOptions?.['area-range']?.marker,
+            markerDefaults,
             series.marker,
         );
         const hoverMarker = merge(

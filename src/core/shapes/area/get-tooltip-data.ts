@@ -5,7 +5,7 @@ import type {
     GetTooltipDataResult,
     ShapePoint,
 } from '../../utils/tooltip-helpers';
-import {getDistanceToMarkers, getMarkerFill} from '../marker';
+import {getDistanceToMarkers} from '../marker';
 
 import {getBandBoundaries, getDistanceToBand} from './band';
 import type {BandColumn} from './band';
@@ -62,7 +62,7 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedAreaData>): GetT
             }
 
             acc.push({
-                color: getMarkerFill(p, p.series.color),
+                color: p.fill ?? p.color ?? p.series.color,
                 data: p.data,
                 distance,
                 percentage: p.percentage,

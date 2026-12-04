@@ -225,6 +225,7 @@ export function prepareClusterMarkerSeries(series: PreparedScatterSeries): Prepa
                 hover: {
                     ...series.marker.states.hover,
                     ...series.cluster.marker,
+                    color: series.marker.states.hover.color,
                     enabled: series.marker.states.hover.enabled && series.cluster.marker.enabled,
                 },
             },

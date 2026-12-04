@@ -190,6 +190,29 @@ export type PreparedHaloOptions = {
     size: number;
 };
 
+export interface PreparedSeriesMarker {
+    states: {
+        normal: {
+            color?: string;
+            symbol: `${SymbolType}`;
+            enabled: boolean;
+            radius: number;
+            borderWidth: number;
+            borderColor: string;
+        };
+        hover: {
+            color?: string;
+            enabled: boolean;
+            /** Whether permanent markers can use hover styles. Defaults to true. */
+            enabledForNormal?: boolean;
+            radius: number;
+            borderWidth: number;
+            borderColor: string;
+            halo: PreparedHaloOptions;
+        };
+    };
+}
+
 type BasePreparedSeries<TTooltip = BaseSeries['tooltip']> = {
     color: string;
     name: string;
@@ -237,24 +260,7 @@ export type PreparedScatterSeries = {
         html: boolean;
         format?: ValueFormat;
     };
-    marker: {
-        states: {
-            normal: {
-                symbol: `${SymbolType}`;
-                enabled: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-            };
-            hover: {
-                enabled: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-                halo: PreparedHaloOptions;
-            };
-        };
-    };
+    marker: PreparedSeriesMarker;
     yAxis: number;
 } & BasePreparedSeries &
     BasePreparedAxisRelatedSeries;
@@ -395,26 +401,7 @@ export type PreparedLineSeries = {
         placementFallback: LineSeriesDataLabelPlacementFallback;
         anchor: NonNullable<LineSeriesDataLabels['anchor']>;
     };
-    marker: {
-        states: {
-            normal: {
-                symbol: `${SymbolType}`;
-                enabled: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-            };
-            hover: {
-                enabled: boolean;
-                /** Whether permanent markers can use hover styles. Defaults to true. */
-                enabledForNormal?: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-                halo: PreparedHaloOptions;
-            };
-        };
-    };
+    marker: PreparedSeriesMarker;
     dashStyle: DashStyle;
     linecap: LineCap;
     linejoin: LineJoin;
@@ -448,26 +435,7 @@ export type PreparedAreaSeries = {
         html: boolean;
         format?: AreaValueFormat;
     };
-    marker: {
-        states: {
-            normal: {
-                symbol: `${SymbolType}`;
-                enabled: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-            };
-            hover: {
-                enabled: boolean;
-                /** Whether permanent markers can use hover styles. Defaults to true. */
-                enabledForNormal?: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-                halo: PreparedHaloOptions;
-            };
-        };
-    };
+    marker: PreparedSeriesMarker;
     gradient?: LinearGradient;
     fillColor: string;
     fillGradient?: LinearGradient;
@@ -483,7 +451,7 @@ export type PreparedAreaRangeSeries = {
     lineWidth: number;
     opacity: number;
     nullMode: AreaRangeSeries['nullMode'];
-    marker: PreparedAreaSeries['marker'];
+    marker: PreparedSeriesMarker;
     dataLabels: {
         enabled: boolean;
         style: BaseTextStyle;
@@ -560,24 +528,7 @@ export type PreparedRadarSeries = {
         html: boolean;
         format?: ValueFormat;
     };
-    marker: {
-        states: {
-            normal: {
-                symbol: `${SymbolType}`;
-                enabled: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-            };
-            hover: {
-                enabled: boolean;
-                radius: number;
-                borderWidth: number;
-                borderColor: string;
-                halo: PreparedHaloOptions;
-            };
-        };
-    };
+    marker: PreparedSeriesMarker;
 } & BasePreparedSeries;
 
 export type PreparedFunnelSeries = {

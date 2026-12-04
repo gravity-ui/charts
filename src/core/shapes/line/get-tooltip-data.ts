@@ -5,7 +5,7 @@ import type {
     GetTooltipDataResult,
     ShapePoint,
 } from '../../utils/tooltip-helpers';
-import {getDistanceToMarkers, getMarkerFill} from '../marker';
+import {getDistanceToMarkers} from '../marker';
 
 import type {PlacementSegment} from './auto-placement';
 import {getLinePathPointFilter} from './path';
@@ -77,7 +77,7 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedLineData>): GetT
         for (const p of d.points) {
             if (p.y !== null && p.x !== null && !p.hiddenInLine) {
                 acc.push({
-                    color: getMarkerFill(p, p.series.color),
+                    color: p.fill ?? p.color ?? p.series.color,
                     data: p.data,
                     distance,
                     series: p.series,
