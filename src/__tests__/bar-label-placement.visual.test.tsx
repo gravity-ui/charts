@@ -7,7 +7,7 @@ import {ChartTestStory} from '../../playwright/components/ChartTestStory';
 import type {ChartData} from '../types';
 
 import {BarYFormatterTestStory} from './components/BarYFormatterTestStory';
-import {getLocatorBoundingBox} from './utils';
+import {dragElementByCalculatedPosition, getLocatorBoundingBox} from './utils';
 
 for (const type of ['bar-x', 'bar-y'] as const) {
     for (const stacking of ['percent', 'normal'] as const) {
@@ -423,6 +423,42 @@ test('bar-y slider initially selects the full overview for a bordered stack', as
     ]);
     expect(selectionBox?.x).toBeCloseTo(overlayBox?.x ?? 0, 0);
     expect(selectionBox?.width).toBeCloseTo(overlayBox?.width ?? 0, 0);
+    await expect(
+        component.locator('.gcharts-chart__html-layer-item').filter({hasText: 'end label'}),
+    ).toBeVisible();
+});
+
+test('bar-y fits outside labels after expanding the preset slider range to full width', async ({
+    mount,
+    page,
+}) => {
+    const data: ChartData = {
+        ...borderedBarYStack,
+        xAxis: {
+            ...borderedBarYStack.xAxis,
+            rangeSlider: {enabled: true, height: 10, defaultRange: {size: 30}},
+        },
+    };
+    const component = await mount(
+        <ChartTestStory data={data} styles={{width: 600, height: 300}} />,
+    );
+    const slider = component.locator('.gcharts-range-slider');
+    const overlay = await getLocatorBoundingBox(slider.locator('.gcharts-brush .overlay'));
+    const selection = slider.locator('.gcharts-brush .selection');
+    await expect(selection).toBeVisible();
+    expect((await getLocatorBoundingBox(selection)).width).toBeLessThan(overlay.width);
+
+    await dragElementByCalculatedPosition({
+        component,
+        page,
+        selector: '.gcharts-range-slider .gcharts-brush .handle--w',
+        getDragOptions: ({boundingBox: {x, y, width, height}}) => ({
+            from: [x + width / 2, y + height / 2],
+            to: [overlay.x - 10, y + height / 2],
+        }),
+    });
+
+    await expect(selection).toHaveAttribute('width', String(overlay.width));
     await expect(
         component.locator('.gcharts-chart__html-layer-item').filter({hasText: 'end label'}),
     ).toBeVisible();

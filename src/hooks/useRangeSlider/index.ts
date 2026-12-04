@@ -8,7 +8,6 @@ import {getNormalizedSelection, isOneDimensionalSelection} from '~core/brush/uti
 import {getRangeSliderOffsetTop, getRangeSliderSelection} from '~core/range-slider/utils';
 import type {ChartScale} from '~core/scales/types';
 import {isBandScale} from '~core/utils';
-import {selectionToZoomBounds} from '~core/zoom/utils';
 
 import {useAsyncState} from '../../components/ChartInner/utils';
 import {getShapes} from '../useShapes';
@@ -74,7 +73,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
             yAxis: preparedYAxis,
             yScale,
         });
-        return {preparedXAxis, preparedYAxis, xScale, yScale, shapes, rendering};
+        return {preparedXAxis, preparedYAxis, xScale, shapes, rendering};
     }, [
         preparedRangeSlider.height,
         height,
@@ -97,11 +96,10 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         preparedXAxis: PreparedRangeSliderProps['preparedXAxis'];
         preparedYAxis: PreparedRangeSliderProps['preparedYAxis'];
         xScale?: ChartScale;
-        yScale?: (ChartScale | undefined)[];
         shapes: React.ReactElement[];
         rendering?: Promise<void>;
     }>({preparedXAxis: null, preparedYAxis: [], shapes: []}, prepare, true, onError);
-    const {preparedXAxis, preparedYAxis, xScale, yScale, shapes, rendering} = prepared;
+    const {preparedXAxis, preparedYAxis, xScale, shapes, rendering} = prepared;
     const awaitRendering = React.useCallback(async () => {
         await rendering;
     }, [rendering]);
@@ -117,43 +115,42 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         preparedRangeSlider,
     });
 
+    const updateSelection = React.useCallback(
+        (nextSelection: [number, number]) => {
+            if (
+                !xScale ||
+                isBandScale(xScale) ||
+                boundsWidth <= 0 ||
+                isEqual(nextSelection, selection)
+            ) {
+                return;
+            }
+
+            const [start, end] = nextSelection;
+            if (start <= 0 && end >= boundsWidth) {
+                onUpdate(null);
+                return;
+            }
+
+            onUpdate({min: Number(xScale.invert(start)), max: Number(xScale.invert(end))});
+        },
+        [boundsWidth, onUpdate, selection, xScale],
+    );
+
     const onBrushEnd = React.useCallback<NonNullable<UseBrushProps['onBrushEnd']>>(
         function (_brushInstance, currentSelection) {
-            if (
-                yScale &&
-                preparedXAxis &&
-                preparedYAxis &&
-                xScale &&
-                currentSelection &&
-                !isEqual(currentSelection, selection)
-            ) {
-                const {x: [min, max] = []} = selectionToZoomBounds({
-                    selection: currentSelection,
-                    xAxis: preparedXAxis,
-                    xScale,
-                    yAxes: preparedYAxis,
-                    yScales: yScale,
-                    zoomType: 'x',
-                });
-
-                if (typeof min === 'number' && typeof max === 'number') {
-                    onUpdate({min, max});
-                }
+            if (isOneDimensionalSelection(currentSelection)) {
+                updateSelection(currentSelection);
             }
         },
-        [onUpdate, preparedXAxis, xScale, preparedYAxis, selection, yScale],
+        [updateSelection],
     );
 
     const onOverlayClick = React.useCallback<
         NonNullable<PreparedRangeSliderProps['onOverlayClick']>
     >(
         function (event) {
-            if (
-                !selection ||
-                !isOneDimensionalSelection(selection) ||
-                !xScale ||
-                isBandScale(xScale)
-            ) {
+            if (!isOneDimensionalSelection(selection)) {
                 return;
             }
 
@@ -174,12 +171,9 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
                 }
             }
 
-            const min = Number(xScale.invert(normilizedSelection[0]));
-            const max = Number(xScale.invert(normilizedSelection[1]));
-
-            onUpdate({min, max});
+            updateSelection(normilizedSelection);
         },
-        [selection, xScale, boundsWidth, onUpdate],
+        [selection, boundsWidth, updateSelection],
     );
 
     return {

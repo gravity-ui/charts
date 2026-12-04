@@ -138,6 +138,7 @@ export const createScales = (args: Args) => {
         const usesSliderScale = isRangeSlider || xAxis.rangeSlider?.enabled;
         const initializesPresetRange =
             !isRangeSlider &&
+            rangeSliderState === undefined &&
             xAxis.rangeSlider?.enabled &&
             xAxis.rangeSlider.defaultRange?.size !== undefined;
         xGeometryAdjusted = applyAxisPadding({
