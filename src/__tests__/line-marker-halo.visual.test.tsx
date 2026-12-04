@@ -1,7 +1,7 @@
 import React from 'react';
 
 import {expect, test} from '@playwright/experimental-ct-react';
-import cloneDeep from 'es-toolkit/compat/cloneDeep';
+import cloneDeep from 'lodash/cloneDeep';
 
 import {ChartTestStory} from '../../playwright/components/ChartTestStory';
 import {lineMarkerHaloData} from '../__stories__/__data__/line/marker-halo';
