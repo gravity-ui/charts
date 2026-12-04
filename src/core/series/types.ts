@@ -159,6 +159,7 @@ export type PreparedHaloOptions = {
 export interface PreparedSeriesMarker {
     states: {
         normal: {
+            color?: string;
             symbol: `${SymbolType}`;
             enabled: boolean;
             radius: number;
@@ -166,6 +167,7 @@ export interface PreparedSeriesMarker {
             borderColor: string;
         };
         hover: {
+            color?: string;
             enabled: boolean;
             /** Whether permanent markers can use hover styles. Defaults to true. */
             enabledForNormal?: boolean;

@@ -1,4 +1,4 @@
-import {SymbolType} from '../../constants';
+import {DEFAULT_HALO_OPTIONS, DEFAULT_POINT_MARKER_OPTIONS} from '../../series/constants';
 import {buildHoverMarkerGetter} from '../marker';
 
 describe('buildHoverMarkerGetter', () => {
@@ -10,12 +10,13 @@ describe('buildHoverMarkerGetter', () => {
             color: 'black',
             marker: {
                 states: {
-                    normal: {enabled: true, symbol: SymbolType.Circle},
+                    normal: {...DEFAULT_POINT_MARKER_OPTIONS, enabled: true},
                     hover: {
                         enabled: true,
                         radius: 4,
                         borderColor: 'white',
                         borderWidth: 1,
+                        halo: DEFAULT_HALO_OPTIONS,
                     },
                 },
             },
@@ -35,12 +36,13 @@ describe('buildHoverMarkerGetter', () => {
             color: 'black',
             marker: {
                 states: {
-                    normal: {enabled: false, symbol: SymbolType.Circle},
+                    normal: {...DEFAULT_POINT_MARKER_OPTIONS, enabled: false},
                     hover: {
                         enabled: true,
                         radius: 4,
                         borderColor: 'white',
                         borderWidth: 1,
+                        halo: DEFAULT_HALO_OPTIONS,
                     },
                 },
             },

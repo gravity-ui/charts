@@ -1,6 +1,7 @@
 import {scaleOrdinal} from 'd3-scale';
 
 import {DEFAULT_HALO_OPTIONS} from '../constants';
+import {getPreparedSeries} from '../prepareSeries';
 import {getSeriesPlugin} from '../seriesRegistry';
 import type {PreparedLegendOptions} from '../types';
 
@@ -28,6 +29,53 @@ describe('marker halo defaults', () => {
 
             expect(DEFAULT_HALO_OPTIONS).toEqual(defaults);
             expect(scatter).toMatchObject({marker: {states: {hover: {halo: defaults}}}});
+        },
+    );
+});
+
+describe('normal marker defaults', () => {
+    test.each(['line', 'area', 'area-range', 'radar'] as const)(
+        '%s inherits defaults for undefined options and empty colors',
+        async (type) => {
+            const prepared = await getPreparedSeries({
+                seriesData: [
+                    {
+                        type,
+                        name: 'Inherited',
+                        marker: {enabled: undefined, color: undefined, radius: undefined},
+                        data: [],
+                    },
+                    {
+                        type,
+                        name: 'Empty color',
+                        marker: {enabled: false, color: '', radius: 0},
+                        data: [],
+                    },
+                ],
+                seriesOptions: {
+                    [type]: {
+                        marker: {
+                            enabled: true,
+                            color: '#ffffff',
+                            radius: 7,
+                            borderWidth: undefined,
+                        },
+                    },
+                },
+                colors: ['#3976b5'],
+                preparedLegend: {enabled: false} as PreparedLegendOptions,
+            });
+
+            expect(prepared).toMatchObject([
+                {
+                    marker: {
+                        states: {
+                            normal: {enabled: true, color: '#ffffff', radius: 7, borderWidth: 0},
+                        },
+                    },
+                },
+                {marker: {states: {normal: {enabled: false, color: '#ffffff', radius: 0}}}},
+            ]);
         },
     );
 });
