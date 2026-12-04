@@ -7,6 +7,10 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       release-created: ${{ steps.release.outputs.release-created }}
     steps:
@@ -14,8 +18,7 @@ jobs:
         id: release
         with:
           github-token: ${{ secrets.GRAVITY_UI_BOT_GITHUB_TOKEN }}
-          npm-token: ${{ secrets.GRAVITY_UI_BOT_NPM_TOKEN }}
-          node-version-file: '.nvmrc'
+          node-version: 24
 
   docs:
     needs: release
