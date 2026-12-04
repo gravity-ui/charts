@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.75.0](https://github.com/gravity-ui/charts/compare/v1.74.0...v1.75.0) (2026-12-04)
+
+
+### Features
+
+* add area interpolation and fit line Y bounds to curves ([#886](https://github.com/gravity-ui/charts/issues/886)) ([d08f4fb](https://github.com/gravity-ui/charts/commit/d08f4fb20abbef9ed31ca67e408c63e7ba27c8e5))
+* add step interpolation for line series ([#885](https://github.com/gravity-ui/charts/issues/885)) ([b7a57d6](https://github.com/gravity-ui/charts/commit/b7a57d6f7c731e2ebe52e7d0e9c4a3fd3753bd68))
+
+
+### Bug Fixes
+
+* allow all marker symbols for area series ([#882](https://github.com/gravity-ui/charts/issues/882)) ([df7d425](https://github.com/gravity-ui/charts/commit/df7d425e6461d443dcef4c568b11f9e3032a66a5))
+* honor configured marker fill colors ([#887](https://github.com/gravity-ui/charts/issues/887)) ([82a3164](https://github.com/gravity-ui/charts/commit/82a31645a7fabb9f8048db4c83752bd464bd281b))
+* render hover halos for line, area and area-range ([#883](https://github.com/gravity-ui/charts/issues/883)) ([227d7e1](https://github.com/gravity-ui/charts/commit/227d7e1182a64604c87e6306b90a1c9944298fdb))
+
 ## [1.74.0](https://github.com/gravity-ui/charts/compare/v1.73.1...v1.74.0) (2026-11-30)
 
 
