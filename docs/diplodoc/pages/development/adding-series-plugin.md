@@ -43,7 +43,11 @@ Return original coordinates in `values` and geometry extents, stack sums, or cum
 
 Declare baselines, band reserves, grid, and padding defaults through [SeriesAxis](https://github.com/gravity-ui/charts/blob/main/src/core/series/axis-contract.ts). Use optional `getFixedDomain` for bounds imposed by configuration and `getTicks` for exceptional ticks. Core combines requests, builds scales, and handles label collisions.
 
-Optional `getXAxisPadding` reserves label space in pixels at the maximum end of an autoscaled X domain. Core takes the largest request; explicit `xAxis.max` wins.
+Implement `measureBounds` when a series needs space for geometry such as markers or outside labels. It receives visible prepared series and preliminary scales. Return pixel distances from each projected anchor to the edges of its geometry. Core combines the measurements and expands free domain boundaries.
+
+Mark geometry that can use a placement fallback, such as outside labels, as `optional`. If the fit uses too much space, core retries with required measurements only. If those still exceed the available space, core scales down their combined padding.
+
+`expandableAxes` identifies the X and Y boundaries that can move. A missing `min` or `max` means that end is fixed. Each edge's `autoPadding` flag indicates whether the axis requests automatic padding there. A plugin can use that flag to measure markers only when automatic padding is enabled.
 
 ### Zoom and preprocessing
 

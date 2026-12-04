@@ -1,4 +1,8 @@
-import type {AxisPaddingPoint, PrepareAxisPaddingArgs} from '~core/scales/axis-padding';
+import type {
+    AxisPaddingPoint,
+    MeasureBoundsArgs,
+    PrepareAxisPaddingArgs,
+} from '~core/scales/axis-padding';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesMarker} from '~core/series/types';
 import {getSymbolBounds} from '~core/utils/symbol';
@@ -13,6 +17,35 @@ interface MarkerPaddingPoint {
 interface ProjectedMarkerSeries {
     series: {marker: PreparedSeriesMarker; yAxis: number};
     points: MarkerPaddingPoint[];
+}
+
+/** Markers contribute only on axes with automatic padding. */
+export function measureAutoBounds(
+    args: MeasureBoundsArgs,
+    measure: (args: PrepareAxisPaddingArgs) => AxisPaddingPoint[],
+): AxisPaddingPoint[] {
+    const {x, y} = args.expandableAxes;
+    const getAutoSides = (axis: typeof x, scale?: ChartScale) => {
+        const min = axis?.min?.autoPadding ?? false;
+        const max = axis?.max?.autoPadding ?? false;
+        const range = scale?.range();
+        return range && range[0] > range[1] ? {start: max, end: min} : {start: min, end: max};
+    };
+    const horizontal = getAutoSides(x, args.xScale);
+    const vertical = y.map((axis, index) => getAutoSides(axis, args.yScale[index]));
+    const series = args.series.filter((s) => {
+        const sides = vertical['yAxis' in s ? s.yAxis : 0];
+        return horizontal.start || horizontal.end || sides?.start || sides?.end;
+    });
+    if (!series.length) return [];
+
+    return measure({...args, series}).map((point) => ({
+        ...point,
+        left: horizontal.start ? point.left : 0,
+        right: horizontal.end ? point.right : 0,
+        top: vertical[point.yAxis]?.start ? point.top : 0,
+        bottom: vertical[point.yAxis]?.end ? point.bottom : 0,
+    }));
 }
 
 /** Cache normal/hover symbol geometry once per series, outside point projection. */

@@ -19,6 +19,7 @@ import {filterPoints} from '~core/zoom/filter-data';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {AreaRangeSeries, AreaRangeSeriesData, TooltipDataChunkAreaRange} from '../../types';
+import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getAreaRangeAxisPadding} from './axis-padding';
 import {areaRangeDefaults} from './defaults';
@@ -56,7 +57,7 @@ export const areaRangePlugin: SeriesPlugin<AreaRangeSeries, TooltipDataChunkArea
             }),
         },
     },
-    getAxisPadding: getAreaRangeAxisPadding,
+    measureBounds: (args) => measureAutoBounds(args, getAreaRangeAxisPadding),
     zoom: {
         types: ['x', 'xy', 'y'],
         defaultType: 'x',

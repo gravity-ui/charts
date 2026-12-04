@@ -154,7 +154,6 @@ export function useChartInnerProps(props: Props) {
     const prevStateValue = React.useRef(chartState);
     const previousChartData = React.useRef<ChartData | null>(null);
     const previousRangeSliderRef = React.useRef<RangeSliderConfig>();
-    const rangeSliderInitPendingRef = React.useRef(false);
     const currentRunRef = React.useRef(0);
     const gradientReferenceRef = React.useRef<GradientReferenceCacheEntry>();
     const preparedRangeSlider = React.useMemo(
@@ -239,15 +238,12 @@ export function useChartInnerProps(props: Props) {
         const previousRangeSlider = previousRangeSliderRef.current;
         previousRangeSliderRef.current = rangeSlider;
 
-        if (isRangeSliderChanged(previousRangeSlider, rangeSlider)) {
-            // The slider is initialized from the x scale of the new data, once it is prepared
-            // without the previous range.
-            rangeSliderInitPendingRef.current = rangeSlider.enabled;
-
-            if (rangeSliderState !== undefined) {
-                updateRangeSliderState(undefined);
-                return;
-            }
+        if (
+            rangeSliderState !== undefined &&
+            isRangeSliderChanged(previousRangeSlider, rangeSlider)
+        ) {
+            updateRangeSliderState(undefined);
+            return;
         }
 
         (async function () {
@@ -381,22 +377,25 @@ export function useChartInnerProps(props: Props) {
                 zoomState,
             });
 
-            if (rangeSliderInitPendingRef.current && xScale && !isBandScale(xScale)) {
-                // A superseded run must not consume the initialization requested by a newer one.
+            // Only a preset needs a stored window. The full view fits the main plot independently.
+            if (
+                rangeSlider.enabled &&
+                rangeSlider.defaultRange?.size !== undefined &&
+                rangeSliderState === undefined &&
+                xScale &&
+                !isBandScale(xScale)
+            ) {
                 if (currentRunRef.current !== currentRun) {
                     return;
                 }
 
-                rangeSliderInitPendingRef.current = false;
-                const initialRangeSliderState = getInitialRangeSliderState({
-                    defaultRange: preparedRangeSlider.defaultRange,
-                    xScale,
-                });
-
-                if (!isEqual(initialRangeSliderState, rangeSliderState)) {
-                    updateRangeSliderState(initialRangeSliderState);
-                    return;
-                }
+                updateRangeSliderState(
+                    getInitialRangeSliderState({
+                        defaultRange: rangeSlider.defaultRange,
+                        xScale,
+                    }),
+                );
+                return;
             }
 
             let gradientReference = gradientReferenceRef.current;

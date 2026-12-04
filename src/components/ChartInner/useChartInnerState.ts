@@ -75,7 +75,7 @@ export function useChartInnerState(props: Props) {
                               max: nextRangeSliderState.max,
                               min: nextRangeSliderState.min,
                           }
-                        : undefined,
+                        : nextRangeSliderState,
                 );
                 // Moving the slider clears zoom so the slider is always the sole source of truth.
                 // Zoom stays active only until the user explicitly touches the slider.

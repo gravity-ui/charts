@@ -127,6 +127,33 @@ function renderLabels(
     return text;
 }
 
+function createHiddenLabelContainer() {
+    return select(document.body)
+        .append('div')
+        .style('visibility', 'hidden')
+        .style('position', 'absolute')
+        .style('top', '-200vw')
+        .style('left', '-200vwx')
+        .style('width', '100vw')
+        .style('height', '100vh');
+}
+
+function appendHtmlLabel(
+    container: ReturnType<typeof createHiddenLabelContainer>,
+    style?: BaseTextStyle & CSSProperties,
+) {
+    return container
+        .append('div')
+        .style('position', 'absolute')
+        .style('display', 'inline-block')
+        .style('font-size', style?.fontSize ?? '')
+        .style('font-weight', style?.fontWeight ?? '')
+        .style('max-width', style?.maxWidth ?? '')
+        .style('max-height', style?.maxHeight ?? '')
+        .style('white-space', style?.whiteSpace ?? '')
+        .node();
+}
+
 // since we don't know in advance the font that will be used for the text,
 // we need to wait for it and only then we can count all the sizes.
 export async function getLabelsSize({
@@ -144,28 +171,11 @@ export async function getLabelsSize({
         return {maxHeight: 0, maxWidth: 0};
     }
 
-    const container = select(document.body)
-        .append('div')
-        .style('visibility', 'hidden')
-        .style('position', 'absolute')
-        .style('top', '-200vw')
-        .style('left', '-200vwx')
-        .style('width', '100vw')
-        .style('height', '100vh');
+    const container = createHiddenLabelContainer();
     const result = {maxHeight: 0, maxWidth: 0};
-    let labelWrapper: HTMLElement | null;
 
     if (html) {
-        labelWrapper = container
-            .append('div')
-            .style('position', 'absolute')
-            .style('display', 'inline-block')
-            .style('font-size', style?.fontSize ?? '')
-            .style('font-weight', style?.fontWeight ?? '')
-            .style('max-width', style?.maxWidth ?? '')
-            .style('max-height', style?.maxHeight ?? '')
-            .style('white-space', style?.whiteSpace ?? '')
-            .node();
+        const labelWrapper = appendHtmlLabel(container, style);
 
         let height = 0;
         let width = 0;
@@ -391,7 +401,7 @@ interface TextMeasurement {
 }
 
 let measureCanvas: HTMLCanvasElement | null = null;
-export function getTextSizeFn({
+function getCanvasTextSize({
     style,
     decodeEntities = true,
 }: {
@@ -418,8 +428,7 @@ export function getTextSizeFn({
         return value;
     };
 
-    return async (str: string): Promise<TextMeasurement> => {
-        await document.fonts.ready;
+    return (str: string): TextMeasurement => {
         const fontWeight = style?.fontWeight
             ? resolveCSSVar(String(style.fontWeight))
             : defaultFontWeight;
@@ -440,6 +449,47 @@ export function getTextSizeFn({
             height: textMetric.fontBoundingBoxDescent + textMetric.fontBoundingBoxAscent,
             hangingOffset: textMetric.fontBoundingBoxAscent * DESCENDER_RATIO,
         };
+    };
+}
+
+export function getTextSizeFn(args: {style?: BaseTextStyle; decodeEntities?: boolean}) {
+    const measure = getCanvasTextSize(args);
+    return async (text: string) => {
+        await document.fonts.ready;
+        return measure(text);
+    };
+}
+
+/** Reuse one measuring element and one measurement per distinct label during a layout pass. */
+export function createLayoutLabelMeasurer(style: BaseTextStyle, html: boolean) {
+    const sizes = new Map<string, TextMeasurement>();
+    const container = html ? createHiddenLabelContainer() : undefined;
+    const label = container ? appendHtmlLabel(container, style) : undefined;
+    const measureSvg = html ? undefined : getCanvasTextSize({style, decodeEntities: false});
+
+    return {
+        measure(content: string): TextMeasurement {
+            const cached = sizes.get(content);
+            if (cached) return cached;
+
+            let size: TextMeasurement;
+            if (label) {
+                label.innerHTML = content;
+                const {width, height} = label.getBoundingClientRect();
+                size = {width, height, hangingOffset: 0};
+            } else {
+                size = measureSvg?.(decodeHtmlEntities(content)) ?? {
+                    width: 0,
+                    height: 0,
+                    hangingOffset: 0,
+                };
+            }
+            sizes.set(content, size);
+            return size;
+        },
+        dispose() {
+            container?.remove();
+        },
     };
 }
 

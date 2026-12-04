@@ -17,7 +17,7 @@ import type {
 import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {ZoomType} from '../constants';
 import type {PreparedSplit} from '../layout/split-types';
-import type {AxisPaddingPoint, PrepareAxisPaddingArgs} from '../scales/axis-padding';
+import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
 import type {SeriesShapeData, ShapeLabels, SvgLabel, TooltipItemData} from '../shapes/types';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
@@ -172,8 +172,10 @@ export interface SeriesPlugin<
 
     /** Transforms raw chart series config into prepared series objects used throughout the render pipeline. */
     prepareSeries(args: PrepareSeriesArgs): PreparedSeries[] | Promise<PreparedSeries[]>;
-    /** Cached paint extents used to fit markers within free continuous axis domains. */
-    getAxisPadding?(args: PrepareAxisPaddingArgs): AxisPaddingPoint[];
+    /** Pixel extents relative to anchors on the initial scales. Core fits free continuous axes. */
+    measureBounds?(
+        args: MeasureBoundsArgs<Extract<PreparedSeries, {type: T['type']}>>,
+    ): AxisPaddingPoint[];
     /**
      * Returns the value of a data point that places it on a continuous color scale.
      * `getDomainForContinuousColorScale` coerces the result to a number and builds the `[min, max]`
@@ -182,11 +184,6 @@ export interface SeriesPlugin<
      * Omit for types that do not support a continuous color scale (e.g. treemap, sankey, radar).
      */
     getColorValue?(data: T['data'][number]): number | string | null | undefined;
-    /**
-     * Extra space in pixels reserved at the max end of an autoscaled X domain.
-     * The largest padding requested across series is used.
-     */
-    getXAxisPadding?(series: Extract<PreparedSeries, {type: T['type']}>): number;
     /** Computes shape data (geometry, labels, markers) once per render. */
     prepareShapeData(
         args: PrepareShapeDataArgs,

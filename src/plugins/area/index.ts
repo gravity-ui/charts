@@ -19,6 +19,7 @@ import {
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {AreaFormatContext, AreaSeries, TooltipDataChunkArea} from '../../types';
+import {measureAutoBounds} from '../marker-axis-padding';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
 import {validateStackLabelsOptions} from '../stack-labels-options';
 import {getPercentStackDomain} from '../stacked-axis';
@@ -50,7 +51,7 @@ export const areaPlugin: SeriesPlugin<AreaSeries, TooltipDataChunkArea, AreaForm
             getData: getAreaAxisData,
         },
     },
-    getAxisPadding: getAreaAxisPadding,
+    measureBounds: (args) => measureAutoBounds(args, getAreaAxisPadding),
     zoom: {
         types: ['x', 'xy', 'y'],
         defaultType: 'x',

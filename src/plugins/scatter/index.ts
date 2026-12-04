@@ -12,6 +12,7 @@ import {validateAxisPlotValues, validateXYSeries} from '~core/validation/helpers
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {ScatterClusterData, ScatterSeries, TooltipDataChunk} from '../../types';
+import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getScatterAxisPadding} from './axis-padding';
 import {scatterDefaults} from './defaults';
@@ -77,7 +78,7 @@ export const scatterPlugin: SeriesPlugin<ScatterSeries> = {
     type: 'scatter',
     optionsDefaults: scatterDefaults,
     axes: {x: {singleValueDomain: 'center'}, y: {singleValueDomain: 'center'}},
-    getAxisPadding: getScatterAxisPadding,
+    measureBounds: (args) => measureAutoBounds(args, getScatterAxisPadding),
     getClipPath: ({isRangeSlider}) => (isRangeSlider ? 'bounds' : false),
     zoom: {types: ['x', 'xy', 'y'], defaultType: 'xy'},
     prepareSeries: prepareScatterSeries,
