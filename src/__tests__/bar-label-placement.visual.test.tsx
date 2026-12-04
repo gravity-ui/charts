@@ -6,7 +6,8 @@ import BarLabelPlacementExample from '../../docs/examples/src/charts/data-labels
 import {ChartTestStory} from '../../playwright/components/ChartTestStory';
 import type {ChartData} from '../types';
 
-import {getLocatorBoundingBox} from './utils';
+import {BarYFormatterTestStory} from './components/BarYFormatterTestStory';
+import {dragElementByCalculatedPosition, getLocatorBoundingBox} from './utils';
 
 for (const type of ['bar-x', 'bar-y'] as const) {
     for (const stacking of ['percent', 'normal'] as const) {
@@ -77,17 +78,22 @@ for (const type of ['bar-x', 'bar-y'] as const) {
     }
 }
 
-test('outside-only bar-y labels keep the legacy autoscale reserve', async ({mount}) => {
+test('bar-y fits each outside label at its own bar end', async ({mount}) => {
+    const shortBarLabel = 'A much wider label on the short bar';
     const data = (placement?: ['outside']): ChartData => ({
+        chart: {margin: {top: 0, right: 0, bottom: 0, left: 0}},
         legend: {enabled: false},
-        xAxis: {min: 0},
-        yAxis: [{type: 'category', categories: ['A']}],
+        xAxis: {min: 0, padding: {max: 0}, visible: false},
+        yAxis: [{type: 'category', categories: ['A', 'B'], visible: false}],
         series: {
             data: [
                 {
                     type: 'bar-y',
                     name: 'Orders',
-                    data: [{x: 98, y: 'A'}],
+                    data: [
+                        {x: 10, y: 'A', label: shortBarLabel},
+                        {x: 100, y: 'B', label: '100'},
+                    ],
                     dataLabels: {enabled: true, placement, placementFallback: 'hide'},
                 },
             ],
@@ -99,15 +105,18 @@ test('outside-only bar-y labels keep the legacy autoscale reserve', async ({moun
     const bars = component.locator('.gcharts-bar-y__segment');
     const labels = component.locator('.gcharts-bar-y__label');
     await expect.poll(() => readyCount).toBeGreaterThan(0);
-    const legacyBar = await getLocatorBoundingBox(bars);
+    await expect(labels).toHaveCount(2);
+    const defaultBar = await getLocatorBoundingBox(bars.nth(1));
     const previousCount = readyCount;
     await component.update(<ChartTestStory data={data(['outside'])} onRender={onRender} />);
     await expect.poll(() => readyCount).toBeGreaterThan(previousCount);
-    await expect(labels).toHaveCount(1);
-    const bar = await getLocatorBoundingBox(bars);
-    const label = await getLocatorBoundingBox(labels);
-    expect(bar.width).toBeCloseTo(legacyBar.width);
+    await expect(labels).toHaveCount(2);
+    const bar = await getLocatorBoundingBox(bars.nth(1));
+    const label = await getLocatorBoundingBox(labels.filter({hasText: /^100$/}));
+    const plot = await getLocatorBoundingBox(component.locator('svg').first());
+    expect(bar.width).toBeCloseTo(defaultBar.width);
     expect(label.x).toBeGreaterThanOrEqual(bar.x + bar.width + 6);
+    expect(label.x + label.width).toBeCloseTo(plot.x + plot.width, 0);
 });
 
 test('bar-y placement hides fully clipped stack segments regardless of fallback', async ({
@@ -339,4 +348,368 @@ test('bar placement guide demonstrates both candidates', async ({mount}) => {
     );
     await expect(component.locator('.gcharts-bar-y__label')).toHaveCount(3);
     await expect(component).toHaveScreenshot();
+});
+
+const barYRegressionMargin = {top: 0, right: 0, bottom: 0, left: 0};
+const barYRegressionAxes = {
+    xAxis: {min: 0, startOnTick: false, endOnTick: false, padding: {max: 0}, visible: false},
+    yAxis: [{type: 'category' as const, categories: ['A', 'B'], visible: false}],
+};
+function fixedWidthLabel(text: string, width: number) {
+    return `<span style="display:inline-block;width:${width}px">${text}</span>`;
+}
+const outsideBarYLabels = {
+    enabled: true,
+    html: true,
+    placement: ['outside'] as ['outside'],
+    placementFallback: 'hide' as const,
+    padding: 7,
+};
+const borderedBarYStack: ChartData = {
+    chart: {margin: barYRegressionMargin},
+    legend: {enabled: false},
+    ...barYRegressionAxes,
+    series: {
+        data: [
+            {
+                type: 'bar-y',
+                name: 'Inner',
+                stacking: 'normal',
+                borderWidth: 2,
+                data: [
+                    {x: 20, y: 'A', dataLabels: {enabled: false}},
+                    {x: 10, y: 'B', label: fixedWidthLabel('short bar', 100)},
+                ],
+                dataLabels: outsideBarYLabels,
+            },
+            {
+                type: 'bar-y',
+                name: 'End',
+                stacking: 'normal',
+                borderWidth: 2,
+                data: [{x: 80, y: 'A', label: fixedWidthLabel('end label', 55)}],
+                dataLabels: outsideBarYLabels,
+            },
+        ],
+    },
+};
+
+test('bar-y fits the outside label on a bordered stack', async ({mount}) => {
+    const component = await mount(
+        <ChartTestStory data={borderedBarYStack} styles={{width: 600, height: 300}} />,
+    );
+    await expect(component.locator('.gcharts-bar-y__segment')).toHaveCount(3);
+    const label = component
+        .locator('.gcharts-chart__html-layer-item')
+        .filter({hasText: 'end label'});
+    await expect(label).toBeVisible({timeout: 1000});
+});
+
+test('bar-y slider initially selects the full overview for a bordered stack', async ({mount}) => {
+    const data: ChartData = {
+        ...borderedBarYStack,
+        xAxis: {...borderedBarYStack.xAxis, rangeSlider: {enabled: true, height: 10}},
+    };
+    const component = await mount(
+        <ChartTestStory data={data} styles={{width: 600, height: 300}} />,
+    );
+    const slider = component.locator('.gcharts-range-slider');
+    const overlay = slider.locator('.gcharts-brush .overlay');
+    const selection = slider.locator('.gcharts-brush .selection');
+    await expect(selection).toBeVisible();
+    const [overlayBox, selectionBox] = await Promise.all([
+        overlay.boundingBox(),
+        selection.boundingBox(),
+    ]);
+    expect(selectionBox?.x).toBeCloseTo(overlayBox?.x ?? 0, 0);
+    expect(selectionBox?.width).toBeCloseTo(overlayBox?.width ?? 0, 0);
+    await expect(
+        component.locator('.gcharts-chart__html-layer-item').filter({hasText: 'end label'}),
+    ).toBeVisible();
+});
+
+test('bar-y fits outside labels after expanding the preset slider range to full width', async ({
+    mount,
+    page,
+}) => {
+    const data: ChartData = {
+        ...borderedBarYStack,
+        xAxis: {
+            ...borderedBarYStack.xAxis,
+            rangeSlider: {enabled: true, height: 10, defaultRange: {size: 30}},
+        },
+    };
+    const component = await mount(
+        <ChartTestStory data={data} styles={{width: 600, height: 300}} />,
+    );
+    const slider = component.locator('.gcharts-range-slider');
+    const overlay = await getLocatorBoundingBox(slider.locator('.gcharts-brush .overlay'));
+    const selection = slider.locator('.gcharts-brush .selection');
+    await expect(selection).toBeVisible();
+    expect((await getLocatorBoundingBox(selection)).width).toBeLessThan(overlay.width);
+
+    await dragElementByCalculatedPosition({
+        component,
+        page,
+        selector: '.gcharts-range-slider .gcharts-brush .handle--w',
+        getDragOptions: ({boundingBox: {x, y, width, height}}) => ({
+            from: [x + width / 2, y + height / 2],
+            to: [overlay.x - 10, y + height / 2],
+        }),
+    });
+
+    await expect(selection).toHaveAttribute('width', String(overlay.width));
+    await expect(
+        component.locator('.gcharts-chart__html-layer-item').filter({hasText: 'end label'}),
+    ).toBeVisible();
+});
+
+test('bar-y fits differently sized labels on both ends', async ({mount}) => {
+    const data: ChartData = {
+        chart: {margin: barYRegressionMargin},
+        legend: {enabled: false},
+        ...barYRegressionAxes,
+        xAxis: {...barYRegressionAxes.xAxis, min: undefined, padding: {max: '100%'}},
+        series: {
+            data: [
+                {
+                    type: 'bar-y',
+                    name: 'Bars',
+                    data: [
+                        {x: -10, y: 'A', label: fixedWidthLabel('left label', 55)},
+                        {x: 100, y: 'B', label: fixedWidthLabel('right label', 360)},
+                    ],
+                    dataLabels: outsideBarYLabels,
+                },
+            ],
+        },
+    };
+    const component = await mount(
+        <ChartTestStory data={data} styles={{width: 600, height: 300}} />,
+    );
+    await expect(component.locator('.gcharts-bar-y__segment')).toHaveCount(2);
+    const labels = component.locator('.gcharts-chart__html-layer-item');
+    const left = await getLocatorBoundingBox(labels.filter({hasText: 'left label'}));
+    const right = await getLocatorBoundingBox(labels.filter({hasText: 'right label'}));
+    const firstBar = await getLocatorBoundingBox(
+        component.locator('.gcharts-bar-y__segment').first(),
+    );
+    const lastBar = await getLocatorBoundingBox(
+        component.locator('.gcharts-bar-y__segment').last(),
+    );
+    expect(left.x + left.width).toBeLessThanOrEqual(firstBar.x - 6);
+    expect(right.x).toBeGreaterThanOrEqual(lastBar.x + lastBar.width + 6);
+});
+
+test('bar-y keeps an exactly fitting outside label visible', async ({mount}) => {
+    const data: ChartData = {
+        chart: {margin: barYRegressionMargin},
+        legend: {enabled: false},
+        ...barYRegressionAxes,
+        series: {
+            data: [
+                {
+                    type: 'bar-y',
+                    name: 'Bars',
+                    data: [
+                        {x: 10, y: 'A', label: fixedWidthLabel('short bar', 100)},
+                        {x: 100, y: 'B', label: fixedWidthLabel('end', 24)},
+                    ],
+                    dataLabels: outsideBarYLabels,
+                },
+            ],
+        },
+    };
+    const component = await mount(<ChartTestStory data={data} />);
+    await expect(component.locator('.gcharts-bar-y__segment')).toHaveCount(2);
+    await expect(
+        component.locator('.gcharts-chart__html-layer-item').filter({hasText: /^end$/}),
+    ).toBeVisible({timeout: 1000});
+});
+
+for (const {title, points} of [
+    {title: 'one label', points: [{x: 100, y: 'B', label: fixedWidthLabel('Too wide', 300)}]},
+    {
+        title: 'a label that would leave little room for data',
+        points: [{x: 100, y: 'B', label: fixedWidthLabel('Wide label', 200)}],
+    },
+    {
+        title: 'two labels on opposite ends',
+        points: [
+            {x: -10, y: 'A', label: fixedWidthLabel('Left', 125)},
+            {x: 100, y: 'B', label: fixedWidthLabel('Right', 145)},
+        ],
+    },
+]) {
+    test(`bar-y keeps the plot width when ${title} cannot fit`, async ({mount}) => {
+        const data: ChartData = {
+            chart: {margin: barYRegressionMargin},
+            legend: {enabled: false},
+            ...barYRegressionAxes,
+            xAxis: {...barYRegressionAxes.xAxis, min: undefined},
+            series: {
+                data: [{type: 'bar-y', name: 'Bar', data: points, dataLabels: outsideBarYLabels}],
+            },
+        };
+        const component = await mount(
+            <ChartTestStory data={data} styles={{width: 240, height: 200}} />,
+        );
+        const bars = component.locator('.gcharts-bar-y__segment');
+        await expect(bars).toHaveCount(points.length);
+        const widths = await bars.evaluateAll((nodes) =>
+            nodes.map((node) => node.getBoundingClientRect().width),
+        );
+        await expect(component.locator('.gcharts-chart__html-layer-item')).toHaveCount(0);
+        expect(widths.reduce((sum, width) => sum + width, 0)).toBeCloseTo(240, 0);
+    });
+}
+
+test('bar-y preset slider range ends at the visible data maximum', async ({mount}) => {
+    const data: ChartData = {
+        chart: {margin: barYRegressionMargin},
+        legend: {enabled: false},
+        ...barYRegressionAxes,
+        xAxis: {
+            ...barYRegressionAxes.xAxis,
+            rangeSlider: {enabled: true, defaultRange: {size: 15}},
+        },
+        series: {
+            data: [
+                {
+                    type: 'bar-y',
+                    name: 'Visible',
+                    data: [
+                        {x: 10, y: 'A'},
+                        {x: 20, y: 'B'},
+                    ],
+                },
+                {type: 'bar-y', name: 'Hidden', visible: false, data: [{x: 200, y: 'B'}]},
+            ],
+        },
+    };
+    const component = await mount(
+        <ChartTestStory data={data} styles={{width: 400, height: 230}} />,
+    );
+    const brush = component.locator('.gcharts-range-slider .gcharts-brush');
+    const overlay = await getLocatorBoundingBox(brush.locator('.overlay'));
+    const selection = await getLocatorBoundingBox(brush.locator('.selection'));
+    expect(selection.x - overlay.x).toBeCloseTo(overlay.width * (5 / 200), 0);
+    expect(selection.width).toBeCloseTo(overlay.width * (15 / 200), 0);
+});
+
+test('bar-y overview fits the stack label after a parallel group is hidden', async ({mount}) => {
+    const data: ChartData = {
+        chart: {margin: barYRegressionMargin},
+        legend: {enabled: true},
+        ...barYRegressionAxes,
+        xAxis: {...barYRegressionAxes.xAxis, rangeSlider: {enabled: true, height: 24}},
+        series: {
+            data: [
+                {
+                    type: 'bar-y',
+                    name: 'Inner',
+                    stacking: 'normal',
+                    stackId: 'main',
+                    borderWidth: 3,
+                    data: [
+                        {x: 20, y: 'A'},
+                        {x: 10, y: 'B', label: 'Long label on a short bar'},
+                    ],
+                    dataLabels: {enabled: true, style: {fontSize: '8px'}},
+                },
+                {
+                    type: 'bar-y',
+                    name: 'End',
+                    stacking: 'normal',
+                    stackId: 'main',
+                    borderWidth: 3,
+                    data: [{x: 80, y: 'A', label: 'End label'}],
+                    dataLabels: {
+                        ...outsideBarYLabels,
+                        html: false,
+                        style: {fontSize: '8px'},
+                    },
+                },
+                {
+                    type: 'bar-y',
+                    name: 'Parallel',
+                    data: [
+                        {x: 5, y: 'A'},
+                        {x: 7, y: 'B'},
+                    ],
+                },
+            ],
+        },
+    };
+    const component = await mount(
+        <ChartTestStory data={data} styles={{width: 500, height: 300}} />,
+    );
+    const overview = component.locator('.gcharts-range-slider');
+    const segments = overview.locator('.gcharts-bar-y__segment');
+    const endLabel = overview.locator('.gcharts-bar-y__label').filter({hasText: 'End label'});
+    const mainLabel = component
+        .locator('.gcharts-chart__content .gcharts-bar-y__label')
+        .filter({hasText: 'End label'});
+    const brush = overview.locator('.gcharts-brush');
+    const overlay = brush.locator('.overlay');
+    const selection = brush.locator('.selection');
+    await expect(segments).toHaveCount(5);
+    await expect(endLabel).toBeVisible();
+    await component.update(<ChartTestStory data={data} styles={{width: 350, height: 300}} />);
+    await expect(overlay).toHaveAttribute('width', '350');
+    await expect(selection).toHaveAttribute('width', '350');
+    await expect(mainLabel).toBeVisible();
+
+    await component.getByRole('button', {name: 'Parallel'}).click({modifiers: ['ControlOrMeta']});
+    await expect(segments).toHaveCount(3);
+    await expect(endLabel).toBeVisible();
+    await expect(selection).toHaveAttribute('width', '350');
+    await expect(mainLabel).toBeVisible();
+});
+
+test('bar-y calculates X tick label rotation after fitting data labels', async ({mount}) => {
+    const data: ChartData = {
+        chart: {margin: barYRegressionMargin},
+        legend: {enabled: false},
+        ...barYRegressionAxes,
+        xAxis: {
+            ...barYRegressionAxes.xAxis,
+            visible: true,
+            ticks: {values: [0, 20, 40, 60, 80, 100]},
+            labels: {style: {fontSize: '13px'}, numberFormat: {postfix: ' units'}},
+        },
+        series: {
+            data: [
+                {
+                    type: 'bar-y',
+                    name: 'Bar',
+                    data: [{x: 100, y: 'B', label: 'Bar data label with many letters'}],
+                    dataLabels: {enabled: true},
+                },
+            ],
+        },
+    };
+    const component = await mount(
+        <ChartTestStory data={data} styles={{width: 400, height: 260}} />,
+    );
+    await expect(component.locator('.gcharts-x-axis text')).toHaveText([
+        '20 units',
+        '40 units',
+        '60 units',
+        '80 units',
+        '100 units',
+    ]);
+});
+
+test('refreshes formatter output when resizing the chart', async ({mount}) => {
+    const component = await mount(<BarYFormatterTestStory wide={false} />);
+    const label = component.locator('.gcharts-bar-y__label');
+    const bar = component.locator('.gcharts-bar-y__segment');
+    await expect(label).toHaveText('Initial label');
+    const initial = await getLocatorBoundingBox(bar);
+    await component.update(<BarYFormatterTestStory wide />);
+    await expect(component.locator('svg').first()).toHaveAttribute('width', '600');
+    await expect(label).toHaveText('Updated label with additional details');
+    const updated = await getLocatorBoundingBox(bar);
+    expect(updated.width / 600).toBeLessThan(initial.width / 400);
 });

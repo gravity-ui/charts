@@ -21,6 +21,7 @@ import {
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {AreaSeries} from '../../types';
+import {measureAutoBounds} from '../marker-axis-padding';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
 import {validateStackLabelsOptions} from '../stack-labels-options';
 import {getPercentStackDomain} from '../stacked-axis';
@@ -82,7 +83,7 @@ export const areaPlugin = {
             getData: getAreaAxisData,
         },
     },
-    getAxisPadding: getAreaAxisPadding,
+    measureBounds: (args) => measureAutoBounds(args, getAreaAxisPadding),
     colorScale: {
         getValue: (d) => d.y,
     },

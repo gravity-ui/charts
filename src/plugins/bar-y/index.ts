@@ -9,7 +9,6 @@ import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getSeriesStackId} from '~core/series/utils';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
 import type {BarYFormatContext, ChartSeries, ChartSeriesOptions} from '~core/types';
-import {hasOutsideOnlyPlacement} from '~core/utils/rect-label-placement';
 import {
     validateAxisPlotValues,
     validatePercentStackingValues,
@@ -33,7 +32,7 @@ import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
 import type {BarYInteractionItem} from './interaction-types';
 import {prepareBarYSeries} from './prepare-bar-y-series';
-import {filterBarYDataLabels, prepareBarYData} from './prepare-data';
+import {filterBarYDataLabels, measureBarYBounds, prepareBarYData} from './prepare-data';
 import type {PreparedBarYSeries} from './prepared-series';
 import {renderBarY} from './renderer';
 import {getBarYStackLabelAnchors} from './stack-labels';
@@ -145,12 +144,7 @@ export const barYPlugin = {
                     : {count: Math.min(count ?? values.length, values.length)},
         },
     },
-    getXAxisPadding: ({dataLabels, stacking}) =>
-        stacking !== 'percent' &&
-        (hasOutsideOnlyPlacement(dataLabels.placement) ||
-            (dataLabels.placement === undefined && !dataLabels.inside))
-            ? dataLabels.maxWidth + dataLabels.padding
-            : 0,
+    measureBounds: measureBarYBounds,
     colorScale: {
         getValue: (d) => d.x,
     },

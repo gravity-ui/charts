@@ -41,21 +41,21 @@ interface XAxisLabelBounds {
     rightOverflow: number;
 }
 
-async function setLabelSettings({
+export async function setXAxisLabelSettings({
     axis,
+    scale,
     seriesData,
     width,
     axisLabels,
     labelBounds = {leftOverflow: 0, rightOverflow: 0},
 }: {
     axis: PreparedXAxis;
+    scale: ReturnType<typeof createXScale>;
     seriesData: PreparedSeries[];
     width: number;
     axisLabels?: ChartAxisLabels;
     labelBounds?: XAxisLabelBounds;
 }) {
-    const scale = createXScale({axis, series: seriesData, boundsWidth: width});
-
     if (!scale) {
         axis.labels.height = 0;
         axis.labels.rotation = 0;
@@ -75,8 +75,12 @@ async function setLabelSettings({
     const labelLineHeight = (await getTextSize('Tmp')).height;
     const tickValues = getXAxisTickValues({axis, scale, labelLineHeight, series: seriesData});
     const tickStep = getMinSpaceBetween(tickValues as {value: unknown}[], (d) => Number(d.value));
-    if (axis.type === 'datetime' && !axisLabels?.dateFormat && tickStep >= TIME_UNITS.day) {
-        axis.labels.dateFormat = getDefaultDateFormat(tickStep, axisLabels?.dateTimeLabelFormats);
+    if (axis.type === 'datetime') {
+        axis.labels.dateFormat =
+            axisLabels?.dateFormat ??
+            (tickStep >= TIME_UNITS.day
+                ? getDefaultDateFormat(tickStep, axisLabels?.dateTimeLabelFormats)
+                : undefined);
     }
     const labels = tickValues.map((tick) =>
         formatAxisTickLabel({
@@ -344,8 +348,9 @@ export const getPreparedXAxis = async ({
     };
 
     if (isLabelsEnabled) {
-        await setLabelSettings({
+        await setXAxisLabelSettings({
             axis: preparedXAxis,
+            scale: createXScale({axis: preparedXAxis, series: seriesData, boundsWidth}),
             seriesData,
             width: boundsWidth,
             axisLabels: xAxis?.labels,

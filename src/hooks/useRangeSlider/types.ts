@@ -2,7 +2,6 @@ import type {PreparedRangeSlider, PreparedXAxis, PreparedYAxis} from '~core/axes
 import type {BrushSelection, UseBrushProps} from '~core/brush/types';
 import type {PreparedChart} from '~core/chart/types';
 import type {RangeSliderState} from '~core/range-slider/types';
-import type {ChartScale} from '~core/scales/types';
 import type {PreparedLegend, PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 
 import type {ChartXAxis, ChartYAxis, LegendConfig} from '../../types';
@@ -48,5 +47,4 @@ export interface PreparedRangeSliderProps extends Omit<PreparedRangeSlider, 'ena
     onBrushEnd?: UseBrushProps['onBrushEnd'];
     onOverlayClick?: (this: SVGGElement, event: React.MouseEvent<SVGRectElement>) => void;
     selection?: BrushSelection;
-    xScale?: ChartScale;
 }

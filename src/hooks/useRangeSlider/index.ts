@@ -5,23 +5,15 @@ import isEqual from 'es-toolkit/compat/isEqual';
 
 import type {UseBrushProps} from '~core/brush/types';
 import {getNormalizedSelection, isOneDimensionalSelection} from '~core/brush/utils';
-import type {PreparedSplit} from '~core/layout/split-types';
 import {getRangeSliderOffsetTop, getRangeSliderSelection} from '~core/range-slider/utils';
 import type {ChartScale} from '~core/scales/types';
 import {isBandScale} from '~core/utils';
-import {selectionToZoomBounds} from '~core/zoom/utils';
 
 import {useAsyncState} from '../../components/ChartInner/utils';
-import {getAxes} from '../useAxis';
-import {createScales} from '../useAxisScales';
 import {getShapes} from '../useShapes';
 
+import {EMPTY_PREPARED_SPLIT, prepareRangeSliderScales} from './prepare-scales';
 import type {PreparedRangeSliderProps, UseRangeSliderProps} from './types';
-
-export const EMPTY_PREPARED_SPLIT: PreparedSplit = {
-    plots: [],
-    gap: 0,
-};
 
 export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderProps {
     const {
@@ -45,45 +37,26 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         gradientReference,
         onError,
     } = props;
-    const filteredPreparedSeries = React.useMemo(() => {
-        return preparedSeries.filter((s) => {
-            if (s.legend.enabled && !activeLegendItems.includes(s.legend.groupId)) {
-                return false;
-            }
-
-            if ('rangeSlider' in s && !s.rangeSlider.visible) {
-                return false;
-            }
-
-            return true;
-        });
-    }, [preparedSeries, activeLegendItems]);
     const renderControllerRef = React.useRef<AbortController>();
     const prepare = React.useCallback(async () => {
         renderControllerRef.current?.abort();
         const controller = new AbortController();
         renderControllerRef.current = controller;
-        const {xAxis: preparedXAxis, yAxis: preparedYAxis} = await getAxes({
-            boundsHeight: preparedRangeSlider.height,
-            height,
-            preparedChart,
-            preparedLegend,
-            legendConfig,
-            preparedSeries,
-            preparedSeriesOptions,
-            width,
-            xAxis,
-            yAxis,
-        });
-        const {xScale, yScale} = createScales({
-            boundsHeight: preparedRangeSlider.height,
-            boundsWidth,
-            isRangeSlider: true,
-            series: preparedSeries,
-            split: EMPTY_PREPARED_SPLIT,
-            xAxis: preparedXAxis,
-            yAxis: preparedYAxis,
-        });
+        const {preparedXAxis, preparedYAxis, series, xScale, yScale} =
+            await prepareRangeSliderScales({
+                activeLegendItems,
+                boundsHeight: preparedRangeSlider.height,
+                boundsWidth,
+                height,
+                preparedChart,
+                preparedLegend,
+                legendConfig,
+                preparedSeries,
+                preparedSeriesOptions,
+                width,
+                xAxis,
+                yAxis,
+            });
         const {shapes, rendering} = await getShapes({
             signal: controller.signal,
             gradientReference,
@@ -92,7 +65,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
             clipPathId,
             htmlLayout,
             isRangeSlider: true,
-            series: filteredPreparedSeries,
+            series,
             seriesOptions: preparedSeriesOptions,
             split: EMPTY_PREPARED_SPLIT,
             xAxis: preparedXAxis,
@@ -100,7 +73,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
             yAxis: preparedYAxis,
             yScale,
         });
-        return {preparedXAxis, preparedYAxis, xScale, yScale, shapes, rendering};
+        return {preparedXAxis, preparedYAxis, xScale, shapes, rendering};
     }, [
         preparedRangeSlider.height,
         height,
@@ -116,29 +89,25 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         gradientReference,
         clipPathId,
         htmlLayout,
-        filteredPreparedSeries,
+        activeLegendItems,
     ]);
     React.useEffect(() => () => renderControllerRef.current?.abort(), [prepare]);
     const {value: prepared, isReady} = useAsyncState<{
         preparedXAxis: PreparedRangeSliderProps['preparedXAxis'];
         preparedYAxis: PreparedRangeSliderProps['preparedYAxis'];
         xScale?: ChartScale;
-        yScale?: (ChartScale | undefined)[];
         shapes: React.ReactElement[];
         rendering?: Promise<void>;
     }>({preparedXAxis: null, preparedYAxis: [], shapes: []}, prepare, true, onError);
-    const {preparedXAxis, preparedYAxis, xScale, yScale, shapes, rendering} = prepared;
+    const {preparedXAxis, preparedYAxis, xScale, shapes, rendering} = prepared;
     const awaitRendering = React.useCallback(async () => {
         await rendering;
     }, [rendering]);
     const {isReady: renderingReady} = useAsyncState(undefined, awaitRendering, isReady, onError);
-    const selection = React.useMemo(() => {
-        if (rangeSliderState) {
-            return getRangeSliderSelection({rangeSliderState, xScale: xScale});
-        }
-
-        return undefined;
-    }, [rangeSliderState, xScale]);
+    const selection = React.useMemo(
+        () => getRangeSliderSelection({rangeSliderState, xScale}),
+        [rangeSliderState, xScale],
+    );
     const offsetTop = getRangeSliderOffsetTop({
         height,
         preparedChart,
@@ -146,43 +115,42 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         preparedRangeSlider,
     });
 
+    const updateSelection = React.useCallback(
+        (nextSelection: [number, number]) => {
+            if (
+                !xScale ||
+                isBandScale(xScale) ||
+                boundsWidth <= 0 ||
+                isEqual(nextSelection, selection)
+            ) {
+                return;
+            }
+
+            const [start, end] = nextSelection;
+            if (start <= 0 && end >= boundsWidth) {
+                onUpdate(null);
+                return;
+            }
+
+            onUpdate({min: Number(xScale.invert(start)), max: Number(xScale.invert(end))});
+        },
+        [boundsWidth, onUpdate, selection, xScale],
+    );
+
     const onBrushEnd = React.useCallback<NonNullable<UseBrushProps['onBrushEnd']>>(
         function (_brushInstance, currentSelection) {
-            if (
-                yScale &&
-                preparedXAxis &&
-                preparedYAxis &&
-                xScale &&
-                currentSelection &&
-                !isEqual(currentSelection, selection)
-            ) {
-                const {x: [min, max] = []} = selectionToZoomBounds({
-                    selection: currentSelection,
-                    xAxis: preparedXAxis,
-                    xScale,
-                    yAxes: preparedYAxis,
-                    yScales: yScale,
-                    zoomType: 'x',
-                });
-
-                if (typeof min === 'number' && typeof max === 'number') {
-                    onUpdate({min, max});
-                }
+            if (isOneDimensionalSelection(currentSelection)) {
+                updateSelection(currentSelection);
             }
         },
-        [onUpdate, preparedXAxis, xScale, preparedYAxis, selection, yScale],
+        [updateSelection],
     );
 
     const onOverlayClick = React.useCallback<
         NonNullable<PreparedRangeSliderProps['onOverlayClick']>
     >(
         function (event) {
-            if (
-                !selection ||
-                !isOneDimensionalSelection(selection) ||
-                !xScale ||
-                isBandScale(xScale)
-            ) {
+            if (!isOneDimensionalSelection(selection)) {
                 return;
             }
 
@@ -203,12 +171,9 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
                 }
             }
 
-            const min = Number(xScale.invert(normilizedSelection[0]));
-            const max = Number(xScale.invert(normilizedSelection[1]));
-
-            onUpdate({min, max});
+            updateSelection(normilizedSelection);
         },
-        [selection, xScale, boundsWidth, onUpdate],
+        [selection, boundsWidth, updateSelection],
     );
 
     return {
@@ -224,6 +189,5 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         shapes,
         isReady: isReady && renderingReady,
         width: boundsWidth,
-        xScale,
     };
 }

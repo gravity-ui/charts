@@ -18,6 +18,7 @@ import {
 import type {LineSeries} from '../../types';
 import {getCurveFactory} from '../interpolation';
 import {validateInterpolation} from '../interpolation/validation';
+import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getLineAxisPadding} from './axis-padding';
 import {lineDefaults} from './defaults';
@@ -108,7 +109,7 @@ export const linePlugin = {
         x: {singleValueDomain: 'center'},
         y: {singleValueDomain: 'center', getData: getLineAxisData},
     },
-    getAxisPadding: getLineAxisPadding,
+    measureBounds: (args) => measureAutoBounds(args, getLineAxisPadding),
     colorScale: {
         getValue: (d) => d.y,
     },

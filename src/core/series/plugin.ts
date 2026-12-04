@@ -14,7 +14,7 @@ import type {
 import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {ZoomType} from '../constants';
 import type {PreparedSplit} from '../layout/split-types';
-import type {AxisPaddingPoint, PrepareAxisPaddingArgs} from '../scales/axis-padding';
+import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
 import type {SeriesShapeData, ShapeLabels, SvgLabel} from '../shapes/types';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
@@ -35,12 +35,10 @@ export interface SeriesPlugin<TTypes extends SeriesPluginTypes = SeriesPluginTyp
     series: SeriesPluginSeries<TTypes>;
     /** true enables scalar X/Y axes; omit or use false for series without axes. */
     axes?: boolean | SeriesAxes<TTypes['raw'] | TTypes['prepared']>;
-    /** Cached paint extents used to fit markers within free continuous axis domains. */
-    getAxisPadding?(
-        args: PrepareAxisPaddingArgs<TTypes['prepared'], PluginOptions<TTypes>>,
+    /** Pixel extents relative to anchors on the initial scales. Core fits free continuous axes. */
+    measureBounds?(
+        args: MeasureBoundsArgs<TTypes['prepared'], PluginOptions<TTypes>>,
     ): AxisPaddingPoint[];
-    /** Extra space in pixels reserved at the max end of an autoscaled X domain. */
-    getXAxisPadding?(series: TTypes['prepared']): number;
     colorScale?: SeriesPluginColorScale<TTypes>;
     layers: SeriesPluginLayers<TTypes>;
     zoom?: SeriesPluginZoomOptions<TTypes['prepared']>;

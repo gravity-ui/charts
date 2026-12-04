@@ -22,7 +22,11 @@ import {barXBordersData} from '../__stories__/__data__/bar-x/borders';
 import type {BarXSeries, ChartData} from '../types';
 
 import {generateSeriesData} from './__data__/utils';
-import {getLocatorBoundingBox, getOverlappingLabelPairs} from './utils';
+import {
+    dragElementByCalculatedPosition,
+    getLocatorBoundingBox,
+    getOverlappingLabelPairs,
+} from './utils';
 
 const labelSelector = '.gcharts-stack-labels__label';
 
@@ -1113,7 +1117,7 @@ test.describe('Bar-x series', () => {
             await expect(border).toHaveAttribute('opacity', '0.6');
         });
 
-        test('Range slider preserves short bars without borders', async ({mount}) => {
+        test('Range slider preserves short bars without borders', async ({mount, page}) => {
             const data: ChartData = {
                 series: {
                     data: [
@@ -1145,6 +1149,33 @@ test.describe('Bar-x series', () => {
             );
             expect(height).toBeGreaterThan(0);
             expect(height).toBeLessThanOrEqual(6);
+
+            const bars = component.locator('.gcharts-chart__content .gcharts-bar-x__segment');
+            const overlay = await getLocatorBoundingBox(preview.locator('.gcharts-brush .overlay'));
+            const selection = preview.locator('.gcharts-brush .selection');
+            const fullWidth = String(overlay.width);
+            const getBarPositions = () =>
+                bars.evaluateAll((elements) =>
+                    elements.map((element) => (element as SVGGraphicsElement).getBBox().x),
+                );
+            const dragLeftHandle = (targetX: number) =>
+                dragElementByCalculatedPosition({
+                    component,
+                    page,
+                    selector: '.gcharts-range-slider .gcharts-brush .handle--w',
+                    getDragOptions: ({boundingBox: {x, y, width, height: handleHeight}}) => ({
+                        from: [x + width / 2, y + handleHeight / 2],
+                        to: [targetX, y + handleHeight / 2],
+                    }),
+                });
+
+            await expect(selection).toHaveAttribute('width', fullWidth);
+            const initialPositions = await getBarPositions();
+            await dragLeftHandle(overlay.x + overlay.width / 8);
+            await expect.poll(getBarPositions).not.toEqual(initialPositions);
+            await dragLeftHandle(overlay.x - 10);
+            await expect(selection).toHaveAttribute('width', fullWidth);
+            await expect.poll(getBarPositions).toEqual(initialPositions);
             await expect(component.locator('svg')).toHaveScreenshot();
         });
 

@@ -28,6 +28,8 @@ Supply points in the order in which the changes occur. On a category axis, use t
 
 ## Data
 
+A chart supports at most one waterfall series.
+
 - For a **change**, supply a signed `y`. You can omit `role` or set it to `'change'`.
 - For a **subtotal**, set `role: 'subtotal'`. The chart calculates the balance from all preceding visible changes, even across earlier subtotals. You can omit `y`.
 - For a **total**, set `role: 'total'`.

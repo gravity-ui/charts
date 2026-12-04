@@ -263,6 +263,7 @@ export const projectAreaData = (args: {
                     const [x, xValue] = xValues[xIdx];
                     const rawData = seriesData.get(x);
                     const d = rawData ?? getSyntheticPoint(s, x);
+                    const color = d.marker?.color ?? d.color;
                     let yDataValue = d.y ?? null;
                     const percentage =
                         s.stacking === 'percent'
@@ -290,7 +291,7 @@ export const projectAreaData = (args: {
                             y0: roundCoordinate(yAxisTop + yMin),
                             x: xValue,
                             y: null,
-                            color: d.marker?.color ?? d.color,
+                            color,
                             data: d,
                             percentage,
                             series: s,
@@ -318,7 +319,7 @@ export const projectAreaData = (args: {
                         y0: roundCoordinate(getStackY(null, offsets.prev)),
                         x: xValue,
                         y: roundCoordinate(getStackY(yDataValue, topOffset)),
-                        color: d.marker?.color ?? d.color,
+                        color,
                         data: d,
                         percentage,
                         series: s,
@@ -431,7 +432,7 @@ export async function prepareAreaData(
                 cy: point.y,
                 radius: normal.radius,
                 symbolType: normal.symbol,
-                fill: getMarkerFill(point, s.color),
+                fill: getMarkerFill(point, s),
                 stroke: normal.borderColor,
                 strokeWidth: normal.borderWidth,
                 opacity: 1,

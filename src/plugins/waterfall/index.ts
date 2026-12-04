@@ -61,7 +61,7 @@ export const waterfallPlugin = {
     type: 'waterfall',
     series: {
         optionsDefaults: waterfallDefaults,
-        validate: ({series}) => validateWaterfallSeries(series),
+        validate: validateWaterfallSeries,
         prepare: prepareWaterfallSeries,
     },
     axes: {

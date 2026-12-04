@@ -25,8 +25,6 @@ export type PreparedBarYSeries = {
         enabled: boolean;
         inside: boolean;
         style: BaseTextStyle;
-        maxHeight: number;
-        maxWidth: number;
         html: boolean;
         format?: BarYValueFormat;
         allowOverlap: boolean;

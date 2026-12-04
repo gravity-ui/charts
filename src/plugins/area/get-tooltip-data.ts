@@ -1,6 +1,6 @@
 import type {BandColumn} from '~core/shapes/band';
 import {getBandBoundaries, getDistanceToBand} from '~core/shapes/band';
-import {getDistanceToMarkers, getMarkerFill} from '~core/shapes/marker';
+import {getDistanceToMarkers} from '~core/shapes/marker';
 import type {Point} from '~core/utils/geometry';
 import {getDistanceToStrokedPolyline} from '~core/utils/geometry';
 import type {
@@ -64,7 +64,7 @@ export function getTooltipData(
             }
 
             acc.push({
-                color: getMarkerFill(p, p.series.color),
+                color: p.fill ?? p.color ?? p.series.color,
                 data: p.data,
                 distance,
                 percentage: p.percentage,

@@ -130,6 +130,14 @@ Preparation may run for several layers and slider previews. Core calls render cl
 
 The [custom-plugin fixture](https://github.com/gravity-ui/charts/blob/main/src/core/series/__tests__/fixtures/custom-plugin.ts) demonstrates separate render/lookup payloads, validation, tooltip, and interaction.
 
+### Axis padding
+
+Implement `measureBounds` when a series needs space for geometry such as markers or outside labels. It receives visible prepared series and preliminary scales. Return pixel distances from each projected anchor to the edges of its geometry. Core combines the measurements and expands free domain boundaries.
+
+Mark geometry that can use a placement fallback, such as outside labels, as `optional`. If the fit uses too much space, core retries with required measurements only. If those still exceed the available space, core scales down their combined padding.
+
+`expandableAxes` identifies the X and Y boundaries that can move. A missing `min` or `max` means that end is fixed. Each edge's `autoPadding` flag indicates whether the axis requests automatic padding there. A plugin can use that flag to measure markers only when automatic padding is enabled.
+
 ## 5. Verify and document
 
 Test supported behavior through `Chart`: mixed series, legend selection, original-point callbacks, data replacement, resize, and cleanup. Reuse existing boundary tests; check any new layout math with empty, zero, oversized, and negative space. Test registration in isolation from Jest's built-in setup.

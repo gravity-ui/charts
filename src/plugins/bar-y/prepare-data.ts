@@ -3,6 +3,7 @@ import type {ScaleBand, ScaleLinear, ScaleTime} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
+import type {AxisPaddingPoint, MeasureBoundsArgs} from '~core/scales/axis-padding';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarWidthBySeries} from '~core/shapes/bar-width';
@@ -12,13 +13,14 @@ import {
     getHtmlLabelConstraintedPosition,
     getSvgLabelConstraintedPosition,
     isPointDataLabelEnabled,
+    shouldPrepareSeriesDataLabels,
 } from '~core/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {getPositiveShare} from '~core/utils/percentage';
 import {hasOutsideOnlyPlacement, placeRectLabel} from '~core/utils/rect-label-placement';
-import {createLabelMeasurer} from '~core/utils/text';
+import {createLabelMeasurer, createLayoutLabelMeasurer} from '~core/utils/text';
 
-import type {LabelData} from '../../types';
+import type {BarYSeriesData, LabelData} from '../../types';
 
 import {barYDefaults} from './defaults';
 import {getBarYLayout, groupBarYDataByYValue} from './layout';
@@ -37,11 +39,32 @@ interface PrepareBarYDataArgs {
 
 interface BarYPreparationItem {
     shape: PreparedBarYData;
+    /** Screen coordinates of the segment before pixel-only border and gap adjustments. */
+    valueStart: number;
+    valueEnd: number;
     /** Allows outside labels at the end of each left- or right-extending stack branch. */
     isStackEnd: boolean;
     /** Screen direction from the segment's base toward its value along the value axis. */
     valueAxisDirection: 'left' | 'right';
 }
+
+interface MeasuredBarYLabel {
+    content: string;
+    width: number;
+    height: number;
+    hangingOffset: number;
+}
+
+interface BarYLabelMeasurements {
+    measurer: ReturnType<typeof createLayoutLabelMeasurer>;
+    labels: Map<BarYSeriesData, MeasuredBarYLabel>;
+}
+
+// Fitting and rendering share one X scale per layout. A new layout measures fresh labels.
+const labelsByScale = new WeakMap<
+    ChartScale,
+    Map<PreparedBarYSeries['dataLabels'], Map<BarYSeriesData, MeasuredBarYLabel>>
+>();
 
 function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
     const {
@@ -135,6 +158,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                 : baseValue - (borderWidthBySeries.get(borderSeries) ?? 0);
             let positiveStack = base;
             let negativeStack = base;
+            let positiveValueEnd = baseValue;
+            let negativeValueStart = baseValue;
 
             const stackItems: BarYPreparationItem[] = [];
             const sortedData = sortKey
@@ -187,6 +212,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                     s.stacking === 'normal' ? xValueIndex === firstNonzeroIndex : xValueIndex === 0;
                 const isLastStackItem = independent || xValueIndex === sortedData.length - 1;
                 const extendsRight = xPixel > baseValue;
+                const valueWidth = xPixel - baseValue;
                 const endAtMax = xValue === 0 ? rangeEnd >= rangeStart : extendsRight;
                 // Calculate position with border compensation
                 // Border extends halfBorder outward from the shape, so we need to adjust position
@@ -231,6 +257,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                 };
                 const item: BarYPreparationItem = {
                     shape,
+                    valueStart: extendsRight ? positiveValueEnd : negativeValueStart + valueWidth,
+                    valueEnd: extendsRight ? positiveValueEnd + valueWidth : negativeValueStart,
                     isStackEnd: independent,
                     valueAxisDirection: endAtMax ? 'right' : 'left',
                 };
@@ -241,8 +269,10 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
 
                 if (extendsRight) {
                     positiveStack += width;
+                    positiveValueEnd += valueWidth;
                 } else {
                     negativeStack -= width;
+                    negativeValueStart += valueWidth;
                 }
             });
 
@@ -274,6 +304,98 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
     return result;
 }
 
+export function measureBarYBounds(args: MeasureBoundsArgs<PreparedBarYSeries>): AxisPaddingPoint[] {
+    const {series} = args;
+    if (!args.expandableAxes.x) return [];
+    const outsideLabels = new Set(
+        series
+            .filter(
+                (item) =>
+                    !item.dataLabels.inside &&
+                    (!item.dataLabels.placement ||
+                        hasOutsideOnlyPlacement(item.dataLabels.placement)) &&
+                    shouldPrepareSeriesDataLabels(item),
+            )
+            .map((item) => item.dataLabels),
+    );
+    if (!outsideLabels.size) return [];
+    const [yScale] = args.yScale;
+    if (!yScale) return [];
+
+    const xMin = Math.min(...args.xScale.range());
+    const xMax = Math.max(...args.xScale.range());
+    const yMin = Math.min(...yScale.range());
+    const yMax = Math.max(...yScale.range());
+    if (xMax - xMin <= 1 || yMax <= yMin) return [];
+
+    const measurements = new Map<PreparedBarYSeries['dataLabels'], BarYLabelMeasurements>();
+    const bounds: AxisPaddingPoint[] = [];
+    try {
+        for (const {shape, valueAxisDirection, valueStart, valueEnd} of prepareBarYGeometry({
+            ...args,
+            series,
+            seriesOptions: args.seriesOptions ?? {},
+        })) {
+            const {data, series: item} = shape;
+            const {dataLabels} = item;
+            if (!outsideLabels.has(dataLabels) || !isPointDataLabelEnabled({data, series: item})) {
+                continue;
+            }
+
+            const rect = getBarYRect(shape);
+            if (rect.y + rect.height <= yMin || rect.y >= yMax) continue;
+            // The default placement follows the right edge, even for bars extending to the left.
+            const onRight = !dataLabels.placement || valueAxisDirection === 'right';
+            const x = onRight ? valueEnd : valueStart;
+            if (!Number.isFinite(x) || x < xMin - 0.5 || x > xMax + 0.5) continue;
+
+            let entry = measurements.get(dataLabels);
+            if (!entry) {
+                entry = {
+                    measurer: createLayoutLabelMeasurer(dataLabels.style, dataLabels.html),
+                    labels: new Map(),
+                };
+                measurements.set(dataLabels, entry);
+            }
+            const content = getFormattedValue({
+                value: data.label ?? data.x,
+                format: dataLabels.format,
+                context: {data, percentage: undefined},
+            });
+            const size = entry.measurer.measure(content);
+            entry.labels.set(data, {content, ...size});
+            const labelSpace = size.width + dataLabels.padding;
+            const hiddenForHeight =
+                dataLabels.placement &&
+                dataLabels.placementFallback === 'hide' &&
+                size.height > yMax - yMin;
+            if (!size.width || hiddenForHeight) continue;
+
+            // Border and stack gap offsets stay in pixels when the domain expands.
+            const offset = onRight ? rect.x + rect.width - x : x - rect.x;
+            const extent = labelSpace + offset;
+            if (extent >= xMax - xMin) continue;
+            bounds.push({
+                x,
+                y: 0,
+                yAxis: 0,
+                left: onRight ? 0 : extent,
+                right: onRight ? extent : 0,
+                top: 0,
+                bottom: 0,
+                optional: true,
+            });
+        }
+    } finally {
+        for (const {measurer} of measurements.values()) measurer.dispose();
+    }
+    labelsByScale.set(
+        args.xScale,
+        new Map(Array.from(measurements, ([settings, {labels}]) => [settings, labels])),
+    );
+    return bounds;
+}
+
 export async function prepareBarYData(
     args: PrepareBarYDataArgs & {boundsWidth: number; boundsHeight: number},
 ): Promise<BarYShapesArgs> {
@@ -282,6 +404,7 @@ export async function prepareBarYData(
     const svgLabels: LabelData[] = [];
     const htmlLabels: BarYShapesArgs['htmlLabels'] = [];
 
+    const measurements = labelsByScale.get(args.xScale);
     const measureLabel = createLabelMeasurer();
     for (let i = 0; i < result.length; i++) {
         const {shape: prepared, valueAxisDirection, isStackEnd} = result[i];
@@ -298,17 +421,17 @@ export async function prepareBarYData(
         }
         if (isPointDataLabelEnabled({data: prepared.data, series: prepared.series})) {
             const data = prepared.data;
-            const content = getFormattedValue({
-                value: data.label ?? data.x,
-                format: dataLabels.format,
-                context: {data, percentage: prepared.percentage},
-            });
+            const measured = measurements?.get(dataLabels)?.get(data);
+            const content =
+                measured?.content ??
+                getFormattedValue({
+                    value: data.label ?? data.x,
+                    format: dataLabels.format,
+                    context: {data, percentage: prepared.percentage},
+                });
 
-            const {width, height, hangingOffset} = await measureLabel(
-                content,
-                dataLabels.style,
-                dataLabels.html,
-            );
+            const {width, height, hangingOffset} =
+                measured ?? (await measureLabel(content, dataLabels.style, dataLabels.html));
             let position: {x: number; y: number};
             if (dataLabels.placement) {
                 const placed = placeRectLabel({

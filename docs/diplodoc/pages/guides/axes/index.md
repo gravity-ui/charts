@@ -63,7 +63,7 @@ For percentages on X, tick rounding uses the range before padding. The percentag
 
 ### Supported series
 
-Automatic padding measures markers in line, area, area-range, and scatter series. Labels and tooltips do not contribute. Other Cartesian series on the same axis use the extended range too. Explicit sizes work on continuous axes regardless of series type.
+Automatic padding measures markers in line, area, area-range, and scatter series. Horizontal bars also fit [outside labels](../series-types/bar-y.md#data-label-placement) on free X boundaries as part of label placement. Other Cartesian series on the same axis use the extended range too. Explicit sizes work on continuous axes regardless of series type.
 
 {% note info "Migrating from v1" %}
 

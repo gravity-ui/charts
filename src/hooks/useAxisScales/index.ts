@@ -28,6 +28,7 @@ interface Args {
     boundsWidth: number;
     boundsHeight: number;
     series: PreparedSeries[];
+    seriesToMeasure?: PreparedSeries[];
     xAxis: PreparedXAxis | null;
     yAxis: PreparedYAxis[];
     split: PreparedSplit;
@@ -45,6 +46,7 @@ export const createScales = (args: Args) => {
         isRangeSlider,
         rangeSliderState,
         series,
+        seriesToMeasure,
         split,
         xAxis,
         yAxis,
@@ -131,20 +133,38 @@ export const createScales = (args: Args) => {
             : undefined,
         yScale,
     };
-    if (!isRangeSlider && xAxis && scales.xScale) {
-        applyAxisPadding({
+    let xGeometryAdjusted = false;
+    if (xAxis && scales.xScale) {
+        const usesSliderScale = isRangeSlider || xAxis.rangeSlider?.enabled;
+        const initializesPresetRange =
+            !isRangeSlider &&
+            rangeSliderState === undefined &&
+            xAxis.rangeSlider?.enabled &&
+            xAxis.rangeSlider.defaultRange?.size !== undefined;
+        xGeometryAdjusted = applyAxisPadding({
             domainValues: yDomainValues,
             ...scales,
             xScale: scales.xScale,
-            xAxis,
+            // The viewport and overview ignore configured X padding when the slider is enabled.
+            xAxis: usesSliderScale ? {...xAxis, padding: undefined} : xAxis,
             yAxis,
             split,
             series,
+            seriesToMeasure,
             seriesOptions,
-            // The slider's initial selection is derived from this scale before its state exists.
-            fixedX: Boolean(xAxis.rangeSlider?.enabled || zoomState?.x || rangeSliderState),
-            fixedY: yAxis.map((_, i) => Boolean(zoomState?.y?.[i])),
+            fixedX: Boolean(zoomState?.x || rangeSliderState || initializesPresetRange),
+            fixedY: yAxis.map((_, i) => Boolean(isRangeSlider || zoomState?.y?.[i])),
         });
     }
-    return scales;
+    return {...scales, xGeometryAdjusted};
 };
+
+export async function createScalesAfterFonts(args: Args) {
+    await document.fonts.ready;
+    const scales = createScales(args);
+    if (document.fonts.status !== 'loading') return scales;
+
+    // Measuring a custom label may load a font that the axes did not use.
+    await document.fonts.ready;
+    return createScales(args);
+}

@@ -9,7 +9,6 @@ import type {RangeSliderState} from '../range-slider/types';
 import type {PreparedSeries} from '../series';
 import {hasAxisBaseline} from '../series/axis-domain';
 import {getSeriesAxisRequirements} from '../series/axis-policies';
-import {getSeriesPlugin} from '../series/seriesRegistry';
 import type {ChartAxis, ChartAxisType} from '../types';
 import {getDomainDataXBySeries, getEffectiveXRange} from '../utils';
 import {getBandSize} from '../utils/band-size';
@@ -24,19 +23,6 @@ import {
 } from './utils';
 
 const X_AXIS_ZOOM_PADDING = 0.02;
-
-function calculateXAxisPadding(series: PreparedSeries[]) {
-    let result = 0;
-
-    series.forEach((seriesItem) => {
-        result = Math.max(
-            result,
-            getSeriesPlugin(seriesItem.type).getXAxisPadding?.(seriesItem) ?? 0,
-        );
-    });
-
-    return result;
-}
 
 function getXScaleRange({boundsWidth, hasZoomX}: {boundsWidth: number; hasZoomX?: boolean}) {
     const xAxisZoomPadding = boundsWidth * X_AXIS_ZOOM_PADDING;
@@ -73,7 +59,6 @@ export function createXScale(args: {
         'rangeSlider' in axis && axis.rangeSlider?.enabled
             ? {minFraction: 0, maxFraction: 0}
             : getDomainPadding(axis, hasZoomX);
-    const xAxisPadding = calculateXAxisPadding(series);
 
     const range = getXScaleRange({
         boundsWidth,
@@ -134,7 +119,7 @@ export function createXScale(args: {
                 const scale = scaleFn().domain([xMin, xMax]).range(range);
 
                 let offsetMin = 0;
-                let offsetMax = xAxisPadding;
+                let offsetMax = 0;
                 const hasOffset = requirements.bandPadding > 0;
                 if (hasOffset) {
                     if (domainData.length > 1) {
@@ -223,7 +208,7 @@ export function createXScale(args: {
                 const scale = scaleUtc().domain(domain).range(range);
 
                 let offsetMin = 0;
-                let offsetMax = xAxisPadding;
+                let offsetMax = 0;
                 const hasOffset = requirements.bandPadding > 0;
                 if (hasOffset) {
                     if (domainData.length > 1) {
