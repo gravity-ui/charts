@@ -106,13 +106,10 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         await rendering;
     }, [rendering]);
     const {isReady: renderingReady} = useAsyncState(undefined, awaitRendering, isReady, onError);
-    const selection = React.useMemo(() => {
-        if (rangeSliderState) {
-            return getRangeSliderSelection({rangeSliderState, xScale: xScale});
-        }
-
-        return undefined;
-    }, [rangeSliderState, xScale]);
+    const selection = React.useMemo(
+        () => getRangeSliderSelection({rangeSliderState, xScale}),
+        [rangeSliderState, xScale],
+    );
     const offsetTop = getRangeSliderOffsetTop({
         height,
         preparedChart,

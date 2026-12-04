@@ -369,11 +369,12 @@ export function measureBarYBounds(args: MeasureBoundsArgs<PreparedBarYSeries>): 
                 dataLabels.placement &&
                 dataLabels.placementFallback === 'hide' &&
                 size.height > yMax - yMin;
-            if (!size.width || labelSpace >= xMax - xMin || hiddenForHeight) continue;
+            if (!size.width || hiddenForHeight) continue;
 
             // Border and stack gap offsets stay in pixels when the domain expands.
             const offset = onRight ? rect.x + rect.width - x : x - rect.x;
             const extent = labelSpace + offset;
+            if (extent >= xMax - xMin) continue;
             bounds.push({
                 x,
                 y: 0,

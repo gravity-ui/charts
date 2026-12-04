@@ -27,7 +27,7 @@ export interface AxisPaddingPoint extends ChartMargin {
     x: number;
     y: number;
     yAxis: number;
-    /** The geometry may overflow or be hidden if the requested space exceeds the plot. */
+    /** The geometry can use a placement fallback if the fit leaves too little room for data. */
     optional?: boolean;
 }
 
@@ -137,8 +137,9 @@ function fitAxis(args: {
         axis.type === 'datetime' ? scaleLinear().domain(domain).range(range) : scale;
     const constraints: PaddingConstraint[] = [];
     for (const point of points) {
-        const before = beforeFree ? Math.min(limit, point[beforeExtent]) : 0;
-        const after = afterFree ? Math.min(limit, point[afterExtent]) : 0;
+        const extentLimit = point.optional ? Infinity : limit;
+        const before = beforeFree ? Math.min(extentLimit, point[beforeExtent]) : 0;
+        const after = afterFree ? Math.min(extentLimit, point[afterExtent]) : 0;
         if (before > 0 || after > 0) {
             constraints.push({
                 value: Number(originalInverse.invert(point[direction])),
@@ -166,6 +167,10 @@ function fitAxis(args: {
         });
     }
 
+    const hasOptionalConstraints = constraints.some((constraint) => constraint.optional);
+    // Leave at least a quarter of the axis for data before tick rounding.
+    const optionalLimit = Math.min(limit, span * 0.75);
+
     // Symbol measurement is cached above. Reproject only its centers when outward tick
     // rounding changes the opposite end and slightly reduces the space there.
     for (let pass = 0; pass < 8; pass++) {
@@ -191,15 +196,15 @@ function fitAxis(args: {
                     );
                 }
             }
+            if (hasOptionalConstraints && nextBefore + nextAfter >= optionalLimit) {
+                // Retry from the original domain so over-budget labels do not squeeze the data.
+                scale.domain(domain);
+                fitAxis({...args, points: points.filter((point) => !point.optional)});
+                return;
+            }
             nextBefore = Math.min(limit, nextBefore);
             nextAfter = Math.min(limit, nextAfter);
             if (nextBefore + nextAfter > limit) {
-                if (constraints.some((constraint) => constraint.optional)) {
-                    // Retry from the original domain so over-budget labels do not squeeze the data.
-                    scale.domain(domain);
-                    fitAxis({...args, points: points.filter((point) => !point.optional)});
-                    return;
-                }
                 before = limit * (nextBefore / (nextBefore + nextAfter));
                 after = limit - before;
                 exhausted = true;
@@ -316,7 +321,7 @@ function fitAxis(args: {
     }
 }
 
-/** Expands free axis boundaries and returns whether optional bounds changed the X domain. */
+/** Expands free axis boundaries and reports whether the X domain changed when measuring optional X bounds. */
 export function applyAxisPadding(
     args: PrepareAxisPaddingArgs & {
         fixedX?: boolean;

@@ -423,6 +423,9 @@ test('bar-y slider initially selects the full overview for a bordered stack', as
     ]);
     expect(selectionBox?.x).toBeCloseTo(overlayBox?.x ?? 0, 0);
     expect(selectionBox?.width).toBeCloseTo(overlayBox?.width ?? 0, 0);
+    await expect(
+        component.locator('.gcharts-chart__html-layer-item').filter({hasText: 'end label'}),
+    ).toBeVisible();
 });
 
 test('bar-y fits differently sized labels on both ends', async ({mount}) => {
@@ -490,6 +493,10 @@ test('bar-y keeps an exactly fitting outside label visible', async ({mount}) => 
 
 for (const {title, points} of [
     {title: 'one label', points: [{x: 100, y: 'B', label: fixedWidthLabel('Too wide', 300)}]},
+    {
+        title: 'a label that would leave little room for data',
+        points: [{x: 100, y: 'B', label: fixedWidthLabel('Wide label', 200)}],
+    },
     {
         title: 'two labels on opposite ends',
         points: [
@@ -604,11 +611,24 @@ test('bar-y overview fits the stack label after a parallel group is hidden', asy
     const overview = component.locator('.gcharts-range-slider');
     const segments = overview.locator('.gcharts-bar-y__segment');
     const endLabel = overview.locator('.gcharts-bar-y__label').filter({hasText: 'End label'});
+    const mainLabel = component
+        .locator('.gcharts-chart__content .gcharts-bar-y__label')
+        .filter({hasText: 'End label'});
+    const brush = overview.locator('.gcharts-brush');
+    const overlay = brush.locator('.overlay');
+    const selection = brush.locator('.selection');
     await expect(segments).toHaveCount(5);
     await expect(endLabel).toBeVisible();
+    await component.update(<ChartTestStory data={data} styles={{width: 350, height: 300}} />);
+    await expect(overlay).toHaveAttribute('width', '350');
+    await expect(selection).toHaveAttribute('width', '350');
+    await expect(mainLabel).toBeVisible();
+
     await component.getByRole('button', {name: 'Parallel'}).click({modifiers: ['ControlOrMeta']});
     await expect(segments).toHaveCount(3);
     await expect(endLabel).toBeVisible();
+    await expect(selection).toHaveAttribute('width', '350');
+    await expect(mainLabel).toBeVisible();
 });
 
 test('bar-y calculates X tick label rotation after fitting data labels', async ({mount}) => {

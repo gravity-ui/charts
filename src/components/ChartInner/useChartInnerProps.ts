@@ -39,7 +39,6 @@ import type {
     ZoomState,
 } from '../../hooks';
 import type {PreparedChart, PreparedTitle} from '../../hooks/types';
-import {prepareRangeSliderScales} from '../../hooks/useRangeSlider/prepare-scales';
 import type {GradientLayoutReference} from '../../hooks/useShapes/types';
 import type {ChartAxisType, ChartData, LegendConfig} from '../../types';
 import {getInitialRangeSliderState} from '../utils';
@@ -378,46 +377,22 @@ export function useChartInnerProps(props: Props) {
                 zoomState,
             });
 
+            // Only a preset needs a stored window. The full view fits the main plot independently.
             if (
                 rangeSlider.enabled &&
+                rangeSlider.defaultRange?.size !== undefined &&
                 rangeSliderState === undefined &&
                 xScale &&
                 !isBandScale(xScale)
             ) {
-                let initialScale = xScale;
-                // A preset window is anchored to the visible data. Only the unrestricted
-                // initial selection uses the full fitted overview domain.
-                if (
-                    preparedRangeSlider.defaultRange?.size === undefined &&
-                    !effectiveZoomState.x &&
-                    visiblePreparedSeries.every((series) => series.visible)
-                ) {
-                    const {xScale: overviewScale} = await prepareRangeSliderScales({
-                        activeLegendItems,
-                        boundsHeight: preparedRangeSlider.height,
-                        boundsWidth,
-                        height,
-                        preparedChart,
-                        preparedLegend,
-                        legendConfig,
-                        preparedSeries: allPreparedSeries,
-                        preparedSeriesOptions,
-                        width,
-                        xAxis: data.xAxis,
-                        yAxis: data.yAxis,
-                    });
-                    if (overviewScale && !isBandScale(overviewScale)) {
-                        initialScale = overviewScale;
-                    }
-                }
                 if (currentRunRef.current !== currentRun) {
                     return;
                 }
 
                 updateRangeSliderState(
                     getInitialRangeSliderState({
-                        defaultRange: preparedRangeSlider.defaultRange,
-                        xScale: initialScale,
+                        defaultRange: rangeSlider.defaultRange,
+                        xScale,
                     }),
                 );
                 return;

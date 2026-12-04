@@ -87,7 +87,7 @@ SVG and HTML labels recalculate after resize, zoom, and reset. Use `placement: [
 
 For negative values and reversed axes, `['outside']` follows the value end, correcting legacy outside labels that preferred the screen's top or right side regardless of value direction.
 
-For non-percent series, omitted placement and `placement: ['outside']` expand free X boundaries only as much as the outside labels need. Explicit limits and the selected zoom or slider range take precedence. Adaptive placements use the available plot space.
+For non-percent series, omitted placement and `placement: ['outside']` can expand free X boundaries to make room for outside labels. Explicit limits and selected zoom or slider ranges take precedence. With `placement: ['outside']`, labels use `placementFallback` if fitting them would leave too little room for the bars. Adaptive placements use the available plot space.
 
 ### States
 

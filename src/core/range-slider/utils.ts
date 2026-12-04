@@ -32,9 +32,15 @@ export function getRangeSliderSelection(args: {
 }): BrushSelection | undefined {
     const {rangeSliderState, xScale} = args;
 
-    if (!rangeSliderState || !xScale || isBandScale(xScale)) {
+    if (!xScale || isBandScale(xScale)) {
         return undefined;
     }
 
-    return [xScale(rangeSliderState.min), xScale(rangeSliderState.max)];
+    if (rangeSliderState) {
+        return [xScale(rangeSliderState.min), xScale(rangeSliderState.max)];
+    }
+
+    // The full selection follows the overview's current range, including geometry padding.
+    const range = xScale.range();
+    return [Math.min(...range), Math.max(...range)];
 }
