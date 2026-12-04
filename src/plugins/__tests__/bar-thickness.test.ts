@@ -4,46 +4,39 @@ import {scaleLinear, scaleOrdinal} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
-import type {SeriesPlugin} from '~core/series/plugin';
 import {getPreparedOptions} from '~core/series/prepare-options';
+import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import {validateData} from '~core/validation';
 
 import type {ChartSeries} from '../../types';
-import {barXPlugin} from '../bar-x';
 import type {PreparedBarXData} from '../bar-x/types';
-import {barYPlugin} from '../bar-y';
 import type {BarYShapesArgs} from '../bar-y/types';
-import {waterfallPlugin} from '../waterfall';
 import type {PreparedWaterfallData} from '../waterfall/types';
-import {xRangePlugin} from '../x-range';
 import type {PreparedXRangeData} from '../x-range/types';
 
 const positions = [1, 5, 2];
-const cases: {plugin: SeriesPlugin; horizontal: boolean; raw: ChartSeries}[] = [
+const cases: {horizontal: boolean; raw: ChartSeries}[] = [
     {
-        plugin: barXPlugin,
         horizontal: false,
         raw: {type: 'bar-x', name: 'Bars', data: positions.map((x) => ({x, y: 1}))},
     },
     {
-        plugin: waterfallPlugin,
         horizontal: false,
         raw: {type: 'waterfall', name: 'Changes', data: positions.map((x) => ({x, y: 1}))},
     },
     {
-        plugin: barYPlugin,
         horizontal: true,
         raw: {type: 'bar-y', name: 'Bars', data: positions.map((y) => ({x: 1, y}))},
     },
     {
-        plugin: xRangePlugin,
         horizontal: true,
         raw: {type: 'x-range', name: 'Intervals', data: positions.map((y) => ({x0: 1, x1: 3, y}))},
     },
 ];
 
-describe.each(cases)('$raw.type thickness', ({plugin, horizontal, raw}) => {
+describe.each(cases)('$raw.type thickness', ({horizontal, raw}) => {
+    const plugin = getSeriesPlugin(raw.type);
     const isWaterfall = raw.type === 'waterfall';
     test.each([
         {spacing: 40, options: {}, expected: isWaterfall ? 32 : 28.8},
@@ -64,7 +57,7 @@ describe.each(cases)('$raw.type thickness', ({plugin, horizontal, raw}) => {
         'uses $expected px at $spacing px spacing with $options',
         async ({spacing, options, expected}) => {
             const seriesOptions = {[raw.type]: options};
-            const series = await plugin.prepareSeries({
+            const series = await plugin.series.prepare({
                 series: [raw],
                 seriesOptions,
                 colorScale: scaleOrdinal<string, string>().range(['#000']),
@@ -75,7 +68,7 @@ describe.each(cases)('$raw.type thickness', ({plugin, horizontal, raw}) => {
                 .domain([0, 6])
                 .range([0, 6 * spacing]);
             const valueScale = scaleLinear().domain([0, 10]).range([0, 200]);
-            const result = await plugin.prepareShapeData({
+            const result = await plugin.layers.prepareData({
                 series,
                 seriesOptions: getPreparedOptions(seriesOptions),
                 xAxis: {type: 'linear'} as PreparedXAxis,

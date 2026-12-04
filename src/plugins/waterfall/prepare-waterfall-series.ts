@@ -3,8 +3,10 @@ import get from 'es-toolkit/compat/get';
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
+import {prepareSeriesMetadata} from '~core/series/prepare-series-metadata';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
+import type {ChartSeriesOptions} from '~core/types';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
@@ -39,16 +41,22 @@ export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfa
 }
 
 export function prepareWaterfallSeries(
-    args: PrepareSeriesArgs<WaterfallSeries>,
+    args: PrepareSeriesArgs<WaterfallSeries, ChartSeriesOptions>,
 ): PreparedWaterfallSeries[] {
     const {colorScale, series: seriesList, legend, colors, yAxis} = args;
     const [, negativeColor, positiveColor] = colors;
     const series = seriesList[0];
 
     const totalColor = series.color || colorScale(series.name);
+    const metadata = prepareSeriesMetadata({
+        series: {...series, id: '', legend: undefined},
+        color: totalColor,
+        legend: {enabled: series.legend?.enabled ?? legend.enabled},
+        symbol: prepareLegendSymbol(series),
+    });
     const common = {
+        ...metadata,
         type: series.type,
-        visible: get(series, 'visible', true),
         connectors: {
             enabled: series.connectors?.enabled ?? true,
         },
@@ -62,16 +70,10 @@ export function prepareWaterfallSeries(
             html: get(series, 'dataLabels.html', false),
             format: series.dataLabels?.format,
         } satisfies PreparedWaterfallSeries['dataLabels'],
-        legend: {
-            enabled: get(series, 'legend.enabled', legend.enabled),
-            symbol: prepareLegendSymbol(series),
-        },
-        cursor: get(series, 'cursor', null),
         tooltip: {
             ...series.tooltip,
             valueFormat: series.tooltip?.valueFormat ?? getDefaultValueFormat({axis: yAxis?.[0]}),
         },
-        custom: series.custom,
     };
 
     function createGroup(

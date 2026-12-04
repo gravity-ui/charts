@@ -2,8 +2,10 @@ import get from 'es-toolkit/compat/get';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
+import {prepareSeriesMetadata} from '~core/series/prepare-series-metadata';
 import {getSeriesStackId, prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
+import type {ChartSeriesOptions} from '~core/types';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
@@ -51,7 +53,7 @@ function prepareDataLabels(series: BarYSeries): PreparedBarYSeries['dataLabels']
     };
 }
 
-export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
+export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries, ChartSeriesOptions>) {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
 
     const preparedSeries = seriesList.map<
@@ -62,20 +64,16 @@ export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
         const opacity = series.opacity ?? seriesOptions?.['bar-y']?.opacity ?? 1;
         const data = prepareSeriesData(series);
 
-        return {
-            type: series.type,
+        const metadata = prepareSeriesMetadata({
+            series: {...series, id: getUniqId(), name},
             color,
+            legend,
+            symbol: {...prepareLegendSymbol(series), opacity},
+        });
+        return {
+            ...metadata,
+            type: series.type,
             opacity,
-            name,
-            id: getUniqId(),
-            visible: get(series, 'visible', true),
-            legend: {
-                enabled: get(series, 'legend.enabled', legend.enabled),
-                symbol: {...prepareLegendSymbol(series), opacity},
-                groupId: series.legend?.groupId ?? getUniqId(),
-                source: series.legend,
-                itemText: series.legend?.itemText ?? name,
-            },
             data,
             stacking: series.stacking,
             grouping: series.grouping ?? true,
@@ -92,7 +90,6 @@ export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
                 series.grouping === false && !series.stacking ? getUniqId() : undefined,
             valueAxis: 'x',
             dataLabels: prepareDataLabels(series),
-            cursor: get(series, 'cursor', null),
             borderRadius: series.borderRadius ?? seriesOptions?.['bar-y']?.borderRadius ?? 0,
             borderWidth: series.borderWidth ?? seriesOptions?.['bar-y']?.borderWidth ?? 0,
             borderColor:
@@ -105,7 +102,6 @@ export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
                     series.tooltip?.valueFormat ??
                     getDefaultValueFormat({axis: xAxis ?? undefined}),
             },
-            custom: series.custom,
         };
     });
 

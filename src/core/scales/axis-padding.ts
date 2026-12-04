@@ -31,10 +31,13 @@ export interface AxisPaddingPoint extends ChartMargin {
     optional?: boolean;
 }
 
-export interface PrepareAxisPaddingArgs<TSeries = PreparedSeries> {
+export interface PrepareAxisPaddingArgs<
+    TSeries = PreparedSeries,
+    TOptions = PreparedSeriesOptions,
+> {
     split: PreparedSplit;
     series: TSeries[];
-    seriesOptions?: PreparedSeriesOptions;
+    seriesOptions?: TOptions;
     xAxis: PreparedXAxis;
     yAxis: PreparedYAxis[];
     xScale: ChartScale;
@@ -53,7 +56,8 @@ interface ExpandableAxis {
 
 export interface MeasureBoundsArgs<
     TSeries = PreparedSeries,
-> extends PrepareAxisPaddingArgs<TSeries> {
+    TOptions = PreparedSeriesOptions,
+> extends PrepareAxisPaddingArgs<TSeries, TOptions> {
     /** Axes with at least one adjustable end. Y entries retain the indices of yAxis. */
     expandableAxes: {
         x?: ExpandableAxis;
