@@ -6,9 +6,10 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {TooltipDataChunkTreemap, TreemapSeries} from '../../types';
+import type {TreemapSeries} from '../../types';
 
 import {treemapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -17,19 +18,19 @@ import {prepareTreemapData} from './prepare-data';
 import {prepareTreemap} from './prepare-treemap-series';
 import type {PreparedTreemapSeries} from './prepared-series';
 import {renderTreemap} from './renderer';
-import type {PreparedTreemapData} from './types';
+import type {PreparedTreemapData, TreemapTooltipChunk} from './types';
 
 async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult<PreparedTreemapData>> {
     const data = await prepareTreemapData({
         series: series[0] as PreparedTreemapSeries,
         width: boundsWidth,
         height: boundsHeight,
     });
-    return {renderData: [data], tooltipItems: [data]};
+    return {renderData: [data], interactionShapeData: [data]};
 }
 
 function renderShapes({
@@ -96,7 +97,7 @@ function validateTreemapData(series: TreemapSeries) {
     });
 }
 
-export const treemapPlugin: SeriesPlugin<TreemapSeries, TooltipDataChunkTreemap> = {
+export const treemapPlugin = {
     type: 'treemap',
     optionsDefaults: treemapDefaults,
     getClipPath: () => false,
@@ -141,4 +142,9 @@ export const treemapPlugin: SeriesPlugin<TreemapSeries, TooltipDataChunkTreemap>
             },
         ],
     },
-};
+} satisfies SeriesPlugin<
+    TreemapSeries,
+    TreemapTooltipChunk,
+    CustomFormatContext,
+    PreparedTreemapData
+>;

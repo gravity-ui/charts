@@ -5,9 +5,10 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipColorSymbol} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 import {getSourcePoint} from '~core/utils/source-point';
 
-import type {SankeySeries, TooltipDataChunkSankey} from '../../types';
+import type {SankeySeries} from '../../types';
 
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
@@ -16,11 +17,11 @@ import {prepareSankeyData} from './prepare-data';
 import {prepareSankeySeries} from './prepare-sankey-series';
 import type {PreparedSankeySeries} from './prepared-series';
 import {renderSankey} from './renderer';
-import type {PreparedSankeyData} from './types';
+import type {PreparedSankeyData, SankeyTooltipChunk} from './types';
 
 import './styles.scss';
 
-function getLinkValue({target, data: source, value}: TooltipDataChunkSankey) {
+function getLinkValue({target, data: source, value}: SankeyTooltipChunk) {
     return value ?? source.links.find((link) => link.name === target?.name)?.value;
 }
 
@@ -28,13 +29,13 @@ function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): PrepareShapeDataResult {
+}: PrepareShapeDataArgs): PrepareShapeDataResult<PreparedSankeyData> {
     const data = prepareSankeyData({
         series: series[0] as PreparedSankeySeries,
         width: boundsWidth,
         height: boundsHeight,
     });
-    return {renderData: [data], tooltipItems: [data]};
+    return {renderData: [data], interactionShapeData: [data]};
 }
 
 function renderShapes({
@@ -52,7 +53,7 @@ function renderShapes({
     );
 }
 
-export const sankeyPlugin: SeriesPlugin<SankeySeries, TooltipDataChunkSankey> = {
+export const sankeyPlugin = {
     type: 'sankey',
     getClipPath: () => false,
     prepareSeries: ({series, seriesOptions, legend, colorScale}) =>
@@ -63,7 +64,7 @@ export const sankeyPlugin: SeriesPlugin<SankeySeries, TooltipDataChunkSankey> = 
         prepareNearestData,
         getTargetElements,
         getClosestItem: (item): SankeyInteractionItem => {
-            const series = item.series as PreparedSankeySeries;
+            const series = item.series;
             const source = getSourcePoint(item.data);
             const value = getLinkValue(item);
             if (!item.target || value === undefined) {
@@ -99,18 +100,18 @@ export const sankeyPlugin: SeriesPlugin<SankeySeries, TooltipDataChunkSankey> = 
                     {
                         id: 'name',
                         source: ({item}) => {
-                            const {target, data: source} = item as TooltipDataChunkSankey;
+                            const {target, data: source} = item;
                             return `${source.name} → ${target?.name}`;
                         },
                         align: 'start',
                     },
                     {
                         id: 'value',
-                        source: ({item}) => getLinkValue(item as TooltipDataChunkSankey),
+                        source: ({item}) => getLinkValue(item),
                         align: 'end',
                     },
                 ],
             },
         ],
     },
-};
+} satisfies SeriesPlugin<SankeySeries, SankeyTooltipChunk, CustomFormatContext, PreparedSankeyData>;

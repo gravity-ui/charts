@@ -15,7 +15,7 @@ import {
 } from '~core/validation/helpers';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {BarXFormatContext, BarXSeries, TooltipDataChunkBarX} from '../../types';
+import type {BarXFormatContext, BarXSeries} from '../../types';
 import {getBarDomainData} from '../bar-domain';
 import {validateBarGrouping} from '../bar-grouping';
 import {validateBarLabelPlacement} from '../bar-label-placement';
@@ -33,10 +33,12 @@ import {prepareBarXData} from './prepare-data';
 import type {PreparedBarXSeries} from './prepared-series';
 import {renderBarX} from './renderer';
 import {getBarXStackLabelAnchors} from './stack-labels';
-import type {PreparedBarXData} from './types';
+import type {BarXTooltipChunk, PreparedBarXData} from './types';
 import {getBarXStackKey} from './utils';
 
-async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+async function prepareShapeData(
+    args: PrepareShapeDataArgs,
+): Promise<PrepareShapeDataResult<PreparedBarXData>> {
     const {
         series,
         seriesOptions,
@@ -52,7 +54,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
     } = args;
 
     if (!xAxis || !xScale || !yScale?.length || !split) {
-        return {renderData: [], tooltipItems: []};
+        return {renderData: [], interactionShapeData: []};
     }
 
     const data = await prepareBarXData({
@@ -77,7 +79,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
         ...otherLayers,
         {svgLabels: labels, htmlLabels: []},
     ]);
-    return {renderData: filteredData, tooltipItems: filteredData, labels};
+    return {renderData: filteredData, interactionShapeData: filteredData, labels};
 }
 
 function renderShapes({
@@ -103,7 +105,7 @@ function renderShapes({
     return cleanup;
 }
 
-export const barXPlugin: SeriesPlugin<BarXSeries, TooltipDataChunkBarX, BarXFormatContext> = {
+export const barXPlugin = {
     type: 'bar-x',
     optionsDefaults: barXDefaults,
     axes: {
@@ -174,7 +176,7 @@ export const barXPlugin: SeriesPlugin<BarXSeries, TooltipDataChunkBarX, BarXForm
                         id: 'color',
                         source: 'color',
                         formatValue: ({item, value}) => {
-                            const {data, series} = item as TooltipDataChunkBarX;
+                            const {data, series} = item;
                             return getTooltipColorSymbol({
                                 color: String(value),
                                 opacity: data.opacity ?? series.opacity ?? 1,
@@ -188,4 +190,4 @@ export const barXPlugin: SeriesPlugin<BarXSeries, TooltipDataChunkBarX, BarXForm
             },
         ],
     },
-};
+} satisfies SeriesPlugin<BarXSeries, BarXTooltipChunk, BarXFormatContext, PreparedBarXData>;

@@ -23,3 +23,7 @@ export interface BarYShapesArgs extends SeriesShapeData {
     svgLabels: LabelData[];
     htmlLabels: (HtmlItem & {series: PreparedBarYSeries})[];
 }
+
+export interface BarYTooltipChunk extends Omit<TooltipDataChunkBarY, 'series'> {
+    series: PreparedBarYSeries;
+}

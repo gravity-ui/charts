@@ -141,7 +141,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
             expect(JSON.stringify(raw)).toBe(rawBefore);
         }
         const chunks = getClosestPoints({
-            shapesData,
+            interactionShapeDataBySeriesType: new Map([[type, shapesData]]),
             position: [100, 100],
             boundsWidth: 400,
             boundsHeight: 400,

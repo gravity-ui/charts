@@ -4,7 +4,7 @@ import type {Dispatch} from 'd3-dispatch';
 import {pointer} from 'd3-selection';
 
 import type {ChartScale} from '~core/scales/types';
-import type {TooltipItemData} from '~core/shapes/types';
+import type {InteractionShapeDataBySeriesType} from '~core/shapes/types';
 import type {ChartApi, ChartLegacyClickData} from '~core/types';
 import {EventType} from '~core/utils';
 import {getChartTargets} from '~core/utils/chart-interaction';
@@ -30,7 +30,7 @@ interface Props {
     boundsWidth: number;
     dispatcher: Dispatch<object>;
     layerIndexes: Map<string, number>;
-    shapesData: TooltipItemData[];
+    interactionShapeDataBySeriesType: InteractionShapeDataBySeriesType;
     svgContainer: SVGSVGElement | null;
     togglePinTooltip: ChartInnerState['togglePinTooltip'];
     tooltipPinned: boolean;
@@ -52,7 +52,7 @@ export function useChartInnerHandlers(props: Props) {
         boundsWidth,
         dispatcher,
         layerIndexes,
-        shapesData,
+        interactionShapeDataBySeriesType,
         svgContainer,
         togglePinTooltip,
         tooltipPinned,
@@ -91,7 +91,7 @@ export function useChartInnerHandlers(props: Props) {
             const closest = getClosestPoints({
                 position: [x, y],
                 layerIndexes,
-                shapesData,
+                interactionShapeDataBySeriesType,
                 boundsHeight,
                 boundsWidth,
             });
@@ -131,7 +131,7 @@ export function useChartInnerHandlers(props: Props) {
             isOutsideBounds,
             dispatcher,
             layerIndexes,
-            shapesData,
+            interactionShapeDataBySeriesType,
             boundsHeight,
             boundsWidth,
             xAxis,
@@ -201,7 +201,7 @@ export function useChartInnerHandlers(props: Props) {
         const items = getClosestPoints({
             position: [x, y],
             layerIndexes,
-            shapesData,
+            interactionShapeDataBySeriesType,
             boundsHeight,
             boundsWidth,
         });

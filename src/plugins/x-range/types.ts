@@ -13,3 +13,7 @@ export type PreparedXRangeData = Omit<TooltipDataChunkXRange, 'series'> & {
     series: PreparedXRangeSeries;
     svgLabels: LabelData[];
 } & SeriesShapeData;
+
+export interface XRangeTooltipChunk extends Omit<TooltipDataChunkXRange, 'series'> {
+    series: PreparedXRangeSeries;
+}

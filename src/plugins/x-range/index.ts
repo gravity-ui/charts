@@ -6,10 +6,11 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {TooltipDataChunkXRange, XRangeSeries, XRangeSeriesData} from '../../types';
+import type {XRangeSeries, XRangeSeriesData} from '../../types';
 import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
 import {xRangeDefaults} from './defaults';
@@ -19,13 +20,15 @@ import {prepareXRangeData} from './prepare-data';
 import {prepareXRangeSeries} from './prepare-x-range-series';
 import type {PreparedXRangeSeries} from './prepared-series';
 import {renderXRange} from './renderer';
-import type {PreparedXRangeData} from './types';
+import type {PreparedXRangeData, XRangeTooltipChunk} from './types';
 
-async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+async function prepareShapeData(
+    args: PrepareShapeDataArgs,
+): Promise<PrepareShapeDataResult<PreparedXRangeData>> {
     const {series, xAxis, xScale, yAxis, yScale, boundsWidth, isRangeSlider} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
-        return {renderData: [], tooltipItems: []};
+        return {renderData: [], interactionShapeData: []};
     }
 
     const data = await prepareXRangeData({
@@ -39,7 +42,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
         isRangeSlider,
     });
 
-    return {renderData: data, tooltipItems: data};
+    return {renderData: data, interactionShapeData: data};
 }
 
 function renderShapes({
@@ -61,7 +64,7 @@ function getXRangeWidth(data: XRangeSeriesData) {
     return Math.abs(Number(data.x1) - Number(data.x0));
 }
 
-export const xRangePlugin: SeriesPlugin<XRangeSeries, TooltipDataChunkXRange> = {
+export const xRangePlugin = {
     type: 'x-range',
     optionsDefaults: xRangeDefaults,
     axes: {
@@ -124,9 +127,8 @@ export const xRangePlugin: SeriesPlugin<XRangeSeries, TooltipDataChunkXRange> = 
                     {
                         id: 'value',
                         source: ({item}) => {
-                            const {data, series} = item as TooltipDataChunkXRange;
-                            const format = (series as unknown as PreparedXRangeSeries).tooltip
-                                ?.valueFormat;
+                            const {data, series} = item;
+                            const format = series.tooltip?.valueFormat;
                             const x0 = getFormattedValue({value: data.x0, format}) ?? data.x0;
                             const x1 = getFormattedValue({value: data.x1, format}) ?? data.x1;
                             return `${x0} — ${x1}`;
@@ -137,4 +139,4 @@ export const xRangePlugin: SeriesPlugin<XRangeSeries, TooltipDataChunkXRange> = 
             },
         ],
     },
-};
+} satisfies SeriesPlugin<XRangeSeries, XRangeTooltipChunk, CustomFormatContext, PreparedXRangeData>;

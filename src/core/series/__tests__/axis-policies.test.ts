@@ -10,7 +10,7 @@ import {getPreparedXAxis} from '../../axes/x-axis';
 import {getPreparedYAxis} from '../../axes/y-axis';
 import {createXScale} from '../../scales/x-scale';
 import {createYScale} from '../../scales/y-scale';
-import type {ChartSeries} from '../../types';
+import type {ChartSeries, LineSeries} from '../../types';
 import {getXAxisTickValues} from '../../utils/axis/x-axis';
 import type * as XTicks from '../../utils/axis/x-axis';
 import type {SeriesAxes} from '../axis-contract';
@@ -161,7 +161,7 @@ test('axis opt-in and tick hooks work with an isolated registry', () => {
         const xTicks = jest.requireActual<typeof XTicks>('../../utils/axis/x-axis');
         const yTicks = jest.requireActual<typeof YTicks>('../../../components/AxisY/utils');
         expect(registry.getRegisteredSeriesTypes()).toEqual([]);
-        const series: ChartSeries[] = [
+        const series: LineSeries[] = [
             {
                 type: 'line',
                 name: 'Line',

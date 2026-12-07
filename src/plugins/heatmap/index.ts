@@ -5,8 +5,9 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 
-import type {HeatmapSeries, TooltipDataChunkHeatmap} from '../../types';
+import type {HeatmapSeries} from '../../types';
 
 import {heatmapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -15,13 +16,15 @@ import {prepareHeatmapData} from './prepare-data';
 import {prepareHeatmapSeries} from './prepare-heatmap-series';
 import type {PreparedHeatmapSeries} from './prepared-series';
 import {renderHeatmap} from './renderer';
-import type {PreparedHeatmapData} from './types';
+import type {HeatmapTooltipChunk, PreparedHeatmapData} from './types';
 
-async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+async function prepareShapeData(
+    args: PrepareShapeDataArgs,
+): Promise<PrepareShapeDataResult<PreparedHeatmapData>> {
     const {series, xAxis, xScale, yAxis, yScale} = args;
 
     if (!xAxis || !xScale || !yScale?.[0]) {
-        return {renderData: [], tooltipItems: []};
+        return {renderData: [], interactionShapeData: []};
     }
 
     const data = await prepareHeatmapData({
@@ -32,7 +35,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
         yScale: yScale[0]!,
     });
 
-    return {renderData: [data], tooltipItems: [data]};
+    return {renderData: [data], interactionShapeData: [data]};
 }
 
 function renderShapes({
@@ -50,7 +53,7 @@ function renderShapes({
     );
 }
 
-export const heatmapPlugin: SeriesPlugin<HeatmapSeries, TooltipDataChunkHeatmap> = {
+export const heatmapPlugin = {
     type: 'heatmap',
     optionsDefaults: heatmapDefaults,
     axes: {
@@ -93,4 +96,9 @@ export const heatmapPlugin: SeriesPlugin<HeatmapSeries, TooltipDataChunkHeatmap>
             },
         ],
     },
-};
+} satisfies SeriesPlugin<
+    HeatmapSeries,
+    HeatmapTooltipChunk,
+    CustomFormatContext,
+    PreparedHeatmapData
+>;

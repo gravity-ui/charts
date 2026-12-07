@@ -400,11 +400,12 @@ describe('legend and domain updates', () => {
             });
             const {result} = renderHook(useChartInnerProps, {initialProps: props});
             await waitFor(() => expect(result.current.shapesReady).toBe(true));
-            expect(result.current.shapesData).toHaveLength(2);
-            for (const shape of result.current.shapesData as (
+            const bars = result.current.interactionShapeDataBySeriesType.get(type) as readonly (
                 | PreparedBarXData
                 | PreparedBarYData
-            )[]) {
+            )[];
+            expect(bars).toHaveLength(2);
+            for (const shape of bars) {
                 expect(shape.x).toBeGreaterThanOrEqual(0);
                 expect(shape.x + shape.width).toBeLessThanOrEqual(result.current.boundsWidth);
                 expect(shape.y).toBeGreaterThanOrEqual(0);
@@ -433,7 +434,9 @@ describe('legend and domain updates', () => {
         expect(
             Math.min(...(result.current.yScale?.[0]?.domain() ?? []).map(Number)),
         ).toBeGreaterThan(-100);
-        const area = result.current.shapesData[0] as PreparedAreaData;
+        const area = result.current.interactionShapeDataBySeriesType.get(
+            'area',
+        )?.[0] as PreparedAreaData;
         expect(area.points.map((point) => point.data.y)).toEqual([-75]);
     });
 
@@ -520,9 +523,13 @@ describe('legend and domain updates', () => {
                 [type === 'datetime' ? 0 : -1, 4],
                 [2, 10],
             ] as [number, number][]) {
-                const previousShapes = result.current.shapesData;
+                const previousShapes = result.current.interactionShapeDataBySeriesType;
                 rerender({...props, zoomState: {x: range}});
-                await waitFor(() => expect(result.current.shapesData).not.toBe(previousShapes));
+                await waitFor(() =>
+                    expect(result.current.interactionShapeDataBySeriesType).not.toBe(
+                        previousShapes,
+                    ),
+                );
                 expect(result.current.yScale?.[0]?.domain().map(Number)).toEqual(
                     range[1] === 10 ? [type === 'datetime' ? 38 : 32, 80] : [20, 50],
                 );
@@ -560,7 +567,7 @@ describe('legend and domain updates', () => {
                 return {...state, ...useChartInnerProps({...props, ...state})};
             });
             await waitFor(() => expect(result.current.shapesReady).toBe(true));
-            const previousShapes = result.current.shapesData;
+            const previousShapes = result.current.interactionShapeDataBySeriesType;
             act(() => {
                 if (mode === 'slider') {
                     result.current.updateRangeSliderState({min: DAY / 2, max: 3.5 * DAY});
@@ -568,7 +575,9 @@ describe('legend and domain updates', () => {
                     result.current.updateZoomState({x: [DAY / 2, 3.5 * DAY]});
                 }
             });
-            await waitFor(() => expect(result.current.shapesData).not.toBe(previousShapes));
+            await waitFor(() =>
+                expect(result.current.interactionShapeDataBySeriesType).not.toBe(previousShapes),
+            );
             expect(result.current.xScale?.domain().map(Number)).toEqual([DAY, 3 * DAY]);
             expect(result.current.yScale?.[0]?.domain()).toEqual([-31, -22]);
         },
@@ -728,10 +737,12 @@ test('preserves legend selection references across view updates and invalidates 
             {zoomState: {}, rangeSliderState: {min: 0, max: 1}},
         ];
         for (const update of viewUpdates) {
-            const previousShapes = result.current.shapesData;
+            const previousShapes = result.current.interactionShapeDataBySeriesType;
             props = {...props, ...update};
             rerender(props);
-            await waitFor(() => expect(result.current.shapesData).not.toBe(previousShapes));
+            await waitFor(() =>
+                expect(result.current.interactionShapeDataBySeriesType).not.toBe(previousShapes),
+            );
             expect(result.current.activeLegendItems).toBe(activeLegendItems);
             expect(result.current.allPreparedSeries).toBe(allPreparedSeries);
         }

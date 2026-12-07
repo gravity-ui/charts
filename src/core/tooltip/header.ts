@@ -1,5 +1,5 @@
-import type {ChartSeries, ChartTooltip, ChartXAxis, ChartYAxis} from '../../types';
-import type {SeriesPlugin} from '../series/plugin';
+import type {ChartSeries, ChartSeriesData, ChartTooltip, ChartXAxis, ChartYAxis} from '../../types';
+import type {SeriesPluginTooltipHeader} from '../series/plugin';
 import {getSeriesPlugin} from '../series/seriesRegistry';
 import type {PreparedSeries} from '../series/types';
 import {getMinSpaceBetween} from '../utils/array';
@@ -28,9 +28,14 @@ export function getTooltipYAxis(series: TooltipSeries, yAxes?: ChartYAxis[]) {
 }
 
 export function getTooltipHeader<T extends TooltipHeaderItem>(items: T[]) {
-    let selected: {item: T; header: NonNullable<SeriesPlugin['tooltip']['header']>} | undefined;
+    let selected:
+        | {
+              item: T;
+              header: SeriesPluginTooltipHeader;
+          }
+        | undefined;
     for (const item of items) {
-        const header = getSeriesPlugin(item.series.type).tooltip.header;
+        const header = getSeriesPlugin(item.series.type).tooltip?.header;
         if (header && (!selected || (header.priority ?? 0) > (selected.header.priority ?? 0))) {
             selected = {item, header};
         }
@@ -60,11 +65,11 @@ export function prepareTooltipHeaderFormat({
 
     for (const series of seriesData) {
         if (series.visible === false) continue;
-        const header = getSeriesPlugin(series.type).tooltip.header;
+        const header = getSeriesPlugin(series.type).tooltip?.header;
         if (!header) continue;
         const data = Array.isArray(series.data) ? series.data : [series.data];
         const points = data.filter((point) =>
-            isPointTooltipEnabled({
+            isPointTooltipEnabled<ChartSeriesData>({
                 data: point,
                 series,
                 groupEnabled: header.getPointGroupEnabled?.({data: point, series}),

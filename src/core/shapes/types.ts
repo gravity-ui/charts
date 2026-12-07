@@ -63,8 +63,5 @@ export interface GradientShapeData {
     fillGradientCoords?: GradientCoords | null;
 }
 
-export interface TooltipItemData {
-    type?: string;
-    series?: {type?: string; tooltip?: {enabled?: boolean}};
-    point?: {series?: {type?: string}};
-}
+/** Prepared lookup items grouped by their owning plugin, in selection order. */
+export type InteractionShapeDataBySeriesType = ReadonlyMap<string, readonly unknown[]>;

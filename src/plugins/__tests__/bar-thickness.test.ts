@@ -20,7 +20,11 @@ import {xRangePlugin} from '../x-range';
 import type {PreparedXRangeData} from '../x-range/types';
 
 const positions = [1, 5, 2];
-const cases: {plugin: SeriesPlugin; horizontal: boolean; raw: ChartSeries}[] = [
+const cases: {
+    plugin: Pick<SeriesPlugin, 'type' | 'prepareSeries' | 'prepareShapeData'>;
+    horizontal: boolean;
+    raw: ChartSeries;
+}[] = [
     {
         plugin: barXPlugin,
         horizontal: false,

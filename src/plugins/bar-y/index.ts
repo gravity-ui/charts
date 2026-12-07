@@ -15,7 +15,7 @@ import {
 } from '~core/validation/helpers';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {BarYFormatContext, BarYSeries, TooltipDataChunkBarY} from '../../types';
+import type {BarYFormatContext, BarYSeries} from '../../types';
 import {getBarDomainData} from '../bar-domain';
 import {validateBarGrouping} from '../bar-grouping';
 import {validateBarLabelPlacement} from '../bar-label-placement';
@@ -33,13 +33,15 @@ import {filterBarYDataLabels, measureBarYBounds, prepareBarYData} from './prepar
 import type {PreparedBarYSeries} from './prepared-series';
 import {renderBarY} from './renderer';
 import {getBarYStackLabelAnchors} from './stack-labels';
-import type {BarYShapesArgs} from './types';
+import type {BarYShapesArgs, BarYTooltipChunk, PreparedBarYData} from './types';
 
-async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+async function prepareShapeData(
+    args: PrepareShapeDataArgs,
+): Promise<PrepareShapeDataResult<PreparedBarYData>> {
     const {series, seriesOptions, xAxis, xScale, yAxis, yScale, boundsHeight, boundsWidth} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
-        return {renderData: [], tooltipItems: []};
+        return {renderData: [], interactionShapeData: []};
     }
 
     const data = await prepareBarYData({
@@ -70,7 +72,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
         {svgLabels: labels, htmlLabels: []},
     ]);
 
-    return {renderData: [filteredData], tooltipItems: data.shapes, labels};
+    return {renderData: [filteredData], interactionShapeData: data.shapes, labels};
 }
 
 function renderShapes({
@@ -91,7 +93,7 @@ function renderShapes({
     return cleanup;
 }
 
-export const barYPlugin: SeriesPlugin<BarYSeries, TooltipDataChunkBarY, BarYFormatContext> = {
+export const barYPlugin = {
     type: 'bar-y',
     optionsDefaults: barYDefaults,
     axes: {
@@ -165,7 +167,7 @@ export const barYPlugin: SeriesPlugin<BarYSeries, TooltipDataChunkBarY, BarYForm
                         id: 'color',
                         source: 'color',
                         formatValue: ({item, value}) => {
-                            const {data, series} = item as TooltipDataChunkBarY;
+                            const {data, series} = item;
                             return getTooltipColorSymbol({
                                 color: String(value),
                                 opacity: data.opacity ?? series.opacity ?? 1,
@@ -179,4 +181,4 @@ export const barYPlugin: SeriesPlugin<BarYSeries, TooltipDataChunkBarY, BarYForm
             },
         ],
     },
-};
+} satisfies SeriesPlugin<BarYSeries, BarYTooltipChunk, BarYFormatContext, PreparedBarYData>;

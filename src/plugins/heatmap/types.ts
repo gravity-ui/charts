@@ -1,4 +1,5 @@
 import type {SeriesShapeData} from '~core/shapes/types';
+import type {TooltipDataChunkHeatmap} from '~core/types';
 
 import type {BaseTextStyle, HeatmapSeriesData} from '../../types';
 
@@ -28,3 +29,7 @@ export type PreparedHeatmapData = {
     items: HeatmapItem[];
     labels: HeatmapLabel[];
 } & SeriesShapeData;
+
+export interface HeatmapTooltipChunk extends Omit<TooltipDataChunkHeatmap, 'series'> {
+    series: PreparedHeatmapSeries;
+}

@@ -5,10 +5,11 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 import {filterOverlappingLabels} from '~core/utils';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {TooltipDataChunkWaterfall, WaterfallSeries} from '../../types';
+import type {WaterfallSeries} from '../../types';
 
 import {waterfallDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -18,7 +19,7 @@ import {prepareWaterfallData} from './prepare-data';
 import {prepareWaterfallPoints, prepareWaterfallSeries} from './prepare-waterfall-series';
 import type {PreparedWaterfallSeries} from './prepared-series';
 import {renderWaterfall} from './renderer';
-import type {PreparedWaterfallData} from './types';
+import type {PreparedWaterfallData, WaterfallTooltipChunk} from './types';
 import {getWaterfallPointRole} from './utils';
 import {validateWaterfallSeries} from './validation';
 
@@ -30,11 +31,13 @@ function isPreparedWaterfallSeries(
     return 'fullData' in series;
 }
 
-async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+async function prepareShapeData(
+    args: PrepareShapeDataArgs,
+): Promise<PrepareShapeDataResult<PreparedWaterfallData>> {
     const {series, seriesOptions, boundsWidth, xAxis, xScale, yAxis, yScale} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
-        return {renderData: [], tooltipItems: []};
+        return {renderData: [], interactionShapeData: []};
     }
 
     const waterfallSeries = series as PreparedWaterfallSeries[];
@@ -60,14 +63,14 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
                 {...first, htmlLabels: filtered},
                 ...rest.map((d) => ({...d, htmlLabels: [] as typeof d.htmlLabels})),
             ];
-            return {renderData: filteredData, tooltipItems: filteredData};
+            return {renderData: filteredData, interactionShapeData: filteredData};
         }
     }
 
-    return {renderData: data, tooltipItems: data};
+    return {renderData: data, interactionShapeData: data};
 }
 
-export const waterfallPlugin: SeriesPlugin<WaterfallSeries, TooltipDataChunkWaterfall> = {
+export const waterfallPlugin = {
     type: 'waterfall',
     optionsDefaults: waterfallDefaults,
     axes: {
@@ -202,4 +205,9 @@ export const waterfallPlugin: SeriesPlugin<WaterfallSeries, TooltipDataChunkWate
             ];
         },
     },
-};
+} satisfies SeriesPlugin<
+    WaterfallSeries,
+    WaterfallTooltipChunk,
+    CustomFormatContext,
+    PreparedWaterfallData
+>;

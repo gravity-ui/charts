@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 async function prepare(
-    plugin: SeriesPlugin,
+    plugin: Pick<SeriesPlugin, 'type' | 'prepareSeries' | 'prepareShapeData'>,
     values: (number | null)[][],
     stacking: 'normal' | 'percent' = 'normal',
     options: StackLabelsOptions = {enabled: true},

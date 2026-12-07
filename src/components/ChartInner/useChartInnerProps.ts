@@ -11,7 +11,7 @@ import {collectYAxisDomainValues} from '~core/series/axis-domain';
 import {finalizePreparedLegend, getPreparedLegend} from '~core/series/prepare-legend';
 import {getPreparedOptions} from '~core/series/prepare-options';
 import {getActiveLegendItems, getAllLegendItems} from '~core/series/utils';
-import type {TooltipItemData} from '~core/shapes/types';
+import type {InteractionShapeDataBySeriesType} from '~core/shapes/types';
 import {createIsOutsideBounds} from '~core/shapes/utils';
 import {
     getEffectiveXRange,
@@ -80,6 +80,7 @@ function getBoundsOffsetTop({
     );
 }
 
+const EMPTY_INTERACTION_SHAPE_DATA: InteractionShapeDataBySeriesType = new Map();
 const EMPTY_LAYER_INDEXES = new Map<string, number>();
 
 interface RangeSliderConfig {
@@ -118,7 +119,7 @@ type ChartState = {
     preparedSplit: PreparedSplit;
     rendering?: Promise<void>;
     shapes: React.ReactElement[];
-    shapesData: TooltipItemData[];
+    interactionShapeDataBySeriesType: InteractionShapeDataBySeriesType;
     xAxis: PreparedXAxis | null;
     xScale: ChartScale | undefined;
     yAxis: PreparedYAxis[];
@@ -443,24 +444,25 @@ export function useChartInnerProps(props: Props) {
                 return gradientReference.data;
             };
 
-            const {shapes, shapesData, layerIndexes, rendering} = await getShapes({
-                signal: controller.signal,
-                boundsWidth,
-                boundsHeight,
-                dispatcher,
-                series: preparedShapesSeries,
-                seriesOptions: preparedSeriesOptions,
-                xAxis,
-                xScale,
-                yAxis,
-                yScale,
-                split: preparedSplit,
-                htmlLayout,
-                clipPathId,
-                isOutsideBounds: createIsOutsideBounds({boundsWidth, boundsHeight}),
-                zoomState: effectiveZoomState,
-                getGradientReference,
-            });
+            const {shapes, interactionShapeDataBySeriesType, layerIndexes, rendering} =
+                await getShapes({
+                    signal: controller.signal,
+                    boundsWidth,
+                    boundsHeight,
+                    dispatcher,
+                    series: preparedShapesSeries,
+                    seriesOptions: preparedSeriesOptions,
+                    xAxis,
+                    xScale,
+                    yAxis,
+                    yScale,
+                    split: preparedSplit,
+                    htmlLayout,
+                    clipPathId,
+                    isOutsideBounds: createIsOutsideBounds({boundsWidth, boundsHeight}),
+                    zoomState: effectiveZoomState,
+                    getGradientReference,
+                });
 
             const boundsOffsetTop = getBoundsOffsetTop({
                 chartMarginTop: preparedChart.margin.top,
@@ -495,7 +497,7 @@ export function useChartInnerProps(props: Props) {
                 preparedSplit,
                 shapes,
                 rendering,
-                shapesData,
+                interactionShapeDataBySeriesType,
                 xAxis,
                 xScale,
                 yAxis,
@@ -630,7 +632,8 @@ export function useChartInnerProps(props: Props) {
         boundsWidth,
         xAxis,
         yAxis,
-        shapesData: chartState?.shapesData ?? [],
+        interactionShapeDataBySeriesType:
+            chartState?.interactionShapeDataBySeriesType ?? EMPTY_INTERACTION_SHAPE_DATA,
         layerIndexes: chartState?.layerIndexes ?? EMPTY_LAYER_INDEXES,
         hasFailed: () => failedPreparation.current === preparation,
         shapesReady: Boolean(chartState),

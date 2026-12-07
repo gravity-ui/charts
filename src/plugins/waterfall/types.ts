@@ -1,4 +1,5 @@
 import type {SeriesShapeData} from '~core/shapes/types';
+import type {TooltipDataChunkWaterfall} from '~core/types';
 
 import type {LabelData} from '../../types';
 
@@ -24,3 +25,7 @@ export type PreparedWaterfallData = {
     label?: LabelData;
     subTotal: number;
 } & SeriesShapeData;
+
+export interface WaterfallTooltipChunk extends Omit<TooltipDataChunkWaterfall, 'series'> {
+    series: PreparedWaterfallSeries;
+}

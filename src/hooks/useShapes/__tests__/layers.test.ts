@@ -81,11 +81,13 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
             });
             return {
                 renderData,
-                tooltipItems: args.series.map((s) => ({series: s})),
+                interactionShapeData: args.series.map((s) => ({series: s})),
             };
         });
     }
-    const {shapes, shapesData, layerIndexes} = await getShapes(getShapeArgs(series));
+    const {shapes, interactionShapeDataBySeriesType, layerIndexes} = await getShapes(
+        getShapeArgs(series),
+    );
     expect(calls).toEqual([
         {names: ['line2'], obstacles: []},
         {names: ['bar1.1', 'bar1.2', 'bar2'], obstacles: [series[4].id]},
@@ -97,12 +99,9 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
         'hover-markers-bar-x',
         `hover-markers-${series[4].id}`,
     ]);
-    expect(shapesData.map((item) => item.series)).toEqual([
-        series[0],
-        series[4],
-        series[1],
-        series[2],
-        series[3],
+    expect([...interactionShapeDataBySeriesType]).toEqual([
+        ['line', [{series: series[0]}, {series: series[4]}]],
+        ['bar-x', [{series: series[1]}, {series: series[2]}, {series: series[3]}]],
     ]);
     expect(Object.fromEntries(layerIndexes)).toEqual({
         [series[0].id]: 0,
@@ -111,6 +110,45 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
         [series[3].id]: 1,
         [series[4].id]: 2,
     });
+});
+
+it('preserves lookup group order when a render layer supplies several items', async () => {
+    const series = await prepare([
+        rawSeries[0],
+        rawSeries[1],
+        {
+            type: 'scatter',
+            name: 'Upper series',
+            data: [
+                {x: 0, y: 1},
+                {x: 0, y: 2},
+            ],
+        },
+    ]);
+    const bottom = {series: series[0]};
+    const middle = {series: series[1]};
+    const top = [
+        {series: series[2], x: 10},
+        {series: series[2], x: 20},
+    ];
+    jest.spyOn(getSeriesPlugin('line'), 'prepareShapeData').mockResolvedValue({
+        renderData: [createShape()],
+        interactionShapeData: [bottom],
+    });
+    jest.spyOn(getSeriesPlugin('bar-x'), 'prepareShapeData').mockResolvedValue({
+        renderData: [createShape()],
+        interactionShapeData: [middle],
+    });
+    jest.spyOn(getSeriesPlugin('scatter'), 'prepareShapeData').mockResolvedValue({
+        renderData: [createShape()],
+        interactionShapeData: top,
+    });
+
+    const {interactionShapeDataBySeriesType} = await getShapes(getShapeArgs(series));
+    expect([...interactionShapeDataBySeriesType.keys()]).toEqual(['line', 'scatter', 'bar-x']);
+    expect(interactionShapeDataBySeriesType.get('scatter')).toHaveLength(2);
+    expect(interactionShapeDataBySeriesType.get('scatter')?.[0]).toBe(top[0]);
+    expect(interactionShapeDataBySeriesType.get('scatter')?.[1]).toBe(top[1]);
 });
 
 interface ClipCase {
@@ -147,7 +185,7 @@ it.each<ClipCase>([
     ]);
     jest.spyOn(getSeriesPlugin(type), 'prepareShapeData').mockResolvedValue({
         renderData: [createShape()],
-        tooltipItems: [],
+        interactionShapeData: [],
     });
     const {shapes} = await getShapes({
         ...getShapeArgs(series),
@@ -174,7 +212,11 @@ it.each([
             boundsWidth,
             boundsHeight,
         });
-        expect(result).toEqual({shapes: [], shapesData: [], layerIndexes: new Map()});
+        expect(result).toEqual({
+            shapes: [],
+            interactionShapeDataBySeriesType: new Map(),
+            layerIndexes: new Map(),
+        });
         expect(line).not.toHaveBeenCalled();
         expect(bars).not.toHaveBeenCalled();
     },

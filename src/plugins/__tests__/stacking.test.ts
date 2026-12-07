@@ -27,7 +27,10 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
-async function prepare(plugin: SeriesPlugin, raw: ChartSeries[]) {
+async function prepare(
+    plugin: Pick<SeriesPlugin, 'type' | 'prepareSeries' | 'prepareShapeData'>,
+    raw: ChartSeries[],
+) {
     const horizontal = plugin.type === 'bar-y';
     const series = await plugin.prepareSeries({
         series: raw,

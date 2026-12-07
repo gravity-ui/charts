@@ -9,7 +9,7 @@ import {getSeriesLayers} from '~core/series/layers';
 import type {SeriesPlugin} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
-import type {ShapeLabels, TooltipItemData} from '~core/shapes/types';
+import type {InteractionShapeDataBySeriesType, ShapeLabels} from '~core/shapes/types';
 import {getClipPathIdByBounds} from '~core/shapes/utils';
 import {getOnlyVisibleSeries} from '~core/utils';
 import {hasGradient} from '~core/utils/gradient';
@@ -21,8 +21,6 @@ import type {PreparedXAxis, PreparedYAxis} from '../useAxis/types';
 
 import {SeriesShapes} from './SeriesShapes';
 import type {GradientLayoutReference} from './types';
-
-export type {TooltipItemData};
 
 interface Args {
     signal?: AbortSignal;
@@ -132,6 +130,36 @@ function resolveClipPathId(args: {
         : getClipPathIdByBounds({clipPathId, bounds: clip === 'horizontal' ? clip : undefined});
 }
 
+interface LookupBatch {
+    type: string;
+    items: readonly unknown[];
+    start: number;
+    end: number;
+}
+
+// Insert at the render-layer index to preserve the order used for tooltip rows and ties.
+// A range can be split without copying its items.
+function insertLookupBatch(batches: LookupBatch[], index: number, batch: LookupBatch) {
+    let offset = index;
+    for (let position = 0; position < batches.length; position++) {
+        const existing = batches[position];
+        if (offset === 0) {
+            batches.splice(position, 0, batch);
+            return;
+        }
+        const split = existing.start + offset;
+        if (split < existing.end) {
+            batches.splice(position, 1, {...existing, end: split}, batch, {
+                ...existing,
+                start: split,
+            });
+            return;
+        }
+        offset -= existing.end - existing.start;
+    }
+    batches.push(batch);
+}
+
 export async function getShapes(args: Args) {
     const {
         signal,
@@ -155,7 +183,11 @@ export async function getShapes(args: Args) {
     } = args;
 
     if (boundsWidth <= 0 || boundsHeight <= 0) {
-        return {shapes: [], shapesData: [], layerIndexes: new Map<string, number>()};
+        return {
+            shapes: [],
+            interactionShapeDataBySeriesType: new Map<string, readonly unknown[]>(),
+            layerIndexes: new Map<string, number>(),
+        };
     }
 
     let visibleSeries = getOnlyVisibleSeries(series);
@@ -179,7 +211,7 @@ export async function getShapes(args: Args) {
     );
 
     const rendering: Promise<void>[] = [];
-    const shapesData: TooltipItemData[] = [];
+    const lookupBatches: LookupBatch[] = [];
     const shapes: React.ReactElement[] = [];
     const layers: ShapeLabels[] = [];
     const preparedGradientGeometry: GradientGeometry[] = [];
@@ -189,7 +221,12 @@ export async function getShapes(args: Args) {
         const seriesType = chartSeries[0].type;
         const plugin = getSeriesPlugin(seriesType);
 
-        const {renderData, tooltipItems, labels, gradientGeometry} = await plugin.prepareShapeData({
+        const {
+            renderData,
+            interactionShapeData = [],
+            labels,
+            gradientGeometry,
+        } = await plugin.prepareShapeData({
             series: chartSeries,
             boundsWidth,
             boundsHeight,
@@ -245,7 +282,14 @@ export async function getShapes(args: Args) {
                 namespace={`hover-markers-${groupKey}`}
             />
         );
-        shapesData.splice(index, 0, ...tooltipItems);
+        if (interactionShapeData.length) {
+            insertLookupBatch(lookupBatches, index, {
+                type: seriesType,
+                items: interactionShapeData,
+                start: 0,
+                end: interactionShapeData.length,
+            });
+        }
         layers.push(...renderData);
         if (labels?.length) {
             layers.push({svgLabels: labels, htmlLabels: []});
@@ -265,9 +309,19 @@ export async function getShapes(args: Args) {
             );
         }
     }
+    const groups = new Map<string, unknown[]>();
+    for (const {type, items, start, end} of lookupBatches) {
+        let typeItems = groups.get(type);
+        if (!typeItems) {
+            typeItems = [];
+            groups.set(type, typeItems);
+        }
+        for (let index = start; index < end; index++) typeItems.push(items[index]);
+    }
+    const interactionShapeDataBySeriesType: InteractionShapeDataBySeriesType = groups;
     return {
         shapes,
-        shapesData,
+        interactionShapeDataBySeriesType,
         layerIndexes,
         rendering: Promise.all(rendering).then(() => undefined),
     };

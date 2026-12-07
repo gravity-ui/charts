@@ -17,7 +17,7 @@ Define the prepared series in `src/plugins/<type>/prepared-series.ts` and includ
 
 ## 2. Prepare data and geometry
 
-Implement [SeriesPlugin](https://github.com/gravity-ui/charts/blob/main/src/core/series/plugin.ts): `prepareSeries`, `prepareShapeData`, `renderShapes`, and tooltip lookup/rows. Add validation and optional capabilities as needed. Keep series-specific geometry in `plugins/<type>/` alongside its renderer and tooltip lookup.
+Implement [SeriesPlugin](https://github.com/gravity-ui/charts/blob/main/src/core/series/plugin.ts): `prepareSeries`, `prepareShapeData`, and `renderShapes`. Add validation and optional capabilities as needed. Keep series-specific geometry in `plugins/<type>/` alongside its renderer and tooltip lookup.
 
 Keep raw config, points, and callback payloads intact. Store derived values separately, hoist reusable calculations and measurements, and clean up subscriptions. Register derived point copies with `withSourcePoint`; use `getSourcePoint` for nested interaction payloads.
 
@@ -91,7 +91,9 @@ Implement `interaction.prepareNearestData` for unfiltered `{position, item}` can
 
 Keep adapters and payload types in the plugin's `interaction.ts` and `interaction-types.ts`. Shared interaction APIs stay generic; avoid importing plugin payload types into shared code or public barrels.
 
-`tooltip.prepareData` selects hovered chunks or X-aligned `xLookupPoints`. Mark at most one own chunk `closest`. When `measureDistance` is true, that chunk and every lookup point must report pixel distance to the drawn geometry; hits report zero. Core chooses the nearest active chunk, preferring the upper layer on ties, and strips distance from public callbacks. X lookups compete in the nearest column before the Y rule applies.
+Return `interactionShapeData` from `prepareShapeData` when the plugin supports tooltip lookup or nearest-point queries. The items belong to the plugin that prepared the layer. Core groups them before pointer events and passes each group as read-only data to `tooltip.prepareData` and `interaction.prepareNearestData`. Omit `tooltip` for a series that only needs chart interaction.
+
+Return either `{chunks}` with selected rows or `{xLookupPoints}` for shared X-column selection from `tooltip.prepareData`. Mark at most one own chunk `closest`. When `measureDistance` is true, that chunk and every lookup point must report pixel distance to the drawn geometry; hits report zero. Core chooses the nearest active chunk, preferring the upper layer on ties, and strips distance from public callbacks. X lookups compete in the nearest column before the Y rule applies.
 
 Measure strokes, interpolation, rounded corners, and marker contours using shared geometry/symbol helpers. Cache reusable geometry per prepared item. Skip distance work when `measureDistance` is false unless needed for the plugin's own selection. Active selection and hover highlighting are independent.
 
