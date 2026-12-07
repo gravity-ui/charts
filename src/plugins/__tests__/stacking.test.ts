@@ -113,7 +113,7 @@ describe.each([barXPlugin, barYPlugin])('$type mixed stacking modes', (plugin) =
             );
             const geometry = (result: Awaited<ReturnType<typeof prepare>>) =>
                 plugin.type === 'bar-y'
-                    ? (result.renderData[0] as BarYShapesArgs).shapes
+                    ? (result.renderData as BarYShapesArgs).shapes
                           .filter((item) => item.series.stacking !== 'percent')
                           .map(({x, width}) => ({x, width}))
                     : (result.renderData as PreparedBarXData[])

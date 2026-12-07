@@ -37,7 +37,7 @@ async function prepareShapeData(
     const {series, seriesOptions, boundsWidth, xAxis, xScale, yAxis, yScale} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
-        return {renderData: [], interactionShapeData: []};
+        return {renderData: []};
     }
 
     const waterfallSeries = series as PreparedWaterfallSeries[];
@@ -63,11 +63,11 @@ async function prepareShapeData(
                 {...first, htmlLabels: filtered},
                 ...rest.map((d) => ({...d, htmlLabels: [] as typeof d.htmlLabels})),
             ];
-            return {renderData: filteredData, interactionShapeData: filteredData};
+            return {renderData: filteredData};
         }
     }
 
-    return {renderData: data, interactionShapeData: data};
+    return {renderData: data};
 }
 
 export const waterfallPlugin = {

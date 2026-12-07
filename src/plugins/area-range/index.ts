@@ -133,7 +133,7 @@ export const areaRangePlugin = {
         } = args;
 
         if (!xAxis || !xScale || !yScale?.length || !split) {
-            return {renderData: [], interactionShapeData: []};
+            return {renderData: []};
         }
 
         const data = await prepareAreaRangeData({
@@ -149,7 +149,6 @@ export const areaRangePlugin = {
         const filteredData = filterLayerLabels(data, otherLayers);
         return {
             renderData: filteredData,
-            interactionShapeData: filteredData,
             gradientGeometry: getGradientGeometry(filteredData),
         };
     },

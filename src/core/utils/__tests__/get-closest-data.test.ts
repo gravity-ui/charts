@@ -21,7 +21,7 @@ import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
 import {registerSeriesPlugin} from '../../series/seriesRegistry';
 import type {PreparedLegend} from '../../series/types';
-import type {InteractionShapeDataBySeriesType} from '../../shapes/types';
+import type {ShapesBySeriesType} from '../../shapes/types';
 import {getClosestPoints} from '../get-closest-data';
 
 const getId = (item: {series: object}) => get(item.series, 'id');
@@ -87,8 +87,8 @@ async function prepareScatter(
             },
         ],
     });
-    const {scatterData} = await prepareScatterData({...prepareArgs, series});
-    return scatterData;
+    const {shapes} = await prepareScatterData({...prepareArgs, series});
+    return shapes;
 }
 
 /** Only the fields read by the area tooltip plugin. */
@@ -183,7 +183,7 @@ function getLayers(...ids: string[]) {
 
 type TestShape = {series: {type: string}} | {point: {series: {type: string}}};
 
-function lookupData(shapes: TestShape[]): InteractionShapeDataBySeriesType {
+function lookupData(shapes: TestShape[]): ShapesBySeriesType {
     return group(shapes, (data) => ('series' in data ? data.series.type : data.point.series.type));
 }
 
@@ -194,7 +194,7 @@ function getActive(
 ) {
     const hovered = getClosestPoints({
         position,
-        interactionShapeDataBySeriesType: lookupData(data),
+        shapesBySeriesType: lookupData(data),
         layerIndexes,
         ...BOUNDS,
     });
@@ -275,7 +275,7 @@ describe('getClosestPoints with mixed series types', () => {
         const scatter = await prepareScatter([{x: 150, y: 160, radius: 1}]);
         const hovered = getClosestPoints({
             position: [150, 150],
-            interactionShapeDataBySeriesType: lookupData([area, ...scatter, line]),
+            shapesBySeriesType: lookupData([area, ...scatter, line]),
             layerIndexes: getLayers('area', scatter[0].point.series.id, line.series.id),
             ...BOUNDS,
         });
@@ -435,7 +435,7 @@ describe('getClosestPoints with mixed series types', () => {
         const scatter = await prepareScatter(scatterPoints);
         const hovered = getClosestPoints({
             position: [200, LINE_Y],
-            interactionShapeDataBySeriesType: lookupData([...line, ...scatter]),
+            shapesBySeriesType: lookupData([...line, ...scatter]),
             layerIndexes: new Map(),
             ...BOUNDS,
         });
@@ -624,16 +624,14 @@ describe('getClosestPoints with a single series type', () => {
         async ({withExtraLayer}) => {
             const spy = jest.spyOn(scatterPlugin.tooltip, 'prepareData');
             const scatter = await prepareScatter([{x: 10, y: 10}]);
-            const interactionShapeDataBySeriesType = new Map<string, readonly unknown[]>([
-                ['scatter', scatter],
-            ]);
+            const shapesBySeriesType = new Map<string, readonly object[]>([['scatter', scatter]]);
             if (withExtraLayer) {
                 registerSeriesPlugin({...linePlugin, tooltip: undefined});
-                interactionShapeDataBySeriesType.set('line', [{}]);
+                shapesBySeriesType.set('line', [{}]);
             }
             try {
-                getClosestPoints({...BOUNDS, position: [20, 20], interactionShapeDataBySeriesType});
-                getClosestPoints({...BOUNDS, position: [21, 21], interactionShapeDataBySeriesType});
+                getClosestPoints({...BOUNDS, position: [20, 20], shapesBySeriesType});
+                getClosestPoints({...BOUNDS, position: [21, 21], shapesBySeriesType});
             } finally {
                 if (withExtraLayer) registerSeriesPlugin(linePlugin);
             }

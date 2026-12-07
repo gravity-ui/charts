@@ -3,7 +3,7 @@ import get from 'es-toolkit/compat/get';
 import type {ChartInteractionItem, TooltipDataChunk} from '~core/types';
 
 import {findSeriesPlugin, getSeriesPlugin} from '../series/seriesRegistry';
-import type {InteractionShapeDataBySeriesType} from '../shapes/types';
+import type {ShapesBySeriesType} from '../shapes/types';
 
 import {groupBy} from './array';
 import {toPublicInteractionItem} from './chart-interaction';
@@ -13,7 +13,7 @@ import {getClosestPointsByXValue, getSeriesLayer, isPointTooltipEnabled} from '.
 
 interface GetClosestPointsArgs {
     position: [number, number];
-    interactionShapeDataBySeriesType: InteractionShapeDataBySeriesType;
+    shapesBySeriesType: ShapesBySeriesType;
     boundsHeight: number;
     boundsWidth: number;
     /** Render layer of each series; without it the ties are resolved by the first candidate. */
@@ -70,7 +70,7 @@ function resolveClosest(candidates: TooltipCandidate[], contenders: Contender[])
 export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[] {
     const {
         position,
-        interactionShapeDataBySeriesType,
+        shapesBySeriesType,
         boundsHeight,
         boundsWidth,
         layerIndexes = new Map(),
@@ -80,7 +80,7 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
     const result: TooltipCandidate[] = [];
     const contenders: Contender[] = [];
     const xLookupPoints: NonNullable<GetTooltipDataResult['xLookupPoints']> = [];
-    const groups = [...interactionShapeDataBySeriesType].flatMap(([type, data]) => {
+    const groups = [...shapesBySeriesType].flatMap(([type, data]) => {
         const tooltip = findSeriesPlugin(type)?.tooltip;
         return tooltip ? [{tooltip, data}] : [];
     });
@@ -166,7 +166,7 @@ interface GetChartClosestArgs extends GetClosestPointsArgs {
 
 export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem | null {
     if (args.mode === 'chart') {
-        const candidates = [...args.interactionShapeDataBySeriesType].flatMap(([type, data]) => {
+        const candidates = [...args.shapesBySeriesType].flatMap(([type, data]) => {
             const interaction = findSeriesPlugin(type)?.interaction;
             return (
                 interaction?.prepareNearestData({

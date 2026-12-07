@@ -18,7 +18,7 @@ import type {ZoomType} from '../constants';
 import type {PreparedSplit} from '../layout/split-types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
-import type {SeriesShapeData, ShapeLabels, SvgLabel} from '../shapes/types';
+import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../shapes/types';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
 import type {GradientGeometry} from '../utils/gradient-reference';
 import type {NearestCandidate, PrepareNearestDataArgs} from '../utils/nearest-point';
@@ -75,13 +75,13 @@ export interface PrepareShapeDataArgs {
     allSeries?: PreparedSeries[];
 }
 
-export interface PrepareShapeDataResult<TLookup = unknown> {
-    renderData: SeriesShapeData[];
+export interface PrepareShapeDataResult<TShape extends object = object> {
     /**
-     * Prepared shape data for choosing elements at a position in the plot.
-     * Core passes these items to `tooltip.prepareData` and `interaction.prepareNearestData`.
+     * Prepared shapes, either a flat array or a group with shared labels and markers.
+     * Core passes the array entries or the group's `shapes` to `tooltip.prepareData`
+     * and `interaction.prepareNearestData`.
      */
-    interactionShapeData?: TLookup[];
+    renderData: (SeriesShapeData & TShape)[] | SeriesShapeGroup<TShape>;
     /** Reuse projected paint geometry as the full-series reference when the view is unfiltered. */
     gradientGeometry?: GradientGeometry[];
     /** Labels belonging to the whole plugin layer, independent of any one series. */
@@ -135,7 +135,7 @@ export interface SeriesPlugin<
     T extends ChartSeries = ChartSeries,
     TTooltipChunk extends {data: unknown; series: object} = TooltipDataChunk,
     TFormatContext extends CustomFormatContext = CustomFormatContext,
-    TLookup = unknown,
+    TShape extends object = object,
 > {
     // --- Metadata ---
 
@@ -191,7 +191,7 @@ export interface SeriesPlugin<
     /** Computes shape data (geometry, labels, markers) once per render. */
     prepareShapeData(
         args: PrepareShapeDataArgs,
-    ): PrepareShapeDataResult<TLookup> | Promise<PrepareShapeDataResult<TLookup>>;
+    ): PrepareShapeDataResult<TShape> | Promise<PrepareShapeDataResult<TShape>>;
 
     /** Full-series geometry for paints anchored before visible-range filtering. Omit for solid paints. */
     prepareGradientGeometry?(
@@ -207,7 +207,7 @@ export interface SeriesPlugin<
 
     interaction?: {
         /** All eligible reference positions, without tooltip filtering or per-plugin selection. */
-        prepareNearestData(args: PrepareNearestDataArgs<TLookup>): NearestCandidate[];
+        prepareNearestData(args: PrepareNearestDataArgs<TShape>): NearestCandidate[];
         /** Enumerates series geometry and data, excluding labels, halos and connectors. */
         getTargetElements(args: InteractionElementsArgs): InteractionElement[];
         /** Converts a selection containing multiple data parts into its public item. */
@@ -217,7 +217,7 @@ export interface SeriesPlugin<
     // --- Tooltip ---
 
     tooltip?: SeriesPluginTooltip<
-        TLookup,
+        TShape,
         TTooltipChunk,
         T['data'][number],
         T | Extract<PreparedSeries, {type: T['type']}>,
@@ -226,7 +226,7 @@ export interface SeriesPlugin<
 }
 
 export interface SeriesPluginTooltip<
-    TLookup,
+    TShape,
     TChunk extends {data: unknown; series: object},
     TPoint,
     THeaderSeries,
@@ -243,7 +243,7 @@ export interface SeriesPluginTooltip<
      * is not compared: skip measuring it unless the plugin needs the measurement to pick its
      * own candidate (scatter does); a constant `0` of hit-test plugins is fine.
      */
-    prepareData: GetTooltipDataFn<TLookup, TChunk>;
+    prepareData: GetTooltipDataFn<TShape, TChunk>;
 
     /**
      * Unformatted value used by built-in sorting and totals. Resolve category indices to names.

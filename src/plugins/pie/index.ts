@@ -31,7 +31,7 @@ async function prepareShapeData({
         boundsWidth,
         boundsHeight,
     });
-    return {renderData: data, interactionShapeData: data};
+    return {renderData: data};
 }
 
 function renderShapes({

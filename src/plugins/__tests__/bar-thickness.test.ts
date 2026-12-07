@@ -92,7 +92,7 @@ describe.each(cases)('$raw.type thickness', ({plugin, horizontal, raw}) => {
             });
             const shapes =
                 raw.type === 'bar-y'
-                    ? (result.renderData[0] as BarYShapesArgs).shapes
+                    ? (result.renderData as BarYShapesArgs).shapes
                     : (result.renderData as (
                           | PreparedBarXData
                           | PreparedWaterfallData

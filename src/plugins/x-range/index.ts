@@ -28,7 +28,7 @@ async function prepareShapeData(
     const {series, xAxis, xScale, yAxis, yScale, boundsWidth, isRangeSlider} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
-        return {renderData: [], interactionShapeData: []};
+        return {renderData: []};
     }
 
     const data = await prepareXRangeData({
@@ -42,7 +42,7 @@ async function prepareShapeData(
         isRangeSlider,
     });
 
-    return {renderData: data, interactionShapeData: data};
+    return {renderData: data};
 }
 
 function renderShapes({

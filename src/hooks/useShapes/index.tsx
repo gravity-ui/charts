@@ -9,7 +9,7 @@ import {getSeriesLayers} from '~core/series/layers';
 import type {SeriesPlugin} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
-import type {InteractionShapeDataBySeriesType, ShapeLabels} from '~core/shapes/types';
+import type {ShapeLabels, ShapesBySeriesType} from '~core/shapes/types';
 import {getClipPathIdByBounds} from '~core/shapes/utils';
 import {getOnlyVisibleSeries} from '~core/utils';
 import {hasGradient} from '~core/utils/gradient';
@@ -132,7 +132,7 @@ function resolveClipPathId(args: {
 
 interface LookupBatch {
     type: string;
-    items: readonly unknown[];
+    items: readonly object[];
     start: number;
     end: number;
 }
@@ -185,7 +185,7 @@ export async function getShapes(args: Args) {
     if (boundsWidth <= 0 || boundsHeight <= 0) {
         return {
             shapes: [],
-            interactionShapeDataBySeriesType: new Map<string, readonly unknown[]>(),
+            shapesBySeriesType: new Map<string, readonly object[]>(),
             layerIndexes: new Map<string, number>(),
         };
     }
@@ -221,12 +221,7 @@ export async function getShapes(args: Args) {
         const seriesType = chartSeries[0].type;
         const plugin = getSeriesPlugin(seriesType);
 
-        const {
-            renderData,
-            interactionShapeData = [],
-            labels,
-            gradientGeometry,
-        } = await plugin.prepareShapeData({
+        const {renderData, labels, gradientGeometry} = await plugin.prepareShapeData({
             series: chartSeries,
             boundsWidth,
             boundsHeight,
@@ -243,7 +238,10 @@ export async function getShapes(args: Args) {
         });
 
         if (gradientGeometry) preparedGradientGeometry.push(...gradientGeometry);
-        if (renderData.length === 0) {
+        const isShapeList = Array.isArray(renderData);
+        const preparedData = isShapeList ? renderData : [renderData];
+        const items = isShapeList ? renderData : renderData.shapes;
+        if (preparedData.length === 0) {
             continue;
         }
 
@@ -271,7 +269,7 @@ export async function getShapes(args: Args) {
                 onRenderError={onRenderError}
                 plugin={plugin}
                 isRangeSlider={isRangeSlider}
-                preparedData={renderData}
+                preparedData={preparedData}
                 labels={labels}
                 boundsWidth={boundsWidth}
                 boundsHeight={boundsHeight}
@@ -282,15 +280,15 @@ export async function getShapes(args: Args) {
                 namespace={`hover-markers-${groupKey}`}
             />
         );
-        if (interactionShapeData.length) {
+        if (items.length) {
             insertLookupBatch(lookupBatches, index, {
                 type: seriesType,
-                items: interactionShapeData,
+                items,
                 start: 0,
-                end: interactionShapeData.length,
+                end: items.length,
             });
         }
-        layers.push(...renderData);
+        layers.push(...preparedData);
         if (labels?.length) {
             layers.push({svgLabels: labels, htmlLabels: []});
         }
@@ -309,7 +307,7 @@ export async function getShapes(args: Args) {
             );
         }
     }
-    const groups = new Map<string, unknown[]>();
+    const groups = new Map<string, object[]>();
     for (const {type, items, start, end} of lookupBatches) {
         let typeItems = groups.get(type);
         if (!typeItems) {
@@ -318,10 +316,10 @@ export async function getShapes(args: Args) {
         }
         for (let index = start; index < end; index++) typeItems.push(items[index]);
     }
-    const interactionShapeDataBySeriesType: InteractionShapeDataBySeriesType = groups;
+    const shapesBySeriesType: ShapesBySeriesType = groups;
     return {
         shapes,
-        interactionShapeDataBySeriesType,
+        shapesBySeriesType,
         layerIndexes,
         rendering: Promise.all(rendering).then(() => undefined),
     };

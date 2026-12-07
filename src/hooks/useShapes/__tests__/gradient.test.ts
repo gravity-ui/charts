@@ -126,7 +126,7 @@ function areas(top: number[], bottom: (number | null)[], extra: Partial<AreaSeri
 
 function getTop(data: Awaited<ReturnType<typeof shapes>>) {
     return required(
-        (data.interactionShapeDataBySeriesType.get('area') as PreparedAreaData[]).find(
+        (data.shapesBySeriesType.get('area') as PreparedAreaData[]).find(
             (item) => item.series.name === 'top',
         ),
     );
@@ -230,12 +230,10 @@ test('category axes keep their existing filtered domain when the other axis is z
         ),
         yAxis: [{type: 'category', plotIndex: 0, categories: xAxis.categories}] as PreparedYAxis[],
     };
-    const before = (await shapes(source)).interactionShapeDataBySeriesType.get(
-        'line',
-    )?.[0] as PreparedLineData;
+    const before = (await shapes(source)).shapesBySeriesType.get('line')?.[0] as PreparedLineData;
     const target = zoom(source);
     expect(required(target.yScale?.[0]).domain()).toEqual(['A', 'C', 'E']);
-    const after = (await shapes(target, source)).interactionShapeDataBySeriesType.get(
+    const after = (await shapes(target, source)).shapesBySeriesType.get(
         'line',
     )?.[0] as PreparedLineData;
     after.points.forEach((point, index) => {
@@ -272,7 +270,7 @@ test.each(['line', 'area-range'] as const)(
             scaleBand().domain(['A', 'D', 'E']).range([0, 400]),
             scaleLinear().domain([0, 5]).range([200, 0]),
         );
-        const chart = (await shapes(source)).interactionShapeDataBySeriesType.get(type)?.[0] as
+        const chart = (await shapes(source)).shapesBySeriesType.get(type)?.[0] as
             | PreparedLineData
             | PreparedAreaRangeData;
         const slider = (
@@ -280,9 +278,7 @@ test.each(['line', 'area-range'] as const)(
                 {...source, xScale: scaleBand().domain(categories).range([0, 400])},
                 source,
             )
-        ).interactionShapeDataBySeriesType.get(type)?.[0] as
-            | PreparedLineData
-            | PreparedAreaRangeData;
+        ).shapesBySeriesType.get(type)?.[0] as PreparedLineData | PreparedAreaRangeData;
         expect(chart.markers).toHaveLength(type === 'line' ? 3 : 6);
         expect(slider.markers.map((marker) => rgb(marker.fill))).toEqual(
             chart.markers.map((marker) => rgb(marker.fill)),
@@ -306,11 +302,9 @@ test.each([
         ],
     });
     const source = reference(series);
-    const before = (await shapes(source)).interactionShapeDataBySeriesType.get(
-        'line',
-    )?.[0] as PreparedLineData;
+    const before = (await shapes(source)).shapesBySeriesType.get('line')?.[0] as PreparedLineData;
     const target = zoom(source, view);
-    const after = (await shapes(target, source)).interactionShapeDataBySeriesType.get(
+    const after = (await shapes(target, source)).shapesBySeriesType.get(
         'line',
     )?.[0] as PreparedLineData;
     expect(after.points.length).toBeGreaterThan(0);
@@ -336,12 +330,12 @@ test('area-range stroke, fill and boundary markers retain their colors after XY 
         ],
     });
     const source = reference(series);
-    const before = (await shapes(source)).interactionShapeDataBySeriesType.get(
+    const before = (await shapes(source)).shapesBySeriesType.get(
         'area-range',
     )?.[0] as PreparedAreaRangeData;
     const after = (
         await shapes(zoom(source, {x: [2, 4], y: [[1, 6]]}), source)
-    ).interactionShapeDataBySeriesType.get('area-range')?.[0] as PreparedAreaRangeData;
+    ).shapesBySeriesType.get('area-range')?.[0] as PreparedAreaRangeData;
     expect(fills(after.points)).toEqual(fills(before.points.slice(2)));
     expect(fills(after.markers)).toEqual(
         fills(
@@ -425,11 +419,9 @@ test('a single-value X zoom uses the actual clipping-neighbor geometry', async (
         ),
         xAxis: {type: 'linear'} as PreparedXAxis,
     };
-    const before = (await shapes(source)).interactionShapeDataBySeriesType.get(
-        'line',
-    )?.[0] as PreparedLineData;
+    const before = (await shapes(source)).shapesBySeriesType.get('line')?.[0] as PreparedLineData;
     const target = zoom(source, {x: [2, 2]});
-    const after = (await shapes(target, source)).interactionShapeDataBySeriesType.get(
+    const after = (await shapes(target, source)).shapesBySeriesType.get(
         'line',
     )?.[0] as PreparedLineData;
     expect(fills(after.points)).toEqual(fills(before.points));
@@ -477,7 +469,7 @@ test.each([0, -10])(
             scaleLinear().domain([0, 5]).range([height, 0]),
         );
         source.split.plots[0].height = height;
-        expect((await shapes(source)).interactionShapeDataBySeriesType.size).toBe(0);
+        expect((await shapes(source)).shapesBySeriesType.size).toBe(0);
         const resized = {
             ...source,
             yScale: [scaleLinear().domain([0, 5]).range([200, 0])],
@@ -598,16 +590,9 @@ test('an unzoomed main pass supplies the gradient reference without projecting p
         });
         const after = await shapes(zoom(source), source);
         expect(
-            fills(
-                (after.interactionShapeDataBySeriesType.get('line')?.[0] as PreparedLineData)
-                    .points,
-            ),
+            fills((after.shapesBySeriesType.get('line')?.[0] as PreparedLineData).points),
         ).toEqual(
-            fills(
-                (
-                    before.interactionShapeDataBySeriesType.get('line')?.[0] as PreparedLineData
-                ).points.slice(2),
-            ),
+            fills((before.shapesBySeriesType.get('line')?.[0] as PreparedLineData).points.slice(2)),
         );
         expect(geometry).not.toHaveBeenCalled();
     } finally {

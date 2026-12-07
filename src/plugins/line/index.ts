@@ -49,7 +49,7 @@ async function prepareShapeData(
     } = args;
 
     if (!xAxis || !xScale || !yScale?.length || !split) {
-        return {renderData: [], interactionShapeData: []};
+        return {renderData: []};
     }
 
     const data = await prepareLineData({
@@ -70,7 +70,6 @@ async function prepareShapeData(
     const filteredData = filterLayerLabels(data, otherLayers ?? []);
     return {
         renderData: filteredData,
-        interactionShapeData: filteredData,
         gradientGeometry: getGradientGeometry(filteredData),
     };
 }

@@ -24,7 +24,7 @@ async function prepareShapeData(
     const {series, xAxis, xScale, yAxis, yScale} = args;
 
     if (!xAxis || !xScale || !yScale?.[0]) {
-        return {renderData: [], interactionShapeData: []};
+        return {renderData: []};
     }
 
     const data = await prepareHeatmapData({
@@ -35,7 +35,7 @@ async function prepareShapeData(
         yScale: yScale[0]!,
     });
 
-    return {renderData: [data], interactionShapeData: [data]};
+    return {renderData: [data]};
 }
 
 function renderShapes({

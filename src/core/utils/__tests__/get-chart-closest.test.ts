@@ -40,7 +40,7 @@ test('chart lookup compares both axes before discarding any line vertices', () =
         position: [50, 10] as [number, number],
         boundsWidth: 100,
         boundsHeight: 100,
-        interactionShapeDataBySeriesType: new Map([line]),
+        shapesBySeriesType: new Map([line]),
         seriesOrder: ['line'],
     };
     expect(getChartClosest({...args, mode: 'chart'})).toEqual({
@@ -58,14 +58,14 @@ test.each([false, true])(
             clipped: false,
         } as PreparedScatterData;
         const scatter = ['scatter', [scatterData]] as const;
-        const interactionShapeDataBySeriesType = new Map<string, readonly unknown[]>(
+        const shapesBySeriesType = new Map<string, readonly object[]>(
             reverse ? [scatter, line] : [line, scatter],
         );
         const args = {
             position: [60, 10] as [number, number],
             boundsWidth: 100,
             boundsHeight: 100,
-            interactionShapeDataBySeriesType,
+            shapesBySeriesType,
             seriesOrder: reverse ? ['scatter', 'line'] : ['line', 'scatter'],
         };
         expect(getChartClosest({...args, mode: 'chart'})).toEqual({
@@ -123,7 +123,7 @@ test('chart lookup works when a plugin omits its tooltip adapter', () => {
             position: [60, 10] as [number, number],
             boundsWidth: 100,
             boundsHeight: 100,
-            interactionShapeDataBySeriesType: new Map([line]),
+            shapesBySeriesType: new Map([line]),
             seriesOrder: ['line'],
         };
         expect(getChartClosest({...args, mode: 'chart'})?.point).toBe(near.point);
@@ -142,13 +142,11 @@ test.each(['chart', 'tooltip'] as const)('ignores unregistered shapes in %s quer
         seriesOrder: ['line'],
     };
     const unknown = ['unregistered', [{}]] as const;
-    expect(
-        getChartClosest({...args, interactionShapeDataBySeriesType: new Map([unknown])}),
-    ).toBeNull();
+    expect(getChartClosest({...args, shapesBySeriesType: new Map([unknown])})).toBeNull();
     expect(
         getChartClosest({
             ...args,
-            interactionShapeDataBySeriesType: new Map<string, readonly unknown[]>([unknown, line]),
+            shapesBySeriesType: new Map<string, readonly object[]>([unknown, line]),
         }),
-    ).toEqual(getChartClosest({...args, interactionShapeDataBySeriesType: new Map([line])}));
+    ).toEqual(getChartClosest({...args, shapesBySeriesType: new Map([line])}));
 });

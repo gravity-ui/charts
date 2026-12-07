@@ -3,7 +3,7 @@ import React from 'react';
 import type {Dispatch} from 'd3-dispatch';
 
 import type {ChartScale} from '~core/scales/types';
-import type {InteractionShapeDataBySeriesType} from '~core/shapes/types';
+import type {ShapesBySeriesType} from '~core/shapes/types';
 import {EventType} from '~core/utils';
 import {getClosestPoints} from '~core/utils/get-closest-data';
 import {getHoveredPlots} from '~core/utils/get-hovered-plots';
@@ -21,7 +21,7 @@ type Props = {
     defaultState?: {hoveredPosition?: {x: number | string; y: number | string}};
     dispatcher: Dispatch<object>;
     layerIndexes: Map<string, number>;
-    interactionShapeDataBySeriesType: InteractionShapeDataBySeriesType;
+    shapesBySeriesType: ShapesBySeriesType;
     shapesReady: boolean;
     svgRef: React.RefObject<SVGSVGElement | null>;
     xAxis: PreparedXAxis | null;
@@ -39,7 +39,7 @@ export function useDefaultState(props: Props) {
         defaultState,
         dispatcher,
         layerIndexes,
-        interactionShapeDataBySeriesType,
+        shapesBySeriesType,
         shapesReady,
         svgRef,
         xAxis,
@@ -72,7 +72,7 @@ export function useDefaultState(props: Props) {
             const closest = getClosestPoints({
                 position: [x, y],
                 layerIndexes,
-                interactionShapeDataBySeriesType,
+                shapesBySeriesType,
                 boundsHeight,
                 boundsWidth,
             });
@@ -134,7 +134,7 @@ export function useDefaultState(props: Props) {
         defaultState,
         dispatcher,
         layerIndexes,
-        interactionShapeDataBySeriesType,
+        shapesBySeriesType,
         shapesReady,
         svgRef,
         xAxis,

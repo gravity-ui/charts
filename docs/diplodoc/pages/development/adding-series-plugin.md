@@ -91,7 +91,7 @@ Implement `interaction.prepareNearestData` for unfiltered `{position, item}` can
 
 Keep adapters and payload types in the plugin's `interaction.ts` and `interaction-types.ts`. Shared interaction APIs stay generic; avoid importing plugin payload types into shared code or public barrels.
 
-Return `interactionShapeData` from `prepareShapeData` when the plugin supports tooltip lookup or nearest-point queries. The items belong to the plugin that prepared the layer. Core groups them before pointer events and passes each group as read-only data to `tooltip.prepareData` and `interaction.prepareNearestData`. Omit `tooltip` for a series that only needs chart interaction.
+Return prepared shapes as `renderData` from `prepareShapeData`. Use an array when each entry owns its labels and markers, or a group with a `shapes` array when the layer shares them. Core passes the shapes for each plugin as read-only data to `tooltip.prepareData` and `interaction.prepareNearestData`. Omit `tooltip` for a series that only needs chart interaction.
 
 Return either `{chunks}` with selected rows or `{xLookupPoints}` for shared X-column selection from `tooltip.prepareData`. Mark at most one own chunk `closest`. When `measureDistance` is true, that chunk and every lookup point must report pixel distance to the drawn geometry; hits report zero. Core chooses the nearest active chunk, preferring the upper layer on ties, and strips distance from public callbacks. X lookups compete in the nearest column before the Y rule applies.
 

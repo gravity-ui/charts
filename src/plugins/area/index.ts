@@ -108,7 +108,7 @@ export const areaPlugin = {
         } = args;
 
         if (!xAxis || !xScale || !yScale?.length || !split) {
-            return {renderData: [], interactionShapeData: []};
+            return {renderData: []};
         }
 
         const data = await prepareAreaData(
@@ -137,7 +137,6 @@ export const areaPlugin = {
         ]);
         return {
             renderData: filteredData,
-            interactionShapeData: filteredData,
             labels,
             gradientGeometry: getGradientGeometry(filteredData),
         };

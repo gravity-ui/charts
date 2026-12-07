@@ -35,7 +35,7 @@ function prepareShapeData({
         width: boundsWidth,
         height: boundsHeight,
     });
-    return {renderData: [data], interactionShapeData: [data]};
+    return {renderData: [data]};
 }
 
 function renderShapes({

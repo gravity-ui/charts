@@ -41,7 +41,7 @@ async function prepareShapeData(
     const {series, seriesOptions, xAxis, xScale, yAxis, yScale, boundsHeight, boundsWidth} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
-        return {renderData: [], interactionShapeData: []};
+        return {renderData: []};
     }
 
     const data = await prepareBarYData({
@@ -72,7 +72,7 @@ async function prepareShapeData(
         {svgLabels: labels, htmlLabels: []},
     ]);
 
-    return {renderData: [filteredData], interactionShapeData: data.shapes, labels};
+    return {renderData: filteredData, labels};
 }
 
 function renderShapes({
