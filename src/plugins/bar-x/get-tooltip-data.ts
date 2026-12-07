@@ -5,7 +5,7 @@ import {getRectDistance} from '~core/utils/geometry';
 import type {
     GetTooltipDataArgs,
     GetTooltipDataResult,
-    ShapePoint,
+    XLookupPoint,
 } from '~core/utils/tooltip-helpers';
 
 import type {BarXTooltipChunk, PreparedBarXData} from './types';
@@ -30,7 +30,7 @@ export function getTooltipData(
         }),
     );
     const hasOverlays = data.some((d) => d.series.grouping === false);
-    const xLookupPoints: PluginShapePoint[] = data.map((d, priority) => {
+    const xLookupPoints: XLookupPoint<BarXTooltipChunk>[] = data.map((d, priority) => {
         const distance =
             hasOverlays || measureDistance
                 ? getRectDistance(getBarXRect(d), ...position)
@@ -51,5 +51,3 @@ export function getTooltipData(
 
     return {xLookupPoints};
 }
-
-type PluginShapePoint = ShapePoint<BarXTooltipChunk['data'], BarXTooltipChunk['series']>;

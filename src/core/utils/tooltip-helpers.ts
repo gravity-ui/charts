@@ -52,6 +52,12 @@ export interface GetTooltipDataArgs<TShapeData = unknown> {
     measureDistance: boolean;
 }
 
+export type XLookupPoint<TChunk extends {data: unknown; series: object}> = ShapePoint<
+    TChunk['data'],
+    TChunk['series']
+> &
+    TChunk;
+
 /** A plugin selects chunks itself, or delegates X-column selection to core. */
 export type GetTooltipDataResult<
     TChunk extends {data: unknown; series: object} = TooltipDataChunk,
@@ -59,7 +65,7 @@ export type GetTooltipDataResult<
     | {chunks: TooltipCandidate<TChunk>[]; xLookupPoints?: never}
     | {
           chunks?: never;
-          xLookupPoints: (ShapePoint<TChunk['data'], TChunk['series']> & TChunk)[];
+          xLookupPoints: XLookupPoint<TChunk>[];
       };
 
 export type GetTooltipDataFn<

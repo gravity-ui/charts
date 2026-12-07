@@ -107,7 +107,7 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
     });
 });
 
-it('preserves selection order and shape identity when a layer renders a group', async () => {
+it('keeps the legacy tooltip selection order and shape identity for grouped shapes', async () => {
     const series = await prepare([
         rawSeries[0],
         rawSeries[1],

@@ -137,8 +137,8 @@ interface LookupBatch {
     end: number;
 }
 
-// Insert at the render-layer index to preserve the order used for tooltip rows and ties.
-// A range can be split without copying its items.
+// Preserve the existing order for tooltip rows and ties by using the layer index as an offset
+// in the flat list of shapes. This can insert a batch between shapes from another layer.
 function insertLookupBatch(batches: LookupBatch[], index: number, batch: LookupBatch) {
     let offset = index;
     for (let position = 0; position < batches.length; position++) {

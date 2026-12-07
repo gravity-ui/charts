@@ -4,7 +4,7 @@ import {getDistanceToStrokedSegment} from '~core/utils/geometry';
 import type {
     GetTooltipDataArgs,
     GetTooltipDataResult,
-    ShapePoint,
+    XLookupPoint,
 } from '~core/utils/tooltip-helpers';
 
 import type {PlacementSegment} from './auto-placement';
@@ -74,7 +74,7 @@ export function getTooltipData(
 ): GetTooltipDataResult<LineTooltipChunk> {
     const {data, position, measureDistance} = args;
 
-    const xLookupPoints = data.reduce<PluginShapePoint[]>((acc, d) => {
+    const xLookupPoints = data.reduce<XLookupPoint<LineTooltipChunk>[]>((acc, d) => {
         const distance = measureDistance ? getDistanceToLine(d, position) : undefined;
         for (const p of d.points) {
             if (p.y !== null && p.x !== null && !p.hiddenInLine) {
@@ -94,5 +94,3 @@ export function getTooltipData(
 
     return {xLookupPoints};
 }
-
-type PluginShapePoint = ShapePoint<LineTooltipChunk['data'], LineTooltipChunk['series']>;

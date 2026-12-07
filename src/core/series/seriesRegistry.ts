@@ -1,20 +1,23 @@
 import {ChartError} from '../../libs';
-import type {ChartSeries, MeaningfulAny} from '../../types';
+import type {ChartSeries, CustomFormatContext} from '../../types';
 
 import type {SeriesPlugin} from './plugin';
 
 const registry = new Map<string, SeriesPlugin>();
 
-interface PluginRegistration extends SeriesPlugin<
-    MeaningfulAny,
-    MeaningfulAny,
-    MeaningfulAny,
-    MeaningfulAny
-> {
-    type: ChartSeries['type'];
-}
-
-export function registerSeriesPlugin(plugin: PluginRegistration) {
+export function registerSeriesPlugin<
+    TType extends ChartSeries['type'],
+    TPreparedChunk extends {data: unknown; series: object},
+    TFormatContext extends CustomFormatContext,
+    TShape extends object,
+>(
+    plugin: {type: TType} & SeriesPlugin<
+        Extract<ChartSeries, {type: NoInfer<TType>}>,
+        TPreparedChunk,
+        TFormatContext,
+        TShape
+    >,
+) {
     // Core dispatches by type and returns lookup data only to the plugin that produced it.
     registry.set(plugin.type, plugin as unknown as SeriesPlugin);
 }

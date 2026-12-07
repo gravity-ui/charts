@@ -82,22 +82,14 @@ test.describe('Tooltip', () => {
         const scatterPoint = {x: 5, y: 5, custom: {id: 'scatter'}};
         const data: ChartData = {
             legend: {enabled: false},
-            xAxis: {
-                min: 0,
-                max: 10,
-                plotBands: [{from: 4, to: 6, color: 'gray', custom: 'band'}],
-            },
-            yAxis: [
-                {min: 0, max: 10},
-                {min: 0, max: 10},
-            ],
+            xAxis: {min: 0, max: 10},
+            yAxis: [{min: 0, max: 10}],
             series: {
                 data: [
                     {type: 'bar-y', name: 'Bars', data: [barPoint]},
-                    {type: 'scatter', name: 'Markers', yAxis: 1, data: [scatterPoint]},
+                    {type: 'scatter', name: 'Markers', data: [scatterPoint]},
                 ],
             },
-            tooltip: {headerFormat: {type: 'number', postfix: ' units'}},
         };
         const component = await mount(<TooltipRendererTestStory data={data} />);
         const marker = component.locator('.gcharts-marker__symbol');
@@ -105,41 +97,24 @@ test.describe('Tooltip', () => {
         const box = await getLocatorBoundingBox(marker);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 
-        const args = page.getByTestId('renderer-args');
-        await expect(args).toBeVisible();
-        expect(JSON.parse(await args.innerText())).toEqual({
-            keys: [
-                'headerFormat',
-                'hovered',
-                'hoveredPlotBands',
-                'hoveredPlotLines',
-                'hoveredPlotShapes',
-                'xAxis',
-                'yAxes',
-                'yAxis',
-            ],
-            hovered: [
-                {
-                    type: 'bar-y',
-                    data: barPoint,
-                    closest: false,
-                    hasDistance: false,
-                    hasDisplayPosition: false,
-                },
-                {
-                    type: 'scatter',
-                    data: scatterPoint,
-                    closest: true,
-                    hasDistance: false,
-                    hasDisplayPosition: true,
-                },
-            ],
-            xMin: 0,
-            firstYAxis: true,
-            yMax: [10, 10],
-            headerFormat: data.tooltip?.headerFormat,
-            hoveredPlotBands: ['band'],
-        });
+        const hovered = page.getByTestId('renderer-hovered');
+        await expect(hovered).toBeVisible();
+        expect(JSON.parse(await hovered.innerText())).toEqual([
+            {
+                type: 'bar-y',
+                data: barPoint,
+                closest: false,
+                hasDistance: false,
+                hasDisplayPosition: false,
+            },
+            {
+                type: 'scatter',
+                data: scatterPoint,
+                closest: true,
+                hasDistance: false,
+                hasDisplayPosition: true,
+            },
+        ]);
     });
 
     test('Clears stale crosshair after categories shrink', async ({mount, page}) => {

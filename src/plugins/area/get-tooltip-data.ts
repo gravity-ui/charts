@@ -6,7 +6,7 @@ import {getDistanceToStrokedPolyline} from '~core/utils/geometry';
 import type {
     GetTooltipDataArgs,
     GetTooltipDataResult,
-    ShapePoint,
+    XLookupPoint,
 } from '~core/utils/tooltip-helpers';
 
 import type {AreaTooltipChunk, PreparedAreaData} from './types';
@@ -56,7 +56,7 @@ export function getTooltipData(
 ): GetTooltipDataResult<AreaTooltipChunk> {
     const {data, position, measureDistance} = args;
 
-    const xLookupPoints = data.reduce<PluginShapePoint[]>((acc, d) => {
+    const xLookupPoints = data.reduce<XLookupPoint<AreaTooltipChunk>[]>((acc, d) => {
         const distance = measureDistance ? getDistanceToArea(d, position) : undefined;
         for (const p of d.points) {
             if (p.y === null || p.hiddenInLine) {
@@ -79,5 +79,3 @@ export function getTooltipData(
 
     return {xLookupPoints};
 }
-
-type PluginShapePoint = ShapePoint<AreaTooltipChunk['data'], AreaTooltipChunk['series']>;

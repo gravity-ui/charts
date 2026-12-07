@@ -14,7 +14,7 @@ import {
     validateXYSeries,
 } from '~core/validation/helpers';
 
-import type {LineSeries} from '../../types';
+import type {LineSeries, TooltipDataChunkLine} from '../../types';
 import {getCurveFactory} from '../interpolation';
 import {validateInterpolation} from '../interpolation/validation';
 import {measureAutoBounds} from '../marker-axis-padding';
@@ -135,7 +135,8 @@ export const linePlugin = {
         // reach on its own — so the rows are built per chunk and close over them. `source` stays
         // a plain value lookup, which is what a custom `rowRenderer` receives as `color`.
         rows: (chunk) => {
-            const s = chunk.series;
+            const series: TooltipDataChunkLine['series'] &
+                Pick<LineSeries, 'dashStyle' | 'lineWidth'> = chunk.series;
 
             return [
                 {
@@ -149,8 +150,8 @@ export const linePlugin = {
                                 formatter: ({value}) =>
                                     getTooltipLineSymbol({
                                         color: String(value),
-                                        dashStyle: s.dashStyle,
-                                        lineWidth: s.lineWidth,
+                                        dashStyle: series.dashStyle,
+                                        lineWidth: series.lineWidth,
                                     }),
                             },
                             width: '16px',

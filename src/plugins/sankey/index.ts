@@ -8,7 +8,7 @@ import {getTooltipColorSymbol} from '~core/tooltip/utils';
 import type {CustomFormatContext} from '~core/types';
 import {getSourcePoint} from '~core/utils/source-point';
 
-import type {SankeySeries} from '../../types';
+import type {SankeySeries, TooltipDataChunkSankey} from '../../types';
 
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
@@ -21,7 +21,11 @@ import type {PreparedSankeyData, SankeyTooltipChunk} from './types';
 
 import './styles.scss';
 
-function getLinkValue({target, data: source, value}: SankeyTooltipChunk) {
+function getLinkValue({
+    target,
+    data: source,
+    value,
+}: Pick<TooltipDataChunkSankey, 'target' | 'data' | 'value'>) {
     return value ?? source.links.find((link) => link.name === target?.name)?.value;
 }
 
