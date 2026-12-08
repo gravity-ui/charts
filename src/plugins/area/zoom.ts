@@ -3,9 +3,8 @@ import {getDataCategoryValue} from '~core/utils';
 import type {FilterSeriesDataArgs} from '~core/zoom/filter-data';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {AreaSeries, AreaSeriesData} from '../../types';
-
 import {collectSections} from './curves';
+import type {AreaSeries, AreaSeriesData} from './public-types';
 
 interface AreaPathSeries extends Pick<
     AreaSeries,

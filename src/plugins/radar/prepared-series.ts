@@ -1,12 +1,8 @@
 import type {BasePreparedSeries, PreparedSeriesMarker} from '~core/series/types';
 
-import type {
-    BaseTextStyle,
-    RadarSeries,
-    RadarSeriesCategory,
-    RadarSeriesData,
-    ValueFormat,
-} from '../../types';
+import type {BaseTextStyle, ValueFormat} from '../../types';
+
+import type {RadarSeries, RadarSeriesCategory, RadarSeriesData} from './public-types';
 
 export type PreparedRadarSeries = {
     type: RadarSeries['type'];

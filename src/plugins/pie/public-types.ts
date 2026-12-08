@@ -1,8 +1,6 @@
 import type {BaseType} from 'd3-selection';
 
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
+import type {SERIES_TYPE} from '~core/constants';
 import type {
     BaseDataLabels,
     BaseSeries,
@@ -11,8 +9,11 @@ import type {
     CustomFormatContext,
     PercentageFormatContext,
     ValueFormat,
-} from './base';
-import type {ChartLegendItem, RectLegendSymbolOptions} from './legend';
+} from '~core/types/chart/base';
+import type {Halo} from '~core/types/chart/halo';
+import type {ChartLegendItem, RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
 export interface PieSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /** The value of the pie segment. */
@@ -126,4 +127,27 @@ export interface PieSeries<T = MeaningfulAny> extends BaseSeries {
      * @default 'skip'
      */
     nullMode?: 'zero' | 'skip';
+}
+
+export type PieSeriesOptions = {
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState & {
+            /** Options for the halo appearing outside the hovered slice */
+            halo?: Halo;
+        };
+        inactive?: BasicInactiveState;
+    };
+};
+
+export interface TooltipDataChunkPie<T = MeaningfulAny> {
+    data: PieSeriesData<T>;
+    /** Slice share among currently visible segments, in the range 0..1. May be absent in manually supplied chunks. */
+    percentage?: number;
+    series: {
+        type: PieSeries['type'];
+        id: string;
+        name: string;
+        tooltip?: PieSeries<T>['tooltip'];
+    };
 }

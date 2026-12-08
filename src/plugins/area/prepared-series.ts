@@ -5,13 +5,9 @@ import type {
 } from '~core/series/types';
 import type {SeriesGradientState} from '~core/utils/gradient-reference';
 
-import type {
-    AreaSeries,
-    AreaSeriesData,
-    AreaValueFormat,
-    BaseTextStyle,
-    LinearGradient,
-} from '../../types';
+import type {BaseTextStyle, LinearGradient} from '../../types';
+
+import type {AreaSeries, AreaSeriesData, AreaValueFormat} from './public-types';
 
 export type PreparedAreaSeries = {
     type: AreaSeries['type'];

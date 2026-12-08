@@ -2,7 +2,8 @@ import React from 'react';
 
 import type {Dispatch} from 'd3-dispatch';
 
-import type {SeriesPlugin} from '~core/series/plugin';
+import type {LayerRenderData} from '~core/series/plugin';
+import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import type {SeriesShapeData, SvgLabel} from '~core/shapes/types';
 import {registerInteractionLayer} from '~core/utils/chart-interaction';
@@ -20,9 +21,10 @@ interface Props {
     dispatcher?: Dispatch<object>;
     htmlLayout: HTMLElement | null;
     namespace: string;
-    plugin: SeriesPlugin;
+    plugin: RegisteredSeriesPlugin;
+    renderData: LayerRenderData;
     preparedData: SeriesShapeData[];
-    labels?: SvgLabel[];
+    svgLabels?: SvgLabel[];
     seriesOptions: PreparedSeriesOptions;
     isRangeSlider?: boolean;
     signal?: AbortSignal;
@@ -38,8 +40,9 @@ export const SeriesShapes = ({
     htmlLayout,
     namespace,
     plugin,
+    renderData,
     preparedData,
-    labels,
+    svgLabels,
     seriesOptions,
     isRangeSlider,
     signal,
@@ -56,11 +59,11 @@ export const SeriesShapes = ({
         let cancelled = false;
         const pending: Promise<void>[] = [];
         const plot = ref.current;
-        const cleanup = plugin.renderShapes({
+        const cleanup = plugin.layers.render({
             plot: ref.current,
             labelsPlot: labelsRef.current,
-            preparedData,
-            labels,
+            renderData,
+            svgLabels,
             seriesOptions,
             boundsWidth,
             boundsHeight,
@@ -81,7 +84,7 @@ export const SeriesShapes = ({
         const unregister =
             !isRangeSlider && markers && interaction
                 ? registerInteractionLayer(plot, () =>
-                      interaction.getTargetElements({plot, markers, preparedData}),
+                      interaction.getTargetElements({plot, markers, renderData}),
                   )
                 : undefined;
         return () => {
@@ -94,8 +97,8 @@ export const SeriesShapes = ({
         boundsWidth,
         dispatcher,
         plugin,
-        preparedData,
-        labels,
+        renderData,
+        svgLabels,
         seriesOptions,
         isRangeSlider,
         onRenderComplete,

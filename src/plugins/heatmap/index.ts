@@ -4,23 +4,24 @@ import type {
     RenderShapesArgs,
     SeriesPlugin,
 } from '~core/series/plugin';
+import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {CustomFormatContext} from '~core/types';
-
-import type {HeatmapSeries} from '../../types';
+import type {ChartSeries, ChartSeriesOptions} from '~core/types';
 
 import {heatmapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {HeatmapInteractionItem} from './interaction-types';
 import {prepareHeatmapData} from './prepare-data';
 import {prepareHeatmapSeries} from './prepare-heatmap-series';
 import type {PreparedHeatmapSeries} from './prepared-series';
+import type {HeatmapSeries} from './public-types';
 import {renderHeatmap} from './renderer';
 import type {HeatmapTooltipChunk, PreparedHeatmapData} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs,
-): Promise<PrepareShapeDataResult<PreparedHeatmapData>> {
+    args: PrepareShapeDataArgs<PreparedHeatmapSeries, PreparedSeriesOptions, PreparedSeries>,
+): Promise<PrepareShapeDataResult<PreparedHeatmapData[]>> {
     const {series, xAxis, xScale, yAxis, yScale} = args;
 
     if (!xAxis || !xScale || !yScale?.[0]) {
@@ -28,48 +29,46 @@ async function prepareShapeData(
     }
 
     const data = await prepareHeatmapData({
-        series: series[0] as PreparedHeatmapSeries,
+        series: series[0],
         xAxis,
         xScale,
         yAxis: yAxis![0],
         yScale: yScale[0]!,
     });
 
-    return {renderData: [data]};
+    return {
+        renderData: [data],
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
+    renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs) {
-    return renderHeatmap(
-        {plot, labelsPlot},
-        preparedData[0] as PreparedHeatmapData,
-        seriesOptions,
-        dispatcher,
-    );
+}: RenderShapesArgs<PreparedHeatmapData[], PreparedSeriesOptions>) {
+    return renderHeatmap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
 export const heatmapPlugin = {
     type: 'heatmap',
-    optionsDefaults: heatmapDefaults,
+    series: {
+        optionsDefaults: heatmapDefaults,
+        prepare: ({series, seriesOptions, legend, colorScale}) =>
+            prepareHeatmapSeries({series, seriesOptions, legend, colorScale}),
+    },
     axes: {
         x: {bandPadding: 0.5, grid: 'hidden', padding: {max: 0}},
         y: {bandPadding: 0.5, grid: 'hidden', padding: {max: 0}},
     },
-    prepareSeries: ({series, seriesOptions, legend, colorScale}) =>
-        prepareHeatmapSeries({
-            series: series as HeatmapSeries[],
-            seriesOptions,
-            legend,
-            colorScale,
-        }),
-    getColorValue: (d) => d.value,
-    prepareShapeData,
-    renderShapes,
+    colorScale: {
+        getValue: (d) => d.value,
+    },
+    layers: {
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -96,9 +95,13 @@ export const heatmapPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<
-    HeatmapSeries,
-    HeatmapTooltipChunk,
-    CustomFormatContext,
-    PreparedHeatmapData
->;
+} satisfies SeriesPlugin<{
+    raw: HeatmapSeries;
+    prepared: PreparedHeatmapSeries;
+    shape: PreparedHeatmapData;
+    options: ChartSeriesOptions;
+    tooltipChunk: HeatmapTooltipChunk;
+    interaction: HeatmapInteractionItem;
+    allRaw: ChartSeries;
+    allPrepared: PreparedSeries;
+}>;

@@ -3,8 +3,7 @@ import type {ScaleOrdinal} from 'd3-scale';
 
 import type {
     ChartInteractionItem,
-    ChartSeries,
-    ChartSeriesOptions,
+    ChartInteractionSeries,
     ChartXAxis,
     ChartYAxis,
     CustomFormatContext,
@@ -27,9 +26,38 @@ import type {FilterSeriesDataArgs, SeriesDataSelection} from '../zoom/filter-dat
 import type {ZoomState} from '../zoom/types';
 
 import type {AxisDomainValue, SeriesAxes} from './axis-contract';
-import type {PreparedLegendOptions, PreparedSeries, PreparedSeriesOptions} from './types';
+import type {BasePreparedSeries, PreparedLegendOptions} from './types';
 
 export type {AxisDomainValue, DomainAxis, DomainViewport, GetAxisDataArgs} from './axis-contract';
+
+export interface SeriesPlugin<TTypes extends SeriesPluginTypes = SeriesPluginTypes> {
+    /** Unique series type identifier, also used for CSS class generation. */
+    type: TTypes['raw']['type'];
+    series: SeriesPluginSeries<TTypes>;
+    /** true enables scalar X/Y axes; omit or use false for series without axes. */
+    axes?: boolean | SeriesAxes<TTypes['raw'] | TTypes['prepared']>;
+    /** Pixel extents relative to anchors on the initial scales. Core fits free continuous axes. */
+    measureBounds?(
+        args: MeasureBoundsArgs<TTypes['prepared'], PluginOptions<TTypes>>,
+    ): AxisPaddingPoint[];
+    colorScale?: SeriesPluginColorScale<TTypes>;
+    layers: SeriesPluginLayers<TTypes>;
+    zoom?: SeriesPluginZoomOptions<TTypes['prepared']>;
+    interaction?: SeriesPluginInteraction<
+        TTypes['shape'],
+        PluginRenderData<TTypes>,
+        PluginInteraction<TTypes>,
+        PluginChunk<TTypes>
+    >;
+    tooltip?: SeriesPluginTooltip<
+        TTypes['shape'],
+        PluginChunk<TTypes>,
+        PluginDisplayChunk<TTypes>,
+        TTypes['raw']['data'][number],
+        TTypes['raw'] | TTypes['prepared'],
+        PluginFormatContext<TTypes>
+    >;
+}
 
 export interface GetLayerKeyArgs<TSeries> {
     series: TSeries;
@@ -37,17 +65,28 @@ export interface GetLayerKeyArgs<TSeries> {
     seriesKey: string;
 }
 
-export interface GetClipPathArgs {
+export interface GetClipModeArgs {
     isRangeSlider: boolean;
     yAxis: readonly Pick<ChartYAxis, 'min' | 'max'>[];
     zoomState?: Readonly<Partial<ZoomState>>;
 }
 
-export type SeriesClipPath = 'bounds' | 'horizontal' | false;
+export type SeriesClipMode = 'bounds' | 'horizontal' | false;
 
-export interface PrepareSeriesArgs<T = ChartSeries> {
+export interface PluginSeries {
+    type: string;
+    data: unknown[];
+}
+
+export interface PluginTooltipChunk<TType extends string = string> {
+    data: unknown;
+    series: ChartInteractionSeries<TType>;
+}
+
+export interface PrepareSeriesArgs<T = PluginSeries, TOptions = object> {
     series: T[];
-    seriesOptions?: ChartSeriesOptions;
+    /** Raw user options; preparation resolves its fallbacks from the plugin's own defaults. */
+    seriesOptions?: TOptions;
     legend: PreparedLegendOptions;
     colorScale: ScaleOrdinal<string, string>;
     colors: string[];
@@ -55,96 +94,194 @@ export interface PrepareSeriesArgs<T = ChartSeries> {
     yAxis?: ChartYAxis[];
 }
 
-export interface PrepareShapeDataArgs {
-    series: PreparedSeries[];
+export interface PrepareShapeDataArgs<
+    TSeries = BasePreparedSeries & {type: string},
+    TOptions = object,
+    TAllSeries = BasePreparedSeries & {type: string},
+> {
+    /** Visible members of this layer, in config order. Core prepares upper layers first. */
+    series: TSeries[];
+    /** Plot-relative pixels. Core skips main shape preparation when either dimension is nonpositive. */
     boundsWidth: number;
     boundsHeight: number;
-    seriesOptions: PreparedSeriesOptions;
+    /** Plugin defaults merged with user series.options; the type conservatively describes its config. */
+    seriesOptions: TOptions;
+    /** Absent on charts without Cartesian axes; axis-free plugins can ignore these inputs. */
     xAxis?: PreparedXAxis | null;
     yAxis?: PreparedYAxis[];
     xScale?: ChartScale;
+    /** Indexed like yAxis. Use the series' Y-axis index (0 by default), not its layer index. */
     yScale?: (ChartScale | undefined)[];
+    /** Y scales are split-local: add plots[yAxis[index].plotIndex].top once for main-plot coordinates. */
     split?: PreparedSplit;
     isOutsideBounds?: (x: number, y: number) => boolean;
     isRangeSlider?: boolean;
+    /** Label layouts from layers prepared above this one, used for collision checks. */
     otherLayers?: ShapeLabels[];
     /**
      * All visible series of the chart in config order, including the ones from other layers.
      * Every layer receives the same list, so a plugin can account for series outside its own layer.
      */
-    allSeries?: PreparedSeries[];
+    allSeries?: TAllSeries[];
 }
 
-export interface PrepareShapeDataResult<TShape extends object = object> {
+export type LayerRenderData<TShape extends object = object> =
+    | (SeriesShapeData & TShape)[]
+    | SeriesShapeGroup<TShape>;
+
+export interface PrepareShapeDataResult<TRenderData extends LayerRenderData = LayerRenderData> {
     /**
-     * Prepared shapes, either a flat array or a group with shared labels and markers.
-     * Core passes the array entries or the group's `shapes` to `tooltip.prepareData`
-     * and `interaction.prepareNearestData`.
+     * Core sends the shape entries (or a group's shapes) to tooltip and nearest-point hooks.
+     * A group can also supply shared labels and markers.
      */
-    renderData: (SeriesShapeData & TShape)[] | SeriesShapeGroup<TShape>;
+    renderData: TRenderData;
     /** Reuse projected paint geometry as the full-series reference when the view is unfiltered. */
     gradientGeometry?: GradientGeometry[];
     /** Labels belonging to the whole plugin layer, independent of any one series. */
-    labels?: SvgLabel[];
+    svgLabels?: SvgLabel[];
 }
 
-export interface GetTooltipValueArgs<TTooltipChunk = TooltipDataChunk> {
+export interface GetTooltipValueArgs<TTooltipChunk = PluginTooltipChunk> {
     item: TTooltipChunk;
     xAxis?: ChartXAxis | null;
     /** Y axis assigned to this item's series (defaults to axis 0). */
     yAxis?: ChartYAxis;
 }
 
-export interface SeriesPluginZoomOptions<TSeries = ChartSeries> {
+export interface SeriesPluginZoomOptions<TSeries = PluginSeries> {
     /** Supported brush directions. */
     types: ZoomType[];
     /** Preferred direction when chart.zoom.type is omitted. */
     defaultType?: ZoomType;
     /** Omit for scalar point filtering; return original points separately from retained shape anchors. */
-    filterData?(args: FilterSeriesDataArgs<TSeries>): SeriesDataSelection;
+    filterData?(
+        args: FilterSeriesDataArgs<TSeries>,
+    ): SeriesDataSelection<TSeries extends {data: readonly (infer TPoint)[]} ? TPoint : never>;
 }
 
-export interface RenderShapesArgs {
+export interface RenderShapesArgs<
+    TRenderData extends LayerRenderData = LayerRenderData,
+    TOptions = object,
+> {
     /** SVG container for series geometry, such as lines, areas, bars, and sectors. */
     plot: SVGGElement;
     /** SVG container for labels above the layer's shapes and markers, clipped like `plot`. */
     labelsPlot: SVGGElement;
-    preparedData: SeriesShapeData[];
-    labels?: SvgLabel[];
-    seriesOptions: PreparedSeriesOptions;
+    /** Prepared geometry and shared shape output from layers.prepareData. */
+    renderData: TRenderData;
+    svgLabels?: SvgLabel[];
+    seriesOptions: TOptions;
     boundsWidth: number;
     boundsHeight: number;
+    /** Existing hover-shape events drive hover styling; namespace listeners and remove them in cleanup. */
     dispatcher?: Dispatch<object>;
-    /** Register asynchronous DOM work during renderShapes; synchronous renderers can omit this. */
+    /** Register asynchronous DOM work during layers.render; synchronous renderers can omit this. */
     registerCompletion?: (completion: Promise<void>) => void;
     /** Aborted when this preparation is superseded or its owner unmounts. */
     signal?: AbortSignal;
 }
 
-export interface ValidateSeriesArgs<T = ChartSeries> {
+export interface ValidateSeriesArgs<
+    T = PluginSeries,
+    TOptions = object,
+    TAllSeries = PluginSeries,
+> {
     /** The series being validated. */
     series: T;
     /** All series in the chart. Needed only by collection-level checks (e.g. treemap uniqueness); other types ignore it. */
-    allSeries: ChartSeries[];
-    seriesOptions?: ChartSeriesOptions;
+    allSeries: TAllSeries[];
+    seriesOptions?: TOptions;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
 }
 
-export interface SeriesPlugin<
-    T extends ChartSeries = ChartSeries,
-    TPreparedTooltipChunk extends {data: unknown; series: object} = TooltipDataChunk,
-    TFormatContext extends CustomFormatContext = CustomFormatContext,
-    TShape extends object = object,
-> {
-    // --- Metadata ---
+/** Plugin-owned pipeline types. Only raw data, prepared data and geometry are mandatory. */
+export interface SeriesPluginTypes {
+    raw: PluginSeries;
+    prepared: BasePreparedSeries & {type: string};
+    shape: object;
+    /** The plugin's series.options namespace(s), without unrelated built-in options. */
+    options?: object;
+    /** Use a group when shapes share rendering metadata, labels or markers. */
+    shapeGroup?: SeriesShapeGroup<object>;
+    tooltipChunk?: PluginTooltipChunk;
+    formatContext?: CustomFormatContext;
+    interaction?: ChartInteractionItem;
+    /** Mixed-chart data is opaque beyond common metadata unless explicitly described. */
+    allRaw?: PluginSeries;
+    allPrepared?: BasePreparedSeries & {type: string};
+}
 
-    /** Unique series type identifier (e.g. `'line'`, `'bar-x'`). Used for plugin lookup and CSS class generation. */
-    type: T['type'];
-    /** Defaults merged with the user's options for this series type. */
-    optionsDefaults?: ChartSeriesOptions[T['type'] & keyof ChartSeriesOptions];
-    /** true enables Cartesian axes with scalar defaults. Omit or use false for series without axes. */
-    axes?: boolean | SeriesAxes<T | Extract<PreparedSeries, {type: T['type']}>>;
+type PluginTypeValue<T, K extends PropertyKey, Fallback> = T extends {[P in K]: infer V}
+    ? V
+    : Fallback;
+type PluginOptions<T> = PluginTypeValue<T, 'options', object> & object;
+type PluginRenderData<T extends SeriesPluginTypes> = T extends {shapeGroup: infer TGroup}
+    ? [] | (TGroup & SeriesShapeGroup<T['shape']>)
+    : (SeriesShapeData & T['shape'])[];
+type PluginChunk<T extends SeriesPluginTypes> = PluginTypeValue<
+    T,
+    'tooltipChunk',
+    {data: T['raw']['data'][number]; series: T['prepared']}
+> &
+    PluginTooltipChunk<T['raw']['type']> & {series: T['prepared']};
+
+// ChartTooltipContent also accepts callers' chunks with minimal series metadata.
+type PluginDisplayChunk<T extends SeriesPluginTypes> =
+    | PluginChunk<T>
+    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>;
+type PluginInteraction<T extends SeriesPluginTypes> = PluginTypeValue<
+    T,
+    'interaction',
+    ChartInteractionItem<T['raw']['data'][number] & object, T['raw']['type']>
+> &
+    ChartInteractionItem;
+type PluginFormatContext<T> = PluginTypeValue<T, 'formatContext', CustomFormatContext> &
+    CustomFormatContext;
+type PluginAllRaw<T> = PluginTypeValue<T, 'allRaw', PluginSeries>;
+type PluginAllPrepared<T> = PluginTypeValue<T, 'allPrepared', BasePreparedSeries & {type: string}>;
+export interface SeriesPluginSeries<TTypes extends SeriesPluginTypes = SeriesPluginTypes> {
+    /** Defaults for this plugin's namespace in series.options; user options are merged over them. */
+    optionsDefaults?: PluginOptions<TTypes>[Extract<
+        TTypes['raw']['type'],
+        keyof PluginOptions<TTypes>
+    >];
+
+    /**
+     * Validates type-specific series config. Called once per series by `validateData`.
+     * Should throw a `ChartError` on invalid input. Omit for types that need no validation.
+     */
+    validate?(
+        args: ValidateSeriesArgs<TTypes['raw'], PluginOptions<TTypes>, PluginAllRaw<TTypes>>,
+    ): void;
+
+    /**
+     * Transforms raw config into prepared series with complete core metadata, even if legend is disabled.
+     * Use chart-unique IDs across all layers. Preserve explicit IDs and generate IDs independently
+     * of layer-local indices.
+     */
+    prepare(
+        args: PrepareSeriesArgs<TTypes['raw'], PluginOptions<TTypes>>,
+    ):
+        | (TTypes['prepared'] & {type: TTypes['raw']['type']})[]
+        | Promise<(TTypes['prepared'] & {type: TTypes['raw']['type']})[]>;
+}
+
+export interface SeriesPluginColorScale<TTypes extends SeriesPluginTypes = SeriesPluginTypes> {
+    /**
+     * Returns the raw point value used for the color-scale domain.
+     * `getDomainForContinuousColorScale` coerces the result to a number and builds the `[min, max]`
+     * domain from it, over the raw series data (before shape data is prepared).
+     * Return undefined for points that do not contribute a color value.
+     * Omit colorScale for types without value-based coloring (e.g. treemap, sankey, radar).
+     */
+    getValue(data: TTypes['raw']['data'][number]): number | string | null | undefined;
+}
+
+export interface SeriesPluginLayers<
+    TTypes extends SeriesPluginTypes = SeriesPluginTypes,
+    TRenderData extends LayerRenderData = PluginRenderData<TTypes>,
+> {
     /**
      * Selects the layer for one raw/prepared series occurrence. Equal keys share a layer.
      * Omit to use series.type: all series of this plugin share one layer by default.
@@ -155,76 +292,64 @@ export interface SeriesPlugin<
      * geometry from render-layer partitioning, retaining source order, and defining placement
      * for groups whose members straddle other layers. Built-in bars still use one layer per type.
      */
-    getLayerKey?(args: GetLayerKeyArgs<T | Extract<PreparedSeries, {type: T['type']}>>): string;
+    getKey?(args: GetLayerKeyArgs<TTypes['raw'] | TTypes['prepared']>): string;
+
     /**
      * Shape-group clipping: plot bounds by default, an expanded vertical region, or no clipping.
      * Does not control the separate marker, annotation, and HTML-label layers.
      */
-    getClipPath?(args: GetClipPathArgs): SeriesClipPath;
-    /** Supported zoom directions and point-filtering behavior. Omit to disable zoom. */
-    zoom?: SeriesPluginZoomOptions<T | Extract<PreparedSeries, {type: T['type']}>>;
-
-    // --- Validation ---
+    getClipMode?(args: GetClipModeArgs): SeriesClipMode;
 
     /**
-     * Validates type-specific series config. Called once per series by `validateData`.
-     * Should throw a `ChartError` on invalid input. Omit for types that need no validation.
+     * Prepares a visible render layer after scales/padding. Called again for layout/data changes and
+     * range-slider previews; use isRangeSlider to omit main-chart-only content. Do not rely on call counts.
+     * All projection and lookup positions use main-plot pixels. getXValue/getYValue in shapes/utils
+     * handle scalar/category coordinates; add the assigned split plot's top to projected Y.
      */
-    validate?(args: ValidateSeriesArgs<T>): void;
+    prepareData(
+        args: PrepareShapeDataArgs<
+            TTypes['prepared'],
+            PluginOptions<TTypes>,
+            PluginAllPrepared<TTypes>
+        >,
+    ): PrepareShapeDataResult<TRenderData> | Promise<PrepareShapeDataResult<TRenderData>>;
 
-    // --- Data preparation ---
-
-    /** Transforms raw chart series config into prepared series objects used throughout the render pipeline. */
-    prepareSeries(args: PrepareSeriesArgs): PreparedSeries[] | Promise<PreparedSeries[]>;
-    /** Pixel extents relative to anchors on the initial scales. Core fits free continuous axes. */
-    measureBounds?(
-        args: MeasureBoundsArgs<Extract<PreparedSeries, {type: T['type']}>>,
-    ): AxisPaddingPoint[];
     /**
-     * Returns the value of a data point that places it on a continuous color scale.
-     * `getDomainForContinuousColorScale` coerces the result to a number and builds the `[min, max]`
-     * domain from it, over the raw series data (before shape data is prepared).
-     * Return undefined for points that do not contribute a color value.
-     * Omit for types that do not support a continuous color scale (e.g. treemap, sankey, radar).
+     * Full-series geometry for paints anchored before visible-range filtering. This can run separately
+     * from main-layer preparation and be cached across viewport changes. Omit for solid paints.
      */
-    getColorValue?(data: T['data'][number]): number | string | null | undefined;
-    /** Computes shape data (geometry, labels, markers) once per render. */
-    prepareShapeData(
-        args: PrepareShapeDataArgs,
-    ): PrepareShapeDataResult<TShape> | Promise<PrepareShapeDataResult<TShape>>;
-
-    /** Full-series geometry for paints anchored before visible-range filtering. Omit for solid paints. */
     prepareGradientGeometry?(
-        args: PrepareShapeDataArgs,
+        args: PrepareShapeDataArgs<
+            TTypes['prepared'],
+            PluginOptions<TTypes>,
+            PluginAllPrepared<TTypes>
+        >,
     ): GradientGeometry[] | Promise<GradientGeometry[]>;
 
-    // --- Rendering ---
+    /**
+     * Renders into the supplied layer containers after preparation. Core calls cleanup before reusing
+     * a container or unmounting. Keep synchronous geometry ready on return; register delayed work and
+     * respect signal so stale work cannot write into a newer render. Core owns click/query listeners.
+     */
+    render: (args: RenderShapesArgs<TRenderData, PluginOptions<TTypes>>) => (() => void) | void;
+}
 
-    /** Renders shapes into `plot` and labels into `labelsPlot`. May return a cleanup function. */
-    renderShapes(args: RenderShapesArgs): (() => void) | void;
+export interface SeriesPluginInteraction<
+    TShape = object,
+    TRenderData extends LayerRenderData = LayerRenderData,
+    TItem extends ChartInteractionItem = ChartInteractionItem,
+    TChunk = PluginTooltipChunk,
+> {
+    /** All eligible reference positions, without tooltip filtering or per-plugin selection. */
+    prepareNearestData: (
+        args: PrepareNearestDataArgs<NoInfer<TShape>>,
+    ) => NearestCandidate<TItem>[];
 
-    // --- Interaction ---
+    /** Enumerates series geometry and data, excluding labels, halos and connectors. */
+    getTargetElements: (args: InteractionElementsArgs<TRenderData>) => InteractionElement<TItem>[];
 
-    interaction?: {
-        /** All eligible reference positions, without tooltip filtering or per-plugin selection. */
-        prepareNearestData: (args: PrepareNearestDataArgs<NoInfer<TShape>>) => NearestCandidate[];
-        /** Enumerates series geometry and data, excluding labels, halos and connectors. */
-        getTargetElements(args: InteractionElementsArgs): InteractionElement[];
-        /** Converts a selection containing multiple data parts into its public item. */
-        getClosestItem?(item: NoInfer<TPreparedTooltipChunk>): ChartInteractionItem;
-    };
-
-    // --- Tooltip ---
-
-    /** Display hooks accept prepared chunks and public input to `ChartTooltipContent`. */
-    tooltip?: SeriesPluginTooltip<
-        TShape,
-        TPreparedTooltipChunk,
-        NoInfer<TPreparedTooltipChunk> | Extract<TooltipDataChunk, {series: {type: T['type']}}>,
-        T['data'][number],
-        T | Extract<PreparedSeries, {type: T['type']}>,
-        TFormatContext
-    >;
+    /** Converts a selection containing multiple data parts into its public item. */
+    getClosestItem?(item: TChunk): TItem;
 }
 
 export interface SeriesPluginTooltip<

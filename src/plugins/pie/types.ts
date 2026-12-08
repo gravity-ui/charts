@@ -1,11 +1,11 @@
 import type {PieArcDatum} from 'd3-shape';
 
 import type {SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkPie} from '~core/types';
 
-import type {ConnectorCurve, HtmlItem, LabelData} from '../../types';
+import type {HtmlItem, LabelData} from '../../types';
 
 import type {PreparedPieSeries} from './prepared-series';
+import type {ConnectorCurve, TooltipDataChunkPie} from './public-types';
 
 export type SegmentData = {
     value: number;

@@ -1,9 +1,9 @@
 import type {SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkWaterfall} from '~core/types';
 
 import type {LabelData} from '../../types';
 
 import type {PreparedWaterfallSeries, PreparedWaterfallSeriesData} from './prepared-series';
+import type {TooltipDataChunkWaterfall} from './public-types';
 
 export interface WaterfallInterval {
     start: number;

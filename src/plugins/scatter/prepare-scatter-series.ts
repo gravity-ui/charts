@@ -14,9 +14,10 @@ import {getSymbolType, getUniqId} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions, ScatterSeries, ScatterSeriesData} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedScatterSeries} from './prepared-series';
+import type {ScatterSeries, ScatterSeriesData} from './public-types';
 
 const DEFAULT_CLUSTER_MINIMUM_SIZE = 2;
 const DEFAULT_CLUSTER_RADIUS = 8;
@@ -69,7 +70,7 @@ function prepareSeriesData(series: ScatterSeries): ScatterSeriesData[] {
 }
 
 export function prepareScatterSeries(
-    args: PrepareSeriesArgs<ScatterSeries>,
+    args: PrepareSeriesArgs<ScatterSeries, ChartSeriesOptions>,
 ): PreparedScatterSeries[] {
     const {colorScale, series, seriesOptions, legend, yAxis} = args;
 

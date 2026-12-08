@@ -1,1 +1,6 @@
-export * from '../../../../src/core/types/chart/bar-x';
+export type {
+    BarXSeriesData,
+    BarXFormatContext,
+    BarXValueFormat,
+    BarXSeries,
+} from '../../../../src/plugins/bar-x/public-types';

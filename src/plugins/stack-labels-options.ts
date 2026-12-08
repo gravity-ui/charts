@@ -4,7 +4,9 @@ import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import {i18n} from '~core/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
-import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries, StackLabelsOptions} from '../types';
+import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../types';
+
+import type {StackLabelsOptions} from './stack-labels-types';
 
 function validateStackLabelsAggregation(aggregation: StackLabelsOptions['aggregation']) {
     if (aggregation === undefined || aggregation === 'sum' || typeof aggregation === 'function') {

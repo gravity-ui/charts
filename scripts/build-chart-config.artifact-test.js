@@ -1222,10 +1222,11 @@ describe('chart config artifacts', () => {
             validateConfig({series: {data: [{...series, data: [{x: 1, y: 2, ...borders}]}]}}),
         ).toBe(false);
         expect(schema.definitions['BarXSeries<JsonValue>'].properties.borderWidth.default).toBe(0);
-        expect(
-            schema.definitions['ChartSeriesOptions<JsonValue>'].properties['bar-x'].properties
-                .borderWidth.default,
-        ).toBe(0);
+        const {$ref: optionsRef} =
+            schema.definitions['ChartSeriesOptions<JsonValue>'].properties['bar-x'];
+        const optionsDefinition =
+            schema.definitions[decodeURIComponent(optionsRef.split('/').pop())];
+        expect(optionsDefinition.properties.borderWidth.default).toBe(0);
     });
 
     test('area and area-range support all point marker symbols in declarations and schema', () => {

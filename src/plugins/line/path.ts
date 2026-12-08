@@ -1,4 +1,4 @@
-import type {LineSeries} from '../../types';
+import type {LineSeries} from './public-types';
 
 export interface LinePathPoint {
     x: number | null;

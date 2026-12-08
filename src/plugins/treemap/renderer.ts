@@ -8,9 +8,9 @@ import get from 'es-toolkit/compat/get';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 
-import type {TooltipDataChunkTreemap, TreemapSeriesData} from '../../types';
 import {block} from '../../utils';
 
+import type {TooltipDataChunkTreemap, TreemapSeriesData} from './public-types';
 import type {PreparedTreemapData, TreemapLabelData} from './types';
 
 const b = block('treemap');

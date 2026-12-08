@@ -1,8 +1,8 @@
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from './base';
-import type {RectLegendSymbolOptions} from './legend';
+import type {SERIES_TYPE} from '~core/constants';
+import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from '~core/types/chart/base';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {BasicHoverState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
 export interface HeatmapSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -55,4 +55,25 @@ export interface HeatmapSeries<T = MeaningfulAny> extends BaseSeries {
      * @default 'skip'
      */
     nullMode?: 'zero' | 'skip';
+}
+
+export type HeatmapSeriesOptions = {
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState;
+    };
+    /**
+     * The width of the border surrounding each cell.
+     * @default 0
+     */
+    borderWidth?: number;
+    /**
+     * The color of the border surrounding each cell.
+     */
+    borderColor?: string;
+};
+
+export interface TooltipDataChunkHeatmap<T = MeaningfulAny> {
+    data: HeatmapSeriesData<T>;
+    series: HeatmapSeries<T>;
 }

@@ -45,7 +45,10 @@ it('reads defaults from the registered plugin', () => {
         const {getPreparedOptions: prepareOptions} =
             jest.requireActual<typeof Preparation>('../prepare-options');
         const {linePlugin} = jest.requireActual<typeof LinePlugin>('../../../plugins/line');
-        registerSeriesPlugin({...linePlugin, optionsDefaults: {lineWidth: 7}});
+        registerSeriesPlugin({
+            ...linePlugin,
+            series: {...linePlugin.series, optionsDefaults: {lineWidth: 7}},
+        });
 
         expect(prepareOptions()).toEqual({line: {lineWidth: 7}});
     });

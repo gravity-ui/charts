@@ -15,9 +15,10 @@ import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {AreaSeries, AreaSeriesData, ChartSeriesOptions} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedAreaSeries} from './prepared-series';
+import type {AreaSeries, AreaSeriesData} from './public-types';
 
 export const DEFAULT_LINE_WIDTH = 1;
 
@@ -67,7 +68,7 @@ function prepareSeriesData(series: AreaSeries): AreaSeriesData[] {
     }
 }
 
-export function prepareAreaSeries(args: PrepareSeriesArgs<AreaSeries>) {
+export function prepareAreaSeries(args: PrepareSeriesArgs<AreaSeries, ChartSeriesOptions>) {
     const {colorScale, series: seriesList, seriesOptions, legend, yAxis} = args;
     const defaultAreaWidth = get(seriesOptions, 'area.lineWidth', DEFAULT_LINE_WIDTH);
     const defaultOpacity = get(seriesOptions, 'area.opacity', 0.75);

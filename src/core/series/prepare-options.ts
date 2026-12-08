@@ -8,7 +8,7 @@ import type {PreparedSeriesOptions} from './types';
 export const getPreparedOptions = (options?: ChartSeriesOptions): PreparedSeriesOptions => {
     const defaults: Record<string, unknown> = {};
     for (const type of getRegisteredSeriesTypes()) {
-        const {optionsDefaults} = getSeriesPlugin(type);
+        const {optionsDefaults} = getSeriesPlugin(type).series;
         if (optionsDefaults) {
             defaults[type] = optionsDefaults;
         }

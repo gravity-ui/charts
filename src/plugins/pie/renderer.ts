@@ -10,9 +10,9 @@ import {renderDataLabels} from '~core/shapes/data-labels';
 import {setActiveState} from '~core/shapes/utils';
 import {setEllipsisForOverflowTexts} from '~core/utils';
 
-import type {TooltipDataChunkPie} from '../../types';
 import {block} from '../../utils';
 
+import type {TooltipDataChunkPie} from './public-types';
 import type {PieConnectorData, PieSvgLabelData, PreparedPieData, SegmentData} from './types';
 import {getPieArcPath} from './utils';
 

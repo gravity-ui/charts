@@ -7,6 +7,7 @@ import type {
     PointPosition,
 } from '~core/types';
 
+import type {LayerRenderData} from '../series/plugin';
 import type {MarkerItem, SeriesShapeData} from '../shapes/types';
 
 import {getSourcePoint} from './source-point';
@@ -17,10 +18,10 @@ export interface InteractionElement<TItem extends ChartInteractionItem = ChartIn
     item: TItem;
 }
 
-export interface InteractionElementsArgs {
+export interface InteractionElementsArgs<TRenderData extends LayerRenderData = LayerRenderData> {
     plot: SVGGElement;
     markers: SVGGElement;
-    preparedData: SeriesShapeData[];
+    renderData: TRenderData;
 }
 
 const layers = new WeakMap<SVGSVGElement, Map<SVGGElement, () => InteractionElement[]>>();
@@ -59,7 +60,7 @@ export function getInteractionElements<
     });
 }
 
-interface MarkerShapeData extends SeriesShapeData {
+interface MarkerShapeData extends Pick<SeriesShapeData, 'markers'> {
     series: ChartInteractionSeries;
 }
 

@@ -5,26 +5,28 @@ import type {
     RenderShapesArgs,
     SeriesPlugin,
 } from '~core/series/plugin';
+import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
-import type {CustomFormatContext} from '~core/types';
+import type {ChartSeries, ChartSeriesOptions} from '~core/types';
 import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {XRangeSeries, XRangeSeriesData} from '../../types';
 import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
 import {xRangeDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {XRangeInteractionItem} from './interaction-types';
 import {prepareXRangeData} from './prepare-data';
 import {prepareXRangeSeries} from './prepare-x-range-series';
 import type {PreparedXRangeSeries} from './prepared-series';
+import type {XRangeSeries, XRangeSeriesData} from './public-types';
 import {renderXRange} from './renderer';
 import type {PreparedXRangeData, XRangeTooltipChunk} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs,
-): Promise<PrepareShapeDataResult<PreparedXRangeData>> {
+    args: PrepareShapeDataArgs<PreparedXRangeSeries, PreparedSeriesOptions, PreparedSeries>,
+): Promise<PrepareShapeDataResult<PreparedXRangeData[]>> {
     const {series, xAxis, xScale, yAxis, yScale, boundsWidth, isRangeSlider} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
@@ -32,7 +34,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareXRangeData({
-        series: series as PreparedXRangeSeries[],
+        series,
         options: args.seriesOptions['x-range'],
         xAxis,
         xScale,
@@ -42,22 +44,19 @@ async function prepareShapeData(
         isRangeSlider,
     });
 
-    return {renderData: data};
+    return {
+        renderData: data,
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
+    renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs) {
-    return renderXRange(
-        {plot, labelsPlot},
-        preparedData as PreparedXRangeData[],
-        seriesOptions,
-        dispatcher,
-    );
+}: RenderShapesArgs<PreparedXRangeData[], PreparedSeriesOptions>) {
+    return renderXRange({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
 }
 
 function getXRangeWidth(data: XRangeSeriesData) {
@@ -66,7 +65,15 @@ function getXRangeWidth(data: XRangeSeriesData) {
 
 export const xRangePlugin = {
     type: 'x-range',
-    optionsDefaults: xRangeDefaults,
+    series: {
+        optionsDefaults: xRangeDefaults,
+        validate: ({seriesOptions}) => {
+            const options = seriesOptions?.['x-range'];
+            validateBarPadding(options?.barPadding ?? undefined);
+            validateBarMaxWidth(options?.barMaxWidth ?? undefined);
+        },
+        prepare: prepareXRangeSeries,
+    },
     axes: {
         x: {
             getData: ({series}) => ({
@@ -81,6 +88,13 @@ export const xRangePlugin = {
             }),
         },
     },
+    colorScale: {
+        getValue: getXRangeWidth,
+    },
+    layers: {
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     zoom: {
         types: ['x'],
         defaultType: 'x',
@@ -90,17 +104,6 @@ export const xRangePlugin = {
                     isValueInAxisRange(point.x0, axis) || isValueInAxisRange(point.x1, axis),
             }),
     },
-    validate: ({seriesOptions}) => {
-        const options = seriesOptions?.['x-range'];
-        validateBarPadding(options?.barPadding ?? undefined);
-        validateBarMaxWidth(options?.barMaxWidth ?? undefined);
-    },
-    prepareSeries: prepareXRangeSeries,
-    // Use bar duration (x1 - x0) as the color value so that longer bars can be
-    // visually distinguished by color intensity.
-    getColorValue: getXRangeWidth,
-    prepareShapeData,
-    renderShapes,
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -139,4 +142,13 @@ export const xRangePlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<XRangeSeries, XRangeTooltipChunk, CustomFormatContext, PreparedXRangeData>;
+} satisfies SeriesPlugin<{
+    raw: XRangeSeries;
+    prepared: PreparedXRangeSeries;
+    shape: PreparedXRangeData;
+    options: ChartSeriesOptions;
+    tooltipChunk: XRangeTooltipChunk;
+    interaction: XRangeInteractionItem;
+    allRaw: ChartSeries;
+    allPrepared: PreparedSeries;
+}>;

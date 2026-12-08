@@ -1,10 +1,19 @@
-import type {SERIES_TYPE, SymbolType} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {BaseDataLabels, BaseSeries, BaseSeriesData, BaseSeriesLegend} from './base';
-import type {RectLegendSymbolOptions} from './legend';
-import type {PointMarkerOptions} from './marker';
-import type {ChartSeriesRangeSliderOptions} from './series';
+import type {SERIES_TYPE, SymbolType} from '~core/constants';
+import type {
+    BaseDataLabels,
+    BaseSeries,
+    BaseSeriesData,
+    BaseSeriesLegend,
+} from '~core/types/chart/base';
+import type {Halo} from '~core/types/chart/halo';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {PointMarkerOptions} from '~core/types/chart/marker';
+import type {
+    BasicHoverState,
+    BasicInactiveState,
+    ChartSeriesRangeSliderOptions,
+} from '~core/types/chart/series';
+import type {MeaningfulAny, PointPosition} from '~core/types/misc';
 
 export interface ScatterClusterData<T = MeaningfulAny> extends ScatterSeriesData<T> {
     /** Derived metadata present only on cluster points returned to tooltip and click callbacks. */
@@ -131,4 +140,32 @@ export interface ScatterSeries<T = MeaningfulAny> extends BaseSeries {
      * Options to configure how this series appears and behaves in the Range Slider component.
      */
     rangeSlider?: ChartSeriesRangeSliderOptions;
+}
+
+export type ScatterSeriesOptions = {
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState & {
+            marker?: PointMarkerOptions & {
+                /** Options for the halo appearing around the hovered point */
+                halo?: Halo;
+            };
+        };
+        inactive?: BasicInactiveState;
+    };
+};
+
+export interface TooltipDataChunkScatter<T = MeaningfulAny> {
+    data: ScatterClusterData<T>;
+    color?: string;
+    /** Marker position in plot pixels; may differ from the data centroid when clustering shifts a marker. */
+    displayPosition?: PointPosition;
+    series: {
+        type: ScatterSeries['type'];
+        /** Assigned Y axis index; defaults to 0. */
+        yAxis?: ScatterSeries['yAxis'];
+        id: string;
+        name: string;
+        tooltip?: BaseSeries['tooltip'];
+    };
 }

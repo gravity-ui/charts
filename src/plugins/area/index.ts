@@ -5,7 +5,9 @@ import type {
     RenderShapesArgs,
     SeriesPlugin,
 } from '~core/series/plugin';
+import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
+import type {ChartSeries, ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import type {GetTooltipDataArgs} from '~core/utils/tooltip-helpers';
@@ -18,7 +20,6 @@ import {
 } from '~core/validation/helpers';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {AreaFormatContext, AreaSeries} from '../../types';
 import {measureAutoBounds} from '../marker-axis-padding';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
 import {validateStackLabelsOptions} from '../stack-labels-options';
@@ -29,10 +30,12 @@ import {areaDefaults} from './defaults';
 import {getAreaAxisData} from './domain';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {AreaInteractionItem} from './interaction-types';
 import {prepareAreaSeries} from './prepare-area-series';
 import {prepareAreaData, projectAreaData} from './prepare-data';
 import type {PreparedAreaSeries} from './prepared-series';
 import {getAreaProjectionArgs} from './projection';
+import type {AreaFormatContext, AreaSeries} from './public-types';
 import {renderArea} from './renderer';
 import {getAreaStackLabelAnchors} from './stack-labels';
 import type {AreaTooltipChunk, PreparedAreaData} from './types';
@@ -41,7 +44,36 @@ import {filterAreaData} from './zoom';
 
 export const areaPlugin = {
     type: 'area',
-    optionsDefaults: areaDefaults,
+    series: {
+        optionsDefaults: areaDefaults,
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
+            validateAreaInterpolation(series, allSeries);
+            validateStackLabelsOptions({
+                series,
+                allSeries,
+                options: seriesOptions?.area?.stackLabels,
+            });
+            validateAxisPlotValues({series, xAxis, yAxis});
+            validateSeriesColor({color: series.color, seriesName: series.name});
+            validateSeriesColor({color: series.fillColor, seriesName: series.name});
+            validateXYSeries({series, xAxis, yAxis});
+            validateStacking({series});
+            validatePercentStackingValues({
+                series,
+                valueKey: 'y',
+                valueAxisType: yAxis?.[series.yAxis ?? 0]?.type,
+            });
+
+            const isStacking = ['normal', 'percent'].includes(series.stacking as string);
+            if (isStacking && series.nullMode === 'connect') {
+                throw new ChartError({
+                    code: CHART_ERROR_CODE.INVALID_DATA,
+                    message: i18n('error', 'label_stacking-area-connect-null-mode'),
+                });
+            }
+        },
+        prepare: prepareAreaSeries,
+    },
     axes: {
         x: {singleValueDomain: 'center'},
         y: {
@@ -52,114 +84,90 @@ export const areaPlugin = {
         },
     },
     measureBounds: (args) => measureAutoBounds(args, getAreaAxisPadding),
+    colorScale: {
+        getValue: (d) => d.y,
+    },
+    layers: {
+        prepareData: async function (
+            args: PrepareShapeDataArgs<PreparedAreaSeries, PreparedSeriesOptions, PreparedSeries>,
+        ): Promise<PrepareShapeDataResult<PreparedAreaData[]>> {
+            const {
+                series,
+                seriesOptions,
+                xAxis,
+                xScale,
+                yAxis,
+                yScale,
+                split,
+                isOutsideBounds,
+                isRangeSlider,
+                otherLayers = [],
+            } = args;
+
+            if (!xAxis || !xScale || !yScale?.length || !split) {
+                return {renderData: []};
+            }
+
+            const data = await prepareAreaData(
+                getAreaProjectionArgs({
+                    series,
+                    seriesOptions,
+                    xAxis,
+                    xScale,
+                    yAxis: yAxis ?? [],
+                    yScale,
+                    split,
+                    isOutsideBounds: isOutsideBounds ?? (() => false),
+                    isRangeSlider,
+                    boundsWidth: args.boundsWidth,
+                }),
+            );
+
+            const svgLabels = await prepareStackLabels({
+                ...args,
+                anchors: isRangeSlider ? [] : getAreaStackLabelAnchors(data, args),
+                otherLayers,
+            });
+            const filteredData = filterLayerLabels(data, [
+                ...otherLayers,
+                {svgLabels: svgLabels, htmlLabels: []},
+            ]);
+            return {
+                renderData: filteredData,
+                svgLabels,
+                gradientGeometry: getGradientGeometry(filteredData),
+            };
+        },
+        prepareGradientGeometry: createGradientGeometryPreparer<PreparedAreaSeries>(
+            (args) => projectAreaData(getAreaProjectionArgs(args)),
+            {
+                includeSolidSeries: true,
+            },
+        ),
+        render: function ({
+            plot,
+            labelsPlot,
+            renderData,
+            seriesOptions,
+            dispatcher,
+            svgLabels,
+        }: RenderShapesArgs<PreparedAreaData[], PreparedSeriesOptions>) {
+            const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
+            const cleanup = renderArea(
+                {plot, labelsPlot},
+                renderData,
+                seriesOptions,
+                allowOverlap,
+                dispatcher,
+            );
+            renderStackLabels(labelsPlot, svgLabels);
+            return cleanup;
+        },
+    },
     zoom: {
         types: ['x', 'xy', 'y'],
         defaultType: 'x',
         filterData: filterAreaData,
-    },
-    prepareGradientGeometry: createGradientGeometryPreparer<PreparedAreaSeries>(
-        (args) => projectAreaData(getAreaProjectionArgs(args)),
-        {
-            includeSolidSeries: true,
-        },
-    ),
-    prepareSeries: prepareAreaSeries,
-    validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
-        validateAreaInterpolation(series, allSeries);
-        validateStackLabelsOptions({
-            series,
-            allSeries,
-            options: seriesOptions?.area?.stackLabels,
-        });
-        validateAxisPlotValues({series, xAxis, yAxis});
-        validateSeriesColor({color: series.color, seriesName: series.name});
-        validateSeriesColor({color: series.fillColor, seriesName: series.name});
-        validateXYSeries({series, xAxis, yAxis});
-        validateStacking({series});
-        validatePercentStackingValues({
-            series,
-            valueKey: 'y',
-            valueAxisType: yAxis?.[series.yAxis ?? 0]?.type,
-        });
-
-        const isStacking = ['normal', 'percent'].includes(series.stacking as string);
-        if (isStacking && series.nullMode === 'connect') {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_stacking-area-connect-null-mode'),
-            });
-        }
-    },
-    getColorValue: (d) => d.y,
-    prepareShapeData: async function (
-        args: PrepareShapeDataArgs,
-    ): Promise<PrepareShapeDataResult<PreparedAreaData>> {
-        const {
-            series,
-            seriesOptions,
-            xAxis,
-            xScale,
-            yAxis,
-            yScale,
-            split,
-            isOutsideBounds,
-            isRangeSlider,
-            otherLayers = [],
-        } = args;
-
-        if (!xAxis || !xScale || !yScale?.length || !split) {
-            return {renderData: []};
-        }
-
-        const data = await prepareAreaData(
-            getAreaProjectionArgs({
-                series: series as PreparedAreaSeries[],
-                seriesOptions,
-                xAxis,
-                xScale,
-                yAxis: yAxis ?? [],
-                yScale,
-                split,
-                isOutsideBounds: isOutsideBounds ?? (() => false),
-                isRangeSlider,
-                boundsWidth: args.boundsWidth,
-            }),
-        );
-
-        const labels = await prepareStackLabels({
-            ...args,
-            anchors: isRangeSlider ? [] : getAreaStackLabelAnchors(data, args),
-            otherLayers,
-        });
-        const filteredData = filterLayerLabels(data, [
-            ...otherLayers,
-            {svgLabels: labels, htmlLabels: []},
-        ]);
-        return {
-            renderData: filteredData,
-            labels,
-            gradientGeometry: getGradientGeometry(filteredData),
-        };
-    },
-    renderShapes: function ({
-        plot,
-        labelsPlot,
-        preparedData,
-        seriesOptions,
-        dispatcher,
-        labels,
-    }: RenderShapesArgs) {
-        const data = preparedData as PreparedAreaData[];
-        const allowOverlap = data.some((d) => d.series.dataLabels.allowOverlap);
-        const cleanup = renderArea(
-            {plot, labelsPlot},
-            data,
-            seriesOptions,
-            allowOverlap,
-            dispatcher,
-        );
-        renderStackLabels(labelsPlot, labels);
-        return cleanup;
     },
     interaction: {
         prepareNearestData,
@@ -200,4 +208,14 @@ export const areaPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<AreaSeries, AreaTooltipChunk, AreaFormatContext, PreparedAreaData>;
+} satisfies SeriesPlugin<{
+    raw: AreaSeries;
+    prepared: PreparedAreaSeries;
+    shape: PreparedAreaData;
+    options: ChartSeriesOptions;
+    tooltipChunk: AreaTooltipChunk;
+    interaction: AreaInteractionItem;
+    formatContext: AreaFormatContext;
+    allRaw: ChartSeries;
+    allPrepared: PreparedSeries;
+}>;

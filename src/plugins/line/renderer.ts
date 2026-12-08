@@ -16,10 +16,11 @@ import {
     getGradientBBox,
 } from '~core/utils/gradient';
 
-import type {LabelData, TooltipDataChunkLine} from '../../types';
+import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
 import {getLinePathPointFilter, hasSmoothInterpolation} from './path';
+import type {TooltipDataChunkLine} from './public-types';
 import type {PointData, PreparedLineData} from './types';
 
 const b = block('line');

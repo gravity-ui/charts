@@ -5,18 +5,20 @@ import type {
     RenderShapesArgs,
     SeriesPlugin,
 } from '~core/series/plugin';
+import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {CustomFormatContext} from '~core/types';
+import type {ChartSeries, ChartSeriesOptions} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {TreemapSeries} from '../../types';
 
 import {treemapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {TreemapInteractionItem} from './interaction-types';
 import {prepareTreemapData} from './prepare-data';
 import {prepareTreemap} from './prepare-treemap-series';
 import type {PreparedTreemapSeries} from './prepared-series';
+import type {TreemapSeries} from './public-types';
 import {renderTreemap} from './renderer';
 import type {PreparedTreemapData, TreemapTooltipChunk} from './types';
 
@@ -24,28 +26,27 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult<PreparedTreemapData>> {
+}: PrepareShapeDataArgs<PreparedTreemapSeries, PreparedSeriesOptions, PreparedSeries>): Promise<
+    PrepareShapeDataResult<PreparedTreemapData[]>
+> {
     const data = await prepareTreemapData({
-        series: series[0] as PreparedTreemapSeries,
+        series: series[0],
         width: boundsWidth,
         height: boundsHeight,
     });
-    return {renderData: [data]};
+    return {
+        renderData: [data],
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
+    renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs) {
-    return renderTreemap(
-        {plot, labelsPlot},
-        preparedData[0] as PreparedTreemapData,
-        seriesOptions,
-        dispatcher,
-    );
+}: RenderShapesArgs<PreparedTreemapData[], PreparedSeriesOptions>) {
+    return renderTreemap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
 function validateTreemapData(series: TreemapSeries) {
@@ -99,23 +100,28 @@ function validateTreemapData(series: TreemapSeries) {
 
 export const treemapPlugin = {
     type: 'treemap',
-    optionsDefaults: treemapDefaults,
-    getClipPath: () => false,
-    prepareSeries: ({series, seriesOptions, legend, colorScale}) =>
-        prepareTreemap({series: series as TreemapSeries[], seriesOptions, legend, colorScale}),
-    validate: ({series, allSeries}) => {
-        const treemapCount = allSeries.filter((s) => s.type === 'treemap').length;
-        if (treemapCount > 1) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: 'It looks like you are trying to define more than one "treemap" series.',
-            });
-        }
+    series: {
+        optionsDefaults: treemapDefaults,
+        validate: ({series, allSeries}) => {
+            const treemapCount = allSeries.filter((s) => s.type === 'treemap').length;
+            if (treemapCount > 1) {
+                throw new ChartError({
+                    code: CHART_ERROR_CODE.INVALID_DATA,
+                    message:
+                        'It looks like you are trying to define more than one "treemap" series.',
+                });
+            }
 
-        validateTreemapData(series);
+            validateTreemapData(series);
+        },
+        prepare: ({series, seriesOptions, legend, colorScale}) =>
+            prepareTreemap({series, seriesOptions, legend, colorScale}),
     },
-    prepareShapeData,
-    renderShapes,
+    layers: {
+        getClipMode: () => false,
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -142,9 +148,13 @@ export const treemapPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<
-    TreemapSeries,
-    TreemapTooltipChunk,
-    CustomFormatContext,
-    PreparedTreemapData
->;
+} satisfies SeriesPlugin<{
+    raw: TreemapSeries;
+    prepared: PreparedTreemapSeries;
+    shape: PreparedTreemapData;
+    options: ChartSeriesOptions;
+    tooltipChunk: TreemapTooltipChunk;
+    interaction: TreemapInteractionItem;
+    allRaw: ChartSeries;
+    allPrepared: PreparedSeries;
+}>;

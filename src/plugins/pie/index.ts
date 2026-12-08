@@ -5,17 +5,20 @@ import type {
     RenderShapesArgs,
     SeriesPlugin,
 } from '~core/series/plugin';
+import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import type {ChartSeries, ChartSeriesOptions} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {PieFormatContext, PieSeries} from '../../types';
 
 import {pieDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {PieInteractionItem} from './interaction-types';
 import {preparePieData} from './prepare-data';
 import {preparePieSeries} from './prepare-pie-series';
 import type {PreparedPieSeries} from './prepared-series';
+import type {PieFormatContext, PieSeries} from './public-types';
 import {renderPie} from './renderer';
 import type {PieTooltipChunk, PreparedPieData} from './types';
 
@@ -25,27 +28,31 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult<PreparedPieData>> {
+}: PrepareShapeDataArgs<PreparedPieSeries, PreparedSeriesOptions, PreparedSeries>): Promise<
+    PrepareShapeDataResult<PreparedPieData[]>
+> {
     const data = await preparePieData({
-        series: series as PreparedPieSeries[],
+        series,
         boundsWidth,
         boundsHeight,
     });
-    return {renderData: data};
+    return {
+        renderData: data,
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
+    renderData,
     seriesOptions,
     dispatcher,
     registerCompletion,
     signal,
-}: RenderShapesArgs) {
+}: RenderShapesArgs<PreparedPieData[], PreparedSeriesOptions>) {
     return renderPie(
         {plot, labelsPlot},
-        preparedData as PreparedPieData[],
+        renderData,
         seriesOptions,
         dispatcher,
         registerCompletion,
@@ -55,23 +62,29 @@ function renderShapes({
 
 export const piePlugin = {
     type: 'pie',
-    optionsDefaults: pieDefaults,
-    getClipPath: () => false,
-    prepareSeries: ({series, seriesOptions, legend, colors}) =>
-        preparePieSeries({series: series as PieSeries[], seriesOptions, legend, colors}),
-    validate: ({series}) => {
-        series.data.forEach(({value}) => {
-            if (typeof value !== 'number' && value !== null) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_invalid-pie-data-value'),
-                });
-            }
-        });
+    series: {
+        optionsDefaults: pieDefaults,
+        validate: ({series}) => {
+            series.data.forEach(({value}) => {
+                if (typeof value !== 'number' && value !== null) {
+                    throw new ChartError({
+                        code: CHART_ERROR_CODE.INVALID_DATA,
+                        message: i18n('error', 'label_invalid-pie-data-value'),
+                    });
+                }
+            });
+        },
+        prepare: ({series, seriesOptions, legend, colors}) =>
+            preparePieSeries({series, seriesOptions, legend, colors}),
     },
-    getColorValue: (d) => d.value,
-    prepareShapeData,
-    renderShapes,
+    colorScale: {
+        getValue: (d) => d.value,
+    },
+    layers: {
+        getClipMode: () => false,
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -105,4 +118,14 @@ export const piePlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<PieSeries, PieTooltipChunk, PieFormatContext, PreparedPieData>;
+} satisfies SeriesPlugin<{
+    raw: PieSeries;
+    prepared: PreparedPieSeries;
+    shape: PreparedPieData;
+    options: ChartSeriesOptions;
+    tooltipChunk: PieTooltipChunk;
+    interaction: PieInteractionItem;
+    formatContext: PieFormatContext;
+    allRaw: ChartSeries;
+    allPrepared: PreparedSeries;
+}>;

@@ -13,11 +13,13 @@ import type {PreparedLegend, PreparedSeries} from '../../../core/series/types';
 import {createGradientColorResolver} from '../../../core/utils/gradient';
 import type {ZoomState} from '../../../core/zoom/types';
 import {getZoomedSeriesData} from '../../../core/zoom/zoom';
+import {areaPlugin} from '../../../plugins/area';
 import {getTooltipData} from '../../../plugins/area/get-tooltip-data';
 import {prepareAreaSeries} from '../../../plugins/area/prepare-area-series';
 import type {PreparedAreaData} from '../../../plugins/area/types';
 import {prepareAreaRangeSeries} from '../../../plugins/area-range/prepare-area-range-series';
 import type {PreparedAreaRangeData} from '../../../plugins/area-range/types';
+import {linePlugin} from '../../../plugins/line';
 import {prepareLineSeries} from '../../../plugins/line/prepare-line-series';
 import type {PreparedLineData} from '../../../plugins/line/types';
 import type {AreaSeries, LineSeries, LinearGradient} from '../../../types';
@@ -427,10 +429,17 @@ test('a single-value X zoom uses the actual clipping-neighbor geometry', async (
     expect(fills(after.points)).toEqual(fills(before.points));
 });
 
-test('custom plugins keep one prepareShapeData call per render', async () => {
-    const plugin = getSeriesPlugin('line');
-    const prepareShapeData = jest.fn(plugin.prepareShapeData);
-    registerSeriesPlugin({...plugin, prepareShapeData, prepareGradientGeometry: undefined});
+test('custom plugins keep one layer preparation call per render', async () => {
+    const plugin = linePlugin;
+    const prepareShapeData = jest.fn(plugin.layers.prepareData);
+    registerSeriesPlugin({
+        ...plugin,
+        layers: {
+            ...plugin.layers,
+            prepareData: prepareShapeData,
+            prepareGradientGeometry: undefined,
+        },
+    });
     try {
         const series = prepareLineSeries({
             ...options,
@@ -505,9 +514,15 @@ test.each([false, true])(
 );
 
 test('full gradient geometry is cached across zoom and range-slider preview renders', async () => {
-    const plugin = getSeriesPlugin('area');
-    const prepareGradientGeometry = jest.fn(plugin.prepareGradientGeometry);
-    registerSeriesPlugin({...plugin, prepareGradientGeometry});
+    const plugin = areaPlugin;
+    const prepareGradientGeometry = jest.fn(plugin.layers.prepareGradientGeometry);
+    registerSeriesPlugin({
+        ...plugin,
+        layers: {
+            ...plugin.layers,
+            prepareGradientGeometry: prepareGradientGeometry,
+        },
+    });
     try {
         const series = areas([1, 2, 3, 4, 5], [0, 0, 0, 0, 0]);
         const source = reference(
@@ -579,7 +594,7 @@ test('an unzoomed main pass supplies the gradient reference without projecting p
         ],
     });
     const source = reference(series);
-    const geometry = jest.spyOn(getSeriesPlugin('line'), 'prepareGradientGeometry');
+    const geometry = jest.spyOn(getSeriesPlugin('line').layers, 'prepareGradientGeometry');
     try {
         const before = await getShapes({
             ...source,

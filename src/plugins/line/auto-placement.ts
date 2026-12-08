@@ -13,12 +13,13 @@ import {evaluateCubicBezier} from '~core/utils/bezier';
 import {getSymbolBounds} from '~core/utils/symbol';
 import type {SymbolBounds} from '~core/utils/symbol';
 
-import type {HtmlItem, LabelData, LineSeriesDataLabelPlacementPosition} from '../../types';
+import type {HtmlItem, LabelData} from '../../types';
 
 import {hasNormalMarker} from './normal-marker';
 import {getLinePathPointFilter} from './path';
 import type {LinePathPoint} from './path';
 import type {PreparedLineSeries} from './prepared-series';
+import type {LineSeriesDataLabelPlacementPosition} from './public-types';
 import type {PointData} from './types';
 
 export const DEFAULT_PLACEMENT_ORDER: readonly LineSeriesDataLabelPlacementPosition[] = [

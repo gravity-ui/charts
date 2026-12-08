@@ -1,7 +1,9 @@
 import type {BasePreparedSeries} from '~core/series/types';
 
-import type {BaseTextStyle, ValueFormat, WaterfallSeries, WaterfallSeriesData} from '../../types';
+import type {BaseTextStyle, ValueFormat} from '../../types';
 import type {PreparedBarLabelPlacement} from '../bar-label-placement';
+
+import type {WaterfallSeries, WaterfallSeriesData} from './public-types';
 
 export type PreparedWaterfallSeriesData = WaterfallSeriesData & {index: number};
 

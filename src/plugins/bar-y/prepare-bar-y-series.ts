@@ -4,15 +4,16 @@ import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {getSeriesStackId, prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
+import type {ChartSeriesOptions} from '~core/types';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {BarYSeries, BarYSeriesData} from '../../types';
 import {resolveBarLabelPlacement} from '../bar-label-placement';
 import {resolveStackBarSizing} from '../bar-sizing';
 
 import {barYDefaults} from './defaults';
 import type {PreparedBarYSeries} from './prepared-series';
+import type {BarYSeries, BarYSeriesData} from './public-types';
 
 const DEFAULT_LABEL_PADDING = 7;
 
@@ -51,7 +52,7 @@ function prepareDataLabels(series: BarYSeries): PreparedBarYSeries['dataLabels']
     };
 }
 
-export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
+export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries, ChartSeriesOptions>) {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
 
     const preparedSeries = seriesList.map<

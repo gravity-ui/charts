@@ -9,11 +9,10 @@ import {getUniqId} from '../utils/misc';
 
 import {DEFAULT_LEGEND_SYMBOL_PADDING, DEFAULT_LEGEND_SYMBOL_SIZE} from './constants';
 import type {
+    BasePreparedSeries,
     PathLegendSymbol,
     PreparedLegendSymbol,
-    PreparedSeries,
     PreparedSeriesMarker,
-    StackedSeries,
 } from './types';
 
 export function prepareNormalMarker(
@@ -26,7 +25,7 @@ export function prepareNormalMarker(
     return marker;
 }
 
-export const getActiveLegendItems = (series: PreparedSeries[]) => {
+export const getActiveLegendItems = (series: Pick<BasePreparedSeries, 'legend' | 'visible'>[]) => {
     return [
         ...new Set(
             series.filter((s) => s.legend.enabled && s.visible).map((s) => s.legend.groupId),
@@ -34,7 +33,7 @@ export const getActiveLegendItems = (series: PreparedSeries[]) => {
     ];
 };
 
-export const getAllLegendItems = (series: PreparedSeries[]) => {
+export const getAllLegendItems = (series: Pick<BasePreparedSeries, 'legend'>[]) => {
     return [...new Set(series.filter((s) => s.legend.enabled).map((s) => s.legend.groupId))];
 };
 
@@ -57,9 +56,13 @@ export function prepareLegendSymbol(
 
 const getCommonStackId = memoize(getUniqId);
 
-export function getSeriesStackId(
-    series: Pick<StackedSeries, 'stackId' | 'stacking'> & {resolvedStackId?: string},
-) {
+export interface SeriesStack {
+    stackId?: string;
+    resolvedStackId?: string;
+    stacking?: 'normal' | 'percent';
+}
+
+export function getSeriesStackId(series: SeriesStack) {
     let stackId = series.resolvedStackId ?? series.stackId;
 
     if (!stackId) {
@@ -69,11 +72,11 @@ export function getSeriesStackId(
     return stackId;
 }
 
-export const getVisibleSeries = ({
+export const getVisibleSeries = <T extends Pick<BasePreparedSeries, 'legend' | 'visible'>>({
     preparedSeries,
     activeLegendItems,
 }: {
-    preparedSeries: PreparedSeries[];
+    preparedSeries: T[];
     activeLegendItems: string[];
 }) => {
     return preparedSeries.map((singleSeries) => {

@@ -11,16 +11,16 @@ export function getDomainForContinuousColorScale(args: {
     let min = Infinity;
     let max = -Infinity;
     for (const s of series) {
-        const {getColorValue} = getSeriesPlugin(s.type);
+        const getValue = getSeriesPlugin(s.type).colorScale?.getValue;
 
-        if (!getColorValue) {
+        if (!getValue) {
             throw Error(
                 `The method for calculation a domain for a continuous color scale for the "${s.type}" series is not defined`,
             );
         }
 
         for (const point of s.data) {
-            const value = Number(getColorValue(point));
+            const value = Number(getValue(point));
             if (Number.isFinite(value)) {
                 min = Math.min(min, value);
                 max = Math.max(max, value);

@@ -8,10 +8,11 @@ import {getBarBandContentSize, getBarLayout} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isBandScale} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
 
-import type {BarYSeriesData, ChartSeriesOptions} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import {barYDefaults} from './defaults';
 import type {PreparedBarYSeries} from './prepared-series';
+import type {BarYSeriesData} from './public-types';
 
 /**
  * BarY always filters out data with null or replace null by zero.

@@ -1,8 +1,8 @@
-import type {LayoutAlgorithm, SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from './base';
-import type {RectLegendSymbolOptions} from './legend';
+import type {LayoutAlgorithm, SERIES_TYPE} from '~core/constants';
+import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from '~core/types/chart/base';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
 export interface TreemapSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /** The name of the node (used in legend, tooltip etc). */
@@ -68,4 +68,19 @@ export interface TreemapSeries<T = MeaningfulAny> extends BaseSeries {
          */
         direction?: 'asc' | 'desc';
     };
+}
+
+export type TreemapSeriesOptions = {
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState;
+        inactive?: BasicInactiveState;
+    };
+};
+
+export interface TooltipDataChunkTreemap<T = MeaningfulAny> {
+    data: TreemapSeriesData<T>;
+    /** Resolved fill color of the hovered tile: point color, then level color, then series color. */
+    color?: string;
+    series: TreemapSeries<T>;
 }

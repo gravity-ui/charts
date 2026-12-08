@@ -1,6 +1,8 @@
 import {getFormattedValue} from '~core/utils/format';
 
-import type {AreaRangeSeriesData, ValueFormat} from '../../types';
+import type {ValueFormat} from '../../types';
+
+import type {AreaRangeSeriesData} from './public-types';
 
 export function formatAreaRange(args: {y0: number; y1: number; format?: ValueFormat}) {
     const {y0, y1, format} = args;

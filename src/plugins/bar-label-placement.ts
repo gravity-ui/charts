@@ -1,11 +1,12 @@
 import {i18n} from '~core/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
+
 import type {
     BarSeriesDataLabelPlacementFallback,
     BarSeriesDataLabelPlacementOptions,
     BarSeriesDataLabelPlacementPosition,
-} from '../types';
+} from './bar-data-labels';
 
 const POSITIONS: BarSeriesDataLabelPlacementPosition[] = ['outside', 'inside-end', 'inside-center'];
 

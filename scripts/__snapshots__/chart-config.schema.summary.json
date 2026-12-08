@@ -4,8 +4,10 @@
     "AreaMarkerSymbol",
     "AreaRangeSeries<JsonValue>",
     "AreaRangeSeriesData<JsonValue>",
+    "AreaRangeSeriesOptions",
     "AreaSeries<JsonValue>",
     "AreaSeriesData<JsonValue>",
+    "AreaSeriesOptions<JsonValue>",
     "AreaValueFormat<JsonValue>",
     "AxisCrosshair",
     "AxisPlotBand",
@@ -15,9 +17,11 @@
     "BarSeriesDataLabelPlacementPosition",
     "BarXSeries<JsonValue>",
     "BarXSeriesData<JsonValue>",
+    "BarXSeriesOptions<JsonValue>",
     "BarXValueFormat<JsonValue>",
     "BarYSeries<JsonValue>",
     "BarYSeriesData<JsonValue>",
+    "BarYSeriesOptions<JsonValue>",
     "BarYValueFormat<JsonValue>",
     "BaseDataLabels",
     "BaseTextStyle",
@@ -67,10 +71,12 @@
     "FormatUnitScaleEntry",
     "FunnelSeries<JsonValue>",
     "FunnelSeriesData<JsonValue>",
+    "FunnelSeriesOptions",
     "GradientStop",
     "Halo",
     "HeatmapSeries<JsonValue>",
     "HeatmapSeriesData<JsonValue>",
+    "HeatmapSeriesOptions",
     "JsonValue",
     "LineSeries<JsonValue>",
     "LineSeriesData<JsonValue>",
@@ -78,10 +84,12 @@
     "LineSeriesDataLabelPlacementPosition",
     "LineSeriesDataLabels",
     "LineSeriesInterpolation",
+    "LineSeriesOptions",
     "LinearGradient",
     "MeaningfulAny",
     "PieSeries<JsonValue>",
     "PieSeriesData<JsonValue>",
+    "PieSeriesOptions",
     "PieValueFormat<JsonValue>",
     "PlotBandAlign",
     "PlotLayerPlacement",
@@ -91,6 +99,7 @@
     "RadarSeries<JsonValue>",
     "RadarSeriesCategory",
     "RadarSeriesData<JsonValue>",
+    "RadarSeriesOptions",
     "RectLegendSymbolOptions",
     "SankeySeries<JsonValue>",
     "SankeySeriesData<JsonValue>",
@@ -99,6 +108,7 @@
     "ScatterClusterOptions",
     "ScatterSeries<JsonValue>",
     "ScatterSeriesData<JsonValue>",
+    "ScatterSeriesOptions",
     "SeriesColor",
     "SeriesInterpolation",
     "SplitPlotOptions",
@@ -107,6 +117,7 @@
     "TooltipRowCellItem",
     "TreemapSeries<JsonValue>",
     "TreemapSeriesData<JsonValue>",
+    "TreemapSeriesOptions",
     "ValueFormat",
     "ValueFormat<AreaFormatContext<JsonValue>>",
     "ValueFormat<BarXFormatContext<JsonValue>>",
@@ -114,8 +125,10 @@
     "ValueFormat<PieFormatContext<JsonValue>>",
     "WaterfallSeries<JsonValue>",
     "WaterfallSeriesData<JsonValue>",
+    "WaterfallSeriesOptions",
     "XRangeSeries<JsonValue>",
     "XRangeSeriesData<JsonValue>",
+    "XRangeSeriesOptions",
     "ZoomType"
   ],
   "properties": {
@@ -150,6 +163,7 @@
       "y0",
       "y1"
     ],
+    "AreaRangeSeriesOptions": ["lineWidth", "marker", "states"],
     "AreaSeries<JsonValue>": [
       "color",
       "cursor",
@@ -184,6 +198,7 @@
       "x",
       "y"
     ],
+    "AreaSeriesOptions<JsonValue>": ["annotation", "lineWidth", "marker", "stackLabels", "states"],
     "AxisCrosshair": [
       "color",
       "dashStyle",
@@ -253,6 +268,20 @@
       "x",
       "y"
     ],
+    "BarXSeriesOptions<JsonValue>": [
+      "annotation",
+      "barMaxWidth",
+      "barPadding",
+      "borderColor",
+      "borderRadius",
+      "borderWidth",
+      "dataSorting",
+      "groupPadding",
+      "opacity",
+      "stackGap",
+      "stackLabels",
+      "states"
+    ],
     "BarYSeries<JsonValue>": [
       "barMaxWidth",
       "barPadding",
@@ -285,6 +314,19 @@
       "tooltip",
       "x",
       "y"
+    ],
+    "BarYSeriesOptions<JsonValue>": [
+      "barMaxWidth",
+      "barPadding",
+      "borderColor",
+      "borderRadius",
+      "borderWidth",
+      "dataSorting",
+      "groupPadding",
+      "opacity",
+      "stackGap",
+      "stackLabels",
+      "states"
     ],
     "BaseDataLabels": ["allowOverlap", "enabled", "format", "html", "padding", "style"],
     "BaseTextStyle": ["fontColor", "fontSize", "fontWeight"],
@@ -518,6 +560,7 @@
       "tooltip",
       "value"
     ],
+    "FunnelSeriesOptions": ["states"],
     "GradientStop": ["color", "offset"],
     "Halo": ["enabled", "opacity", "size"],
     "HeatmapSeries<JsonValue>": [
@@ -545,6 +588,7 @@
       "x",
       "y"
     ],
+    "HeatmapSeriesOptions": ["borderColor", "borderWidth", "states"],
     "LinearGradient": ["angle", "stops", "type"],
     "LineSeries<JsonValue>": [
       "color",
@@ -590,6 +634,15 @@
       "placementFallback",
       "style"
     ],
+    "LineSeriesOptions": [
+      "annotation",
+      "dashStyle",
+      "lineWidth",
+      "linecap",
+      "linejoin",
+      "marker",
+      "states"
+    ],
     "PieSeries<JsonValue>": [
       "borderColor",
       "borderRadius",
@@ -621,6 +674,7 @@
       "value",
       "visible"
     ],
+    "PieSeriesOptions": ["states"],
     "PointMarkerOptions": ["borderColor", "borderWidth", "color", "enabled", "radius", "symbol"],
     "RadarMarkerOptions": ["borderColor", "borderWidth", "color", "enabled", "radius", "symbol"],
     "RadarSeries<JsonValue>": [
@@ -642,6 +696,7 @@
     ],
     "RadarSeriesCategory": ["key", "maxValue"],
     "RadarSeriesData<JsonValue>": ["color", "custom", "dataLabels", "tooltip", "value"],
+    "RadarSeriesOptions": ["marker", "states"],
     "RectLegendSymbolOptions": ["height", "padding", "radius", "width"],
     "SankeySeries<JsonValue>": [
       "cursor",
@@ -694,6 +749,7 @@
       "x",
       "y"
     ],
+    "ScatterSeriesOptions": ["states"],
     "SplitPlotOptions": ["title"],
     "StackLabelsOptions<JsonValue>": [
       "aggregation",
@@ -731,6 +787,7 @@
       "tooltip",
       "value"
     ],
+    "TreemapSeriesOptions": ["states"],
     "WaterfallSeries<JsonValue>": [
       "color",
       "connectors",
@@ -760,6 +817,7 @@
       "x",
       "y"
     ],
+    "WaterfallSeriesOptions": ["barMaxWidth", "barPadding", "states"],
     "XRangeSeries<JsonValue>": [
       "borderColor",
       "borderDashStyle",
@@ -787,6 +845,15 @@
       "x0",
       "x1",
       "y"
+    ],
+    "XRangeSeriesOptions": [
+      "barMaxWidth",
+      "barPadding",
+      "borderColor",
+      "borderDashStyle",
+      "borderRadius",
+      "borderWidth",
+      "states"
     ]
   }
 }

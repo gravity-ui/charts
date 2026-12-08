@@ -3,7 +3,7 @@ import isEqual from 'es-toolkit/compat/isEqual';
 import type {DomainAxis} from '~core/series/axis-contract';
 import {getDataCategoryValue} from '~core/utils';
 
-import type {AreaSeries, AreaSeriesData} from '../../types';
+import type {AreaSeries, AreaSeriesData} from './public-types';
 
 interface AreaStackSeries {
     data: readonly AreaSeriesData[];

@@ -1,8 +1,8 @@
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {ChartPointAnnotation} from './annotation';
-import type {BarSeriesDataLabelPlacementOptions} from './bar-data-labels';
+import type {SERIES_TYPE} from '~core/constants';
+import type {
+    ChartAnnotationSeriesOptions,
+    ChartPointAnnotation,
+} from '~core/types/chart/annotation';
 import type {
     BaseDataLabels,
     BaseSeries,
@@ -11,9 +11,18 @@ import type {
     CustomFormatContext,
     PercentageFormatContext,
     ValueFormat,
-} from './base';
-import type {RectLegendSymbolOptions} from './legend';
-import type {ChartSeriesOptions, ChartSeriesRangeSliderOptions, StackLabelsOptions} from './series';
+} from '~core/types/chart/base';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {
+    BasicHoverState,
+    BasicInactiveState,
+    ChartSeriesOptions,
+    ChartSeriesRangeSliderOptions,
+} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
+
+import type {BarSeriesDataLabelPlacementOptions} from '../bar-data-labels';
+import type {StackLabelsOptions} from '../stack-labels-types';
 
 export interface BarXSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -158,4 +167,85 @@ export interface BarXSeries<T = MeaningfulAny> extends BaseSeries {
      * Options to configure how this series appears and behaves in the Range Slider component.
      */
     rangeSlider?: ChartSeriesRangeSliderOptions;
+}
+
+export type BarXSeriesOptions<T = MeaningfulAny> = {
+    /**
+     * Default opacity of the bar fill and border. Does not affect normal data labels.
+     * Individual series and point opacity take precedence. Null resolves to 1.
+     * @minimum 0
+     * @maximum 1
+     * @default 1
+     */
+    opacity?: number | null;
+    /** Total labels for each visible stack, grouped by category, stackId and value axis. */
+    stackLabels?: StackLabelsOptions<T>;
+    /**
+     * The maximum allowed pixel width for a column.
+     * This prevents the columns from becoming too wide when there is a small number of points in the chart.
+     * Can be overridden by barMaxWidth on individual series.
+     * @default 50
+     */
+    barMaxWidth?: number;
+    /**
+     * Padding between each bar as a fraction of the space allocated per bar.
+     * Can be overridden by barPadding on individual series.
+     * @default 0.2
+     */
+    barPadding?: number;
+    /**
+     * Padding between each value groups, in x axis units
+     * @default 0.1
+     */
+    groupPadding?: number;
+    /**
+     * The width of the border in pixels, drawn inside each bar.
+     * Ignored in the range slider and when the bar width or height is at most twice the border width.
+     * Individual series options take precedence.
+     * @default 0
+     */
+    borderWidth?: number;
+    /**
+     * The border color. Defaults to `var(--gcharts-shape-border-color)`.
+     * Individual series options take precedence.
+     */
+    borderColor?: string;
+    /**
+     * The corner radius at the value end of each bar, in pixels.
+     * For stacks, only the outer ends of the positive and negative stacks are rounded.
+     * @default 0
+     */
+    borderRadius?: number;
+    /**
+     * The distance between the shapes of the stacked values, in pixels.
+     * @default 1
+     */
+    stackGap?: number;
+    dataSorting?: {
+        /**
+         * Determines what data value should be used to sort by.
+         * Possible values are undefined to disable, "name" to sort by series name or "y"
+         */
+        key?: 'name' | 'y' | undefined;
+        /**
+         * Sorting direction.
+         * @default 'asc'
+         */
+        direction?: 'asc' | 'desc';
+    };
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState;
+        /** Opacity multiplies the resolved bar opacity; SVG data labels use it directly. */
+        inactive?: BasicInactiveState;
+    };
+    /** Default annotation settings for all bar-x data points */
+    annotation?: ChartAnnotationSeriesOptions;
+};
+
+export interface TooltipDataChunkBarX<T = MeaningfulAny> {
+    data: BarXSeriesData<T>;
+    series: BarXSeries<T>;
+    /** Value share in the stack. Present only for percent stacking. */
+    percentage?: number;
 }

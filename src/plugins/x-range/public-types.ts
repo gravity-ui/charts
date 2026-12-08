@@ -1,8 +1,8 @@
-import type {DashStyle, SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from './base';
-import type {RectLegendSymbolOptions} from './legend';
+import type {DashStyle, SERIES_TYPE} from '~core/constants';
+import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from '~core/types/chart/base';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
 export interface XRangeSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -60,4 +60,50 @@ export interface XRangeSeries<T = MeaningfulAny> extends BaseSeries {
     legend?: BaseSeriesLegend & {
         symbol?: RectLegendSymbolOptions;
     };
+}
+
+export type XRangeSeriesOptions = {
+    /**
+     * Maximum interval height in pixels. The interval spans x0 to x1 on the X axis.
+     * @minimum 1
+     * @default 50
+     */
+    barMaxWidth?: number;
+    /**
+     * Vertical padding as a fraction of the space allocated to an interval.
+     * Larger values make thinner intervals centered on the same Y coordinate.
+     * @minimum 0
+     * @maximum 1
+     * @default 0.2
+     */
+    barPadding?: number;
+    /**
+     * The corner radius of the border surrounding each bar.
+     * @default 0
+     */
+    borderRadius?: number;
+    /**
+     * The width of the border surrounding each bar.
+     * @default 0
+     */
+    borderWidth?: number;
+    /**
+     * The color of the border surrounding each bar.
+     */
+    borderColor?: string;
+    /**
+     * The dash style of the border surrounding each bar.
+     * @default 'Solid'
+     */
+    borderDashStyle?: DashStyle;
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState;
+        inactive?: BasicInactiveState;
+    };
+};
+
+export interface TooltipDataChunkXRange<T = MeaningfulAny> {
+    data: XRangeSeriesData<T>;
+    series: XRangeSeries<T>;
 }

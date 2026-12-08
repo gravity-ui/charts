@@ -1,17 +1,12 @@
 import type {DashStyle, LineCap, LineJoin} from '~core/constants';
 import type {AnnotationAnchor, PreparedAnnotation} from '~core/series/types';
 import type {GradientShapeData, MarkerItem, SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkLine} from '~core/types';
 
-import type {
-    LabelData,
-    LineSeriesData,
-    LineSeriesLineBaseStyle,
-    SeriesInterpolation,
-} from '../../types';
+import type {LabelData, SeriesInterpolation} from '../../types';
 
 import type {PlacementSegment} from './auto-placement';
 import type {PreparedLineSeries} from './prepared-series';
+import type {LineSeriesData, LineSeriesLineBaseStyle, TooltipDataChunkLine} from './public-types';
 
 export interface PointData {
     annotation?: PreparedAnnotation;

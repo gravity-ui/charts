@@ -1,9 +1,9 @@
 import type {SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkRadar} from '~core/types';
 
-import type {LabelData, RadarSeriesData} from '../../types';
+import type {LabelData} from '../../types';
 
 import type {PreparedRadarSeries} from './prepared-series';
+import type {RadarSeriesData, TooltipDataChunkRadar} from './public-types';
 
 export type RadarLabelData = LabelData & {
     maxWidth: number;

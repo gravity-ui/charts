@@ -4,18 +4,20 @@ import type {
     RenderShapesArgs,
     SeriesPlugin,
 } from '~core/series/plugin';
+import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {CustomFormatContext} from '~core/types';
+import type {ChartSeries, ChartSeriesOptions} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {RadarSeries} from '../../types';
 
 import {radarDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {RadarInteractionItem} from './interaction-types';
 import {prepareRadarData} from './prepare-data';
 import {prepareRadarSeries} from './prepare-radar-series';
 import type {PreparedRadarSeries} from './prepared-series';
+import type {RadarSeries} from './public-types';
 import {renderRadar} from './renderer';
 import type {PreparedRadarData, RadarTooltipChunk} from './types';
 
@@ -23,71 +25,75 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult<PreparedRadarData>> {
+}: PrepareShapeDataArgs<PreparedRadarSeries, PreparedSeriesOptions, PreparedSeries>): Promise<
+    PrepareShapeDataResult<PreparedRadarData[]>
+> {
     const data = await prepareRadarData({
-        series: series as PreparedRadarSeries[],
+        series,
         boundsWidth,
         boundsHeight,
     });
-    return {renderData: data};
+    return {
+        renderData: data,
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
+    renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs) {
-    return renderRadar(
-        {plot, labelsPlot},
-        preparedData as PreparedRadarData[],
-        seriesOptions,
-        dispatcher,
-    );
+}: RenderShapesArgs<PreparedRadarData[], PreparedSeriesOptions>) {
+    return renderRadar({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
 }
 
 export const radarPlugin = {
     type: 'radar',
-    optionsDefaults: radarDefaults,
-    getClipPath: () => false,
-    validate: ({series, allSeries}) => {
-        if (
-            series.categories !== undefined &&
-            (!Array.isArray(series.categories) ||
-                !series.categories.every(
-                    (category) =>
-                        typeof category === 'object' &&
-                        category !== null &&
-                        !Array.isArray(category) &&
-                        typeof category.key === 'string',
-                ))
-        ) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: 'Radar series.categories must be an array of objects with a string key',
-            });
-        }
+    series: {
+        optionsDefaults: radarDefaults,
+        validate: ({series, allSeries}) => {
+            if (
+                series.categories !== undefined &&
+                (!Array.isArray(series.categories) ||
+                    !series.categories.every(
+                        (category) =>
+                            typeof category === 'object' &&
+                            category !== null &&
+                            !Array.isArray(category) &&
+                            typeof category.key === 'string',
+                    ))
+            ) {
+                throw new ChartError({
+                    code: CHART_ERROR_CODE.INVALID_DATA,
+                    message:
+                        'Radar series.categories must be an array of objects with a string key',
+                });
+            }
 
-        if (
-            !allSeries.some(
-                (item) =>
-                    item.type === 'radar' &&
-                    Array.isArray(item.categories) &&
-                    item.categories.length > 0,
-            )
-        ) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message:
-                    'Radar categories must be specified as a nonempty array in series.categories',
-            });
-        }
+            if (
+                !allSeries.some(
+                    (item) =>
+                        item.type === 'radar' &&
+                        Array.isArray(item.categories) &&
+                        item.categories.length > 0,
+                )
+            ) {
+                throw new ChartError({
+                    code: CHART_ERROR_CODE.INVALID_DATA,
+                    message:
+                        'Radar categories must be specified as a nonempty array in series.categories',
+                });
+            }
+        },
+        prepare: ({series, seriesOptions, legend, colors}) =>
+            prepareRadarSeries({series, seriesOptions, legend, colors}),
     },
-    prepareSeries: ({series, seriesOptions, legend, colors}) =>
-        prepareRadarSeries({series: series as RadarSeries[], seriesOptions, legend, colors}),
-    prepareShapeData,
-    renderShapes,
+    layers: {
+        getClipMode: () => false,
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -119,4 +125,13 @@ export const radarPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<RadarSeries, RadarTooltipChunk, CustomFormatContext, PreparedRadarData>;
+} satisfies SeriesPlugin<{
+    raw: RadarSeries;
+    prepared: PreparedRadarSeries;
+    shape: PreparedRadarData;
+    options: ChartSeriesOptions;
+    tooltipChunk: RadarTooltipChunk;
+    interaction: RadarInteractionItem;
+    allRaw: ChartSeries;
+    allPrepared: PreparedSeries;
+}>;

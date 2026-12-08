@@ -40,7 +40,7 @@ test.each([heatmapTargets, treemapTargets, sankeyTargets])(
     'empty shape groups have no exact targets',
     (getTargets) => {
         const plot = document.createElementNS(svgNamespace, 'g');
-        expect(getTargets({plot, markers: plot, preparedData: []})).toEqual([]);
+        expect(getTargets({plot, markers: plot, renderData: []})).toEqual([]);
     },
 );
 

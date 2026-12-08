@@ -1,7 +1,9 @@
 import type {BasePreparedAxisRelatedSeries, BasePreparedSeries} from '~core/series/types';
 
-import type {BarXSeries, BarXSeriesData, BarXValueFormat, BaseTextStyle} from '../../types';
+import type {BaseTextStyle} from '../../types';
 import type {PreparedBarLabelPlacement} from '../bar-label-placement';
+
+import type {BarXSeries, BarXSeriesData, BarXValueFormat} from './public-types';
 
 export type PreparedBarXSeries = {
     opacity: number;

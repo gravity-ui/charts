@@ -2,24 +2,25 @@
 
 import {scaleLinear, scaleOrdinal} from 'd3-scale';
 
-import {getTickValues} from '../../../components/AxisY/utils';
+import type {ChartSeries, LineSeries} from '~core/types';
+
 import type * as YTicks from '../../../components/AxisY/utils';
+import {getTickValues} from '../../../components/AxisY/utils';
 import type * as LinePlugin from '../../../plugins/line';
 import type {PreparedYAxis} from '../../axes/types';
 import {getPreparedXAxis} from '../../axes/x-axis';
 import {getPreparedYAxis} from '../../axes/y-axis';
 import {createXScale} from '../../scales/x-scale';
 import {createYScale} from '../../scales/y-scale';
-import type {ChartSeries, LineSeries} from '../../types';
-import {getXAxisTickValues} from '../../utils/axis/x-axis';
 import type * as XTicks from '../../utils/axis/x-axis';
+import {getXAxisTickValues} from '../../utils/axis/x-axis';
 import type {SeriesAxes} from '../axis-contract';
+import type * as AxisDomain from '../axis-domain';
 import {
     collectAxisCoordinateValues,
     getAxisCoordinateValues,
     getAxisDomainValues,
 } from '../axis-domain';
-import type * as AxisDomain from '../axis-domain';
 import {
     getAxisPaddingDefaults,
     getSeriesAxisRequirements,
@@ -171,11 +172,17 @@ test('axis opt-in and tick hooks work with an isolated registry', () => {
                 ],
             },
         ];
-        registry.registerSeriesPlugin({...linePlugin, axes: undefined});
+        registry.registerSeriesPlugin({
+            ...linePlugin,
+            axes: undefined,
+        });
         expect(domain.getAxisDomainValues(series, 'x')).toEqual([]);
-        registry.registerSeriesPlugin({...linePlugin, axes: false});
+        registry.registerSeriesPlugin({
+            ...linePlugin,
+            axes: false,
+        });
         expect(domain.getAxisDomainValues(series, 'y')).toEqual([]);
-        registry.registerSeriesPlugin({...linePlugin, axes: {}});
+        registry.registerSeriesPlugin({...linePlugin, axes: true});
         expect(domain.getAxisDomainValues(series, 'x')).toEqual([0, 10]);
         expect(domain.getAxisDomainValues(series, 'y')).toEqual([10, 30]);
 
@@ -186,7 +193,7 @@ test('axis opt-in and tick hooks work with an isolated registry', () => {
                 y: {getTicks: () => ({values: [15, 25]})},
             },
         });
-        const prepared = linePlugin.prepareSeries({
+        const prepared = linePlugin.series.prepare({
             series,
             colors: ['black'],
             colorScale: scaleOrdinal<string, string>().range(['black']),

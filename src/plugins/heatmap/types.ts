@@ -1,9 +1,9 @@
 import type {SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkHeatmap} from '~core/types';
 
-import type {BaseTextStyle, HeatmapSeriesData} from '../../types';
+import type {BaseTextStyle} from '../../types';
 
 import type {PreparedHeatmapSeries} from './prepared-series';
+import type {HeatmapSeriesData, TooltipDataChunkHeatmap} from './public-types';
 
 export type HeatmapItem = {
     x: number;

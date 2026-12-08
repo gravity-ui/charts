@@ -1,31 +1,163 @@
 # Adding a series plugin
 
-This guide covers built-in plugins in `src/plugins/<type>/`. Public external registration is still being migrated; the axis and viewport contracts already accept a plugin's own data types.
+A plugin owns its data preparation, geometry, rendering, defaults, and interaction. This example adds circles positioned in plot-relative pixels; axes and other capabilities can be added later.
 
-## 1. Define behavior and types
+{% note info %}
 
-Compare existing plugins and document each capability as **Supported**, **Limited**, or **Unsupported**, including relevant subfeatures:
+This guide covers adding a type to this repository. External registration and selective imports are not yet supported.
 
-- Coordinates: axis types, categories and sorting, bounds, reversed axes, multiple Y axes, split plots, and mixed series.
-- Viewport: X/Y/XY zoom, reset, range-slider previews, and missing-value modes.
-- Appearance: series/point colors, gradients, continuous scales, legend, SVG/HTML labels, markers, and hover/inactive states.
-- Interaction: tooltip headers/rows/formatters, sorting/totals, events, crosshair, annotations, and overlays.
+{% endnote %}
 
-Match established config names, units, defaults, and precedence. Keep specialized fields out of `Base*`. Define series, point, prepared-data, and tooltip types; update the built-in unions and public exports where needed. Keep registry boundaries typed.
+## 1. Define the configuration
 
-Define the prepared series in `src/plugins/<type>/prepared-series.ts` and include it in the `PreparedSeries` union in `src/core/series/types.ts`.
+Create `src/plugins/sample/public-types.ts`:
 
-## 2. Prepare data and geometry
+```typescript
+import type {BaseSeries, BaseSeriesLegend} from '~core/types/chart/base';
 
-Implement [SeriesPlugin](https://github.com/gravity-ui/charts/blob/main/src/core/series/plugin.ts): `prepareSeries`, `prepareShapeData`, and `renderShapes`. Add validation and optional capabilities as needed. Keep series-specific geometry in `plugins/<type>/` alongside its renderer and tooltip lookup.
+export interface SampleSeries extends BaseSeries {
+  type: 'sample';
+  name?: string;
+  legend?: BaseSeriesLegend;
+  data: {at: number; amount: number}[];
+}
+```
 
-Keep raw config, points, and callback payloads intact. Store derived values separately, hoist reusable calculations and measurements, and clean up subscriptions. Register derived point copies with `withSourcePoint`; use `getSourcePoint` for nested interaction payloads.
+Keep specialized settings on this type. Add fields to `Base*` only when every series implements them.
 
-### Axes
+## 2. Prepare and render
 
-Set `axes: true` for scalar X/Y coordinates; omit it for a series without Cartesian axes. An object enables both axes with optional per-axis policies.
+Create `src/plugins/sample/prepared-series.ts`. Shared chart code requires this metadata even when the legend is disabled:
 
-Use one `getData` adapter for custom coordinates or domains. This interval plugin exposes X endpoints while retaining scalar Y:
+```typescript
+import type {BasePreparedSeries} from '~core/series/types';
+import type {SampleSeries} from './public-types';
+
+export interface PreparedSampleSeries extends BasePreparedSeries {
+  type: SampleSeries['type'];
+  data: SampleSeries['data'];
+}
+```
+
+Then create `src/plugins/sample/index.ts`:
+
+```typescript
+import {select} from 'd3-selection';
+import type {SeriesPlugin} from '~core/series/plugin';
+import {prepareLegendSymbol} from '~core/series/utils';
+import {getUniqId} from '~core/utils/misc';
+import type {SampleSeries} from './public-types';
+import type {PreparedSampleSeries} from './prepared-series';
+
+interface SampleShape {
+  x: number;
+  y: number;
+  color: string;
+}
+
+export const samplePlugin = {
+  type: 'sample',
+  series: {
+    prepare: ({series, colorScale, legend}) =>
+      series.map((raw) => {
+        const name = raw.name ?? 'Samples';
+        return {
+          type: raw.type,
+          data: raw.data,
+          id: getUniqId(),
+          name,
+          color: colorScale(name),
+          visible: raw.visible ?? true,
+          legend: {
+            enabled: raw.legend?.enabled ?? legend.enabled,
+            groupId: raw.legend?.groupId ?? getUniqId(),
+            itemText: raw.legend?.itemText ?? name,
+            source: raw.legend,
+            symbol: prepareLegendSymbol({}),
+          },
+          cursor: raw.cursor ?? null,
+          tooltip: raw.tooltip,
+          custom: raw.custom,
+        };
+      }),
+  },
+  layers: {
+    prepareData: ({series}) => ({
+      renderData: series.flatMap((s) =>
+        s.data.map((point) => ({
+          x: point.at,
+          y: point.amount,
+          color: s.color,
+          htmlLabels: [],
+          markers: [],
+          annotations: [],
+          getHoverMarkers: () => [],
+        })),
+      ),
+    }),
+    render: ({plot, renderData}) => {
+      select(plot)
+        .selectAll<SVGCircleElement, SampleShape>('circle')
+        .data(renderData)
+        .join('circle')
+        .attr('cx', (point) => point.x)
+        .attr('cy', (point) => point.y)
+        .attr('r', 3)
+        .attr('fill', (point) => point.color);
+      return () => plot.replaceChildren();
+    },
+  },
+} satisfies SeriesPlugin<{
+  raw: SampleSeries;
+  prepared: PreparedSampleSeries;
+  shape: SampleShape;
+}>;
+```
+
+Use chart-unique prepared IDs across layers. Preserve an explicit ID if your series config provides one. A stable `legend.groupId` preserves selection across data updates.
+
+Keep raw configuration and original points intact. Store derived values separately; use `withSourcePoint` for derived point copies and `getSourcePoint` for nested callback payloads. Hoist reusable calculations and DOM measurements out of point loops.
+
+## 3. Connect the type
+
+- Add `SampleSeries` to `ChartSeries` and `SampleSeries['data'][number]` to `ChartSeriesData` in `src/core/types/chart/series.ts`.
+- Re-export the config type with `export type` from `src/core/types/index.ts`; add the identifier to `src/core/constants/chart-types.ts`.
+- Import and include `PreparedSampleSeries` in `PreparedSeries` in `src/core/series/types.ts`.
+- Import `samplePlugin` and call `registerSeriesPlugin(samplePlugin)` in `src/plugins/index.ts`. Import any plugin styles from its own entry point.
+
+After these changes, a chart can use:
+
+```typescript
+{
+  series: {
+    data: [{type: 'sample', name: 'Orders', data: [{at: 40, amount: 30}, {at: 80, amount: 60}]}],
+  },
+}
+```
+
+Declare namespace options as an exported type in the plugin’s `public-types.ts`. Reference the type from `ChartSeriesOptions` and add `options` to the plugin’s type map. Define defaults in the plugin’s `defaults.ts`. Assign them to `series.optionsDefaults`. Layer preparation and rendering receive nested defaults merged with user options; `series.prepare` receives raw options and resolves its own fallbacks. Keep defaults immutable.
+
+## 4. Add capabilities as needed
+
+Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
+
+- Add `markers`, `annotations`, `htmlLabels`, and `getHoverMarkers` to each shape or to a shared `SeriesShapeGroup`. Lower layers receive these label layouts in `otherLayers`. Draw layer-wide `svgLabels` in `labelsPlot`.
+- Tooltip and nearest-point hooks receive the entries from `renderData` or the group's `shapes` array. Declare `shapeGroup` in the type map if your renderer receives a group. Tooltip preparation returns chunks with prepared series. If the series is part of the public config, display hooks also accept the public chunks passed to `ChartTooltipContent`.
+- **Interaction:** independently implement `prepareNearestData` for chart queries and `getTargetElements` for painted SVG targets. Return original points; use `getClosestItem` for composite selections. Include permanent markers and exclude hover markers and labels.
+- **Axes:** `axes: true` enables scalar X/Y coordinates; [SeriesAxes](https://github.com/gravity-ui/charts/blob/main/src/core/series/axis-contract.ts) supports custom domains and ticks. Guard absent scales, choose the series' Y axis (default `0`), and add the split plot's top once to projected Y. Reuse `getXValue`/`getYValue` from `core/shapes/utils.ts`.
+- **Layout and viewport:** use `layers.getKey` for independent layers and `layers.getClipMode` for clipping. Provide `layers.prepareGradientGeometry` for full-series paint references.
+- **Zoom:** declare supported directions in `zoom`. Use `zoom.filterData` for custom filtering. When selection depends on peer series, `zoom.filterData` receives them in `seriesGroup` before viewport filtering, with their current legend visibility.
+- **Color scales:** provide `colorScale.getValue` to extract a raw point's value for the continuous color domain. Core converts the value to a number; the ordinal `colorScale` passed to `series.prepare` supplies series colors separately.
+
+`tooltip.prepareData` returns either selected `{chunks}` or `{xLookupPoints}` for core X-column selection. Preserve formatter fields in every lookup point. Mark at most one chunk `closest`; when `measureDistance` is true, measure distance to drawn geometry for that chunk and every lookup point. Define `rows`, optional `getValue`, `header`, and `getValueFormatContext` for content and formatting.
+
+Preparation may run for several layers and slider previews. Core calls render cleanup before container reuse or unmounting. Register delayed DOM work during rendering and respect `signal`; see [SeriesPlugin](https://github.com/gravity-ui/charts/blob/main/src/core/series/plugin.ts). Derive extracted hook arguments from `Parameters<SeriesPlugin<…>['layers']['prepareData']>[0]` to reuse the type map.
+
+The [custom-plugin fixture](https://github.com/gravity-ui/charts/blob/main/src/core/series/__tests__/fixtures/custom-plugin.ts) shows how grouped shapes can drive rendering, tooltip selection, and interaction.
+
+### Axis domains
+
+Use `getData` for custom coordinates or domains. This interval plugin supplies both X endpoints and uses scalar extraction for Y.
 
 ```typescript
 axes: {
@@ -39,9 +171,13 @@ axes: {
 },
 ```
 
-Return original coordinates in `values` and geometry extents, stack sums, or cumulative values in `domainValues`. An omitted domain uses the coordinates; omitted coordinates use scalar extraction. Empty arrays exclude contributions. Core supplies the plugin's ordered series for the current axis and selects visibility, including the all-hidden fallback.
+Return original coordinates in `values`. Supply `domainValues` when the domain needs different values, such as stack sums or cumulative totals. Omitting `domainValues` uses the coordinates. Omitting `values` uses scalar extraction. An empty array excludes that contribution.
+
+Core supplies the plugin's series in order for the current axis. It selects visible series and uses all series on that axis when every series is hidden.
 
 Declare baselines, band reserves, grid, and padding defaults through [SeriesAxis](https://github.com/gravity-ui/charts/blob/main/src/core/series/axis-contract.ts). Use optional `getFixedDomain` for bounds imposed by configuration and `getTicks` for exceptional ticks. Core combines requests, builds scales, and handles label collisions.
+
+### Axis padding
 
 Implement `measureBounds` when a series needs space for geometry such as markers or outside labels. It receives visible prepared series and preliminary scales. Return pixel distances from each projected anchor to the edges of its geometry. Core combines the measurements and expands free domain boundaries.
 
@@ -49,82 +185,10 @@ Mark geometry that can use a placement fallback, such as outside labels, as `opt
 
 `expandableAxes` identifies the X and Y boundaries that can move. A missing `min` or `max` means that end is fixed. Each edge's `autoPadding` flag indicates whether the axis requests automatic padding there. A plugin can use that flag to measure markers only when automatic padding is enabled.
 
-### Zoom and preprocessing
+## 5. Verify and document
 
-Omit `zoom.filterData` for scalar point filtering. Otherwise return `{data, shapeData?}`: selected samples and optional original anchors needed to draw crossing geometry.
+Test supported behavior through `Chart`: mixed series, legend selection, original-point callbacks, data replacement, resize, and cleanup. Reuse existing boundary tests; check any new layout math with empty, zero, oversized, and negative space. Test registration in isolation from Jest's built-in setup.
 
-Use `seriesGroup` when point selection depends on other series of the same type. It includes the current series and its peers before viewport filtering, with their current legend visibility flags.
+Run type checking, focused tests, Docker visual checks, and `npm run test:chart-config`; inspect changed snapshots, the standalone declaration, and JSON Schema. Add a Storybook story and a guide with a live `docs/examples` example for the supported configuration; see [Local development](../development.md#documentation-examples).
 
-Reuse `filterPoints` for coordinate readers, interval predicates, path mode, and filtering by dimension. Supply `isDefined` for path gaps and remove connected missing points before filtering. Stacked plugins filter their category dimension.
-
-Filtering and axis data share `viewport`: axis types, categories, and selected ranges. An absent range is unfiltered; `excluded` marks a plot outside the active brush. Derive domains from visible geometry, accounting for retained anchors outside the viewport. `plugins/path-domain.ts` clips straight curve segments from the renderer's factory; smooth curves retain sample-based domains through `getDomainPoints`. Core reuses Y contributions for layout and rendering.
-
-{% note info %}
-
-Line additionally checks the rendered path when an XY selection contains no samples, including segments entering adjacent rectangle edges. Area and area-range retain neighbors and full-axis crossings; they do not perform this complete geometry check. Area-range Y filtering tests each sample's interval, so a band crossing only between samples may be rejected.
-
-{% endnote %}
-
-Keep sorting and missing-value handling in the plugin and consistent with rendering. Area sorts X after category normalization.
-
-## 3. Render layers and labels
-
-Default grouping puts a plugin's series in one layer. Optional `getLayerKey({series, seriesKey})` selects a layer per occurrence; equal keys share a layer, and returning `seriesKey` creates an independent layer. Keys must be stable and chart-unique; collisions across plugin types throw `ChartError`.
-
-Core retains member order, orders layers by first occurrence, prepares them in reverse order for label reservations, and renders forward. Preserve shared stack/group geometry when partitioning layers.
-
-Render geometry into `plot` and SVG labels into `labelsPlot`. Labels sit above shapes and markers. Optional `getClipPath` selects `'bounds'` (default), `'horizontal'`, or `false`.
-
-Use `renderDataLabels` to render prepared SVG labels. It applies the hanging baseline automatically and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
-
-{% note info %}
-
-Clipping applies to shapes and SVG labels. Marker, annotation, and HTML-label layers are separate. Line previews use bounds clipping.
-
-{% endnote %}
-
-Keep main geometry synchronous. Register delayed DOM work with `registerCompletion` during rendering so `reflow()` waits for it. Check `signal` before inserting delayed nodes and return cleanup when needed.
-
-## 4. Add interaction lookup
-
-Implement `interaction.prepareNearestData` for unfiltered `{position, item}` candidates and `interaction.getTargetElements` for painted SVG elements. Include permanent markers, exclude labels/hover decorations/connectors, and preserve item identity across multiple SVG parts. Use `getClosestItem` when a composite selection needs conversion.
-
-Keep adapters and payload types in the plugin's `interaction.ts` and `interaction-types.ts`. Shared interaction APIs stay generic; avoid importing plugin payload types into shared code or public barrels.
-
-Return prepared shapes as `renderData` from `prepareShapeData`. Use an array when each entry owns its labels and markers, or a group with a `shapes` array when the layer shares them. Core passes the shapes for each plugin as read-only data to `tooltip.prepareData` and `interaction.prepareNearestData`. Omit `tooltip` for a series that only needs chart interaction.
-
-Return either `{chunks}` with selected rows or `{xLookupPoints}` for shared X-column selection from `tooltip.prepareData`. Mark at most one own chunk `closest`. When `measureDistance` is true, that chunk and every lookup point must report pixel distance to the drawn geometry; hits report zero. Core chooses the nearest active chunk, preferring the upper layer on ties, and strips distance from public callbacks. X lookups compete in the nearest column before the Y rule applies.
-
-Measure strokes, interpolation, rounded corners, and marker contours using shared geometry/symbol helpers. Cache reusable geometry per prepared item. Skip distance work when `measureDistance` is false unless needed for the plugin's own selection. Active selection and hover highlighting are independent.
-
-## 5. Define tooltip content
-
-- Return raw values from `tooltip.getValue` for sorting/totals. Preserve missing values and resolve category indices with `getTooltipAxisValue`. The default reads scalar `value` or Y; totals sum numeric values.
-- Supply default `rows` as an array or per-chunk function. Explicit `tooltip.rows` replaces them. Keep row values and custom-formatter context separate from sorting values; use `source: 'color'` for swatches and format values once.
-- Omit `header` for headerless series. Otherwise provide `header.getValue`, with `axis` for category/date formatting. Reuse the X/Y/scalar tooltip helpers.
-
-In mixed tooltips the highest header priority wins; ties keep the first chunk. Existing X, horizontal-series, and radar headers use priorities 0, 1, and 2. Set `requiresFormat` for headers that need an explicit `headerFormat`.
-
-{% note info %}
-
-A missing header value can be replaced by a custom formatter. An omitted header or unresolved category suppresses it. Explicit `headerFormat` overrides automatic formatting and reaches custom renderers with the original chunks.
-
-{% endnote %}
-
-## 6. Register and integrate
-
-Register the plugin in [plugins/index.ts](https://github.com/gravity-ui/charts/blob/main/src/plugins/index.ts). If the series has default options, define them in its `defaults.ts` and assign them to `optionsDefaults` on the plugin. Chart preparation merges `series.options[type]` over these defaults, including nested fields.
-
-Put series-specific styles in the plugin's `styles.scss` and import it from the plugin's `index.ts`.
-
-Trace shared axes, scales, layers, zoom, and tooltip consumers. Extend the plugin contract when necessary; keep series-name branches and implementation imports out of shared runtime code.
-
-## 7. Verify behavior
-
-Test declared capabilities and affected existing plugins, including mixed charts, visibility/data updates, resize, zoom, and slider previews. Check empty data, zero-sized plots, oversized requests, and negative computed space where relevant.
-
-Run `npm run typecheck`, focused unit tests, Docker visual tests, and `npm run test:chart-config`. Inspect changed snapshots, the standalone declaration, and JSON Schema; preserve unrelated baselines. Test registration separately from Jest's global built-in setup.
-
-## 8. Document usage
-
-Add a Storybook story, a series guide with a runnable `docs/examples` example, API-doc exports, and navigation/registry entries. Explain common configuration and supported limitations; keep edge-case combinations in stories and tests.
+Keep series-specific decisions inside plugins. Extend the contract when necessary rather than adding series-name branches to shared runtime.

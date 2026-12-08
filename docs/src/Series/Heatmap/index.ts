@@ -1,1 +1,1 @@
-export * from '../../../../src/core/types/chart/heatmap';
+export type {HeatmapSeriesData, HeatmapSeries} from '../../../../src/plugins/heatmap/public-types';

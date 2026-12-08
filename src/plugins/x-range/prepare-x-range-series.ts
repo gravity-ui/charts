@@ -5,14 +5,16 @@ import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
+import type {ChartSeriesOptions} from '~core/types';
 import {getUniqId} from '~core/utils';
-
-import type {XRangeSeries} from '../../types';
 
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
+import type {XRangeSeries} from './public-types';
 
-export function prepareXRangeSeries(args: PrepareSeriesArgs<XRangeSeries>): PreparedXRangeSeries[] {
+export function prepareXRangeSeries(
+    args: PrepareSeriesArgs<XRangeSeries, ChartSeriesOptions>,
+): PreparedXRangeSeries[] {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
 
     return seriesList.map<PreparedXRangeSeries>((series) => {

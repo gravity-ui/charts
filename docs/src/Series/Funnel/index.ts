@@ -1,1 +1,1 @@
-export * from '../../../../src/core/types/chart/funnel';
+export type {FunnelSeriesData, FunnelSeries} from '../../../../src/plugins/funnel/public-types';

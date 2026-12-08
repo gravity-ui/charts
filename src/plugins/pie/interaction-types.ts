@@ -1,4 +1,6 @@
-import type {ChartInteractionSeries, MeaningfulAny, PieSeriesData} from '~core/types';
+import type {ChartInteractionSeries, MeaningfulAny} from '~core/types';
+
+import type {PieSeriesData} from './public-types';
 
 export interface PieInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'pie'>;

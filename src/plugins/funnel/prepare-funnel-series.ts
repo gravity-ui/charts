@@ -3,13 +3,14 @@ import get from 'es-toolkit/compat/get';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
-import type {PreparedLegendOptions, PreparedSeries} from '~core/series/types';
+import type {PreparedLegendOptions} from '~core/series/types';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 
-import type {ChartSeriesOptions, FunnelSeries} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedFunnelSeries} from './prepared-series';
+import type {FunnelSeries} from './public-types';
 
 type PrepareFunnelSeriesArgs = {
     series: FunnelSeries[];
@@ -32,7 +33,7 @@ export function prepareFunnelSeries(args: PrepareFunnelSeriesArgs) {
     const isConnectorsEnabled =
         series.connectors?.enabled ?? (isTrapezoid ? userSpecifiedHeight : true);
 
-    const preparedSeries: PreparedSeries[] = series.data.map<PreparedFunnelSeries>((dataItem) => {
+    const preparedSeries = series.data.map<PreparedFunnelSeries>((dataItem) => {
         const id = getUniqId();
         const color = dataItem.color || colorScale(dataItem.name);
         const result: PreparedFunnelSeries = {

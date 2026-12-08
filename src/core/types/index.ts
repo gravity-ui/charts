@@ -15,14 +15,57 @@ export * from './chart/base';
 export * from './chart/chart';
 export * from './chart/interaction';
 export * from './chart/legend';
-export * from './chart/pie';
-export * from './chart/scatter';
-export * from './chart/bar-data-labels';
-export * from './chart/bar-x';
-export * from './chart/bar-y';
-export * from './chart/area';
-export * from './chart/area-range';
-export * from './chart/line';
+export type {
+    PieSeriesData,
+    ConnectorShape,
+    ConnectorCurve,
+    PieFormatContext,
+    PieValueFormat,
+    PieSeries,
+} from '../../plugins/pie/public-types';
+export type {
+    ScatterClusterData,
+    ScatterClusterLayoutAlgorithmOptions,
+    ScatterClusterDataLabelsOptions,
+    ScatterClusterOptions,
+    ScatterSeriesData,
+    ScatterSeries,
+} from '../../plugins/scatter/public-types';
+export type {
+    BarSeriesDataLabelPlacementPosition,
+    BarSeriesDataLabelPlacementFallback,
+    BarSeriesDataLabelPlacementOptions,
+} from '../../plugins/bar-data-labels';
+export type {
+    BarXSeriesData,
+    BarXFormatContext,
+    BarXValueFormat,
+    BarXSeries,
+} from '../../plugins/bar-x/public-types';
+export type {
+    BarYSeriesData,
+    BarYFormatContext,
+    BarYValueFormat,
+    BarYSeries,
+} from '../../plugins/bar-y/public-types';
+export type {
+    AreaSeriesData,
+    AreaMarkerSymbol,
+    AreaMarkerOptions,
+    AreaFormatContext,
+    AreaValueFormat,
+    AreaSeries,
+} from '../../plugins/area/public-types';
+export type {AreaRangeSeriesData, AreaRangeSeries} from '../../plugins/area-range/public-types';
+export type {
+    LineSeriesData,
+    LineSeriesLineBaseStyle,
+    LineSeriesInterpolation,
+    LineSeriesDataLabelPlacementPosition,
+    LineSeriesDataLabelPlacementFallback,
+    LineSeriesDataLabels,
+    LineSeries,
+} from '../../plugins/line/public-types';
 export * from './chart/interpolation';
 export * from './chart/series';
 export * from './chart/split';
@@ -30,15 +73,21 @@ export * from './chart/title';
 export * from './chart/tooltip';
 export * from './chart/zoom';
 export * from './chart/halo';
-export * from './chart/treemap';
-export * from './chart/waterfall';
-export * from './chart/sankey';
-export * from './chart/radar';
-export * from './chart/heatmap';
-export * from './chart/funnel';
+export type {TreemapSeriesData, TreemapSeries} from '../../plugins/treemap/public-types';
+export type {WaterfallSeriesData, WaterfallSeries} from '../../plugins/waterfall/public-types';
+export type {SankeySeriesData, SankeySeries} from '../../plugins/sankey/public-types';
+export type {
+    RadarSeriesData,
+    RadarSeriesCategory,
+    RadarMarkerSymbol,
+    RadarMarkerOptions,
+    RadarSeries,
+} from '../../plugins/radar/public-types';
+export type {HeatmapSeriesData, HeatmapSeries} from '../../plugins/heatmap/public-types';
+export type {FunnelSeriesData, FunnelSeries} from '../../plugins/funnel/public-types';
 export * from './chart/gradient';
 export * from './chart/brush';
-export * from './chart/x-range';
+export type {XRangeSeriesData, XRangeSeries} from '../../plugins/x-range/public-types';
 
 /** T is point custom metadata; TItem describes the interaction results produced by this chart. */
 export interface ChartData<

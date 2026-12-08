@@ -1,9 +1,9 @@
 import type {SeriesShapeGroup} from '~core/shapes/types';
-import type {TooltipDataChunkScatter} from '~core/types';
 
-import type {HtmlItem, LabelData, ScatterClusterData, ScatterSeriesData} from '../../types';
+import type {HtmlItem, LabelData} from '../../types';
 
 import type {PreparedScatterSeries} from './prepared-series';
+import type {ScatterClusterData, ScatterSeriesData, TooltipDataChunkScatter} from './public-types';
 
 interface PointData {
     x: number;

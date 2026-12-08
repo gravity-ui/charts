@@ -1,7 +1,9 @@
 import type {LayoutAlgorithm} from '~core/constants';
 import type {BasePreparedSeries} from '~core/series/types';
 
-import type {BaseTextStyle, TreemapSeries, TreemapSeriesData, ValueFormat} from '../../types';
+import type {BaseTextStyle, ValueFormat} from '../../types';
+
+import type {TreemapSeries, TreemapSeriesData} from './public-types';
 
 export type PreparedTreemapSeries = {
     type: TreemapSeries['type'];

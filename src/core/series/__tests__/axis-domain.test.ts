@@ -27,7 +27,10 @@ it('groups contributions once per plugin, retaining series order, references and
         }));
         registry.registerSeriesPlugin({
             ...linePlugin,
-            axes: {x: {baseline: 0, getData: getValues}, y: {getData: getValues}},
+            axes: {
+                x: {baseline: 0, getData: getValues},
+                y: {getData: getValues},
+            },
         });
         registry.registerSeriesPlugin(xRangePlugin);
         const series: ChartSeries[] = [

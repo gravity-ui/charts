@@ -6,8 +6,8 @@ import type {Dispatch} from 'd3-dispatch';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {getSeriesLayers} from '~core/series/layers';
-import type {SeriesPlugin} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import type {ShapeLabels, ShapesBySeriesType} from '~core/shapes/types';
 import {getClipPathIdByBounds} from '~core/shapes/utils';
@@ -54,7 +54,7 @@ function captureGradientStates(reference: GradientLayoutReference, geometry: Gra
     for (const item of getOnlyVisibleSeries(reference.series)) {
         if (
             !hasGradient(item) ||
-            !getSeriesPlugin(item.type).prepareGradientGeometry ||
+            !getSeriesPlugin(item.type).layers.prepareGradientGeometry ||
             !('yAxis' in item) ||
             !reference.xScale
         )
@@ -94,9 +94,9 @@ function getGradientStates(
             const series = getOnlyVisibleSeries(reference.series);
             for (const [type, items] of group(series, (item) => item.type)) {
                 const plugin = getSeriesPlugin(type);
-                if (!items.some(hasGradient) || !plugin.prepareGradientGeometry) continue;
+                if (!items.some(hasGradient) || !plugin.layers.prepareGradientGeometry) continue;
                 geometry.push(
-                    ...(await plugin.prepareGradientGeometry({
+                    ...(await plugin.layers.prepareGradientGeometry({
                         ...reference,
                         series: items,
                         allSeries: series,
@@ -116,7 +116,7 @@ function IS_OUTSIDE_BOUNDS() {
 }
 
 function resolveClipPathId(args: {
-    plugin: SeriesPlugin;
+    plugin: RegisteredSeriesPlugin;
     clipPathId: string;
     isRangeSlider?: boolean;
     yAxis: PreparedYAxis[];
@@ -124,7 +124,8 @@ function resolveClipPathId(args: {
 }) {
     const {plugin, clipPathId, isRangeSlider, yAxis, zoomState} = args;
     const clip =
-        plugin.getClipPath?.({isRangeSlider: Boolean(isRangeSlider), yAxis, zoomState}) ?? 'bounds';
+        plugin.layers.getClipMode?.({isRangeSlider: Boolean(isRangeSlider), yAxis, zoomState}) ??
+        'bounds';
     return clip === false
         ? undefined
         : getClipPathIdByBounds({clipPathId, bounds: clip === 'horizontal' ? clip : undefined});
@@ -221,7 +222,7 @@ export async function getShapes(args: Args) {
         const seriesType = chartSeries[0].type;
         const plugin = getSeriesPlugin(seriesType);
 
-        const {renderData, labels, gradientGeometry} = await plugin.prepareShapeData({
+        const {renderData, svgLabels, gradientGeometry} = await plugin.layers.prepareData({
             series: chartSeries,
             boundsWidth,
             boundsHeight,
@@ -269,8 +270,9 @@ export async function getShapes(args: Args) {
                 onRenderError={onRenderError}
                 plugin={plugin}
                 isRangeSlider={isRangeSlider}
+                renderData={renderData}
                 preparedData={preparedData}
-                labels={labels}
+                svgLabels={svgLabels}
                 boundsWidth={boundsWidth}
                 boundsHeight={boundsHeight}
                 clipPathId={resolvedClipPathId}
@@ -289,8 +291,8 @@ export async function getShapes(args: Args) {
             });
         }
         layers.push(...preparedData);
-        if (labels?.length) {
-            layers.push({svgLabels: labels, htmlLabels: []});
+        if (svgLabels?.length) {
+            layers.push({svgLabels: svgLabels, htmlLabels: []});
         }
     }
 
