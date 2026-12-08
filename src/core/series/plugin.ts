@@ -8,7 +8,6 @@ import type {
     ChartXAxis,
     ChartYAxis,
     CustomFormatContext,
-    MeaningfulAny,
     TooltipDataChunk,
     TooltipRowCellItem,
     ValueFormat,
@@ -19,7 +18,7 @@ import type {ZoomType} from '../constants';
 import type {PreparedSplit} from '../layout/split-types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
-import type {SeriesShapeData, ShapeLabels, SvgLabel, TooltipItemData} from '../shapes/types';
+import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../shapes/types';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
 import type {GradientGeometry} from '../utils/gradient-reference';
 import type {NearestCandidate, PrepareNearestDataArgs} from '../utils/nearest-point';
@@ -76,16 +75,20 @@ export interface PrepareShapeDataArgs {
     allSeries?: PreparedSeries[];
 }
 
-export interface PrepareShapeDataResult {
-    renderData: SeriesShapeData[];
-    tooltipItems: TooltipItemData[];
+export interface PrepareShapeDataResult<TShape extends object = object> {
+    /**
+     * Prepared shapes, either a flat array or a group with shared labels and markers.
+     * Core passes the array entries or the group's `shapes` to `tooltip.prepareData`
+     * and `interaction.prepareNearestData`.
+     */
+    renderData: (SeriesShapeData & TShape)[] | SeriesShapeGroup<TShape>;
     /** Reuse projected paint geometry as the full-series reference when the view is unfiltered. */
     gradientGeometry?: GradientGeometry[];
     /** Labels belonging to the whole plugin layer, independent of any one series. */
     labels?: SvgLabel[];
 }
 
-export interface GetTooltipValueArgs<TTooltipChunk extends TooltipDataChunk = TooltipDataChunk> {
+export interface GetTooltipValueArgs<TTooltipChunk = TooltipDataChunk> {
     item: TTooltipChunk;
     xAxis?: ChartXAxis | null;
     /** Y axis assigned to this item's series (defaults to axis 0). */
@@ -130,8 +133,9 @@ export interface ValidateSeriesArgs<T = ChartSeries> {
 
 export interface SeriesPlugin<
     T extends ChartSeries = ChartSeries,
-    TTooltipChunk extends TooltipDataChunk = TooltipDataChunk,
+    TPreparedTooltipChunk extends {data: unknown; series: object} = TooltipDataChunk,
     TFormatContext extends CustomFormatContext = CustomFormatContext,
+    TShape extends object = object,
 > {
     // --- Metadata ---
 
@@ -187,7 +191,7 @@ export interface SeriesPlugin<
     /** Computes shape data (geometry, labels, markers) once per render. */
     prepareShapeData(
         args: PrepareShapeDataArgs,
-    ): PrepareShapeDataResult | Promise<PrepareShapeDataResult>;
+    ): PrepareShapeDataResult<TShape> | Promise<PrepareShapeDataResult<TShape>>;
 
     /** Full-series geometry for paints anchored before visible-range filtering. Omit for solid paints. */
     prepareGradientGeometry?(
@@ -203,75 +207,104 @@ export interface SeriesPlugin<
 
     interaction?: {
         /** All eligible reference positions, without tooltip filtering or per-plugin selection. */
-        prepareNearestData(args: PrepareNearestDataArgs<MeaningfulAny>): NearestCandidate[];
+        prepareNearestData: (args: PrepareNearestDataArgs<NoInfer<TShape>>) => NearestCandidate[];
         /** Enumerates series geometry and data, excluding labels, halos and connectors. */
         getTargetElements(args: InteractionElementsArgs): InteractionElement[];
         /** Converts a selection containing multiple data parts into its public item. */
-        getClosestItem?(item: TTooltipChunk): ChartInteractionItem;
+        getClosestItem?(item: NoInfer<TPreparedTooltipChunk>): ChartInteractionItem;
     };
 
     // --- Tooltip ---
 
-    tooltip: {
-        /**
-         * Returns tooltip data for a given pointer position and prepared series.
-         * When `measureDistance` is `true`, the `closest` chunk and every lookup point must set
-         * `distance`: the pixel distance from the pointer to the drawn shape of its series, `0`
-         * when the pointer is inside it. In mixed charts only the `closest` chunk with the
-         * smallest distance stays `closest`. When `measureDistance` is `false`, the distance
-         * is not compared: skip measuring it unless the plugin needs the measurement to pick its
-         * own candidate (scatter does); a constant `0` of hit-test plugins is fine.
-         */
-        prepareData: GetTooltipDataFn;
-        /**
-         * Unformatted value used by built-in sorting and totals. Resolve category indices to names.
-         * Omit to use the point's scalar value, or its Y value for axis-based points.
-         */
-        getValue?(args: GetTooltipValueArgs<TTooltipChunk>): AxisDomainValue;
-        /** Omit for series without a tooltip header. */
-        header?: {
-            /** Unformatted header value, resolved once before applying headerFormat. */
-            getValue(args: GetTooltipValueArgs<TTooltipChunk>): AxisDomainValue;
-            /** Visibility override for a point's group when determining the default header format. */
-            getPointGroupEnabled?(args: {
-                data: T['data'][number];
-                series: T | Extract<PreparedSeries, {type: T['type']}>;
-            }): boolean | undefined;
-            /** Axis supplying this header's value and category formatting context. */
-            axis?: 'x' | 'y';
-            /** Require an explicit headerFormat before displaying this header. Defaults to false. */
-            requiresFormat?: boolean;
-            /** Higher priorities win in mixed tooltips; ties keep the first hovered chunk. Defaults to 0. */
-            priority?: number;
-        };
-        /**
-         * Returns series-specific fields passed to a custom tooltip value formatter.
-         * The shared tooltip renderer supplies `value`; plugins own all other context.
-         */
-        getValueFormatContext?(chunk: TTooltipChunk): Omit<TFormatContext, 'value'>;
-        /**
-         * Default tooltip row definitions for each data chunk.
-         *
-         * - Static array: every chunk renders the same set of rows.
-         * - Function: called per chunk, allowing conditional extra rows
-         *   (e.g. waterfall adds a "Subtotal" row for non-total bars).
-         *
-         * Each entry maps to one rendered `<tr>`. Explicit `tooltip.rows` replaces this list.
-         */
-        rows:
-            | ReadonlyArray<TooltipRowDef>
-            // A method signature lets the registry store plugins with distinct chunk types.
-            | {getRows(chunk: TTooltipChunk): ReadonlyArray<TooltipRowDef>}['getRows'];
-    };
+    /** Display hooks accept prepared chunks and public input to `ChartTooltipContent`. */
+    tooltip?: SeriesPluginTooltip<
+        TShape,
+        TPreparedTooltipChunk,
+        NoInfer<TPreparedTooltipChunk> | Extract<TooltipDataChunk, {series: {type: T['type']}}>,
+        T['data'][number],
+        T | Extract<PreparedSeries, {type: T['type']}>,
+        TFormatContext
+    >;
 }
 
-export interface PluginTooltipRowCell extends TooltipRowCellItem {
+export interface SeriesPluginTooltip<
+    TShape,
+    TPreparedChunk extends {data: unknown; series: object},
+    TDisplayChunk,
+    TPoint,
+    THeaderSeries,
+    TFormatContext extends CustomFormatContext = CustomFormatContext,
+> {
+    /**
+     * Returns tooltip data for a given pointer position and prepared series.
+     * Return either selected chunks or X-aligned lookup points, never both. Multiple
+     * chunks/rows are supported within the selected strategy; core does not deduplicate them.
+     * When `measureDistance` is `true`, the `closest` chunk and every lookup point must set
+     * `distance`: the pixel distance from the pointer to the drawn shape of its series, `0`
+     * when the pointer is inside it. In mixed charts only the `closest` chunk with the
+     * smallest distance stays `closest`. When `measureDistance` is `false`, the distance
+     * is not compared: skip measuring it unless the plugin needs the measurement to pick its
+     * own candidate (scatter does); a constant `0` of hit-test plugins is fine.
+     */
+    prepareData: GetTooltipDataFn<NoInfer<TShape>, TPreparedChunk>;
+
+    /**
+     * Unformatted value used by built-in sorting and totals. Resolve category indices to names.
+     * Omit to use the point's scalar value, or its Y value for axis-based points.
+     */
+    getValue?: (args: GetTooltipValueArgs<TDisplayChunk>) => AxisDomainValue;
+
+    /** Omit for series without a tooltip header. */
+    header?: SeriesPluginTooltipHeader<TDisplayChunk, TPoint, THeaderSeries>;
+
+    /**
+     * Returns series-specific fields passed to a custom tooltip value formatter.
+     * The shared tooltip renderer supplies `value`; plugins own all other context.
+     */
+    getValueFormatContext?: (chunk: TDisplayChunk) => Omit<TFormatContext, 'value'>;
+
+    /**
+     * Default tooltip row definitions for each data chunk.
+     *
+     * - Static array: every chunk renders the same set of rows.
+     * - Function: called per chunk, allowing conditional extra rows
+     *   (e.g. waterfall adds a "Subtotal" row for non-total bars).
+     *
+     * Each entry maps to one rendered `<tr>`. Explicit `tooltip.rows` replaces this list.
+     */
+    rows:
+        | ReadonlyArray<TooltipRowDef<TDisplayChunk>>
+        | ((chunk: TDisplayChunk) => ReadonlyArray<TooltipRowDef<TDisplayChunk>>);
+}
+
+export interface SeriesPluginTooltipHeader<
+    TChunk = TooltipDataChunk,
+    TPoint = unknown,
+    TSeries = unknown,
+> {
+    /** Unformatted header value, resolved once before applying headerFormat. */
+    getValue: (args: GetTooltipValueArgs<TChunk>) => AxisDomainValue;
+    /** Visibility override for a point's group when determining the default header format. */
+    getPointGroupEnabled?(args: {data: TPoint; series: TSeries}): boolean | undefined;
+    /** Axis supplying this header's value and category formatting context. */
+    axis?: 'x' | 'y';
+    /** Require an explicit headerFormat before displaying this header. Defaults to false. */
+    requiresFormat?: boolean;
+    /** Higher priorities win in mixed tooltips; ties keep the first hovered chunk. Defaults to 0. */
+    priority?: number;
+}
+
+export interface PluginTooltipRowCell<TTooltipChunk = TooltipDataChunk> extends Omit<
+    TooltipRowCellItem,
+    'source'
+> {
+    source: string | ((args: {item: TTooltipChunk}) => unknown);
     /** Formats a plugin cell once using the resolved value format; not part of public tooltip.rows. */
-    formatValue?(args: {item: TooltipDataChunk; value: unknown; format?: ValueFormat}): string;
+    formatValue?: (args: {item: TTooltipChunk; value: unknown; format?: ValueFormat}) => string;
 }
 
-export interface TooltipRowDef {
+export interface TooltipRowDef<TTooltipChunk = TooltipDataChunk> {
     /** Unique identifier within one chunk's row list. Used as part of the React key. */
     id: string;
-    cells: ReadonlyArray<PluginTooltipRowCell>;
+    cells: ReadonlyArray<PluginTooltipRowCell<TTooltipChunk>>;
 }

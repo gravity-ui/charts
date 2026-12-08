@@ -6,6 +6,7 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 import {calculateNumericProperty} from '~core/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {validateAxisPlotValues, validateXYSeries} from '~core/validation/helpers';
@@ -22,9 +23,11 @@ import {prepareScatterData} from './prepare-data';
 import {prepareScatterSeries} from './prepare-scatter-series';
 import type {PreparedScatterSeries} from './prepared-series';
 import {renderScatter} from './renderer';
-import type {PreparedScatterShapeData} from './types';
+import type {PreparedScatterData, PreparedScatterShapeData, ScatterTooltipChunk} from './types';
 
-async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+async function prepareShapeData(
+    args: PrepareShapeDataArgs,
+): Promise<PrepareShapeDataResult<PreparedScatterData>> {
     const {
         series,
         xAxis,
@@ -39,7 +42,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
     } = args;
 
     if (!xAxis || !xScale || !yScale?.length || !split) {
-        return {renderData: [], tooltipItems: []};
+        return {renderData: []};
     }
 
     const data = await prepareScatterData({
@@ -56,7 +59,7 @@ async function prepareShapeData(args: PrepareShapeDataArgs): Promise<PrepareShap
         isRangeSlider,
     });
 
-    return {renderData: [data], tooltipItems: data.scatterData};
+    return {renderData: data};
 }
 
 function renderShapes({
@@ -74,7 +77,7 @@ function renderShapes({
     );
 }
 
-export const scatterPlugin: SeriesPlugin<ScatterSeries> = {
+export const scatterPlugin = {
     type: 'scatter',
     optionsDefaults: scatterDefaults,
     axes: {x: {singleValueDomain: 'center'}, y: {singleValueDomain: 'center'}},
@@ -191,4 +194,9 @@ export const scatterPlugin: SeriesPlugin<ScatterSeries> = {
             ];
         },
     },
-};
+} satisfies SeriesPlugin<
+    ScatterSeries,
+    ScatterTooltipChunk,
+    CustomFormatContext,
+    PreparedScatterData
+>;

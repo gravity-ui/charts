@@ -20,6 +20,7 @@ import {CrosshairEventsTestStory} from './components/CrosshairEventsTestStory';
 import {DrawerChartTestStory} from './components/DrawerChartTestStory';
 import {HoveredPlotsTestStory} from './components/HoveredPlotsTestStory';
 import {StackingPercentRowRendererTestStory} from './components/StackingPercentRowRendererTestStory';
+import {TooltipRendererTestStory} from './components/TooltipRendererTestStory';
 import {getLocator, getLocatorBoundingBox} from './utils';
 
 test.describe('Tooltip', () => {
@@ -71,6 +72,49 @@ test.describe('Tooltip', () => {
         const total = tooltip.locator('.gcharts-tooltip__content-row_totals');
         await expect(total.getByText('10', {exact: true})).toBeVisible();
         await page.screenshot({path: testInfo.outputPath('multiple-y-axes-tooltip.png')});
+    });
+
+    test('Custom renderer receives horizontal bar and scatter selections in order', async ({
+        mount,
+        page,
+    }) => {
+        const barPoint = {x: 8, y: 5, custom: {id: 'bar'}};
+        const scatterPoint = {x: 5, y: 5, custom: {id: 'scatter'}};
+        const data: ChartData = {
+            legend: {enabled: false},
+            xAxis: {min: 0, max: 10},
+            yAxis: [{min: 0, max: 10}],
+            series: {
+                data: [
+                    {type: 'bar-y', name: 'Bars', data: [barPoint]},
+                    {type: 'scatter', name: 'Markers', data: [scatterPoint]},
+                ],
+            },
+        };
+        const component = await mount(<TooltipRendererTestStory data={data} />);
+        const marker = component.locator('.gcharts-marker__symbol');
+        await expect(marker).toBeVisible();
+        const box = await getLocatorBoundingBox(marker);
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+        const hovered = page.getByTestId('renderer-hovered');
+        await expect(hovered).toBeVisible();
+        expect(JSON.parse(await hovered.innerText())).toEqual([
+            {
+                type: 'bar-y',
+                data: barPoint,
+                closest: false,
+                hasDistance: false,
+                hasDisplayPosition: false,
+            },
+            {
+                type: 'scatter',
+                data: scatterPoint,
+                closest: true,
+                hasDistance: false,
+                hasDisplayPosition: true,
+            },
+        ]);
     });
 
     test('Clears stale crosshair after categories shrink', async ({mount, page}) => {

@@ -75,17 +75,14 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
                 obstacles: (args.otherLayers ?? []).map((layer) => shapeIds.get(layer)!),
             });
             const renderData = args.series.map((s) => {
-                const data = createShape();
+                const data = {...createShape(), series: s};
                 shapeIds.set(data, s.id);
                 return data;
             });
-            return {
-                renderData,
-                tooltipItems: args.series.map((s) => ({series: s})),
-            };
+            return {renderData};
         });
     }
-    const {shapes, shapesData, layerIndexes} = await getShapes(getShapeArgs(series));
+    const {shapes, shapesBySeriesType, layerIndexes} = await getShapes(getShapeArgs(series));
     expect(calls).toEqual([
         {names: ['line2'], obstacles: []},
         {names: ['bar1.1', 'bar1.2', 'bar2'], obstacles: [series[4].id]},
@@ -97,12 +94,9 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
         'hover-markers-bar-x',
         `hover-markers-${series[4].id}`,
     ]);
-    expect(shapesData.map((item) => item.series)).toEqual([
-        series[0],
-        series[4],
-        series[1],
-        series[2],
-        series[3],
+    expect([...shapesBySeriesType]).toEqual([
+        ['line', shapes[0].props.preparedData.concat(shapes[2].props.preparedData)],
+        ['bar-x', shapes[1].props.preparedData],
     ]);
     expect(Object.fromEntries(layerIndexes)).toEqual({
         [series[0].id]: 0,
@@ -111,6 +105,46 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
         [series[3].id]: 1,
         [series[4].id]: 2,
     });
+});
+
+it('keeps the legacy tooltip selection order and shape identity for grouped shapes', async () => {
+    const series = await prepare([
+        rawSeries[0],
+        rawSeries[1],
+        {
+            type: 'scatter',
+            name: 'Upper series',
+            data: [
+                {x: 0, y: 1},
+                {x: 0, y: 2},
+            ],
+        },
+    ]);
+    const bottom = {...createShape(), series: series[0]};
+    const middle = {...createShape(), series: series[1]};
+    const top = [
+        {series: series[2], x: 10},
+        {series: series[2], x: 20},
+    ];
+    const renderGroup = {...createShape(), shapes: top};
+    jest.spyOn(getSeriesPlugin('line'), 'prepareShapeData').mockResolvedValue({
+        renderData: [bottom],
+    });
+    jest.spyOn(getSeriesPlugin('bar-x'), 'prepareShapeData').mockResolvedValue({
+        renderData: [middle],
+    });
+    jest.spyOn(getSeriesPlugin('scatter'), 'prepareShapeData').mockResolvedValue({
+        renderData: renderGroup,
+    });
+
+    const {shapes, shapesBySeriesType} = await getShapes(getShapeArgs(series));
+    expect([...shapesBySeriesType.keys()]).toEqual(['line', 'scatter', 'bar-x']);
+    expect(shapes[2].props.preparedData[0]).toBe(renderGroup);
+    expect(shapesBySeriesType.get('line')?.[0]).toBe(bottom);
+    expect(shapesBySeriesType.get('bar-x')?.[0]).toBe(middle);
+    expect(shapesBySeriesType.get('scatter')).toHaveLength(2);
+    expect(shapesBySeriesType.get('scatter')?.[0]).toBe(top[0]);
+    expect(shapesBySeriesType.get('scatter')?.[1]).toBe(top[1]);
 });
 
 interface ClipCase {
@@ -147,7 +181,6 @@ it.each<ClipCase>([
     ]);
     jest.spyOn(getSeriesPlugin(type), 'prepareShapeData').mockResolvedValue({
         renderData: [createShape()],
-        tooltipItems: [],
     });
     const {shapes} = await getShapes({
         ...getShapeArgs(series),
@@ -174,7 +207,11 @@ it.each([
             boundsWidth,
             boundsHeight,
         });
-        expect(result).toEqual({shapes: [], shapesData: [], layerIndexes: new Map()});
+        expect(result).toEqual({
+            shapes: [],
+            shapesBySeriesType: new Map(),
+            layerIndexes: new Map(),
+        });
         expect(line).not.toHaveBeenCalled();
         expect(bars).not.toHaveBeenCalled();
     },

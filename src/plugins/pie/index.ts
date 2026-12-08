@@ -8,7 +8,7 @@ import type {
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {PieFormatContext, PieSeries, TooltipDataChunkPie} from '../../types';
+import type {PieFormatContext, PieSeries} from '../../types';
 
 import {pieDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -17,7 +17,7 @@ import {preparePieData} from './prepare-data';
 import {preparePieSeries} from './prepare-pie-series';
 import type {PreparedPieSeries} from './prepared-series';
 import {renderPie} from './renderer';
-import type {PreparedPieData} from './types';
+import type {PieTooltipChunk, PreparedPieData} from './types';
 
 import './styles.scss';
 
@@ -25,13 +25,13 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult<PreparedPieData>> {
     const data = await preparePieData({
         series: series as PreparedPieSeries[],
         boundsWidth,
         boundsHeight,
     });
-    return {renderData: data, tooltipItems: data};
+    return {renderData: data};
 }
 
 function renderShapes({
@@ -53,7 +53,7 @@ function renderShapes({
     );
 }
 
-export const piePlugin: SeriesPlugin<PieSeries, TooltipDataChunkPie, PieFormatContext> = {
+export const piePlugin = {
     type: 'pie',
     optionsDefaults: pieDefaults,
     getClipPath: () => false,
@@ -105,4 +105,4 @@ export const piePlugin: SeriesPlugin<PieSeries, TooltipDataChunkPie, PieFormatCo
             },
         ],
     },
-};
+} satisfies SeriesPlugin<PieSeries, PieTooltipChunk, PieFormatContext, PreparedPieData>;

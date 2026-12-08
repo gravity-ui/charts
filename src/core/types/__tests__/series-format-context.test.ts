@@ -1,6 +1,7 @@
 import type React from 'react';
 
 import type {ChartTooltipContent} from '../../../index';
+import {linePlugin} from '../../../plugins/line';
 import {piePlugin} from '../../../plugins/pie';
 import type {
     AreaSeries,
@@ -16,6 +17,7 @@ import type {
     PieFormatContext,
     PieSeries,
     PieValueFormat,
+    TooltipDataChunkLine,
     TooltipDataChunkPie,
     ValueFormat,
 } from '../../types';
@@ -154,10 +156,18 @@ describe('series-specific format contexts', () => {
         };
         const hovered: React.ComponentProps<typeof ChartTooltipContent>['hovered'] = [chunk];
         expect(hovered).toEqual([chunk]);
-        expect(piePlugin.tooltip.getValueFormatContext?.(chunk)).toEqual({
+        expect(piePlugin.tooltip.getValueFormatContext(chunk)).toEqual({
             percentage: undefined,
             name: 'A',
             data: chunk.data,
         });
+    });
+
+    test('accept legacy line chunks in the default row builder', () => {
+        const chunk: TooltipDataChunkLine = {
+            data: {x: 0, y: 1},
+            series: {type: 'line', id: 'line', name: 'Line'},
+        };
+        expect(linePlugin.tooltip.rows(chunk)).toHaveLength(1);
     });
 });

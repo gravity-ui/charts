@@ -11,7 +11,7 @@ import {collectYAxisDomainValues} from '~core/series/axis-domain';
 import {finalizePreparedLegend, getPreparedLegend} from '~core/series/prepare-legend';
 import {getPreparedOptions} from '~core/series/prepare-options';
 import {getActiveLegendItems, getAllLegendItems} from '~core/series/utils';
-import type {TooltipItemData} from '~core/shapes/types';
+import type {ShapesBySeriesType} from '~core/shapes/types';
 import {createIsOutsideBounds} from '~core/shapes/utils';
 import {
     getEffectiveXRange,
@@ -80,6 +80,7 @@ function getBoundsOffsetTop({
     );
 }
 
+const EMPTY_SHAPES_BY_SERIES_TYPE: ShapesBySeriesType = new Map();
 const EMPTY_LAYER_INDEXES = new Map<string, number>();
 
 interface RangeSliderConfig {
@@ -118,7 +119,7 @@ type ChartState = {
     preparedSplit: PreparedSplit;
     rendering?: Promise<void>;
     shapes: React.ReactElement[];
-    shapesData: TooltipItemData[];
+    shapesBySeriesType: ShapesBySeriesType;
     xAxis: PreparedXAxis | null;
     xScale: ChartScale | undefined;
     yAxis: PreparedYAxis[];
@@ -443,7 +444,7 @@ export function useChartInnerProps(props: Props) {
                 return gradientReference.data;
             };
 
-            const {shapes, shapesData, layerIndexes, rendering} = await getShapes({
+            const {shapes, shapesBySeriesType, layerIndexes, rendering} = await getShapes({
                 signal: controller.signal,
                 boundsWidth,
                 boundsHeight,
@@ -495,7 +496,7 @@ export function useChartInnerProps(props: Props) {
                 preparedSplit,
                 shapes,
                 rendering,
-                shapesData,
+                shapesBySeriesType,
                 xAxis,
                 xScale,
                 yAxis,
@@ -630,7 +631,7 @@ export function useChartInnerProps(props: Props) {
         boundsWidth,
         xAxis,
         yAxis,
-        shapesData: chartState?.shapesData ?? [],
+        shapesBySeriesType: chartState?.shapesBySeriesType ?? EMPTY_SHAPES_BY_SERIES_TYPE,
         layerIndexes: chartState?.layerIndexes ?? EMPTY_LAYER_INDEXES,
         hasFailed: () => failedPreparation.current === preparation,
         shapesReady: Boolean(chartState),

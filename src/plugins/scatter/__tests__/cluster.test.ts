@@ -204,8 +204,8 @@ describe('scatter grid clustering', () => {
             boundsHeight: 225,
         });
 
-        expect(prepared.scatterData.map((point) => point.point.y)).toEqual([175, 75]);
-        expect(prepared.scatterData.map((point) => point.clipped)).toEqual([false, true]);
+        expect(prepared.shapes.map((point) => point.point.y)).toEqual([175, 75]);
+        expect(prepared.shapes.map((point) => point.clipped)).toEqual([false, true]);
     });
 
     test('rebuilds membership when the plot width changes', () => {
@@ -408,7 +408,7 @@ describe('scatter grid clustering', () => {
             boundsHeight: 100,
         });
 
-        expect(prepared.scatterData).toHaveLength(900);
+        expect(prepared.shapes).toHaveLength(900);
         expect(idReads).toBeLessThan(100);
     });
 });

@@ -296,7 +296,7 @@ export async function prepareScatterData(args: {
     }
 
     return {
-        scatterData,
+        shapes: scatterData,
         svgLabels: allSvgLabels,
         htmlLabels: allHtmlLabels,
         markers: [],

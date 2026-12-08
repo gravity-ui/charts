@@ -1,4 +1,6 @@
 /** @jest-environment jsdom */
+
+import {group} from 'd3-array';
 import {scaleLinear, scaleOrdinal} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
@@ -7,17 +9,19 @@ import type {PreparedAreaRangeData} from '../../../plugins/area-range/types';
 import type {PreparedBarXData} from '../../../plugins/bar-x/types';
 import type {PreparedBarYData} from '../../../plugins/bar-y/types';
 import {getCurveFactory} from '../../../plugins/interpolation';
+import {linePlugin} from '../../../plugins/line';
 import {prepareLineData} from '../../../plugins/line/prepare-data';
 import {prepareLineSeries} from '../../../plugins/line/prepare-line-series';
 import type {PreparedPieData} from '../../../plugins/pie/types';
+import {scatterPlugin} from '../../../plugins/scatter';
 import {prepareScatterData} from '../../../plugins/scatter/prepare-data';
 import {prepareScatterSeries} from '../../../plugins/scatter/prepare-scatter-series';
 import type {LineSeries, ScatterClusterData, ScatterSeries} from '../../../types';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
-import {getSeriesPlugin} from '../../series/seriesRegistry';
+import {registerSeriesPlugin} from '../../series/seriesRegistry';
 import type {PreparedLegend} from '../../series/types';
-import type {TooltipItemData} from '../../shapes/types';
+import type {ShapesBySeriesType} from '../../shapes/types';
 import {getClosestPoints} from '../get-closest-data';
 
 const getId = (item: {series: object}) => get(item.series, 'id');
@@ -83,8 +87,8 @@ async function prepareScatter(
             },
         ],
     });
-    const {scatterData} = await prepareScatterData({...prepareArgs, series});
-    return scatterData;
+    const {shapes} = await prepareScatterData({...prepareArgs, series});
+    return shapes;
 }
 
 /** Only the fields read by the area tooltip plugin. */
@@ -177,12 +181,23 @@ function getLayers(...ids: string[]) {
     return new Map(ids.map((id, index) => [id, index]));
 }
 
+type TestShape = {series: {type: string}} | {point: {series: {type: string}}};
+
+function lookupData(shapes: TestShape[]): ShapesBySeriesType {
+    return group(shapes, (data) => ('series' in data ? data.series.type : data.point.series.type));
+}
+
 function getActive(
-    shapesData: TooltipItemData[],
+    data: TestShape[],
     position: [number, number],
     layerIndexes = new Map<string, number>(),
 ) {
-    const hovered = getClosestPoints({position, shapesData, layerIndexes, ...BOUNDS});
+    const hovered = getClosestPoints({
+        position,
+        shapesBySeriesType: lookupData(data),
+        layerIndexes,
+        ...BOUNDS,
+    });
     const closest = hovered.filter((item) => item.closest);
     expect(closest).toHaveLength(1);
     return closest[0];
@@ -260,7 +275,7 @@ describe('getClosestPoints with mixed series types', () => {
         const scatter = await prepareScatter([{x: 150, y: 160, radius: 1}]);
         const hovered = getClosestPoints({
             position: [150, 150],
-            shapesData: [area, ...scatter, line],
+            shapesBySeriesType: lookupData([area, ...scatter, line]),
             layerIndexes: getLayers('area', scatter[0].point.series.id, line.series.id),
             ...BOUNDS,
         });
@@ -420,7 +435,7 @@ describe('getClosestPoints with mixed series types', () => {
         const scatter = await prepareScatter(scatterPoints);
         const hovered = getClosestPoints({
             position: [200, LINE_Y],
-            shapesData: [...line, ...scatter],
+            shapesBySeriesType: lookupData([...line, ...scatter]),
             layerIndexes: new Map(),
             ...BOUNDS,
         });
@@ -604,11 +619,30 @@ describe('getClosestPoints with a single series type', () => {
         jest.restoreAllMocks();
     });
 
-    test('does not ask the plugin to measure distances', async () => {
-        const spy = jest.spyOn(getSeriesPlugin('scatter').tooltip, 'prepareData');
-        getActive(await prepareScatter([{x: 10, y: 10}]), [20, 20]);
-        expect(spy).toHaveBeenCalledWith(expect.objectContaining({measureDistance: false}));
-    });
+    test.each([{withExtraLayer: false}, {withExtraLayer: true}])(
+        'reuses prepared lookup items without measuring mixed distances (extra layer: $withExtraLayer)',
+        async ({withExtraLayer}) => {
+            const spy = jest.spyOn(scatterPlugin.tooltip, 'prepareData');
+            const scatter = await prepareScatter([{x: 10, y: 10}]);
+            const shapesBySeriesType = new Map<string, readonly object[]>([['scatter', scatter]]);
+            if (withExtraLayer) {
+                registerSeriesPlugin({...linePlugin, tooltip: undefined});
+                shapesBySeriesType.set('line', [{}]);
+            }
+            try {
+                getClosestPoints({...BOUNDS, position: [20, 20], shapesBySeriesType});
+                getClosestPoints({...BOUNDS, position: [21, 21], shapesBySeriesType});
+            } finally {
+                if (withExtraLayer) registerSeriesPlugin(linePlugin);
+            }
+
+            expect(spy).toHaveBeenCalledTimes(2);
+            for (const [args] of spy.mock.calls) {
+                expect(args.measureDistance).toBe(false);
+                expect(args.data).toBe(scatter);
+            }
+        },
+    );
 
     test('scatter still picks the marker containing the pointer over a nearer center', async () => {
         // The contour measurement is the exception to `measureDistance: false`.

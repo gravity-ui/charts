@@ -39,7 +39,10 @@ test('unequal grouped stacks keep bar and line rows in the same tooltip category
         linecap: 'round',
     } as unknown as PreparedLineData;
     const chunks = getClosestPoints({
-        shapesData: [...bars, line],
+        shapesBySeriesType: new Map<string, readonly object[]>([
+            ['bar-x', bars],
+            ['line', [line]],
+        ]),
         position: [100, 60],
         boundsWidth: 400,
         boundsHeight: 400,

@@ -5,7 +5,7 @@ import get from 'es-toolkit/compat/get';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
-import type {TooltipItemData} from '~core/shapes/types';
+import type {ShapesBySeriesType} from '~core/shapes/types';
 import {EventType} from '~core/utils';
 import {getClosestPoints} from '~core/utils/get-closest-data';
 import {getHoveredPlots} from '~core/utils/get-hovered-plots';
@@ -17,7 +17,7 @@ interface Props {
     resetKey: ReturnType<typeof useHoverResetKey>;
     dispatcher: Dispatch<object>;
     layerIndexes: Map<string, number>;
-    shapesData: TooltipItemData[];
+    shapesBySeriesType: ShapesBySeriesType;
     boundsWidth: number;
     boundsHeight: number;
     boundsOffsetLeft: number;
@@ -40,7 +40,7 @@ export function useHoverGeometryRefresh({
     resetKey,
     dispatcher,
     layerIndexes,
-    shapesData,
+    shapesBySeriesType,
     boundsWidth,
     boundsHeight,
     boundsOffsetLeft,
@@ -53,7 +53,7 @@ export function useHoverGeometryRefresh({
     unpinTooltip,
 }: Props) {
     const hoverRef = React.useRef<HoverState>();
-    const geometryRef = React.useRef({shapesData, resetKey});
+    const geometryRef = React.useRef({shapesBySeriesType, resetKey});
 
     React.useEffect(() => {
         dispatcher.on(
@@ -71,7 +71,7 @@ export function useHoverGeometryRefresh({
         const sourceChanged = geometryRef.current.resetKey !== resetKey;
         const emptyBounds = boundsWidth <= 0 || boundsHeight <= 0;
         if (sourceChanged || emptyBounds) {
-            geometryRef.current = {shapesData, resetKey};
+            geometryRef.current = {shapesBySeriesType, resetKey};
             const hadHover = Boolean(hoverRef.current?.chunks?.length);
             hoverRef.current = undefined;
             if (tooltipPinned) {
@@ -82,7 +82,7 @@ export function useHoverGeometryRefresh({
             }
             return undefined;
         }
-        if (geometryRef.current.shapesData === shapesData) {
+        if (geometryRef.current.shapesBySeriesType === shapesBySeriesType) {
             return undefined;
         }
 
@@ -91,7 +91,7 @@ export function useHoverGeometryRefresh({
             if (cancelled) {
                 return;
             }
-            geometryRef.current = {shapesData, resetKey};
+            geometryRef.current = {shapesBySeriesType, resetKey};
             const previous = hoverRef.current;
             if (!previous?.position || previous.resetKey !== resetKey) {
                 if (tooltipPinned) {
@@ -113,7 +113,7 @@ export function useHoverGeometryRefresh({
             const chunks = getClosestPoints({
                 position: [x, y],
                 layerIndexes,
-                shapesData,
+                shapesBySeriesType,
                 boundsWidth,
                 boundsHeight,
             });
@@ -154,7 +154,7 @@ export function useHoverGeometryRefresh({
         resetKey,
         dispatcher,
         layerIndexes,
-        shapesData,
+        shapesBySeriesType,
         boundsWidth,
         boundsHeight,
         boundsOffsetLeft,

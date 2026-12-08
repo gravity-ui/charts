@@ -8,6 +8,7 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipColorSymbol, getTooltipXValue} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import {
@@ -18,7 +19,7 @@ import {
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {AreaRangeSeries, AreaRangeSeriesData, TooltipDataChunkAreaRange} from '../../types';
+import type {AreaRangeSeries, AreaRangeSeriesData} from '../../types';
 import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getAreaRangeAxisPadding} from './axis-padding';
@@ -30,7 +31,7 @@ import {prepareAreaRangeSeries} from './prepare-area-range-series';
 import {prepareAreaRangeData, projectAreaRangeData} from './prepare-data';
 import type {PreparedAreaRangeSeries} from './prepared-series';
 import {renderAreaRange} from './renderer';
-import type {PreparedAreaRangeData} from './types';
+import type {AreaRangeTooltipChunk, PreparedAreaRangeData} from './types';
 
 function isAreaRangePointDefined(point: AreaRangeSeriesData) {
     return point.y0 !== null && point.y1 !== null;
@@ -41,7 +42,7 @@ function isAreaRangePointInYRange({y0, y1}: AreaRangeSeriesData, {range}: Domain
     return y0 !== null && y1 !== null && y0 <= max && y1 >= min;
 }
 
-export const areaRangePlugin: SeriesPlugin<AreaRangeSeries, TooltipDataChunkAreaRange> = {
+export const areaRangePlugin = {
     type: 'area-range',
     optionsDefaults: areaRangeDefaults,
     axes: {
@@ -116,7 +117,9 @@ export const areaRangePlugin: SeriesPlugin<AreaRangeSeries, TooltipDataChunkArea
             });
         }
     },
-    prepareShapeData: async (args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> => {
+    prepareShapeData: async (
+        args: PrepareShapeDataArgs,
+    ): Promise<PrepareShapeDataResult<PreparedAreaRangeData>> => {
         const {
             series,
             xAxis,
@@ -130,7 +133,7 @@ export const areaRangePlugin: SeriesPlugin<AreaRangeSeries, TooltipDataChunkArea
         } = args;
 
         if (!xAxis || !xScale || !yScale?.length || !split) {
-            return {renderData: [], tooltipItems: []};
+            return {renderData: []};
         }
 
         const data = await prepareAreaRangeData({
@@ -146,7 +149,6 @@ export const areaRangePlugin: SeriesPlugin<AreaRangeSeries, TooltipDataChunkArea
         const filteredData = filterLayerLabels(data, otherLayers);
         return {
             renderData: filteredData,
-            tooltipItems: filteredData,
             gradientGeometry: getGradientGeometry(filteredData),
         };
     },
@@ -185,10 +187,9 @@ export const areaRangePlugin: SeriesPlugin<AreaRangeSeries, TooltipDataChunkArea
                     {id: 'name', source: 'series.name', align: 'start'},
                     {
                         id: 'value',
-                        source: ({item}) =>
-                            getAreaRangeWidth((item as TooltipDataChunkAreaRange).data),
+                        source: ({item}) => getAreaRangeWidth(item.data),
                         formatValue: ({item, format}) => {
-                            const {y0, y1} = (item as TooltipDataChunkAreaRange).data;
+                            const {y0, y1} = item.data;
 
                             return y0 === null || y1 === null
                                 ? ''
@@ -200,4 +201,9 @@ export const areaRangePlugin: SeriesPlugin<AreaRangeSeries, TooltipDataChunkArea
             },
         ],
     },
-};
+} satisfies SeriesPlugin<
+    AreaRangeSeries,
+    AreaRangeTooltipChunk,
+    CustomFormatContext,
+    PreparedAreaRangeData
+>;

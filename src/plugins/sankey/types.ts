@@ -1,4 +1,5 @@
 import type {SeriesShapeData} from '~core/shapes/types';
+import type {TooltipDataChunkSankey} from '~core/types';
 
 import type {BaseTextStyle, SankeySeriesData} from '../../types';
 
@@ -37,3 +38,7 @@ export type PreparedSankeyData = {
     links: SankeyLink[];
     labels: SankeyDataLabel[];
 } & SeriesShapeData;
+
+export interface SankeyTooltipChunk extends Omit<TooltipDataChunkSankey, 'series'> {
+    series: PreparedSankeySeries;
+}

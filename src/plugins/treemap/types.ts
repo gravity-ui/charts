@@ -1,6 +1,7 @@
 import type {HierarchyRectangularNode} from 'd3-hierarchy';
 
 import type {SeriesShapeData} from '~core/shapes/types';
+import type {TooltipDataChunkTreemap} from '~core/types';
 
 import type {BaseTextStyle, TreemapSeriesData} from '../../types';
 
@@ -22,3 +23,7 @@ export type PreparedTreemapData = {
     colors: Map<HierarchyRectangularNode<TreemapSeriesData>, string>;
     series: PreparedTreemapSeries;
 } & SeriesShapeData;
+
+export interface TreemapTooltipChunk extends Omit<TooltipDataChunkTreemap, 'series'> {
+    series: PreparedTreemapSeries;
+}

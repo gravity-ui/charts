@@ -1,10 +1,13 @@
 /** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
+import {scaleOrdinal} from 'd3-scale';
+
 import {getTargetElements as heatmapTargets} from '../../../plugins/heatmap/interaction';
 import {sankeyPlugin} from '../../../plugins/sankey';
 import {getTargetElements as sankeyTargets} from '../../../plugins/sankey/interaction';
+import {prepareSankeySeries} from '../../../plugins/sankey/prepare-sankey-series';
 import {getTargetElements as treemapTargets} from '../../../plugins/treemap/interaction';
-import type {SankeySeries, TooltipDataChunkSankey} from '../../../types';
+import type {PreparedLegendOptions} from '../../series/types';
 import {getChartTargets, registerInteractionLayer} from '../chart-interaction';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -44,10 +47,14 @@ test.each([heatmapTargets, treemapTargets, sankeyTargets])(
 test('Sankey interaction adapters distinguish nodes from links and retain zero link values', () => {
     const source = {name: 'Source', links: [{name: 'Target', value: 5}]};
     const target = {name: 'Target', links: []};
-    const series: SankeySeries = {type: 'sankey', name: 'Flow', data: [source, target]};
+    const [series] = prepareSankeySeries({
+        series: [{type: 'sankey', name: 'Flow', data: [source, target]}],
+        legend: {enabled: false} as PreparedLegendOptions,
+        colorScale: scaleOrdinal<string, string>().range(['black']),
+    });
     const getItem = sankeyPlugin.interaction?.getClosestItem;
     if (!getItem) throw new Error('Missing Sankey interaction adapter');
-    const node: TooltipDataChunkSankey = {data: source, series};
+    const node = {data: source, series};
     expect(getItem(node).point).toBe(source);
     expect(getItem({...node, target}).point).toEqual({kind: 'link', source, target, value: 5});
     expect(getItem({...node, target, value: 0}).point).toEqual({

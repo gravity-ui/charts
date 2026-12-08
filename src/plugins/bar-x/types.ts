@@ -23,3 +23,7 @@ export type PreparedBarXData = Omit<TooltipDataChunkBarX, 'series'> & {
     /** Whether the value end is above the segment's baseline in screen coordinates. */
     extendsUp: boolean;
 } & SeriesShapeData;
+
+export interface BarXTooltipChunk extends Omit<TooltipDataChunkBarX, 'series'> {
+    series: PreparedBarXSeries;
+}

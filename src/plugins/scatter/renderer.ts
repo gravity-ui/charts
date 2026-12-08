@@ -40,7 +40,7 @@ export function renderScatter(
 
     const selection = svgElement
         .selectAll('path')
-        .data(preparedData.scatterData, shapeKey)
+        .data(preparedData.shapes, shapeKey)
         .join('g')
         .call(renderMarker)
         .attr('opacity', (d) => d.point.opacity)

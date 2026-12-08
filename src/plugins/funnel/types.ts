@@ -2,6 +2,7 @@ import type {Path} from 'd3-path';
 
 import type {DashStyle} from '~core/constants';
 import type {SeriesShapeData} from '~core/shapes/types';
+import type {TooltipDataChunkFunnel} from '~core/types';
 
 import type {FunnelSeriesData, LabelData} from '../../types';
 
@@ -39,3 +40,7 @@ export type PreparedFunnelData = {
     connectors: FunnelConnectorData[];
     svgLabels: LabelData[];
 } & SeriesShapeData;
+
+export interface FunnelTooltipChunk extends Omit<TooltipDataChunkFunnel, 'series'> {
+    series: PreparedFunnelSeries;
+}

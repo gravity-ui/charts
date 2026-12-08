@@ -5,8 +5,9 @@ import type {
     SeriesPlugin,
 } from '~core/series/plugin';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import type {CustomFormatContext} from '~core/types';
 
-import type {FunnelSeries, TooltipDataChunkFunnel} from '../../types';
+import type {FunnelSeries} from '../../types';
 
 import {funnelDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -15,19 +16,19 @@ import {prepareFunnelData} from './prepare-data';
 import {prepareFunnelSeries} from './prepare-funnel-series';
 import type {PreparedFunnelSeries} from './prepared-series';
 import {renderFunnel} from './renderer';
-import type {PreparedFunnelData} from './types';
+import type {FunnelTooltipChunk, PreparedFunnelData} from './types';
 
 async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult<PreparedFunnelData>> {
     const data = await prepareFunnelData({
         series: series as PreparedFunnelSeries[],
         boundsWidth,
         boundsHeight,
     });
-    return {renderData: [data], tooltipItems: [data]};
+    return {renderData: [data]};
 }
 
 function renderShapes({
@@ -45,7 +46,7 @@ function renderShapes({
     );
 }
 
-export const funnelPlugin: SeriesPlugin<FunnelSeries, TooltipDataChunkFunnel> = {
+export const funnelPlugin = {
     type: 'funnel',
     optionsDefaults: funnelDefaults,
     getClipPath: () => false,
@@ -80,4 +81,4 @@ export const funnelPlugin: SeriesPlugin<FunnelSeries, TooltipDataChunkFunnel> = 
             },
         ],
     },
-};
+} satisfies SeriesPlugin<FunnelSeries, FunnelTooltipChunk, CustomFormatContext, PreparedFunnelData>;

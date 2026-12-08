@@ -18,7 +18,7 @@ import {
 } from '~core/validation/helpers';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {AreaFormatContext, AreaSeries, TooltipDataChunkArea} from '../../types';
+import type {AreaFormatContext, AreaSeries} from '../../types';
 import {measureAutoBounds} from '../marker-axis-padding';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
 import {validateStackLabelsOptions} from '../stack-labels-options';
@@ -35,11 +35,11 @@ import type {PreparedAreaSeries} from './prepared-series';
 import {getAreaProjectionArgs} from './projection';
 import {renderArea} from './renderer';
 import {getAreaStackLabelAnchors} from './stack-labels';
-import type {PreparedAreaData} from './types';
+import type {AreaTooltipChunk, PreparedAreaData} from './types';
 import {validateAreaInterpolation} from './validation';
 import {filterAreaData} from './zoom';
 
-export const areaPlugin: SeriesPlugin<AreaSeries, TooltipDataChunkArea, AreaFormatContext> = {
+export const areaPlugin = {
     type: 'area',
     optionsDefaults: areaDefaults,
     axes: {
@@ -91,7 +91,9 @@ export const areaPlugin: SeriesPlugin<AreaSeries, TooltipDataChunkArea, AreaForm
         }
     },
     getColorValue: (d) => d.y,
-    prepareShapeData: async function (args: PrepareShapeDataArgs): Promise<PrepareShapeDataResult> {
+    prepareShapeData: async function (
+        args: PrepareShapeDataArgs,
+    ): Promise<PrepareShapeDataResult<PreparedAreaData>> {
         const {
             series,
             seriesOptions,
@@ -106,7 +108,7 @@ export const areaPlugin: SeriesPlugin<AreaSeries, TooltipDataChunkArea, AreaForm
         } = args;
 
         if (!xAxis || !xScale || !yScale?.length || !split) {
-            return {renderData: [], tooltipItems: []};
+            return {renderData: []};
         }
 
         const data = await prepareAreaData(
@@ -135,7 +137,6 @@ export const areaPlugin: SeriesPlugin<AreaSeries, TooltipDataChunkArea, AreaForm
         ]);
         return {
             renderData: filteredData,
-            tooltipItems: filteredData,
             labels,
             gradientGeometry: getGradientGeometry(filteredData),
         };
@@ -199,4 +200,4 @@ export const areaPlugin: SeriesPlugin<AreaSeries, TooltipDataChunkArea, AreaForm
             },
         ],
     },
-};
+} satisfies SeriesPlugin<AreaSeries, AreaTooltipChunk, AreaFormatContext, PreparedAreaData>;

@@ -27,7 +27,10 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
-async function prepare(plugin: SeriesPlugin, raw: ChartSeries[]) {
+async function prepare(
+    plugin: Pick<SeriesPlugin, 'type' | 'prepareSeries' | 'prepareShapeData'>,
+    raw: ChartSeries[],
+) {
     const horizontal = plugin.type === 'bar-y';
     const series = await plugin.prepareSeries({
         series: raw,
@@ -110,7 +113,7 @@ describe.each([barXPlugin, barYPlugin])('$type mixed stacking modes', (plugin) =
             );
             const geometry = (result: Awaited<ReturnType<typeof prepare>>) =>
                 plugin.type === 'bar-y'
-                    ? (result.renderData[0] as BarYShapesArgs).shapes
+                    ? (result.renderData as BarYShapesArgs).shapes
                           .filter((item) => item.series.stacking !== 'percent')
                           .map(({x, width}) => ({x, width}))
                     : (result.renderData as PreparedBarXData[])

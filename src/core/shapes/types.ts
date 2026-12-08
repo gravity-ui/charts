@@ -51,6 +51,10 @@ export interface SeriesShapeData {
     getHoverMarkers(hoveredData: HoveredShapeData[]): MarkerItem[];
 }
 
+export interface SeriesShapeGroup<TShape extends object> extends SeriesShapeData {
+    shapes: TShape[];
+}
+
 /** Paint geometry used by line, area and area-range shapes. */
 export interface GradientShapeData {
     /** `undefined` recomputes from points; `null` means no drawable gradient. */
@@ -63,8 +67,5 @@ export interface GradientShapeData {
     fillGradientCoords?: GradientCoords | null;
 }
 
-export interface TooltipItemData {
-    type?: string;
-    series?: {type?: string; tooltip?: {enabled?: boolean}};
-    point?: {series?: {type?: string}};
-}
+/** Prepared shapes grouped by their owning plugin, in selection order. */
+export type ShapesBySeriesType = ReadonlyMap<string, readonly object[]>;

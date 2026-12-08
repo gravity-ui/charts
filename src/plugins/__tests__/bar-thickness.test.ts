@@ -20,7 +20,11 @@ import {xRangePlugin} from '../x-range';
 import type {PreparedXRangeData} from '../x-range/types';
 
 const positions = [1, 5, 2];
-const cases: {plugin: SeriesPlugin; horizontal: boolean; raw: ChartSeries}[] = [
+const cases: {
+    plugin: Pick<SeriesPlugin, 'type' | 'prepareSeries' | 'prepareShapeData'>;
+    horizontal: boolean;
+    raw: ChartSeries;
+}[] = [
     {
         plugin: barXPlugin,
         horizontal: false,
@@ -88,7 +92,7 @@ describe.each(cases)('$raw.type thickness', ({plugin, horizontal, raw}) => {
             });
             const shapes =
                 raw.type === 'bar-y'
-                    ? (result.renderData[0] as BarYShapesArgs).shapes
+                    ? (result.renderData as BarYShapesArgs).shapes
                     : (result.renderData as (
                           | PreparedBarXData
                           | PreparedWaterfallData

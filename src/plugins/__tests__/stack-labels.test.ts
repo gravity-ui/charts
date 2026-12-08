@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 async function prepare(
-    plugin: SeriesPlugin,
+    plugin: Pick<SeriesPlugin, 'type' | 'prepareSeries' | 'prepareShapeData'>,
     values: (number | null)[][],
     stacking: 'normal' | 'percent' = 'normal',
     options: StackLabelsOptions = {enabled: true},
@@ -216,7 +216,7 @@ describe.each(plugins)('$type stack labels', (plugin) => {
                 }
                 const bars =
                     plugin.type === 'bar-y'
-                        ? (data as BarYShapesArgs[]).flatMap((item) => item.shapes)
+                        ? (data as BarYShapesArgs).shapes
                         : (data as PreparedBarXData[]);
                 return bars.map(({x, y, width, height}) => ({x, y, width, height}));
             };
@@ -230,7 +230,7 @@ describe.each(plugins)('$type stack labels', (plugin) => {
             expect(geometry(result.renderData)).toEqual(geometry(summed.renderData));
             expect(result.labels?.map(({y}) => y)).toEqual(summed.labels?.map(({y}) => y));
             if (plugin.type === 'bar-y') {
-                const bars = (result.renderData as BarYShapesArgs[]).flatMap((item) => item.shapes);
+                const bars = (result.renderData as BarYShapesArgs).shapes;
                 const boundaryX = Math.max(...bars.map((bar) => bar.x + bar.width));
 
                 for (const label of [...(result.labels ?? []), ...(summed.labels ?? [])]) {
@@ -1002,7 +1002,7 @@ describe.each([barXPlugin, barYPlugin])('$type stack overlays', (plugin) => {
             else args.yScale = [valueScale];
             const {renderData} = await plugin.prepareShapeData(args);
             const shapes = horizontal
-                ? (renderData[0] as BarYShapesArgs).shapes
+                ? (renderData as BarYShapesArgs).shapes
                 : (renderData as PreparedBarXData[]);
             const anchors = horizontal
                 ? getBarYStackLabelAnchors(shapes as PreparedBarYData[], {

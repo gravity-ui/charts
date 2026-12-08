@@ -38,7 +38,7 @@ test.each(['tooltip', 'plot'] as const)(
             boundsHeight: 100,
             boundsOffsetLeft: 0,
             boundsOffsetTop: 0,
-            shapesData: [],
+            shapesBySeriesType: new Map(),
             layerIndexes: new Map(),
             tooltipPinned: false,
             togglePinTooltip: jest.fn(),
