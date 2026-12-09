@@ -13,16 +13,12 @@ import type {PreparedTreemapSeries} from '../../plugins/treemap/prepared-series'
 import type {PreparedWaterfallSeries} from '../../plugins/waterfall/prepared-series';
 import type {PreparedXRangeSeries} from '../../plugins/x-range/prepared-series';
 import type {
-    AreaSeries,
-    BarXSeries,
-    BarYSeries,
     BaseSeries,
     BaseSeriesLegend,
     BaseTextStyle,
     ChartLegend,
     ChartSeriesOptions,
     ChartSeriesRangeSliderOptions,
-    LineSeriesLineBaseStyle,
     MeaningfulAny,
     PathLegendSymbolOptions,
     RectLegendSymbolOptions,
@@ -201,7 +197,7 @@ export type BasePreparedSeries<TTooltip = BaseSeries['tooltip']> = {
 };
 
 export type BasePreparedAxisRelatedSeries = {
-    rangeSlider: Required<ChartSeriesRangeSliderOptions> & Partial<LineSeriesLineBaseStyle>;
+    rangeSlider: Required<ChartSeriesRangeSliderOptions>;
 };
 
 export type PreparedSeries =
@@ -228,5 +224,3 @@ export type PreparedZoomableSeries = Extract<
 >;
 
 export type PreparedSeriesOptions = ChartSeriesOptions;
-
-export type StackedSeries = BarXSeries | AreaSeries | BarYSeries;

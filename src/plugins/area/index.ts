@@ -18,7 +18,6 @@ import {
 } from '~core/validation/helpers';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {AreaFormatContext, AreaSeries} from '../../types';
 import {measureAutoBounds} from '../marker-axis-padding';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
 import {validateStackLabelsOptions} from '../stack-labels-options';
@@ -33,6 +32,7 @@ import {prepareAreaSeries} from './prepare-area-series';
 import {prepareAreaData, projectAreaData} from './prepare-data';
 import type {PreparedAreaSeries} from './prepared-series';
 import {getAreaProjectionArgs} from './projection';
+import type {AreaFormatContext, AreaSeries} from './public-types';
 import {renderArea} from './renderer';
 import {getAreaStackLabelAnchors} from './stack-labels';
 import type {AreaTooltipChunk, PreparedAreaData} from './types';

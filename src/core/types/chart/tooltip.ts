@@ -1,158 +1,41 @@
+import type {TooltipDataChunkArea} from '../../../plugins/area/public-types';
+import type {TooltipDataChunkAreaRange} from '../../../plugins/area-range/public-types';
+import type {TooltipDataChunkBarX} from '../../../plugins/bar-x/public-types';
+import type {TooltipDataChunkBarY} from '../../../plugins/bar-y/public-types';
+import type {TooltipDataChunkFunnel} from '../../../plugins/funnel/public-types';
+import type {TooltipDataChunkHeatmap} from '../../../plugins/heatmap/public-types';
+import type {TooltipDataChunkLine} from '../../../plugins/line/public-types';
+import type {TooltipDataChunkPie} from '../../../plugins/pie/public-types';
+import type {TooltipDataChunkRadar} from '../../../plugins/radar/public-types';
+import type {TooltipDataChunkSankey} from '../../../plugins/sankey/public-types';
+import type {TooltipDataChunkScatter} from '../../../plugins/scatter/public-types';
+import type {TooltipDataChunkTreemap} from '../../../plugins/treemap/public-types';
+import type {TooltipDataChunkWaterfall} from '../../../plugins/waterfall/public-types';
+import type {TooltipDataChunkXRange} from '../../../plugins/x-range/public-types';
 import type {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../../constants';
 import type {DateTimeLabelFormats} from '../../utils/time';
-import type {MeaningfulAny, PointPosition} from '../misc';
+import type {MeaningfulAny} from '../misc';
 import type {RendererElement} from '../renderer';
 
-import type {AreaSeries, AreaSeriesData} from './area';
-import type {AreaRangeSeries, AreaRangeSeriesData} from './area-range';
 import type {AxisPlotBand, AxisPlotLine, AxisPlotShape, ChartXAxis, ChartYAxis} from './axis';
-import type {BarXSeries, BarXSeriesData} from './bar-x';
-import type {BarYSeries, BarYSeriesData} from './bar-y';
-import type {BaseSeries, ValueFormat} from './base';
-import type {FunnelSeries, FunnelSeriesData} from './funnel';
-import type {HeatmapSeries, HeatmapSeriesData} from './heatmap';
-import type {LineSeries, LineSeriesData} from './line';
-import type {PieSeries, PieSeriesData} from './pie';
-import type {RadarSeries, RadarSeriesCategory, RadarSeriesData} from './radar';
-import type {SankeySeries, SankeySeriesData} from './sankey';
-import type {ScatterClusterData, ScatterSeries} from './scatter';
-import type {TreemapSeries, TreemapSeriesData} from './treemap';
-import type {WaterfallSeries, WaterfallSeriesData} from './waterfall';
-import type {XRangeSeries, XRangeSeriesData} from './x-range';
+import type {ValueFormat} from './base';
 
-export interface TooltipDataChunkBarX<T = MeaningfulAny> {
-    data: BarXSeriesData<T>;
-    series: BarXSeries<T>;
-    /** Value share in the stack. Present only for percent stacking. */
-    percentage?: number;
-}
-
-export interface TooltipDataChunkBarY<T = MeaningfulAny> {
-    data: BarYSeriesData<T>;
-    series: BarYSeries<T>;
-    /** Value share in the stack. Present only for percent stacking. */
-    percentage?: number;
-}
-
-export interface TooltipDataChunkPie<T = MeaningfulAny> {
-    data: PieSeriesData<T>;
-    /** Slice share among currently visible segments, in the range 0..1. May be absent in manually supplied chunks. */
-    percentage?: number;
-    series: {
-        type: PieSeries['type'];
-        id: string;
-        name: string;
-        tooltip?: PieSeries<T>['tooltip'];
-    };
-}
-
-export interface TooltipDataChunkScatter<T = MeaningfulAny> {
-    data: ScatterClusterData<T>;
-    color?: string;
-    /** Marker position in plot pixels; may differ from the data centroid when clustering shifts a marker. */
-    displayPosition?: PointPosition;
-    series: {
-        type: ScatterSeries['type'];
-        /** Assigned Y axis index; defaults to 0. */
-        yAxis?: ScatterSeries['yAxis'];
-        id: string;
-        name: string;
-        tooltip?: BaseSeries['tooltip'];
-    };
-}
-
-export interface TooltipDataChunkLine<T = MeaningfulAny> {
-    data: LineSeriesData<T>;
-    /** Resolved fill color of the marker for the hovered point, when available. */
-    color?: string;
-    series: {
-        type: LineSeries['type'];
-        /** Assigned Y axis index; defaults to 0. */
-        yAxis?: LineSeries['yAxis'];
-        id: string;
-        name: string;
-        tooltip?: BaseSeries['tooltip'];
-    };
-    closest?: boolean;
-}
-
-export interface TooltipDataChunkArea<T = MeaningfulAny> {
-    data: AreaSeriesData<T>;
-    /** Resolved fill color of the marker for the hovered point, when available. */
-    color?: string;
-    /** Value share in the stack. Present only for percent stacking. */
-    percentage?: number;
-    series: {
-        type: AreaSeries['type'];
-        /** Assigned Y axis index; defaults to 0. */
-        yAxis?: AreaSeries['yAxis'];
-        id: string;
-        name: string;
-        tooltip?: AreaSeries<T>['tooltip'];
-    };
-}
-
-export interface TooltipDataChunkAreaRange<T = MeaningfulAny> {
-    data: AreaRangeSeriesData<T>;
-    color?: string;
-    series: {
-        type: AreaRangeSeries['type'];
-        /** Assigned Y axis index; defaults to 0. */
-        yAxis?: AreaRangeSeries['yAxis'];
-        id: string;
-        name: string;
-        tooltip?: BaseSeries['tooltip'];
-    };
-}
-
-export interface TooltipDataChunkTreemap<T = MeaningfulAny> {
-    data: TreemapSeriesData<T>;
-    /** Resolved fill color of the hovered tile: point color, then level color, then series color. */
-    color?: string;
-    series: TreemapSeries<T>;
-}
-
-export interface TooltipDataChunkSankey<T = MeaningfulAny> {
-    data: SankeySeriesData<T>;
-    target?: SankeySeriesData<T>;
-    /** Value of the selected link, including when several links share the same endpoints. */
-    value?: number;
-    series: SankeySeries<T>;
-}
-
-export interface TooltipDataChunkWaterfall<T = MeaningfulAny> {
-    data: WaterfallSeriesData<T>;
-    series: WaterfallSeries<T>;
-    /** Running balance after this point. This is the displayed value for subtotal and total points. */
-    subTotal?: number;
-}
-
-export interface TooltipDataChunkRadar<T = MeaningfulAny> {
-    data: RadarSeriesData<T>;
-    series: RadarSeries<T>;
-    category?: RadarSeriesCategory;
-    closest: boolean;
-}
-
-export interface TooltipDataChunkHeatmap<T = MeaningfulAny> {
-    data: HeatmapSeriesData<T>;
-    series: HeatmapSeries<T>;
-}
-
-export interface TooltipDataChunkFunnel<T = MeaningfulAny> {
-    data: FunnelSeriesData<T>;
-    series: {
-        type: FunnelSeries['type'];
-        id: string;
-        name: string;
-        tooltip?: BaseSeries['tooltip'];
-    };
-}
-
-export interface TooltipDataChunkXRange<T = MeaningfulAny> {
-    data: XRangeSeriesData<T>;
-    series: XRangeSeries<T>;
-}
+export type {
+    TooltipDataChunkArea,
+    TooltipDataChunkAreaRange,
+    TooltipDataChunkBarX,
+    TooltipDataChunkBarY,
+    TooltipDataChunkFunnel,
+    TooltipDataChunkHeatmap,
+    TooltipDataChunkLine,
+    TooltipDataChunkPie,
+    TooltipDataChunkRadar,
+    TooltipDataChunkSankey,
+    TooltipDataChunkScatter,
+    TooltipDataChunkTreemap,
+    TooltipDataChunkWaterfall,
+    TooltipDataChunkXRange,
+};
 
 export type TooltipDataChunk<T = MeaningfulAny> = (
     | TooltipDataChunkBarX<T>

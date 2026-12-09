@@ -1,9 +1,10 @@
 import type {AnnotationAnchor, PreparedAnnotation} from '~core/series/types';
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData, TooltipDataChunkBarX} from '../../types';
+import type {LabelData} from '../../types';
 
 import type {PreparedBarXSeries} from './prepared-series';
+import type {TooltipDataChunkBarX} from './public-types';
 
 export type PreparedBarXData = Omit<TooltipDataChunkBarX, 'series'> & {
     annotation?: PreparedAnnotation;

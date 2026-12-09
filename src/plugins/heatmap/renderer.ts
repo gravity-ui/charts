@@ -5,9 +5,9 @@ import {select} from 'd3-selection';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 
-import type {TooltipDataChunkHeatmap} from '../../types';
 import {block} from '../../utils';
 
+import type {TooltipDataChunkHeatmap} from './public-types';
 import type {PreparedHeatmapData} from './types';
 
 const b = block('heatmap');

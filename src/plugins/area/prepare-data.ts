@@ -18,9 +18,8 @@ import {getGradientBBox, setGradientPointFills} from '~core/utils/gradient';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
 import {getPositiveShare} from '~core/utils/percentage';
 
-import type {AreaSeriesData} from '../../types';
-
 import type {PreparedAreaSeries} from './prepared-series';
+import type {AreaSeriesData} from './public-types';
 import {createAreaStackAccumulator, getAreaNeighborPoint, getAreaStackContext} from './stack';
 import type {PointData, PreparedAreaData} from './types';
 import {getAreaBBox} from './utils';

@@ -14,9 +14,10 @@ import {
 } from '~core/shapes/marker';
 import {setActiveState, shapeKey} from '~core/shapes/utils';
 
-import type {TooltipDataChunk, TooltipDataChunkScatter} from '../../types';
+import type {TooltipDataChunk} from '../../types';
 import {block} from '../../utils';
 
+import type {TooltipDataChunkScatter} from './public-types';
 import type {MarkerData, PreparedScatterShapeData} from './types';
 
 const b = block('scatter');

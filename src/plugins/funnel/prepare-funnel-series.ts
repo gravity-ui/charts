@@ -7,9 +7,10 @@ import type {PreparedLegendOptions, PreparedSeries} from '~core/series/types';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 
-import type {ChartSeriesOptions, FunnelSeries} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedFunnelSeries} from './prepared-series';
+import type {FunnelSeries} from './public-types';
 
 type PrepareFunnelSeriesArgs = {
     series: FunnelSeries[];

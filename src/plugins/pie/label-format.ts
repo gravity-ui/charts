@@ -1,8 +1,7 @@
 import {getFormattedValue} from '~core/utils/format';
 
-import type {PieSeriesData, PieValueFormat} from '../../types';
-
 import type {PreparedPieSeries} from './prepared-series';
+import type {PieSeriesData, PieValueFormat} from './public-types';
 
 export function getPiePercentages(
     series: Array<Pick<PreparedPieSeries, 'id' | 'value'>>,

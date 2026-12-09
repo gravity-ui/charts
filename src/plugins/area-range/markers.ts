@@ -3,9 +3,8 @@ import type {ChartScale} from '~core/scales/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import type {HoveredShapeData, MarkerItem} from '~core/shapes/types';
 
-import type {AreaRangeSeriesData} from '../../types';
-
 import type {PreparedAreaRangeSeries} from './prepared-series';
+import type {AreaRangeSeriesData} from './public-types';
 import type {AreaRangePointData} from './types';
 
 interface BoundaryPoint {

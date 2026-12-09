@@ -9,12 +9,12 @@ import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {BarXSeries, BarXSeriesData} from '../../types';
 import {resolveBarLabelPlacement} from '../bar-label-placement';
 import {resolveStackBarSizing} from '../bar-sizing';
 
 import {barXDefaults} from './defaults';
 import type {PreparedBarXSeries} from './prepared-series';
+import type {BarXSeries, BarXSeriesData} from './public-types';
 import {getBarXStackKey} from './utils';
 
 function prepareSeriesData(series: BarXSeries): BarXSeriesData[] {

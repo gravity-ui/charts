@@ -7,14 +7,13 @@ import type {
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
 import type {CustomFormatContext} from '~core/types';
 
-import type {FunnelSeries} from '../../types';
-
 import {funnelDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareFunnelData} from './prepare-data';
 import {prepareFunnelSeries} from './prepare-funnel-series';
 import type {PreparedFunnelSeries} from './prepared-series';
+import type {FunnelSeries} from './public-types';
 import {renderFunnel} from './renderer';
 import type {FunnelTooltipChunk, PreparedFunnelData} from './types';
 

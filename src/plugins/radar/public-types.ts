@@ -1,9 +1,10 @@
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from './base';
-import type {RectLegendSymbolOptions} from './legend';
-import type {PointMarkerOptions} from './marker';
+import type {SERIES_TYPE} from '~core/constants';
+import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from '~core/types/chart/base';
+import type {Halo} from '~core/types/chart/halo';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {PointMarkerOptions} from '~core/types/chart/marker';
+import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
 export interface RadarSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /** The value of the radar point. */
@@ -58,4 +59,26 @@ export interface RadarSeries<T = MeaningfulAny> extends BaseSeries {
     };
     /** Options for the point markers of line in radar series */
     marker?: RadarMarkerOptions;
+}
+
+export type RadarSeriesOptions = {
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState & {
+            marker?: PointMarkerOptions & {
+                /** Options for the halo appearing around the hovered point */
+                halo?: Halo;
+            };
+        };
+        inactive?: BasicInactiveState;
+    };
+    /** Options for the point markers of radar series */
+    marker?: PointMarkerOptions;
+};
+
+export interface TooltipDataChunkRadar<T = MeaningfulAny> {
+    data: RadarSeriesData<T>;
+    series: RadarSeries<T>;
+    category?: RadarSeriesCategory;
+    closest: boolean;
 }

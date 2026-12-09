@@ -8,7 +8,6 @@ import type {
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {PieFormatContext, PieSeries} from '../../types';
 
 import {pieDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -16,6 +15,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {preparePieData} from './prepare-data';
 import {preparePieSeries} from './prepare-pie-series';
 import type {PreparedPieSeries} from './prepared-series';
+import type {PieFormatContext, PieSeries} from './public-types';
 import {renderPie} from './renderer';
 import type {PieTooltipChunk, PreparedPieData} from './types';
 

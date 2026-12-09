@@ -1,9 +1,9 @@
 import type {SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkSankey} from '~core/types';
 
-import type {BaseTextStyle, SankeySeriesData} from '../../types';
+import type {BaseTextStyle} from '../../types';
 
 import type {PreparedSankeySeries} from './prepared-series';
+import type {SankeySeriesData, TooltipDataChunkSankey} from './public-types';
 
 export type SankeyDataLabel = {
     text: string;

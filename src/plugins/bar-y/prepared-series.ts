@@ -1,7 +1,9 @@
 import type {BasePreparedSeries} from '~core/series/types';
 
-import type {BarYSeries, BarYSeriesData, BarYValueFormat, BaseTextStyle} from '../../types';
+import type {BaseTextStyle} from '../../types';
 import type {PreparedBarLabelPlacement} from '../bar-label-placement';
+
+import type {BarYSeries, BarYSeriesData, BarYValueFormat} from './public-types';
 
 export type PreparedBarYSeries = {
     opacity: number;

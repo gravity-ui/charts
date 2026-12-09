@@ -1,4 +1,6 @@
-import type {ChartInteractionSeries, MeaningfulAny, WaterfallSeriesData} from '~core/types';
+import type {ChartInteractionSeries, MeaningfulAny} from '~core/types';
+
+import type {WaterfallSeriesData} from './public-types';
 
 export interface WaterfallInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'waterfall'>;

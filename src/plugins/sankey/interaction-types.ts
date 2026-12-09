@@ -1,4 +1,6 @@
-import type {ChartInteractionSeries, MeaningfulAny, SankeySeriesData} from '~core/types';
+import type {ChartInteractionSeries, MeaningfulAny} from '~core/types';
+
+import type {SankeySeriesData} from './public-types';
 
 /** Data describing a Sankey link. Node hits return ordinary SankeySeriesData. */
 export interface SankeyLinkPoint<T = MeaningfulAny> {

@@ -8,10 +8,10 @@ import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {WaterfallSeries} from '../../types';
 import {resolveBarLabelPlacement} from '../bar-label-placement';
 
 import type {PreparedWaterfallSeries, PreparedWaterfallSeriesData} from './prepared-series';
+import type {WaterfallSeries} from './public-types';
 import {getWaterfallPointRole} from './utils';
 
 export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfallSeriesData[] {

@@ -1,6 +1,6 @@
 # Adding a series plugin
 
-This guide covers built-in plugins in `src/plugins/<type>/`. Public external registration is still being migrated; the axis and viewport contracts already accept a plugin's own data types.
+Series plugins in this repository live in `src/plugins/<type>/`.
 
 ## 1. Define behavior and types
 
@@ -11,9 +11,11 @@ Compare existing plugins and document each capability as **Supported**, **Limite
 - Appearance: series/point colors, gradients, continuous scales, legend, SVG/HTML labels, markers, and hover/inactive states.
 - Interaction: tooltip headers/rows/formatters, sorting/totals, events, crosshair, annotations, and overlays.
 
-Match established config names, units, defaults, and precedence. Keep specialized fields out of `Base*`. Define series, point, prepared-data, and tooltip types; update the built-in unions and public exports where needed. Keep registry boundaries typed.
+Match established config names, units, defaults, and precedence. Keep specialized fields out of `Base*`.
 
-Define the prepared series in `src/plugins/<type>/prepared-series.ts` and include it in the `PreparedSeries` union in `src/core/series/types.ts`.
+- `public-types.ts` defines the series config, point data, chart-level series options, and public tooltip chunk.
+- `prepared-series.ts` defines the prepared series.
+- `types.ts` defines geometry and prepared tooltip payloads.
 
 ## 2. Prepare data and geometry
 
@@ -89,7 +91,7 @@ Keep main geometry synchronous. Register delayed DOM work with `registerCompleti
 
 Implement `interaction.prepareNearestData` for unfiltered `{position, item}` candidates and `interaction.getTargetElements` for painted SVG elements. Include permanent markers, exclude labels/hover decorations/connectors, and preserve item identity across multiple SVG parts. Use `getClosestItem` when a composite selection needs conversion.
 
-Keep adapters and payload types in the plugin's `interaction.ts` and `interaction-types.ts`. Shared interaction APIs stay generic; avoid importing plugin payload types into shared code or public barrels.
+Define the adapters in the plugin's `interaction.ts` and their payload types in `interaction-types.ts`. The chart API uses the generic `ChartInteractionItem` contract.
 
 Return prepared shapes as `renderData` from `prepareShapeData`. Use an array when each entry owns its labels and markers, or a group with a `shapes` array when the layer shares them. Core passes the shapes for each plugin as read-only data to `tooltip.prepareData` and `interaction.prepareNearestData`. Omit `tooltip` for a series that only needs chart interaction.
 
@@ -114,6 +116,8 @@ A missing header value can be replaced by a custom formatter. An omitted header 
 ## 6. Register and integrate
 
 Register the plugin in [plugins/index.ts](https://github.com/gravity-ui/charts/blob/main/src/plugins/index.ts). If the series has default options, define them in its `defaults.ts` and assign them to `optionsDefaults` on the plugin. Chart preparation merges `series.options[type]` over these defaults, including nested fields.
+
+Update the chart-level type unions and package exports for the new series.
 
 Put series-specific styles in the plugin's `styles.scss` and import it from the plugin's `index.ts`.
 

@@ -1,4 +1,6 @@
-import type {ChartInteractionSeries, MeaningfulAny, XRangeSeriesData} from '~core/types';
+import type {ChartInteractionSeries, MeaningfulAny} from '~core/types';
+
+import type {XRangeSeriesData} from './public-types';
 
 export interface XRangeInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'x-range'>;

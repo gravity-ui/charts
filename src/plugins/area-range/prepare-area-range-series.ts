@@ -13,9 +13,8 @@ import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
 
-import type {AreaRangeSeries, AreaRangeSeriesData} from '../../types';
-
 import type {PreparedAreaRangeSeries} from './prepared-series';
+import type {AreaRangeSeries, AreaRangeSeriesData} from './public-types';
 
 const DEFAULT_LINE_WIDTH = 1;
 

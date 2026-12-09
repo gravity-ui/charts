@@ -20,11 +20,12 @@ import {getPositiveShare} from '~core/utils/percentage';
 import {hasOutsideOnlyPlacement, placeRectLabel} from '~core/utils/rect-label-placement';
 import {createLabelMeasurer, createLayoutLabelMeasurer} from '~core/utils/text';
 
-import type {BarYSeriesData, LabelData} from '../../types';
+import type {LabelData} from '../../types';
 
 import {barYDefaults} from './defaults';
 import {getBarYLayout, groupBarYDataByYValue} from './layout';
 import type {PreparedBarYSeries} from './prepared-series';
+import type {BarYSeriesData} from './public-types';
 import type {BarYShapesArgs, PreparedBarYData} from './types';
 import {getBarYRect} from './utils';
 

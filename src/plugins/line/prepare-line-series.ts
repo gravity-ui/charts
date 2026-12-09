@@ -22,15 +22,10 @@ import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {
-    ChartSeriesOptions,
-    LineSeries,
-    LineSeriesData,
-    LineSeriesDataLabels,
-    RectLegendSymbolOptions,
-} from '../../types';
+import type {ChartSeriesOptions, RectLegendSymbolOptions} from '../../types';
 
 import type {PreparedLineSeries} from './prepared-series';
+import type {LineSeries, LineSeriesData, LineSeriesDataLabels} from './public-types';
 
 export const DEFAULT_LEGEND_SYMBOL_SIZE = 16;
 export const DEFAULT_LINE_WIDTH = 1;

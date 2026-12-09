@@ -2,9 +2,8 @@ import type {SymbolType} from '~core/constants';
 import type {ChartMargin} from '~core/types';
 import {calculateNumericProperty, getSymbolSize} from '~core/utils';
 
-import type {ScatterClusterData, ScatterSeriesData} from '../../types';
-
 import type {PreparedScatterSeries} from './prepared-series';
+import type {ScatterClusterData, ScatterSeriesData} from './public-types';
 import type {PreparedScatterData} from './types';
 
 // Subpixel clearance keeps candidate marker strokes from visually touching.

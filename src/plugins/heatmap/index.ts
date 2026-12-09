@@ -7,14 +7,13 @@ import type {
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
 import type {CustomFormatContext} from '~core/types';
 
-import type {HeatmapSeries} from '../../types';
-
 import {heatmapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareHeatmapData} from './prepare-data';
 import {prepareHeatmapSeries} from './prepare-heatmap-series';
 import type {PreparedHeatmapSeries} from './prepared-series';
+import type {HeatmapSeries} from './public-types';
 import {renderHeatmap} from './renderer';
 import type {HeatmapTooltipChunk, PreparedHeatmapData} from './types';
 

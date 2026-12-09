@@ -1,7 +1,4 @@
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {BarSeriesDataLabelPlacementOptions} from './bar-data-labels';
+import type {SERIES_TYPE} from '~core/constants';
 import type {
     BaseDataLabels,
     BaseSeries,
@@ -10,9 +7,14 @@ import type {
     CustomFormatContext,
     PercentageFormatContext,
     ValueFormat,
-} from './base';
-import type {RectLegendSymbolOptions} from './legend';
-import type {StackLabelsOptions} from './series';
+} from '~core/types/chart/base';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
+
+import type {BarSeriesDataLabelPlacementOptions} from '../bar-data-labels';
+import type {StackLabelsOptions} from '../stack-labels-types';
+
 export interface BarYSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
      * The `x` value of the bar. Depending on the context , it may represents:
@@ -137,4 +139,79 @@ export interface BarYSeries<T = MeaningfulAny> extends BaseSeries {
      * @default 'skip'
      */
     nullMode?: 'zero' | 'skip';
+}
+
+export type BarYSeriesOptions<T = MeaningfulAny> = {
+    /**
+     * Default opacity of the bar fill and border. Does not affect normal data labels.
+     * Individual series and point opacity take precedence. Null resolves to 1.
+     * @minimum 0
+     * @maximum 1
+     * @default 1
+     */
+    opacity?: number | null;
+    /** Total labels for each visible stack, grouped by category and stackId. */
+    stackLabels?: StackLabelsOptions<T>;
+    /**
+     * The maximum allowed pixel width for a column.
+     * This prevents the columns from becoming too wide when there is a small number of points in the chart.
+     * Can be overridden by barMaxWidth on individual series.
+     * @default 50
+     */
+    barMaxWidth?: number;
+    /**
+     * Padding between each bar as a fraction of the space allocated per bar.
+     * Can be overridden by barPadding on individual series.
+     * @default 0.2
+     */
+    barPadding?: number;
+    /**
+     * Padding between each value groups, in x axis units
+     * @default 0.1
+     */
+    groupPadding?: number;
+    /**
+     * The width of the border surrounding each bar.
+     * @default 0
+     */
+    borderWidth?: number;
+    /**
+     * The color of the border surrounding each bar.
+     */
+    borderColor?: string;
+    /**
+     * The corner radius of the border surrounding each bar.
+     * @default 0
+     */
+    borderRadius?: number;
+    /**
+     * The distance between the shapes of the stacked values, in pixels.
+     * @default 1
+     */
+    stackGap?: number;
+    dataSorting?: {
+        /**
+         * Determines what data value should be used to sort by.
+         * Possible values are undefined to disable, "name" to sort by series name or "x"
+         */
+        key?: 'name' | 'x' | undefined;
+        /**
+         * Sorting direction.
+         * @default 'asc'
+         */
+        direction?: 'asc' | 'desc';
+    };
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState;
+        /** Opacity multiplies the resolved bar opacity; SVG data labels use it directly. */
+        inactive?: BasicInactiveState;
+    };
+};
+
+export interface TooltipDataChunkBarY<T = MeaningfulAny> {
+    data: BarYSeriesData<T>;
+    series: BarYSeries<T>;
+    /** Value share in the stack. Present only for percent stacking. */
+    percentage?: number;
 }

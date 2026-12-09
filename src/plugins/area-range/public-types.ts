@@ -1,11 +1,17 @@
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
+import type {SERIES_TYPE} from '~core/constants';
+import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from '~core/types/chart/base';
+import type {SeriesColor} from '~core/types/chart/gradient';
+import type {Halo} from '~core/types/chart/halo';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {PointMarkerOptions} from '~core/types/chart/marker';
+import type {
+    BasicHoverState,
+    BasicInactiveState,
+    ChartSeriesRangeSliderOptions,
+} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
-import type {AreaMarkerOptions, AreaSeriesData} from './area';
-import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from './base';
-import type {SeriesColor} from './gradient';
-import type {RectLegendSymbolOptions} from './legend';
-import type {ChartSeriesRangeSliderOptions} from './series';
+import type {AreaMarkerOptions, AreaSeriesData} from '../area/public-types';
 
 export interface AreaRangeSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /** Numeric X value, timestamp, category name, or category index, depending on the X-axis type. */
@@ -50,4 +56,35 @@ export interface AreaRangeSeries<T = MeaningfulAny> extends BaseSeries<T> {
     nullMode?: 'connect' | 'skip';
     /** Visibility and appearance of this series in the range slider. */
     rangeSlider?: ChartSeriesRangeSliderOptions;
+}
+
+export type AreaRangeSeriesOptions = {
+    /** Width of both boundary lines in pixels. @default 1 */
+    lineWidth?: number;
+    /** Default marker options for both boundaries of area-range points. */
+    marker?: PointMarkerOptions;
+    /** Styling of hovered and inactive bands. */
+    states?: {
+        hover?: BasicHoverState & {
+            /** Marker appearance on both hovered boundaries. */
+            marker?: PointMarkerOptions & {
+                /** Halo around each hovered boundary marker. Disabled by default. */
+                halo?: Halo;
+            };
+        };
+        inactive?: BasicInactiveState;
+    };
+};
+
+export interface TooltipDataChunkAreaRange<T = MeaningfulAny> {
+    data: AreaRangeSeriesData<T>;
+    color?: string;
+    series: {
+        type: AreaRangeSeries['type'];
+        /** Assigned Y axis index; defaults to 0. */
+        yAxis?: AreaRangeSeries['yAxis'];
+        id: string;
+        name: string;
+        tooltip?: BaseSeries['tooltip'];
+    };
 }

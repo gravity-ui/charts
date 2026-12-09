@@ -1,8 +1,9 @@
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData, TooltipDataChunkXRange} from '../../types';
+import type {LabelData} from '../../types';
 
 import type {PreparedXRangeSeries} from './prepared-series';
+import type {TooltipDataChunkXRange} from './public-types';
 
 export type PreparedXRangeData = Omit<TooltipDataChunkXRange, 'series'> & {
     x: number;

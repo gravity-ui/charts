@@ -6,13 +6,13 @@ import {getDomainPoints} from '~core/series/domain-points';
 import {filterPoints} from '~core/zoom/filter-data';
 import type {FilterSeriesDataArgs} from '~core/zoom/filter-data';
 
-import type {LineSeries} from '../../types';
 import {getCurveFactory} from '../interpolation';
 import {getVisiblePathYValues} from '../path-domain';
 
 import type {PlacementSegment} from './auto-placement';
 import {getLineSegments, segmentIntersectsRect} from './auto-placement';
 import {hasSmoothInterpolation, isVisibleLinePoint} from './path';
+import type {LineSeries} from './public-types';
 
 interface PathRun {
     start: number;

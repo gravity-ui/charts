@@ -11,9 +11,10 @@ import {setActiveState} from '~core/shapes/utils';
 import {filterOverlappingLabels} from '~core/utils';
 import {createGradientPaintResolver, getBrighterGradient} from '~core/utils/gradient';
 
-import type {LabelData, TooltipDataChunkAreaRange} from '../../types';
+import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
+import type {TooltipDataChunkAreaRange} from './public-types';
 import type {AreaRangePointData, PreparedAreaRangeData} from './types';
 import {getRangeBBox} from './utils';
 

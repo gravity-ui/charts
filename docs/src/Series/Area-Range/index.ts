@@ -1,1 +1,4 @@
-export * from '../../../../src/core/types/chart/area-range';
+export type {
+    AreaRangeSeriesData,
+    AreaRangeSeries,
+} from '../../../../src/plugins/area-range/public-types';

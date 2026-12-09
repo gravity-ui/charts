@@ -1,8 +1,7 @@
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from './base';
-import type {RectLegendSymbolOptions} from './legend';
+import type {SERIES_TYPE} from '~core/constants';
+import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from '~core/types/chart/base';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {MeaningfulAny} from '~core/types/misc';
 
 export interface SankeySeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     name: string;
@@ -23,4 +22,12 @@ export interface SankeySeries<T = MeaningfulAny> extends BaseSeries {
     legend?: BaseSeriesLegend & {
         symbol?: RectLegendSymbolOptions;
     };
+}
+
+export interface TooltipDataChunkSankey<T = MeaningfulAny> {
+    data: SankeySeriesData<T>;
+    target?: SankeySeriesData<T>;
+    /** Value of the selected link, including when several links share the same endpoints. */
+    value?: number;
+    series: SankeySeries<T>;
 }

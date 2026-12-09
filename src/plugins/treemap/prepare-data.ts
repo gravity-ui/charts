@@ -14,9 +14,10 @@ import {LayoutAlgorithm} from '~core/constants';
 import {getLabelsSize, getTextSizeFn, getTextWithElipsis} from '~core/utils';
 import {getFormattedValue} from '~core/utils/format';
 
-import type {HtmlItem, TreemapSeriesData} from '../../types';
+import type {HtmlItem} from '../../types';
 
 import type {PreparedTreemapSeries} from './prepared-series';
+import type {TreemapSeriesData} from './public-types';
 import type {PreparedTreemapData, TreemapLabelData} from './types';
 
 const DEFAULT_PADDING = 1;

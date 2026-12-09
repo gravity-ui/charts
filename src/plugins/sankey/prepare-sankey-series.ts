@@ -7,9 +7,10 @@ import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions, SankeySeries} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedSankeySeries} from './prepared-series';
+import type {SankeySeries} from './public-types';
 
 type PrepareSankeySeriesArgs = {
     colorScale: ScaleOrdinal<string, string>;

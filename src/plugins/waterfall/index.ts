@@ -9,8 +9,6 @@ import type {CustomFormatContext} from '~core/types';
 import {filterOverlappingLabels} from '~core/utils';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {WaterfallSeries} from '../../types';
-
 import {waterfallDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
@@ -18,6 +16,7 @@ import {getWaterfallIntervals, resolveWaterfallIntervals} from './intervals';
 import {prepareWaterfallData} from './prepare-data';
 import {prepareWaterfallPoints, prepareWaterfallSeries} from './prepare-waterfall-series';
 import type {PreparedWaterfallSeries} from './prepared-series';
+import type {WaterfallSeries} from './public-types';
 import {renderWaterfall} from './renderer';
 import type {PreparedWaterfallData, WaterfallTooltipChunk} from './types';
 import {getWaterfallPointRole} from './utils';

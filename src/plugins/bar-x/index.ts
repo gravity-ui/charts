@@ -15,7 +15,6 @@ import {
 } from '~core/validation/helpers';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {BarXFormatContext, BarXSeries} from '../../types';
 import {getBarDomainData} from '../bar-domain';
 import {validateBarGrouping} from '../bar-grouping';
 import {validateBarLabelPlacement} from '../bar-label-placement';
@@ -31,6 +30,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareBarXSeries} from './prepare-bar-x-series';
 import {prepareBarXData} from './prepare-data';
 import type {PreparedBarXSeries} from './prepared-series';
+import type {BarXFormatContext, BarXSeries} from './public-types';
 import {renderBarX} from './renderer';
 import {getBarXStackLabelAnchors} from './stack-labels';
 import type {BarXTooltipChunk, PreparedBarXData} from './types';

@@ -2,8 +2,10 @@ import {i18n} from '~core/i18n';
 import {getSeriesStackId} from '~core/series/utils';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {AreaSeries, ChartSeries, SeriesInterpolation} from '../../types';
+import type {ChartSeries, SeriesInterpolation} from '../../types';
 import {validateInterpolation} from '../interpolation/validation';
+
+import type {AreaSeries} from './public-types';
 
 /**
  * Returns a normalized key for checking that interpolation settings match within an area stack.

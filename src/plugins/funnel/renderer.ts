@@ -6,9 +6,9 @@ import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {getLineDashArray} from '~core/utils';
 
-import type {TooltipDataChunkFunnel} from '../../types';
 import {block} from '../../utils';
 
+import type {TooltipDataChunkFunnel} from './public-types';
 import type {PreparedFunnelData} from './types';
 
 const b = block('funnel');

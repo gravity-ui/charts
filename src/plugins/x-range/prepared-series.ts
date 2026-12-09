@@ -1,7 +1,9 @@
 import type {DashStyle} from '~core/constants';
 import type {BasePreparedSeries} from '~core/series/types';
 
-import type {BaseTextStyle, ValueFormat, XRangeSeries, XRangeSeriesData} from '../../types';
+import type {BaseTextStyle, ValueFormat} from '../../types';
+
+import type {XRangeSeries, XRangeSeriesData} from './public-types';
 
 export type PreparedXRangeSeries = {
     type: XRangeSeries['type'];

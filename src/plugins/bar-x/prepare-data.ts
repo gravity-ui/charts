@@ -16,10 +16,11 @@ import {getPositiveShare} from '~core/utils/percentage';
 import {hasOutsideOnlyPlacement, placeRectLabel} from '~core/utils/rect-label-placement';
 import {createLabelMeasurer} from '~core/utils/text';
 
-import type {BarXSeriesData, HtmlItem, LabelData} from '../../types';
+import type {HtmlItem, LabelData} from '../../types';
 
 import {barXDefaults} from './defaults';
 import type {PreparedBarXSeries} from './prepared-series';
+import type {BarXSeriesData} from './public-types';
 import type {PreparedBarXData} from './types';
 import {getBarXRect, getBarXStackKey} from './utils';
 

@@ -1,9 +1,6 @@
-import type {
-    AreaRangeSeriesData,
-    ChartInteractionSeries,
-    ChartShapePoint,
-    MeaningfulAny,
-} from '~core/types';
+import type {ChartInteractionSeries, ChartShapePoint, MeaningfulAny} from '~core/types';
+
+import type {AreaRangeSeriesData} from './public-types';
 
 export interface AreaRangeInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'area-range'>;
