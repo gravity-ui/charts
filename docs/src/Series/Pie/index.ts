@@ -5,4 +5,5 @@ export type {
     PieFormatContext,
     PieValueFormat,
     PieSeries,
+    PieSeriesOptions,
 } from '../../../../src/plugins/pie/public-types';

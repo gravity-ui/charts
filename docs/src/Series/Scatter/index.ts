@@ -5,4 +5,5 @@ export type {
     ScatterClusterOptions,
     ScatterSeriesData,
     ScatterSeries,
+    ScatterSeriesOptions,
 } from '../../../../src/plugins/scatter/public-types';

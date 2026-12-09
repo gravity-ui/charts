@@ -117,7 +117,12 @@ A missing header value can be replaced by a custom formatter. An omitted header 
 
 Register the plugin in [plugins/index.ts](https://github.com/gravity-ui/charts/blob/main/src/plugins/index.ts). If the series has default options, define them in its `defaults.ts` and assign them to `optionsDefaults` on the plugin. Chart preparation merges `series.options[type]` over these defaults, including nested fields.
 
-Update the chart-level type unions and package exports for the new series.
+Update the type declarations for the new series.
+
+- Add the config and point types to `ChartSeries` and `ChartSeriesData` in `src/core/types/chart/series.ts`. If the series defines chart-level options, add them to `ChartSeriesOptions`.
+- Add the tooltip chunk to `TooltipDataChunk` and re-export it from `src/core/types/chart/tooltip.ts`.
+- Add the prepared series to `PreparedSeries` in `src/core/series/types.ts`.
+- Re-export the series and point types, along with their public supporting types, from `src/core/types/index.ts`. Export chart-level options from the series entry point in `docs/src/Series/<Type>/index.ts` so TypeDoc can link to their fields.
 
 Put series-specific styles in the plugin's `styles.scss` and import it from the plugin's `index.ts`.
 

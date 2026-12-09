@@ -143,6 +143,71 @@ it.each(publicTypeAggregates)('aggregates built-in public types in %s', (file, p
     expect(configImports.sort()).toEqual(expected.sort());
 });
 
+it('exports built-in plugin types from the package or the API docs', () => {
+    const root = path.dirname(sourceRoot);
+    const packageEntry = path.join(sourceRoot, 'index.ts');
+    const pluginEntries = [...seriesNames].map((type) =>
+        path.join(sourceRoot, 'plugins', type, 'public-types.ts'),
+    );
+    const docsDirectory = path.join(root, 'docs/src/Series');
+    const docsEntries = readdirSync(docsDirectory, {withFileTypes: true})
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => path.join(docsDirectory, entry.name, 'index.ts'));
+
+    const config = ts.readConfigFile(path.join(root, 'tsconfig.json'), ts.sys.readFile);
+    expect(config.error).toBeUndefined();
+    const {options, errors} = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
+    expect(errors).toEqual([]);
+    const program = ts.createProgram([packageEntry, ...pluginEntries, ...docsEntries], {
+        ...options,
+        types: [],
+    });
+    const checker = program.getTypeChecker();
+
+    function getExports(file: string): Map<string, ts.Symbol> {
+        const source = program.getSourceFile(file);
+        const module = source && checker.getSymbolAtLocation(source);
+        if (!module) {
+            throw new Error(`Cannot resolve exports from ${path.relative(root, file)}`);
+        }
+        return new Map(
+            checker.getExportsOfModule(module).map((symbol) => [
+                symbol.getName(),
+                // eslint-disable-next-line no-bitwise
+                symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
+            ]),
+        );
+    }
+
+    const packageExports = getExports(packageEntry);
+    const docsExports = new Map(docsEntries.flatMap((file) => [...getExports(file)]));
+    const typesOutsidePackage = pluginEntries
+        .flatMap((file) => [...getExports(file)])
+        .filter(([name, symbol]) => packageExports.get(name) !== symbol);
+
+    // ChartSeriesOptions exposes these options by key. Only the API docs export their names.
+    expect(typesOutsidePackage.map(([name]) => name).sort()).toEqual([
+        'AreaRangeSeriesOptions',
+        'AreaSeriesOptions',
+        'BarXSeriesOptions',
+        'BarYSeriesOptions',
+        'FunnelSeriesOptions',
+        'HeatmapSeriesOptions',
+        'LineSeriesOptions',
+        'PieSeriesOptions',
+        'RadarSeriesOptions',
+        'ScatterSeriesOptions',
+        'TreemapSeriesOptions',
+        'WaterfallSeriesOptions',
+        'XRangeSeriesOptions',
+    ]);
+    expect(
+        typesOutsidePackage
+            .filter(([name, symbol]) => docsExports.get(name) !== symbol)
+            .map(([name]) => name),
+    ).toEqual([]);
+});
+
 it('uses type-only imports to aggregate the built-in prepared series', () => {
     const source = readFileSync(path.join(sourceRoot, 'core/series/types.ts'), 'utf8');
     const typeOnly = getTypeOnlyImportPositions(source);

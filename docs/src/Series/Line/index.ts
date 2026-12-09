@@ -6,4 +6,5 @@ export type {
     LineSeriesDataLabelPlacementFallback,
     LineSeriesDataLabels,
     LineSeries,
+    LineSeriesOptions,
 } from '../../../../src/plugins/line/public-types';

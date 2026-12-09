@@ -4,4 +4,5 @@ export type {
     RadarMarkerSymbol,
     RadarMarkerOptions,
     RadarSeries,
+    RadarSeriesOptions,
 } from '../../../../src/plugins/radar/public-types';
