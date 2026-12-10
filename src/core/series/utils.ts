@@ -12,6 +12,7 @@ import type {
     BasePreparedSeries,
     PathLegendSymbol,
     PreparedLegendSymbol,
+    PreparedSeries,
     PreparedSeriesMarker,
 } from './types';
 
@@ -72,11 +73,11 @@ export function getSeriesStackId(series: SeriesStack) {
     return stackId;
 }
 
-export const getVisibleSeries = <T extends Pick<BasePreparedSeries, 'legend' | 'visible'>>({
+export const getVisibleSeries = ({
     preparedSeries,
     activeLegendItems,
 }: {
-    preparedSeries: T[];
+    preparedSeries: PreparedSeries[];
     activeLegendItems: string[];
 }) => {
     return preparedSeries.map((singleSeries) => {

@@ -2,11 +2,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipLineSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import {
@@ -34,7 +34,7 @@ import {validateLabelAnchor} from './validation';
 import {filterLineData, getLineAxisData} from './zoom';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedLineSeries, PreparedSeriesOptions, PreparedSeries>,
+    args: PrepareShapeDataArgs<PreparedLineSeries, PreparedSeriesOptions>,
 ): Promise<PrepareShapeDataResult<PreparedLineData[]>> {
     const {
         series,
@@ -86,7 +86,14 @@ function renderShapes({
     return renderLine({plot, labelsPlot, getCurveFactory}, renderData, seriesOptions, dispatcher);
 }
 
-export const linePlugin = {
+export const linePlugin = defineSeriesPlugin<{
+    raw: LineSeries;
+    prepared: PreparedLineSeries;
+    shape: PreparedLineData;
+    options: ChartSeriesOptions;
+    tooltipChunk: LineTooltipChunk;
+    interaction: LineInteractionItem;
+}>()({
     type: 'line',
     series: {
         optionsDefaults: lineDefaults,
@@ -166,13 +173,4 @@ export const linePlugin = {
             ];
         },
     },
-} satisfies SeriesPlugin<{
-    raw: LineSeries;
-    prepared: PreparedLineSeries;
-    shape: PreparedLineData;
-    options: ChartSeriesOptions;
-    tooltipChunk: LineTooltipChunk;
-    interaction: LineInteractionItem;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

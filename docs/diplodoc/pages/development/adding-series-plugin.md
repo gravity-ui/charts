@@ -15,13 +15,18 @@ This guide covers adding a type to this repository. External registration and se
 Create `src/plugins/sample/public-types.ts`:
 
 ```typescript
-import type {BaseSeries, BaseSeriesLegend} from '~core/types/chart/base';
+import type {BaseSeries, BaseSeriesData, BaseSeriesLegend} from '~core/types/chart/base';
+
+export interface SamplePoint extends BaseSeriesData {
+  at: number;
+  amount: number;
+}
 
 export interface SampleSeries extends BaseSeries {
   type: 'sample';
   name?: string;
   legend?: BaseSeriesLegend;
-  data: {at: number; amount: number}[];
+  data: SamplePoint[];
 }
 ```
 
@@ -45,7 +50,7 @@ Then create `src/plugins/sample/index.ts`:
 
 ```typescript
 import {select} from 'd3-selection';
-import type {SeriesPlugin} from '~core/series/plugin';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils/misc';
 import type {SampleSeries} from './public-types';
@@ -57,7 +62,11 @@ interface SampleShape {
   color: string;
 }
 
-export const samplePlugin = {
+export const samplePlugin = defineSeriesPlugin<{
+  raw: SampleSeries;
+  prepared: PreparedSampleSeries;
+  shape: SampleShape;
+}>()({
   type: 'sample',
   series: {
     prepare: ({series, colorScale, legend}) =>
@@ -109,11 +118,7 @@ export const samplePlugin = {
       return () => plot.replaceChildren();
     },
   },
-} satisfies SeriesPlugin<{
-  raw: SampleSeries;
-  prepared: PreparedSampleSeries;
-  shape: SampleShape;
-}>;
+});
 ```
 
 Use chart-unique prepared IDs across layers. Preserve an explicit ID if your series config provides one. A stable `legend.groupId` preserves selection across data updates.
@@ -122,8 +127,8 @@ Keep raw configuration and original points intact. Store derived values separate
 
 ## 3. Connect the type
 
-- Add `SampleSeries` to `ChartSeries` and `SampleSeries['data'][number]` to `ChartSeriesData` in `src/core/types/chart/series.ts`.
-- Re-export the config and public supporting types with `export type` from `src/core/types/index.ts`. Add the identifier to `src/core/constants/chart-types.ts`.
+- Add `SampleSeries` to `ChartSeries` and `SamplePoint` to `ChartSeriesData` in `src/core/types/chart/series.ts`.
+- Re-export `SampleSeries` and `SamplePoint` with `export type` from `src/core/types/index.ts`. Add the identifier to `src/core/constants/chart-types.ts`.
 - Import and include `PreparedSampleSeries` in `PreparedSeries` in `src/core/series/types.ts`.
 - If the series supplies tooltip chunks, add its public chunk to `TooltipDataChunk` and re-export it from `src/core/types/chart/tooltip.ts`.
 - Import `samplePlugin` and call `registerSeriesPlugin(samplePlugin)` in `src/plugins/index.ts`. Import any plugin styles from its own entry point.
@@ -138,7 +143,7 @@ After these changes, a chart can use:
 }
 ```
 
-Declare namespace options as an exported type in the plugin’s `public-types.ts`. Reference the type from `ChartSeriesOptions` and add `options` to the plugin’s type map. Define defaults in the plugin’s `defaults.ts`. Assign them to `series.optionsDefaults`. Layer preparation and rendering receive nested defaults merged with user options; `series.prepare` receives raw options and resolves its own fallbacks. Keep defaults immutable.
+Declare namespace options as an exported type in the plugin’s `public-types.ts`. Reference the type from `ChartSeriesOptions` and use `Pick<ChartSeriesOptions, 'sample'>` as `options` in the plugin’s type map. Define defaults in the plugin’s `defaults.ts`. Assign them to `series.optionsDefaults`. Layer preparation and rendering receive nested defaults merged with user options; `series.prepare` receives raw options and resolves its own fallbacks. Keep defaults immutable and handle a missing namespace when the plugin has no defaults.
 
 Export the chart-level options from `docs/src/Series/<Type>/index.ts` so TypeDoc can link to their fields.
 

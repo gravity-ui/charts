@@ -2,7 +2,7 @@ import {select} from 'd3-selection';
 
 import {CHART_ERROR_CODE, ChartError} from '../../../../libs';
 import type {SeriesShapeGroup} from '../../../shapes/types';
-import type {BaseSeries, BaseSeriesLegend, ChartInteractionItem} from '../../../types';
+import type {BaseSeries, BaseSeriesLegend} from '../../../types';
 import {getInteractionElements} from '../../../utils/chart-interaction';
 import {getUniqId} from '../../../utils/misc';
 import type {GetTooltipDataResult} from '../../../utils/tooltip-helpers';
@@ -10,11 +10,10 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     SeriesPlugin,
-    SeriesPluginInteraction,
     SeriesPluginTypes,
 } from '../../plugin';
-import {getSeriesPlugin, registerSeriesPlugin} from '../../seriesRegistry';
-import type {BasePreparedSeries, PreparedSeries} from '../../types';
+import {defineSeriesPlugin} from '../../seriesRegistry';
+import type {BasePreparedSeries} from '../../types';
 import {prepareLegendSymbol} from '../../utils';
 
 export interface Sample {
@@ -24,14 +23,14 @@ export interface Sample {
 }
 
 export interface SampleSeries extends BaseSeries {
-    type: 'sample';
+    type: 'test-sample';
     data: Sample[];
     name?: string;
     legend?: BaseSeriesLegend;
 }
 
 interface PreparedSampleSeries extends BasePreparedSeries {
-    type: 'sample';
+    type: 'test-sample';
     data: Sample[];
 }
 
@@ -53,7 +52,7 @@ interface SampleTypes extends SeriesPluginTypes {
     prepared: PreparedSampleSeries;
     shape: SampleShape;
     shapeGroup: SeriesShapeGroup<SampleShape>;
-    options: {sample?: {offset?: number}};
+    options: {'test-sample': {offset: number}};
 }
 
 interface SamplePluginTypes extends SampleTypes {
@@ -62,8 +61,8 @@ interface SamplePluginTypes extends SampleTypes {
 }
 
 /** Contract fixture using common metadata and otherwise independent plugin-owned data. */
-export const sampleShapesPlugin = {
-    type: 'sample',
+export const sampleShapesPlugin = defineSeriesPlugin<SampleTypes>()({
+    type: 'test-sample',
     series: {
         optionsDefaults: {offset: 4},
         prepare: ({series, colorScale, legend}) =>
@@ -94,7 +93,7 @@ export const sampleShapesPlugin = {
             series,
             seriesOptions,
         }): PrepareShapeDataResult<SeriesShapeGroup<SampleShape>> => {
-            const offset = seriesOptions.sample?.offset ?? 0;
+            const offset = seriesOptions['test-sample']?.offset ?? 0;
             return {
                 renderData: {
                     shapes: series.flatMap((s) =>
@@ -125,9 +124,9 @@ export const sampleShapesPlugin = {
             return () => plot.replaceChildren();
         },
     },
-} satisfies SeriesPlugin<SampleTypes>;
+});
 
-export const samplePlugin = {
+export const samplePlugin = defineSeriesPlugin<SamplePluginTypes>()({
     ...sampleShapesPlugin,
     series: {
         ...sampleShapesPlugin.series,
@@ -151,11 +150,14 @@ export const samplePlugin = {
     interaction: {
         prepareNearestData: ({data}) =>
             data.map((p) => ({position: [p.x, p.y], item: {series: p.series, point: p.point}})),
-        getTargetElements: ({plot}) =>
-            getInteractionElements(plot, 'circle', (lookup: SampleShape) => ({
-                series: lookup.series,
-                point: lookup.point,
-            })),
+        getTargetElements: ({plot, renderData}) => {
+            if (Array.isArray(renderData)) return [];
+            return getInteractionElements(plot, 'circle', (shape: SampleShape) =>
+                renderData.shapes.includes(shape)
+                    ? {series: shape.series, point: shape.point}
+                    : undefined,
+            );
+        },
         getClosestItem: ({series, data}) => ({series, point: data}),
     },
     tooltip: {
@@ -199,7 +201,7 @@ export const samplePlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<SamplePluginTypes>;
+});
 
 // These compile-time checks must fail if a hook loses its associated payload type.
 export function checkAssociatedTypes(
@@ -213,7 +215,7 @@ export function checkAssociatedTypes(
     // @ts-expect-error Tooltip lookup receives the shapes from the group.
     const tooltipData: Parameters<typeof samplePlugin.tooltip.prepareData>[0]['data'] = [group];
     // @ts-expect-error Core requires metadata even for a plugin without a visible legend.
-    const prepared: SeriesPluginTypes['prepared'] = {type: 'sample'};
+    const prepared: SeriesPluginTypes['prepared'] = {type: 'test-sample'};
     // @ts-expect-error Returning both strategies duplicates the selected sample.
     const tooltipResult: ReturnType<typeof samplePlugin.tooltip.prepareData> = {
         chunks: [],
@@ -233,28 +235,14 @@ export function checkAssociatedTypes(
     const missingContext: XLookupPoint = incompletePoint;
     // @ts-expect-error A plugin's options do not expose unrelated built-in namespaces.
     const unrelatedOptions = args.seriesOptions.line;
-    // @ts-expect-error Other plugins' prepared data stays opaque without allPrepared.
-    const otherData = args.allSeries?.[0].data;
-    registerSeriesPlugin({
-        ...sampleShapesPlugin,
-        series: {
-            ...sampleShapesPlugin.series,
-            // @ts-expect-error Registration must enforce metadata without a separate satisfies check.
-            prepare: () => [{type: 'sample'}],
-        },
-    });
-    registerSeriesPlugin({
-        ...sampleShapesPlugin,
-        series: {
-            ...sampleShapesPlugin.series,
-            // @ts-expect-error Registration must not infer any and accept raw series as prepared output.
-            prepare: ({series}) => series,
-        },
-    });
+    // @ts-expect-error The namespace can be absent, even when its schema requires fields.
+    const missingOptions = args.seriesOptions['test-sample'].offset;
+    // @ts-expect-error A mixed chart can include series with no marker.
+    const otherMarker = args.allSeries?.[0].marker;
     const invalidChunk: NonNullable<SeriesPluginTypes['tooltipChunk']> = {
         data: lookup.point,
         // @ts-expect-error Custom chunks must retain the series identity used by core.
-        series: {type: 'sample'},
+        series: {type: 'test-sample'},
     };
     // @ts-expect-error Standalone hook arguments do not expose built-in option namespaces by default.
     const builtinOptions = defaultArgs.seriesOptions.line;
@@ -299,33 +287,11 @@ export function checkAssociatedTypes(
         tooltipResult,
         missingContext,
         unrelatedOptions,
-        otherData,
+        missingOptions,
+        otherMarker,
         capabilities,
         invalidChunk,
         builtinOptions,
         tooltip,
     };
-}
-
-// Without an explicit type map, interaction results still accept opaque object points.
-export function checkDefaultInteractionTypes(item: ChartInteractionItem) {
-    const interaction: SeriesPluginInteraction = {
-        prepareNearestData: () => [{position: [0, 0], item}],
-        getTargetElements: () => [],
-        getClosestItem: () => item,
-    };
-    return interaction;
-}
-
-// Registration keeps the chart's input and output types available to core.
-export async function checkRegisteredSeriesPreparation(
-    args: Parameters<ReturnType<typeof getSeriesPlugin>['series']['prepare']>[0],
-) {
-    const {series} = getSeriesPlugin('line');
-    // @ts-expect-error Raw inputs are chart series, even after registry lookup.
-    await series.prepare({...args, series: [123]});
-    const prepared = await series.prepare(args);
-    // @ts-expect-error Prepared data retains its type at the registry boundary.
-    const invalid: typeof prepared = [123];
-    return {prepared: prepared satisfies PreparedSeries[], invalid};
 }

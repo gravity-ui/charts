@@ -2,13 +2,13 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getStackedDomainValues} from '~core/series/stacked-domain';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getSeriesStackId} from '~core/series/utils';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {
     validateAxisPlotValues,
     validatePercentStackingValues,
@@ -39,7 +39,7 @@ import {getBarYStackLabelAnchors} from './stack-labels';
 import type {BarYShapesArgs, BarYTooltipChunk, PreparedBarYData} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedBarYSeries, PreparedSeriesOptions, PreparedSeries>,
+    args: PrepareShapeDataArgs<PreparedBarYSeries, PreparedSeriesOptions>,
 ): Promise<PrepareShapeDataResult<[] | BarYShapesArgs>> {
     const {series, seriesOptions, xAxis, xScale, yAxis, yScale, boundsHeight, boundsWidth} = args;
 
@@ -95,7 +95,16 @@ function renderShapes({
     return cleanup;
 }
 
-export const barYPlugin = {
+export const barYPlugin = defineSeriesPlugin<{
+    raw: BarYSeries;
+    prepared: PreparedBarYSeries;
+    shape: PreparedBarYData;
+    options: ChartSeriesOptions;
+    tooltipChunk: BarYTooltipChunk;
+    interaction: BarYInteractionItem;
+    formatContext: BarYFormatContext;
+    shapeGroup: BarYShapesArgs;
+}>()({
     type: 'bar-y',
     series: {
         optionsDefaults: barYDefaults,
@@ -189,15 +198,4 @@ export const barYPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<{
-    raw: BarYSeries;
-    prepared: PreparedBarYSeries;
-    shape: PreparedBarYData;
-    options: ChartSeriesOptions;
-    tooltipChunk: BarYTooltipChunk;
-    interaction: BarYInteractionItem;
-    formatContext: BarYFormatContext;
-    shapeGroup: BarYShapesArgs;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

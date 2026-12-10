@@ -5,11 +5,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import {
@@ -44,7 +44,14 @@ function isAreaRangePointInYRange({y0, y1}: AreaRangeSeriesData, {range}: Domain
     return y0 !== null && y1 !== null && y0 <= max && y1 >= min;
 }
 
-export const areaRangePlugin = {
+export const areaRangePlugin = defineSeriesPlugin<{
+    raw: AreaRangeSeries;
+    prepared: PreparedAreaRangeSeries;
+    shape: PreparedAreaRangeData;
+    options: ChartSeriesOptions;
+    tooltipChunk: AreaRangeTooltipChunk;
+    interaction: AreaRangeInteractionItem;
+}>()({
     type: 'area-range',
     series: {
         optionsDefaults: areaRangeDefaults,
@@ -102,11 +109,7 @@ export const areaRangePlugin = {
     },
     layers: {
         prepareData: async (
-            args: PrepareShapeDataArgs<
-                PreparedAreaRangeSeries,
-                PreparedSeriesOptions,
-                PreparedSeries
-            >,
+            args: PrepareShapeDataArgs<PreparedAreaRangeSeries, PreparedSeriesOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaRangeData[]>> => {
             const {
                 series,
@@ -219,13 +222,4 @@ export const areaRangePlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<{
-    raw: AreaRangeSeries;
-    prepared: PreparedAreaRangeSeries;
-    shape: PreparedAreaRangeData;
-    options: ChartSeriesOptions;
-    tooltipChunk: AreaRangeTooltipChunk;
-    interaction: AreaRangeInteractionItem;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

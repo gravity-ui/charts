@@ -3,11 +3,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {calculateNumericProperty} from '~core/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {validateAxisPlotValues, validateXYSeries} from '~core/validation/helpers';
@@ -29,7 +29,7 @@ import {renderScatter} from './renderer';
 import type {PreparedScatterData, PreparedScatterShapeData, ScatterTooltipChunk} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedScatterSeries, PreparedSeriesOptions, PreparedSeries>,
+    args: PrepareShapeDataArgs<PreparedScatterSeries, PreparedSeriesOptions>,
 ): Promise<PrepareShapeDataResult<[] | PreparedScatterShapeData>> {
     const {
         series,
@@ -78,7 +78,15 @@ function renderShapes({
     return renderScatter({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
 }
 
-export const scatterPlugin = {
+export const scatterPlugin = defineSeriesPlugin<{
+    raw: ScatterSeries;
+    prepared: PreparedScatterSeries;
+    shape: PreparedScatterData;
+    options: ChartSeriesOptions;
+    tooltipChunk: ScatterTooltipChunk;
+    interaction: ScatterInteractionItem;
+    shapeGroup: PreparedScatterShapeData;
+}>()({
     type: 'scatter',
     series: {
         optionsDefaults: scatterDefaults,
@@ -205,14 +213,4 @@ export const scatterPlugin = {
             ];
         },
     },
-} satisfies SeriesPlugin<{
-    raw: ScatterSeries;
-    prepared: PreparedScatterSeries;
-    shape: PreparedScatterData;
-    options: ChartSeriesOptions;
-    tooltipChunk: ScatterTooltipChunk;
-    interaction: ScatterInteractionItem;
-    shapeGroup: PreparedScatterShapeData;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

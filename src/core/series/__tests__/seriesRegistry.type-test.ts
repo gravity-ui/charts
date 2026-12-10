@@ -1,12 +1,20 @@
-import {areaPlugin} from '../../../plugins/area';
 import {barXPlugin} from '../../../plugins/bar-x';
 import {linePlugin} from '../../../plugins/line';
-import type {LineTooltipChunk} from '../../../plugins/line/types';
+import type {PreparedLineSeries} from '../../../plugins/line/prepared-series';
+import type {LineSeries} from '../../../plugins/line/public-types';
+import type {LineTooltipChunk, PreparedLineData} from '../../../plugins/line/types';
+import {sankeyPlugin} from '../../../plugins/sankey';
 import {scatterPlugin} from '../../../plugins/scatter';
 import type {PreparedScatterShapeData} from '../../../plugins/scatter/types';
 import type {InteractionElementsArgs} from '../../utils/chart-interaction';
-import type {GetTooltipValueArgs} from '../plugin';
-import {registerSeriesPlugin} from '../seriesRegistry';
+import type {GetTooltipValueArgs, PrepareSeriesArgs, SeriesPlugin} from '../plugin';
+import {defineSeriesPlugin, registerSeriesPlugin} from '../seriesRegistry';
+
+interface LineTypes {
+    raw: LineSeries;
+    prepared: PreparedLineSeries;
+    shape: PreparedLineData;
+}
 
 export function checkShapeTypesAtRegistration() {
     registerSeriesPlugin(barXPlugin);
@@ -22,10 +30,10 @@ export function checkShapeTypesAtRegistration() {
 
     registerSeriesPlugin({
         ...linePlugin,
-        interaction: {
-            ...linePlugin.interaction,
-            // @ts-expect-error Target lookup must accept the prepared line geometry.
-            getTargetElements: areaPlugin.interaction.getTargetElements,
+        series: {
+            ...linePlugin.series,
+            // @ts-expect-error Preparation must read line config and produce prepared line series.
+            prepare: barXPlugin.series.prepare,
         },
     });
 
@@ -65,6 +73,25 @@ export function checkGroupTypesAtRegistration() {
     });
 }
 
+export function checkChunkTypesAtRegistration() {
+    registerSeriesPlugin({
+        ...linePlugin,
+        tooltip: {
+            ...linePlugin.tooltip,
+            // @ts-expect-error Tooltip lookup must produce chunks owned by the line plugin.
+            prepareData: () => ({chunks: [{series: {type: 'bar-x'}, data: {x: 1, y: 1}}]}),
+        },
+    });
+    registerSeriesPlugin({
+        ...linePlugin,
+        interaction: {
+            ...linePlugin.interaction,
+            // @ts-expect-error Closest-point conversion receives the line plugin's chunk.
+            getClosestItem: sankeyPlugin.interaction.getClosestItem,
+        },
+    });
+}
+
 export function checkDisplayTypesAtRegistration() {
     registerSeriesPlugin({
         ...linePlugin,
@@ -72,6 +99,63 @@ export function checkDisplayTypesAtRegistration() {
             ...linePlugin.tooltip,
             // @ts-expect-error ChartTooltipContent also calls this hook with public chunks.
             getValue: ({item}: GetTooltipValueArgs<LineTooltipChunk>) => item.series.lineWidth,
+        },
+    });
+}
+
+export function checkOptionsAndPeersAtDefinition() {
+    const lineDefinition = {
+        ...linePlugin,
+        series: {...linePlugin.series, optionsDefaults: undefined},
+    };
+    defineSeriesPlugin<LineTypes & {options: {line?: {lineWidth?: number}}}>()(lineDefinition);
+
+    interface StringWidthTypes extends LineTypes {
+        options: {line?: {lineWidth?: string}};
+    }
+    const stringWidthLine = {
+        type: 'line',
+        series: {
+            optionsDefaults: {lineWidth: 'wide'},
+            prepare: ({series, legend, colorScale, colors}: PrepareSeriesArgs<LineSeries>) =>
+                linePlugin.series.prepare({series, legend, colorScale, colors}),
+        },
+        layers: {
+            prepareData: () => ({renderData: []}),
+            render: () => undefined,
+        },
+    } satisfies SeriesPlugin<StringWidthTypes>;
+    // @ts-expect-error The public line width does not accept a string.
+    defineSeriesPlugin<StringWidthTypes>()(stringWidthLine);
+
+    interface IndexedStringWidthTypes extends LineTypes {
+        options: Record<string, {lineWidth?: string}>;
+    }
+    // @ts-expect-error A string index includes the public line namespace.
+    defineSeriesPlugin<IndexedStringWidthTypes>()(stringWidthLine);
+
+    const defineWithRequiredWidth = defineSeriesPlugin<
+        LineTypes & {options: {line?: {lineWidth: number}}}
+    >();
+    // @ts-expect-error The public line namespace can omit its width.
+    defineWithRequiredWidth(lineDefinition);
+
+    defineSeriesPlugin<LineTypes & {allRaw: LineSeries; allPrepared: PreparedLineSeries}>()({
+        ...lineDefinition,
+        series: {
+            ...lineDefinition.series,
+            validate: ({allSeries}) => {
+                // @ts-expect-error The raw series list also includes series like pie.
+                return allSeries[0].interpolation;
+            },
+        },
+        layers: {
+            ...linePlugin.layers,
+            prepareData: (args) => {
+                // @ts-expect-error The prepared series list includes series with no marker.
+                expect(args.allSeries?.[0].marker).toBeUndefined();
+                return linePlugin.layers.prepareData(args);
+            },
         },
     });
 }

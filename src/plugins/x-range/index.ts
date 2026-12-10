@@ -3,11 +3,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
@@ -25,7 +25,7 @@ import {renderXRange} from './renderer';
 import type {PreparedXRangeData, XRangeTooltipChunk} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedXRangeSeries, PreparedSeriesOptions, PreparedSeries>,
+    args: PrepareShapeDataArgs<PreparedXRangeSeries, PreparedSeriesOptions>,
 ): Promise<PrepareShapeDataResult<PreparedXRangeData[]>> {
     const {series, xAxis, xScale, yAxis, yScale, boundsWidth, isRangeSlider} = args;
 
@@ -63,7 +63,14 @@ function getXRangeWidth(data: XRangeSeriesData) {
     return Math.abs(Number(data.x1) - Number(data.x0));
 }
 
-export const xRangePlugin = {
+export const xRangePlugin = defineSeriesPlugin<{
+    raw: XRangeSeries;
+    prepared: PreparedXRangeSeries;
+    shape: PreparedXRangeData;
+    options: ChartSeriesOptions;
+    tooltipChunk: XRangeTooltipChunk;
+    interaction: XRangeInteractionItem;
+}>()({
     type: 'x-range',
     series: {
         optionsDefaults: xRangeDefaults,
@@ -142,13 +149,4 @@ export const xRangePlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<{
-    raw: XRangeSeries;
-    prepared: PreparedXRangeSeries;
-    shape: PreparedXRangeData;
-    options: ChartSeriesOptions;
-    tooltipChunk: XRangeTooltipChunk;
-    interaction: XRangeInteractionItem;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

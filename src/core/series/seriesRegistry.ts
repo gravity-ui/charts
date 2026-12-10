@@ -3,13 +3,11 @@ import type {
     ChartInteractionItem,
     ChartSeries,
     ChartSeriesOptions,
-    MeaningfulAny,
     TooltipDataChunk,
 } from '../../types';
 
 import type {
     LayerRenderData,
-    RenderShapesArgs,
     SeriesPlugin,
     SeriesPluginInteraction,
     SeriesPluginLayers,
@@ -23,8 +21,6 @@ interface ChartSeriesPluginTypes extends SeriesPluginTypes {
     prepared: PreparedSeries;
     options: ChartSeriesOptions;
     shape: object;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
 }
 
 /** Core knows the chart types; only the plugin can interpret its geometry and lookup items. */
@@ -44,65 +40,48 @@ export interface RegisteredSeriesPlugin extends Omit<
         object,
         TooltipDataChunk,
         TooltipDataChunk,
-        ChartSeries['data'][number],
         ChartSeries | PreparedSeries
     >;
 }
 
-type ErasedSeriesPlugin = SeriesPlugin<{
-    [Key in keyof Required<SeriesPluginTypes>]: MeaningfulAny;
-}>;
+declare const seriesPluginTypes: unique symbol;
 
-interface PluginRegistration extends Omit<
-    ErasedSeriesPlugin,
-    'series' | 'layers' | 'tooltip' | 'interaction'
-> {
-    series: Omit<ErasedSeriesPlugin['series'], 'prepare'> & Pick<SeriesPlugin['series'], 'prepare'>;
-    layers: ErasedSeriesPlugin['layers'];
+interface SeriesPluginDefinition<TTypes extends SeriesPluginTypes> {
+    readonly [seriesPluginTypes]: TTypes;
 }
 
-type ShapeEntry<T> = T extends {shapes: (infer TShape)[]}
-    ? TShape
-    : T extends (infer TShape)[]
-      ? TShape
-      : never;
+export type DefinedSeriesPlugin<TPlugin, TTypes extends SeriesPluginTypes> = Omit<
+    TPlugin,
+    typeof seriesPluginTypes
+> &
+    SeriesPluginDefinition<TTypes>;
 
-type RegistrationRenderData<T extends PluginRegistration> = Awaited<
-    ReturnType<T['layers']['prepareData']>
->['renderData'];
+// User options flow into the plugin and its defaults flow back into the chart.
+type MatchingOptions<TOptions, TPublicOptions> = [TOptions] extends [TPublicOptions]
+    ? [TPublicOptions] extends [TOptions]
+        ? unknown
+        : never
+    : never;
 
-type RegistrationLayerOptions<T extends PluginRegistration> = Parameters<
-    T['layers']['prepareData']
->[0]['seriesOptions'];
+type PublicOptionKeys<TOptions> = TOptions extends object
+    ? Extract<keyof ChartSeriesOptions, keyof TOptions>
+    : never;
 
-type RegistrationTooltipChunk<T extends PluginRegistration> = Extract<
-    TooltipDataChunk,
-    {series: {type: T['type']}}
->;
+type CompatiblePluginOptions<TTypes> = TTypes extends {options: infer TOptions extends object}
+    ? MatchingOptions<Partial<TOptions>, Pick<ChartSeriesOptions, PublicOptionKeys<TOptions>>>
+    : unknown;
 
-interface RegistrationHooks<T extends PluginRegistration> {
-    layers: {
-        render: (
-            args: RenderShapesArgs<RegistrationRenderData<T>, RegistrationLayerOptions<T>>,
-        ) => ReturnType<ErasedSeriesPlugin['layers']['render']>;
-    };
-    tooltip?: SeriesPluginTooltip<
-        ShapeEntry<RegistrationRenderData<T>>,
-        MeaningfulAny,
-        RegistrationTooltipChunk<T>,
-        MeaningfulAny,
-        MeaningfulAny
-    >;
-    interaction?: SeriesPluginInteraction<
-        ShapeEntry<RegistrationRenderData<T>>,
-        RegistrationRenderData<T>
-    >;
+/** Carry the declared type map to registration without adding runtime fields. */
+export function defineSeriesPlugin<TTypes extends SeriesPluginTypes>() {
+    return <TPlugin extends SeriesPlugin<TTypes> & CompatiblePluginOptions<TTypes>>(
+        plugin: TPlugin,
+    ): DefinedSeriesPlugin<TPlugin, TTypes> => plugin as TPlugin & SeriesPluginDefinition<TTypes>;
 }
 
 const registry = new Map<string, RegisteredSeriesPlugin>();
 
-export function registerSeriesPlugin<T extends PluginRegistration>(
-    plugin: T & RegistrationHooks<NoInfer<T>>,
+export function registerSeriesPlugin<TTypes extends SeriesPluginTypes>(
+    plugin: SeriesPluginDefinition<TTypes> & SeriesPlugin<NoInfer<TTypes>>,
 ) {
     // Core dispatches by series type and sends the shapes back to the plugin that produced them.
     registry.set(plugin.type, plugin as unknown as RegisteredSeriesPlugin);

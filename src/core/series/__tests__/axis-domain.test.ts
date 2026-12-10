@@ -5,7 +5,7 @@ import type * as LinePreparation from '../../../plugins/line/prepare-line-series
 import type * as XRangePlugin from '../../../plugins/x-range';
 import type {PreparedAxis} from '../../axes/types';
 import type * as XScale from '../../scales/x-scale';
-import type {ChartSeries, LineSeries} from '../../types';
+import type {ChartSeries} from '../../types';
 import {getDomainDataXBySeries, getDomainDataYBySeries} from '../../utils/common';
 import type {GetAxisDataArgs} from '../axis-contract';
 import type * as AxisDomain from '../axis-domain';
@@ -22,7 +22,7 @@ it('groups contributions once per plugin, retaining series order, references and
         expect(registry.getRegisteredSeriesTypes()).toEqual([]);
         expect(domain.getAxisDomainValues([], 'x')).toEqual([]);
 
-        const getValues = jest.fn(({axis}: GetAxisDataArgs<LineSeries>) => ({
+        const getValues = jest.fn(({axis}: GetAxisDataArgs<unknown>) => ({
             domainValues: axis === 'x' ? [8, 12] : [],
         }));
         registry.registerSeriesPlugin({

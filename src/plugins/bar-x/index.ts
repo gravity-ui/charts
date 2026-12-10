@@ -2,12 +2,12 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getStackedDomainValues} from '~core/series/stacked-domain';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {
     validateAxisPlotValues,
@@ -40,7 +40,7 @@ import type {BarXTooltipChunk, PreparedBarXData} from './types';
 import {getBarXStackKey} from './utils';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedBarXSeries, PreparedSeriesOptions, PreparedSeries>,
+    args: PrepareShapeDataArgs<PreparedBarXSeries, PreparedSeriesOptions>,
 ): Promise<PrepareShapeDataResult<PreparedBarXData[]>> {
     const {
         series,
@@ -110,7 +110,15 @@ function renderShapes({
     return cleanup;
 }
 
-export const barXPlugin = {
+export const barXPlugin = defineSeriesPlugin<{
+    raw: BarXSeries;
+    prepared: PreparedBarXSeries;
+    shape: PreparedBarXData;
+    options: ChartSeriesOptions;
+    tooltipChunk: BarXTooltipChunk;
+    interaction: BarXInteractionItem;
+    formatContext: BarXFormatContext;
+}>()({
     type: 'bar-x',
     series: {
         optionsDefaults: barXDefaults,
@@ -201,14 +209,4 @@ export const barXPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<{
-    raw: BarXSeries;
-    prepared: PreparedBarXSeries;
-    shape: PreparedBarXData;
-    options: ChartSeriesOptions;
-    tooltipChunk: BarXTooltipChunk;
-    interaction: BarXInteractionItem;
-    formatContext: BarXFormatContext;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

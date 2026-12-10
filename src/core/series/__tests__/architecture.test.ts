@@ -4,6 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 
 import {SERIES_TYPE} from '../../constants/chart-types';
+import {getSeriesPlugin} from '../seriesRegistry';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const seriesNames = new Set<string>(Object.values(SERIES_TYPE));
@@ -79,9 +80,13 @@ function getPluginDependencies(source: string) {
 }
 
 const publicTypeAggregates = [
-    ['core/types/index.ts', '../../plugins'],
-    ['core/types/chart/series.ts', '../../../plugins'],
-    ['core/types/chart/tooltip.ts', '../../../plugins'],
+    ['core/types/index.ts', '../../plugins', [...seriesNames]],
+    ['core/types/chart/series.ts', '../../../plugins', [...seriesNames]],
+    [
+        'core/types/chart/tooltip.ts',
+        '../../../plugins',
+        [...seriesNames].filter((type) => getSeriesPlugin(type).tooltip),
+    ],
 ] as const;
 
 it('keeps built-in plugins independent of other series implementations', () => {
@@ -135,15 +140,18 @@ it('keeps shared code and public types independent of plugin internals', () => {
     expect(violations).toEqual([]);
 });
 
-it.each(publicTypeAggregates)('aggregates built-in public types in %s', (file, pluginPath) => {
-    const source = readFileSync(path.join(sourceRoot, file), 'utf8');
-    const configImports = getPluginDependencies(source)
-        .map(({fileName}) => fileName)
-        .filter((name) => name.endsWith('/public-types'));
-    const expected = [...seriesNames].map((type) => `${pluginPath}/${type}/public-types`);
+it.each(publicTypeAggregates)(
+    'aggregates built-in public types in %s',
+    (file, pluginPath, types) => {
+        const source = readFileSync(path.join(sourceRoot, file), 'utf8');
+        const configImports = getPluginDependencies(source)
+            .map(({fileName}) => fileName)
+            .filter((name) => name.endsWith('/public-types'));
+        const expected = types.map((type) => `${pluginPath}/${type}/public-types`);
 
-    expect(configImports.sort()).toEqual(expected.sort());
-});
+        expect(configImports.sort()).toEqual(expected.sort());
+    },
+);
 
 it('exports built-in plugin types from the package or the API docs', () => {
     const root = path.dirname(sourceRoot);
@@ -187,25 +195,29 @@ it('exports built-in plugin types from the package or the API docs', () => {
         .flatMap((file) => [...getExports(file)])
         .filter(([name, symbol]) => packageExports.get(name) !== symbol);
 
+    const chartOptionsSymbol = packageExports.get('ChartSeriesOptions');
+    if (!chartOptionsSymbol) throw new Error('ChartSeriesOptions is missing from the package');
+    const chartOptions = checker.getDeclaredTypeOfSymbol(chartOptionsSymbol);
+    const optionTypes = [...seriesNames].flatMap((seriesType) => {
+        const property = chartOptions.getProperty(seriesType);
+        if (!property) return [];
+        const type = checker.getNonNullableType(checker.getTypeOfSymbol(property));
+        const symbol = type.aliasSymbol ?? type.getSymbol();
+        if (!symbol) throw new Error(`Options for "${seriesType}" must use a named type`);
+        return [symbol];
+    });
+
     // ChartSeriesOptions exposes these options by key. Only the API docs export their names.
-    expect(typesOutsidePackage.map(([name]) => name).sort()).toEqual([
-        'AreaRangeSeriesOptions',
-        'AreaSeriesOptions',
-        'BarXSeriesOptions',
-        'BarYSeriesOptions',
-        'FunnelSeriesOptions',
-        'HeatmapSeriesOptions',
-        'LineSeriesOptions',
-        'PieSeriesOptions',
-        'RadarSeriesOptions',
-        'ScatterSeriesOptions',
-        'TreemapSeriesOptions',
-        'WaterfallSeriesOptions',
-        'XRangeSeriesOptions',
-    ]);
+    const expectedDocsTypes = new Map(optionTypes.map((symbol) => [symbol.getName(), symbol]));
+    expect(typesOutsidePackage.map(([name]) => name).sort()).toEqual(
+        [...expectedDocsTypes.keys()].sort(),
+    );
     expect(
         typesOutsidePackage
-            .filter(([name, symbol]) => docsExports.get(name) !== symbol)
+            .filter(
+                ([name, symbol]) =>
+                    expectedDocsTypes.get(name) !== symbol || docsExports.get(name) !== symbol,
+            )
             .map(([name]) => name),
     ).toEqual([]);
 });

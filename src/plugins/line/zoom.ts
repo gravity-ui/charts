@@ -90,10 +90,9 @@ function createCoordinateProjector(axis: DomainAxis) {
     };
 }
 
-export function filterLineData({
-    series,
-    viewport,
-}: FilterSeriesDataArgs<Pick<LineSeries, 'data' | 'interpolation'>>) {
+type LinePathSeries = Pick<LineSeries, 'data' | 'interpolation'>;
+
+export function filterLineData({series, viewport}: FilterSeriesDataArgs<LinePathSeries>) {
     const {interpolation} = series;
     const projectX = createCoordinateProjector(viewport.x);
     const projectY = createCoordinateProjector(viewport.y);
@@ -192,7 +191,7 @@ export function filterLineData({
     return {...selection, shapeData};
 }
 
-export function getLineAxisData({series, viewport}: GetAxisDataArgs<LineSeries>) {
+export function getLineAxisData({series, viewport}: GetAxisDataArgs<LinePathSeries>) {
     const xRange = viewport?.x.range;
     if (
         !viewport ||

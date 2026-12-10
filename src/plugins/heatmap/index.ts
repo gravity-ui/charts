@@ -2,11 +2,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 
 import {heatmapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -20,7 +20,7 @@ import {renderHeatmap} from './renderer';
 import type {HeatmapTooltipChunk, PreparedHeatmapData} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedHeatmapSeries, PreparedSeriesOptions, PreparedSeries>,
+    args: PrepareShapeDataArgs<PreparedHeatmapSeries, PreparedSeriesOptions>,
 ): Promise<PrepareShapeDataResult<PreparedHeatmapData[]>> {
     const {series, xAxis, xScale, yAxis, yScale} = args;
 
@@ -51,7 +51,14 @@ function renderShapes({
     return renderHeatmap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
-export const heatmapPlugin = {
+export const heatmapPlugin = defineSeriesPlugin<{
+    raw: HeatmapSeries;
+    prepared: PreparedHeatmapSeries;
+    shape: PreparedHeatmapData;
+    options: ChartSeriesOptions;
+    tooltipChunk: HeatmapTooltipChunk;
+    interaction: HeatmapInteractionItem;
+}>()({
     type: 'heatmap',
     series: {
         optionsDefaults: heatmapDefaults,
@@ -95,13 +102,4 @@ export const heatmapPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<{
-    raw: HeatmapSeries;
-    prepared: PreparedHeatmapSeries;
-    shape: PreparedHeatmapData;
-    options: ChartSeriesOptions;
-    tooltipChunk: HeatmapTooltipChunk;
-    interaction: HeatmapInteractionItem;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

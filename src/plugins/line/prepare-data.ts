@@ -66,7 +66,7 @@ interface Args {
     isOutsideBounds: (x: number, y: number) => boolean;
     isRangeSlider?: boolean;
     otherLayers?: ShapeLabels[];
-    allSeries?: PreparedSeries[];
+    allSeries?: readonly PreparedSeries[];
     getCurveFactory?: (interpolation?: PreparedLineSeries['interpolation']) => CurveFactory;
 }
 
@@ -269,7 +269,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
                 });
             };
 
-            const allLineSeries = ((allSeries ?? series) as PreparedSeries[]).filter(
+            const allLineSeries = (allSeries ?? series).filter(
                 (s): s is PreparedLineSeries => s.type === 'line',
             );
             const seriesWithPoints: Array<{points: PointData[]; series: PreparedLineSeries}> = [];

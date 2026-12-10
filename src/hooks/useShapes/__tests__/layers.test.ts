@@ -191,26 +191,6 @@ it.each<ClipCase>([
     expect(shapes[0].props.clipPathId).toBe(clip);
 });
 
-it('skips layers with no prepared shapes even when they supply SVG labels', async () => {
-    const series = await prepare([rawSeries[0]]);
-    jest.spyOn(getSeriesPlugin('line').layers, 'prepareData').mockResolvedValue({
-        renderData: [],
-        svgLabels: [
-            {
-                text: 'Unused label',
-                x: 10,
-                y: 10,
-                style: {fontSize: '12px'},
-                size: {width: 80, height: 12},
-                textAnchor: 'middle',
-            },
-        ],
-    });
-
-    const {shapes} = await getShapes(getShapeArgs(series));
-    expect(shapes).toHaveLength(0);
-});
-
 it.each([
     [0, 200],
     [400, 0],

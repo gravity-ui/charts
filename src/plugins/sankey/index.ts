@@ -2,11 +2,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {getSourcePoint} from '~core/utils/source-point';
 
 import {getTooltipData} from './get-tooltip-data';
@@ -33,11 +33,9 @@ function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs<
-    PreparedSankeySeries,
-    PreparedSeriesOptions,
-    PreparedSeries
->): PrepareShapeDataResult<PreparedSankeyData[]> {
+}: PrepareShapeDataArgs<PreparedSankeySeries, PreparedSeriesOptions>): PrepareShapeDataResult<
+    PreparedSankeyData[]
+> {
     const data = prepareSankeyData({
         series: series[0],
         width: boundsWidth,
@@ -58,7 +56,14 @@ function renderShapes({
     return renderSankey({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
-export const sankeyPlugin = {
+export const sankeyPlugin = defineSeriesPlugin<{
+    raw: SankeySeries;
+    prepared: PreparedSankeySeries;
+    shape: PreparedSankeyData;
+    options: ChartSeriesOptions;
+    tooltipChunk: SankeyTooltipChunk;
+    interaction: SankeyInteractionItem;
+}>()({
     type: 'sankey',
     series: {
         prepare: ({series, seriesOptions, legend, colorScale}) =>
@@ -123,13 +128,4 @@ export const sankeyPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<{
-    raw: SankeySeries;
-    prepared: PreparedSankeySeries;
-    shape: PreparedSankeyData;
-    options: ChartSeriesOptions;
-    tooltipChunk: SankeyTooltipChunk;
-    interaction: SankeyInteractionItem;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

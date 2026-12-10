@@ -2,11 +2,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {waterfallDefaults} from './defaults';
@@ -32,7 +32,7 @@ function isPreparedWaterfallSeries(
 }
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedWaterfallSeries, PreparedSeriesOptions, PreparedSeries>,
+    args: PrepareShapeDataArgs<PreparedWaterfallSeries, PreparedSeriesOptions>,
 ): Promise<PrepareShapeDataResult<PreparedWaterfallData[]>> {
     const {series, seriesOptions, boundsWidth, xAxis, xScale, yAxis, yScale} = args;
 
@@ -56,7 +56,14 @@ async function prepareShapeData(
     return {renderData: data};
 }
 
-export const waterfallPlugin = {
+export const waterfallPlugin = defineSeriesPlugin<{
+    raw: WaterfallSeries;
+    prepared: PreparedWaterfallSeries;
+    shape: PreparedWaterfallData;
+    options: ChartSeriesOptions;
+    tooltipChunk: WaterfallTooltipChunk;
+    interaction: WaterfallInteractionItem;
+}>()({
     type: 'waterfall',
     series: {
         optionsDefaults: waterfallDefaults,
@@ -200,13 +207,4 @@ export const waterfallPlugin = {
             ];
         },
     },
-} satisfies SeriesPlugin<{
-    raw: WaterfallSeries;
-    prepared: PreparedWaterfallSeries;
-    shape: PreparedWaterfallData;
-    options: ChartSeriesOptions;
-    tooltipChunk: WaterfallTooltipChunk;
-    interaction: WaterfallInteractionItem;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});

@@ -3,11 +3,11 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
+import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeries, ChartSeriesOptions} from '~core/types';
+import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import type {GetTooltipDataArgs} from '~core/utils/tooltip-helpers';
@@ -42,7 +42,15 @@ import type {AreaTooltipChunk, PreparedAreaData} from './types';
 import {validateAreaInterpolation} from './validation';
 import {filterAreaData} from './zoom';
 
-export const areaPlugin = {
+export const areaPlugin = defineSeriesPlugin<{
+    raw: AreaSeries;
+    prepared: PreparedAreaSeries;
+    shape: PreparedAreaData;
+    options: ChartSeriesOptions;
+    tooltipChunk: AreaTooltipChunk;
+    interaction: AreaInteractionItem;
+    formatContext: AreaFormatContext;
+}>()({
     type: 'area',
     series: {
         optionsDefaults: areaDefaults,
@@ -89,7 +97,7 @@ export const areaPlugin = {
     },
     layers: {
         prepareData: async function (
-            args: PrepareShapeDataArgs<PreparedAreaSeries, PreparedSeriesOptions, PreparedSeries>,
+            args: PrepareShapeDataArgs<PreparedAreaSeries, PreparedSeriesOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaData[]>> {
             const {
                 series,
@@ -208,14 +216,4 @@ export const areaPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<{
-    raw: AreaSeries;
-    prepared: PreparedAreaSeries;
-    shape: PreparedAreaData;
-    options: ChartSeriesOptions;
-    tooltipChunk: AreaTooltipChunk;
-    interaction: AreaInteractionItem;
-    formatContext: AreaFormatContext;
-    allRaw: ChartSeries;
-    allPrepared: PreparedSeries;
-}>;
+});
