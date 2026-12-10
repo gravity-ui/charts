@@ -6,7 +6,6 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
 import {
@@ -21,7 +20,7 @@ import {getPositiveShare} from '~core/utils/percentage';
 import type {PreparedAreaSeries} from './prepared-series';
 import type {AreaSeriesData} from './public-types';
 import {createAreaStackAccumulator, getAreaNeighborPoint, getAreaStackContext} from './stack';
-import type {PointData, PreparedAreaData} from './types';
+import type {AreaPluginOptions, PointData, PreparedAreaData} from './types';
 import {getAreaBBox} from './utils';
 
 // Round after projecting cumulative values so small errors cannot push the
@@ -98,7 +97,7 @@ function getXValues(
 
 export const projectAreaData = (args: {
     series: PreparedAreaSeries[];
-    seriesOptions?: PreparedSeriesOptions;
+    seriesOptions?: AreaPluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];

@@ -13,6 +13,7 @@ import {resolveStackBarSizing} from '../bar-sizing';
 import {barYDefaults} from './defaults';
 import type {PreparedBarYSeries} from './prepared-series';
 import type {BarYSeries, BarYSeriesData} from './public-types';
+import type {BarYPluginOptions} from './types';
 
 const DEFAULT_LABEL_PADDING = 7;
 
@@ -51,7 +52,7 @@ function prepareDataLabels(series: BarYSeries): PreparedBarYSeries['dataLabels']
     };
 }
 
-export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries>) {
+export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries, BarYPluginOptions>) {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
 
     const preparedSeries = seriesList.map<

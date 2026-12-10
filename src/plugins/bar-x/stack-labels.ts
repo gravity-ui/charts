@@ -3,13 +3,16 @@ import {group} from 'd3-array';
 import type {PrepareShapeDataArgs} from '~core/series/plugin';
 import {getDataCategoryValue, isBandScale} from '~core/utils';
 
-import {getStackLabelGroups, getStackLabelValue} from '../stack-labels';
 import type {StackLabelAnchor} from '../stack-labels';
+import {getStackLabelGroups, getStackLabelValue} from '../stack-labels';
 import {resolveStackLabelsOptions} from '../stack-labels-options';
 
-import type {PreparedBarXData} from './types';
+import type {BarXPluginOptions, PreparedBarXData} from './types';
 
-export function getBarXStackLabelAnchors(data: PreparedBarXData[], args: PrepareShapeDataArgs) {
+export function getBarXStackLabelAnchors(
+    data: PreparedBarXData[],
+    args: PrepareShapeDataArgs<unknown, BarXPluginOptions>,
+) {
     const anchors: StackLabelAnchor[] = [];
     const optionsBySeries = new Map(
         [...new Set(data.map((item) => item.series))].map((series) => [

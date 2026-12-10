@@ -7,7 +7,7 @@ type BarSeries = BarXSeries | BarYSeries;
 
 export function validateBarGrouping(args: {
     series: BarSeries;
-    allSeries: ChartSeries[];
+    allSeries: readonly ChartSeries[];
     getStackKey: (series: BarSeries) => string;
 }) {
     const {series, allSeries, getStackKey} = args;

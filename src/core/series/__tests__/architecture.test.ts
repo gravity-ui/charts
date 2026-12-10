@@ -4,6 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 
 import {SERIES_TYPE} from '../../constants/chart-types';
+import {getSeriesPlugin} from '../seriesRegistry';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const seriesNames = new Set<string>(Object.values(SERIES_TYPE));
@@ -25,6 +26,8 @@ function getSeriesDependencies(source: string, includeTypes = false): string[] {
         if (
             !includeTypes &&
             (ts.isTypeNode(node) ||
+                ts.isInterfaceDeclaration(node) ||
+                ts.isTypeAliasDeclaration(node) ||
                 (ts.isImportDeclaration(node) && node.importClause?.isTypeOnly) ||
                 (ts.isExportDeclaration(node) && node.isTypeOnly))
         ) {
@@ -77,9 +80,13 @@ function getPluginDependencies(source: string) {
 }
 
 const publicTypeAggregates = [
-    ['core/types/index.ts', '../../plugins'],
-    ['core/types/chart/series.ts', '../../../plugins'],
-    ['core/types/chart/tooltip.ts', '../../../plugins'],
+    ['core/types/index.ts', '../../plugins', [...seriesNames]],
+    ['core/types/chart/series.ts', '../../../plugins', [...seriesNames]],
+    [
+        'core/types/chart/tooltip.ts',
+        '../../../plugins',
+        [...seriesNames].filter((type) => getSeriesPlugin(type).tooltip),
+    ],
 ] as const;
 
 it('keeps built-in plugins independent of other series implementations', () => {
@@ -133,15 +140,18 @@ it('keeps shared code and public types independent of plugin internals', () => {
     expect(violations).toEqual([]);
 });
 
-it.each(publicTypeAggregates)('aggregates built-in public types in %s', (file, pluginPath) => {
-    const source = readFileSync(path.join(sourceRoot, file), 'utf8');
-    const configImports = getPluginDependencies(source)
-        .map(({fileName}) => fileName)
-        .filter((name) => name.endsWith('/public-types'));
-    const expected = [...seriesNames].map((type) => `${pluginPath}/${type}/public-types`);
+it.each(publicTypeAggregates)(
+    'aggregates built-in public types in %s',
+    (file, pluginPath, types) => {
+        const source = readFileSync(path.join(sourceRoot, file), 'utf8');
+        const configImports = getPluginDependencies(source)
+            .map(({fileName}) => fileName)
+            .filter((name) => name.endsWith('/public-types'));
+        const expected = types.map((type) => `${pluginPath}/${type}/public-types`);
 
-    expect(configImports.sort()).toEqual(expected.sort());
-});
+        expect(configImports.sort()).toEqual(expected.sort());
+    },
+);
 
 it('exports built-in plugin types from the package or the API docs', () => {
     const root = path.dirname(sourceRoot);
@@ -185,25 +195,29 @@ it('exports built-in plugin types from the package or the API docs', () => {
         .flatMap((file) => [...getExports(file)])
         .filter(([name, symbol]) => packageExports.get(name) !== symbol);
 
+    const chartOptionsSymbol = packageExports.get('ChartSeriesOptions');
+    if (!chartOptionsSymbol) throw new Error('ChartSeriesOptions is missing from the package');
+    const chartOptions = checker.getDeclaredTypeOfSymbol(chartOptionsSymbol);
+    const optionTypes = [...seriesNames].flatMap((seriesType) => {
+        const property = chartOptions.getProperty(seriesType);
+        if (!property) return [];
+        const type = checker.getNonNullableType(checker.getTypeOfSymbol(property));
+        const symbol = type.aliasSymbol ?? type.getSymbol();
+        if (!symbol) throw new Error(`Options for "${seriesType}" must use a named type`);
+        return [symbol];
+    });
+
     // ChartSeriesOptions exposes these options by key. Only the API docs export their names.
-    expect(typesOutsidePackage.map(([name]) => name).sort()).toEqual([
-        'AreaRangeSeriesOptions',
-        'AreaSeriesOptions',
-        'BarXSeriesOptions',
-        'BarYSeriesOptions',
-        'FunnelSeriesOptions',
-        'HeatmapSeriesOptions',
-        'LineSeriesOptions',
-        'PieSeriesOptions',
-        'RadarSeriesOptions',
-        'ScatterSeriesOptions',
-        'TreemapSeriesOptions',
-        'WaterfallSeriesOptions',
-        'XRangeSeriesOptions',
-    ]);
+    const expectedDocsTypes = new Map(optionTypes.map((symbol) => [symbol.getName(), symbol]));
+    expect(typesOutsidePackage.map(([name]) => name).sort()).toEqual(
+        [...expectedDocsTypes.keys()].sort(),
+    );
     expect(
         typesOutsidePackage
-            .filter(([name, symbol]) => docsExports.get(name) !== symbol)
+            .filter(
+                ([name, symbol]) =>
+                    expectedDocsTypes.get(name) !== symbol || docsExports.get(name) !== symbol,
+            )
             .map(([name]) => name),
     ).toEqual([]);
 });
@@ -242,93 +256,30 @@ it('keeps interaction contracts generic, including type-only dependencies', () =
     ).toEqual(['../../../plugins/bar-y/public-types']);
 });
 
-it('keeps the migrated tooltip runtime independent of built-in series implementations', () => {
-    const files = [
-        ...getRuntimeFiles(path.join(sourceRoot, 'components/Tooltip')),
-        ...getRuntimeFiles(path.join(sourceRoot, 'core/tooltip')),
-        ...getRuntimeFiles(path.join(sourceRoot, 'hooks/useTooltip')),
-        path.join(sourceRoot, 'core/utils/tooltip.ts'),
-        path.join(sourceRoot, 'core/utils/tooltip-helpers.ts'),
-        path.join(sourceRoot, 'components/ChartInner/utils/tooltip.ts'),
-    ];
-    const violations = files.flatMap((file) =>
-        getSeriesDependencies(readFileSync(file, 'utf8')).map(
-            (dependency) => `${path.relative(sourceRoot, file)}: ${dependency}`,
-        ),
+it('keeps all shared runtime independent of built-in series implementations', () => {
+    const files = ['core', 'components', 'hooks', 'types'].flatMap((directory) =>
+        getRuntimeFiles(path.join(sourceRoot, directory)),
     );
-    expect(violations).toEqual([]);
-});
-
-it('keeps defaults, grouping and clipping independent of built-in series implementations', () => {
-    const files = [
-        'core/constants/defaults/series-options.ts',
-        'core/series/prepare-options.ts',
-        'core/series/layers.ts',
-        'core/series/prepareSeries.ts',
-        'core/shapes/utils.ts',
-        'hooks/useShapes/index.tsx',
-        'hooks/useRangeSlider/index.ts',
-        'components/ChartInner/useChartInnerProps.ts',
-    ];
-    const violations = files.flatMap((file) =>
-        getSeriesDependencies(readFileSync(path.join(sourceRoot, file), 'utf8')).map(
-            (dependency) => `${file}: ${dependency}`,
-        ),
-    );
-    expect(violations).toEqual([]);
-});
-
-it('keeps chart interaction coordination independent of built-in series implementations', () => {
-    const files = [
-        'core/utils/chart-interaction.ts',
-        'core/utils/nearest-point.ts',
-        'core/utils/svg-hit-test.ts',
-        'core/utils/get-closest-data.ts',
-        'core/types/chart/interaction.ts',
-        'components/ChartInner/index.tsx',
-        'components/ChartInner/useChartInnerHandlers.ts',
-        'hooks/useShapes/SeriesShapes.tsx',
-        'hooks/useShapes/MarkerLayer.tsx',
-    ];
-    const violations = files.flatMap((file) =>
-        getSeriesDependencies(readFileSync(path.join(sourceRoot, file), 'utf8')).map(
-            (dependency) => `${file}: ${dependency}`,
-        ),
-    );
-    expect(violations).toEqual([]);
-});
-
-it('keeps axis-domain coordination and stacking primitives independent of built-in series', () => {
-    const files = [
-        'core/utils/common.ts',
-        'core/series/axis-domain.ts',
-        'core/series/stacked-domain.ts',
-        'core/series/axis-contract.ts',
-        'core/series/axis-policies.ts',
-        'core/utils/series-type-guards.ts',
-        'core/scales/x-scale.ts',
-        'core/scales/y-scale.ts',
-        'core/scales/utils.ts',
-        'core/scales/axis-padding.ts',
-        'core/axes/x-axis.ts',
-        'core/axes/y-axis.ts',
-        'core/utils/axis/x-axis.ts',
-        'components/AxisY/utils.ts',
-        'core/zoom/zoom.ts',
-        'core/zoom/filter-data.ts',
-        'core/utils/series/sorting.ts',
-    ];
-    const violations = files.flatMap((file) =>
-        getSeriesDependencies(readFileSync(path.join(sourceRoot, file), 'utf8')).map(
-            (dependency) => `${file}: ${dependency}`,
-        ),
-    );
+    const violations = files.flatMap((file) => {
+        const relativePath = path.relative(sourceRoot, file);
+        // The catalog declares public identifiers; the component entry point registers built-ins.
+        if (relativePath === 'core/constants/chart-types.ts') return [];
+        return getSeriesDependencies(readFileSync(file, 'utf8'))
+            .filter(
+                (dependency) =>
+                    !(relativePath === 'components/index.tsx' && dependency === '../plugins') &&
+                    // The public barrel re-exports chart configuration types.
+                    !(relativePath === 'core/types/index.ts' && dependency.startsWith('./chart/')),
+            )
+            .map((dependency) => `${relativePath}: ${dependency}`);
+    });
     expect(violations).toEqual([]);
 });
 
 it.each([
     "switch (series.type) { case 'line': break; }",
     "const types = new Set(['radar', 'bar-y']);",
+    "const renderers = {'line': render};",
     'const types = [SERIES_TYPE.Line];',
     "import {linePlugin} from '../../../plugins/line';",
     "const renderer = require('~core/shapes/line/renderer');",

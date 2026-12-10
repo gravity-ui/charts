@@ -2,8 +2,8 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getStackedDomainValues} from '~core/series/stacked-domain';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
 import {filterLayerLabels} from '~core/utils';
@@ -27,18 +27,19 @@ import {getPercentStackDomain} from '../stacked-axis';
 import {barXDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {BarXInteractionItem} from './interaction-types';
 import {prepareBarXSeries} from './prepare-bar-x-series';
 import {prepareBarXData} from './prepare-data';
 import type {PreparedBarXSeries} from './prepared-series';
 import type {BarXFormatContext, BarXSeries} from './public-types';
 import {renderBarX} from './renderer';
 import {getBarXStackLabelAnchors} from './stack-labels';
-import type {BarXTooltipChunk, PreparedBarXData} from './types';
+import type {BarXPluginOptions, BarXTooltipChunk, PreparedBarXData} from './types';
 import {getBarXStackKey} from './utils';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs,
-): Promise<PrepareShapeDataResult<PreparedBarXData>> {
+    args: PrepareShapeDataArgs<PreparedBarXSeries, BarXPluginOptions>,
+): Promise<PrepareShapeDataResult<PreparedBarXData[]>> {
     const {
         series,
         seriesOptions,
@@ -58,7 +59,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareBarXData({
-        series: series as PreparedBarXSeries[],
+        series,
         seriesOptions,
         xAxis,
         xScale,
@@ -70,44 +71,81 @@ async function prepareShapeData(
         isRangeSlider,
     });
 
-    const labels = await prepareStackLabels({
+    const svgLabels = await prepareStackLabels({
         ...args,
         anchors: isRangeSlider ? [] : getBarXStackLabelAnchors(data, args),
         otherLayers,
     });
     const filteredData = filterLayerLabels(data, [
         ...otherLayers,
-        {svgLabels: labels, htmlLabels: []},
+        {svgLabels: svgLabels, htmlLabels: []},
     ]);
-    return {renderData: filteredData, labels};
+    return {
+        renderData: filteredData,
+        svgLabels,
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
-    labels,
+    renderData,
+    svgLabels,
     seriesOptions,
     boundsWidth,
     boundsHeight,
     dispatcher,
-}: RenderShapesArgs) {
-    const data = preparedData as PreparedBarXData[];
-    const allowOverlap = data.some((d) => d.series.dataLabels.allowOverlap);
+}: RenderShapesArgs<PreparedBarXData[], BarXPluginOptions>) {
+    const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
     const cleanup = renderBarX(
         {plot, labelsPlot, boundsWidth, boundsHeight},
-        data,
+        renderData,
         seriesOptions,
         allowOverlap,
         dispatcher,
     );
-    renderStackLabels(labelsPlot, labels);
+    renderStackLabels(labelsPlot, svgLabels);
     return cleanup;
 }
 
-export const barXPlugin = {
+export const barXPlugin = defineSeriesPlugin<{
+    raw: BarXSeries;
+    prepared: PreparedBarXSeries;
+    shape: PreparedBarXData;
+    options: BarXPluginOptions;
+    tooltipChunk: BarXTooltipChunk;
+    interaction: BarXInteractionItem;
+    formatContext: BarXFormatContext;
+}>()({
     type: 'bar-x',
-    optionsDefaults: barXDefaults,
+    series: {
+        optionsDefaults: barXDefaults,
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
+            validateBarLabelPlacement(series.dataLabels);
+            validateBarPadding(series.barPadding);
+            validateBarMaxWidth(series.barMaxWidth);
+            validateBarOpacity(series.opacity, 'opacity');
+            validateBarOpacity(seriesOptions?.['bar-x']?.opacity, 'series.options.bar-x.opacity');
+            series.data.forEach((point, index) => {
+                validateBarOpacity(point.opacity, `data[${index}].opacity`);
+            });
+            validateStackLabelsOptions({
+                series,
+                allSeries,
+                options: seriesOptions?.['bar-x']?.stackLabels,
+            });
+            validateAxisPlotValues({series, xAxis, yAxis});
+            validateXYSeries({series, xAxis, yAxis});
+            validateStacking({series});
+            validateBarGrouping({series, allSeries, getStackKey: getBarXStackKey});
+            validatePercentStackingValues({
+                series,
+                valueKey: 'y',
+                valueAxisType: yAxis?.[series.yAxis ?? 0]?.type,
+            });
+        },
+        prepare: prepareBarXSeries,
+    },
     axes: {
         x: {bandPadding: 0.5},
         y: {
@@ -123,40 +161,19 @@ export const barXPlugin = {
             }),
         },
     },
+    colorScale: {
+        getValue: (d) => d.y,
+    },
+    layers: {
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     zoom: {
         types: ['x', 'xy'],
         defaultType: 'x',
         filterData: ({series, viewport}) =>
             filterPoints(series.data, viewport, {axes: series.stacking ? 'x' : 'xy'}),
     },
-    prepareSeries: prepareBarXSeries,
-    validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
-        validateBarLabelPlacement(series.dataLabels);
-        validateBarPadding(series.barPadding);
-        validateBarMaxWidth(series.barMaxWidth);
-        validateBarOpacity(series.opacity, 'opacity');
-        validateBarOpacity(seriesOptions?.['bar-x']?.opacity, 'series.options.bar-x.opacity');
-        series.data.forEach((point, index) => {
-            validateBarOpacity(point.opacity, `data[${index}].opacity`);
-        });
-        validateStackLabelsOptions({
-            series,
-            allSeries,
-            options: seriesOptions?.['bar-x']?.stackLabels,
-        });
-        validateAxisPlotValues({series, xAxis, yAxis});
-        validateXYSeries({series, xAxis, yAxis});
-        validateStacking({series});
-        validateBarGrouping({series, allSeries, getStackKey: getBarXStackKey});
-        validatePercentStackingValues({
-            series,
-            valueKey: 'y',
-            valueAxisType: yAxis?.[series.yAxis ?? 0]?.type,
-        });
-    },
-    getColorValue: (d) => d.y,
-    prepareShapeData,
-    renderShapes,
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -190,4 +207,4 @@ export const barXPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<BarXSeries, BarXTooltipChunk, BarXFormatContext, PreparedBarXData>;
+});

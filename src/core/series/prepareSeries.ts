@@ -34,7 +34,7 @@ export const getPreparedSeries = async ({
     for (const layer of layers) {
         const plugin = getSeriesPlugin(layer.series[0].type);
         acc.push(
-            ...(await plugin.prepareSeries({
+            ...(await plugin.series.prepare({
                 series: layer.series,
                 seriesOptions,
                 legend: preparedLegend,

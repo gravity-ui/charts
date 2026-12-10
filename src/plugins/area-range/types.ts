@@ -1,6 +1,6 @@
 import type {GradientShapeData, SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData} from '../../types';
+import type {ChartSeriesOptions, LabelData} from '../../types';
 
 import type {PreparedAreaRangeSeries} from './prepared-series';
 import type {AreaRangeSeriesData, TooltipDataChunkAreaRange} from './public-types';
@@ -33,3 +33,5 @@ export interface PreparedAreaRangeData extends SeriesShapeData, GradientShapeDat
 export interface AreaRangeTooltipChunk extends Omit<TooltipDataChunkAreaRange, 'series'> {
     series: PreparedAreaRangeSeries;
 }
+
+export type AreaRangePluginOptions = Pick<ChartSeriesOptions, 'area-range'>;

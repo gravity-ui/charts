@@ -3,7 +3,6 @@ import get from 'es-toolkit/compat/get';
 import {DEFAULT_DATALABELS_STYLE, seriesRangeSliderOptionsDefaults} from '~core/constants';
 import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
-import type {PreparedSeries} from '~core/series/types';
 import {getSeriesStackId, prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getUniqId} from '~core/utils';
@@ -15,6 +14,7 @@ import {resolveStackBarSizing} from '../bar-sizing';
 import {barXDefaults} from './defaults';
 import type {PreparedBarXSeries} from './prepared-series';
 import type {BarXSeries, BarXSeriesData} from './public-types';
+import type {BarXPluginOptions} from './types';
 import {getBarXStackKey} from './utils';
 
 function prepareSeriesData(series: BarXSeries): BarXSeriesData[] {
@@ -29,7 +29,9 @@ function prepareSeriesData(series: BarXSeries): BarXSeriesData[] {
     }
 }
 
-export function prepareBarXSeries(args: PrepareSeriesArgs<BarXSeries>): PreparedSeries[] {
+export function prepareBarXSeries(
+    args: PrepareSeriesArgs<BarXSeries, BarXPluginOptions>,
+): PreparedBarXSeries[] {
     const {colorScale, series: seriesList, seriesOptions, legend, yAxis} = args;
 
     const preparedSeries = seriesList.map<

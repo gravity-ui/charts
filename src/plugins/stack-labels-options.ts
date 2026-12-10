@@ -51,7 +51,7 @@ export function resolveStackLabelsOptions(
 
 export function validateStackLabelsOptions(args: {
     series: BarXSeries | BarYSeries | AreaSeries;
-    allSeries: ChartSeries[];
+    allSeries: readonly ChartSeries[];
     options?: StackLabelsOptions;
 }) {
     const {series, allSeries, options} = args;

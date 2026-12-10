@@ -2,7 +2,7 @@ import type {PieArcDatum} from 'd3-shape';
 
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {HtmlItem, LabelData} from '../../types';
+import type {ChartSeriesOptions, HtmlItem, LabelData} from '../../types';
 
 import type {PreparedPieSeries} from './prepared-series';
 import type {ConnectorCurve, TooltipDataChunkPie} from './public-types';
@@ -83,3 +83,5 @@ export type PreparedPieData = {
 export interface PieTooltipChunk extends Omit<TooltipDataChunkPie, 'series'> {
     series: PreparedPieSeries;
 }
+
+export type PiePluginOptions = Pick<ChartSeriesOptions, 'pie'>;

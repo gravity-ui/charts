@@ -20,9 +20,9 @@ interface ProjectedMarkerSeries {
 }
 
 /** Markers contribute only on axes with automatic padding. */
-export function measureAutoBounds(
-    args: MeasureBoundsArgs,
-    measure: (args: PrepareAxisPaddingArgs) => AxisPaddingPoint[],
+export function measureAutoBounds<TSeries extends {yAxis: number}, TOptions>(
+    args: MeasureBoundsArgs<TSeries, TOptions>,
+    measure: (args: PrepareAxisPaddingArgs<TSeries, TOptions>) => AxisPaddingPoint[],
 ): AxisPaddingPoint[] {
     const {x, y} = args.expandableAxes;
     const getAutoSides = (axis: typeof x, scale?: ChartScale) => {
@@ -34,7 +34,7 @@ export function measureAutoBounds(
     const horizontal = getAutoSides(x, args.xScale);
     const vertical = y.map((axis, index) => getAutoSides(axis, args.yScale[index]));
     const series = args.series.filter((s) => {
-        const sides = vertical['yAxis' in s ? s.yAxis : 0];
+        const sides = vertical[s.yAxis];
         return horizontal.start || horizontal.end || sides?.start || sides?.end;
     });
     if (!series.length) return [];

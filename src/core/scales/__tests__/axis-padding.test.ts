@@ -30,7 +30,7 @@ async function prepare(raw: ChartSeries[] = [line], options?: ChartSeriesOptions
     const series: PreparedSeries[] = [];
     for (const type of new Set(raw.map((s) => s.type))) {
         series.push(
-            ...(await getSeriesPlugin(type).prepareSeries({
+            ...(await getSeriesPlugin(type).series.prepare({
                 series: raw.filter((s) => s.type === type),
                 seriesOptions: options,
                 colors: [],

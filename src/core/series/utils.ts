@@ -9,6 +9,7 @@ import {getUniqId} from '../utils/misc';
 
 import {DEFAULT_LEGEND_SYMBOL_PADDING, DEFAULT_LEGEND_SYMBOL_SIZE} from './constants';
 import type {
+    BasePreparedSeries,
     PathLegendSymbol,
     PreparedLegendSymbol,
     PreparedSeries,
@@ -25,7 +26,7 @@ export function prepareNormalMarker(
     return marker;
 }
 
-export const getActiveLegendItems = (series: PreparedSeries[]) => {
+export const getActiveLegendItems = (series: Pick<BasePreparedSeries, 'legend' | 'visible'>[]) => {
     return [
         ...new Set(
             series.filter((s) => s.legend.enabled && s.visible).map((s) => s.legend.groupId),
@@ -33,7 +34,7 @@ export const getActiveLegendItems = (series: PreparedSeries[]) => {
     ];
 };
 
-export const getAllLegendItems = (series: PreparedSeries[]) => {
+export const getAllLegendItems = (series: Pick<BasePreparedSeries, 'legend'>[]) => {
     return [...new Set(series.filter((s) => s.legend.enabled).map((s) => s.legend.groupId))];
 };
 

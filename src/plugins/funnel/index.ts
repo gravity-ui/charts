@@ -2,58 +2,70 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {CustomFormatContext} from '~core/types';
 
 import {funnelDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {FunnelInteractionItem} from './interaction-types';
 import {prepareFunnelData} from './prepare-data';
 import {prepareFunnelSeries} from './prepare-funnel-series';
 import type {PreparedFunnelSeries} from './prepared-series';
 import type {FunnelSeries} from './public-types';
 import {renderFunnel} from './renderer';
-import type {FunnelTooltipChunk, PreparedFunnelData} from './types';
+import type {FunnelPluginOptions, FunnelTooltipChunk, PreparedFunnelData} from './types';
 
 async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): Promise<PrepareShapeDataResult<PreparedFunnelData>> {
+}: PrepareShapeDataArgs<PreparedFunnelSeries, FunnelPluginOptions>): Promise<
+    PrepareShapeDataResult<PreparedFunnelData[]>
+> {
     const data = await prepareFunnelData({
-        series: series as PreparedFunnelSeries[],
+        series,
         boundsWidth,
         boundsHeight,
     });
-    return {renderData: [data]};
+    return {
+        renderData: [data],
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
+    renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs) {
-    return renderFunnel(
-        {plot, labelsPlot},
-        preparedData[0] as PreparedFunnelData,
-        seriesOptions,
-        dispatcher,
-    );
+}: RenderShapesArgs<PreparedFunnelData[], FunnelPluginOptions>) {
+    return renderFunnel({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
-export const funnelPlugin = {
+export const funnelPlugin = defineSeriesPlugin<{
+    raw: FunnelSeries;
+    prepared: PreparedFunnelSeries;
+    shape: PreparedFunnelData;
+    options: FunnelPluginOptions;
+    tooltipChunk: FunnelTooltipChunk;
+    interaction: FunnelInteractionItem;
+}>()({
     type: 'funnel',
-    optionsDefaults: funnelDefaults,
-    getClipPath: () => false,
-    prepareSeries: ({series, seriesOptions, legend, colors}) =>
-        prepareFunnelSeries({series: series as FunnelSeries[], seriesOptions, legend, colors}),
-    getColorValue: (d) => d.value,
-    prepareShapeData,
-    renderShapes,
+    series: {
+        optionsDefaults: funnelDefaults,
+        prepare: ({series, seriesOptions, legend, colors}) =>
+            prepareFunnelSeries({series, seriesOptions, legend, colors}),
+    },
+    colorScale: {
+        getValue: (d) => d.value,
+    },
+    layers: {
+        getClipMode: () => false,
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -80,4 +92,4 @@ export const funnelPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<FunnelSeries, FunnelTooltipChunk, CustomFormatContext, PreparedFunnelData>;
+});

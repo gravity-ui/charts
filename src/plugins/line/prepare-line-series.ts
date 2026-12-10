@@ -22,10 +22,11 @@ import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions, RectLegendSymbolOptions} from '../../types';
+import type {RectLegendSymbolOptions} from '../../types';
 
 import type {PreparedLineSeries} from './prepared-series';
 import type {LineSeries, LineSeriesData, LineSeriesDataLabels} from './public-types';
+import type {LinePluginOptions} from './types';
 
 export const DEFAULT_LEGEND_SYMBOL_SIZE = 16;
 export const DEFAULT_LINE_WIDTH = 1;
@@ -49,7 +50,7 @@ export const DEFAULT_MARKER = {
 function prepareLinecap(
     dashStyle: DashStyle,
     series: LineSeries,
-    seriesOptions?: ChartSeriesOptions,
+    seriesOptions?: LinePluginOptions,
 ) {
     const defaultLineCap = dashStyle === DASH_STYLE.Solid ? LineCap.Round : LineCap.None;
     const lineCapFromSeriesOptions = get(seriesOptions, 'line.linecap', defaultLineCap);
@@ -60,7 +61,7 @@ function prepareLinecap(
 function prepareLinejoin(
     dashStyle: DashStyle,
     series: LineSeries,
-    seriesOptions?: ChartSeriesOptions,
+    seriesOptions?: LinePluginOptions,
 ) {
     const defaultLinejoin = dashStyle === DASH_STYLE.Solid ? LineJoin.Round : LineJoin.None;
     const linejoinFromSeriesOptions = seriesOptions?.line?.linejoin ?? defaultLinejoin;
@@ -70,7 +71,7 @@ function prepareLinejoin(
 
 function prepareLineLegendSymbol(
     series: LineSeries,
-    seriesOptions?: ChartSeriesOptions,
+    seriesOptions?: LinePluginOptions,
 ): PreparedLegendSymbol {
     const symbolOptions: RectLegendSymbolOptions = series.legend?.symbol || {};
     const defaultLineWidth = get(seriesOptions, 'line.lineWidth', DEFAULT_LINE_WIDTH);
@@ -87,7 +88,7 @@ function prepareLineLegendSymbol(
 
 function prepareMarker(
     series: LineSeries,
-    seriesOptions?: ChartSeriesOptions,
+    seriesOptions?: LinePluginOptions,
 ): PreparedSeriesMarker {
     const seriesHoverState = get(seriesOptions, 'line.states.hover');
     const markerNormalState = prepareNormalMarker(
@@ -127,7 +128,7 @@ function prepareSeriesData(series: LineSeries): LineSeriesData[] {
     }
 }
 
-export function prepareLineSeries(args: PrepareSeriesArgs<LineSeries>) {
+export function prepareLineSeries(args: PrepareSeriesArgs<LineSeries, LinePluginOptions>) {
     const {colorScale, series: seriesList, seriesOptions, legend, yAxis} = args;
 
     const defaultLineWidth = get(seriesOptions, 'line.lineWidth', DEFAULT_LINE_WIDTH);

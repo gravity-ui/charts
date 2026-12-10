@@ -61,7 +61,7 @@ export interface SeriesAxis<TSeries> {
      * Optional adapter for this plugin's ordered, axis-selected series. Omit for scalar x/y.
      * Empty arrays exclude contributions. Do not mutate points or filter visibility again.
      */
-    getData?(args: GetAxisDataArgs<TSeries>): AxisData | undefined;
+    getData?: (args: GetAxisDataArgs<TSeries>) => AxisData | undefined;
     /** Reserve this fraction of a coordinate band at each continuous-domain edge. Defaults to 0. */
     bandPadding?: number;
     /** Center single-coordinate continuous X or datetime Y domains when every series requests it. */
@@ -83,7 +83,7 @@ export interface SeriesAxis<TSeries> {
      * Fixed numeric bounds override configured limits, zoom, padding and rounding.
      * Equal requests combine; incompatible bounds or scale types throw ChartError.
      */
-    getFixedDomain?(args: SeriesAxisContext<TSeries>): FixedAxisDomain | undefined;
+    getFixedDomain?: (args: SeriesAxisContext<TSeries>) => FixedAxisDomain | undefined;
     /** Continuous-axis ticks. Omit for shared automatic ticks; explicit axis.ticks.values wins. */
     getTicks?(args: GetAxisTicksArgs): AxisTickRequest | undefined;
 }

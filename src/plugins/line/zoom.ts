@@ -3,8 +3,8 @@ import isNil from 'es-toolkit/compat/isNil';
 
 import type {AxisDomainValue, DomainAxis, GetAxisDataArgs} from '~core/series/axis-contract';
 import {getDomainPoints} from '~core/series/domain-points';
-import {filterPoints} from '~core/zoom/filter-data';
 import type {FilterSeriesDataArgs} from '~core/zoom/filter-data';
+import {filterPoints} from '~core/zoom/filter-data';
 
 import {getCurveFactory} from '../interpolation';
 import {getVisiblePathYValues} from '../path-domain';
@@ -90,7 +90,9 @@ function createCoordinateProjector(axis: DomainAxis) {
     };
 }
 
-export function filterLineData({series, viewport}: FilterSeriesDataArgs<LineSeries>) {
+type LinePathSeries = Pick<LineSeries, 'data' | 'interpolation'>;
+
+export function filterLineData({series, viewport}: FilterSeriesDataArgs<LinePathSeries>) {
     const {interpolation} = series;
     const projectX = createCoordinateProjector(viewport.x);
     const projectY = createCoordinateProjector(viewport.y);
@@ -189,7 +191,7 @@ export function filterLineData({series, viewport}: FilterSeriesDataArgs<LineSeri
     return {...selection, shapeData};
 }
 
-export function getLineAxisData({series, viewport}: GetAxisDataArgs<LineSeries>) {
+export function getLineAxisData({series, viewport}: GetAxisDataArgs<LinePathSeries>) {
     const xRange = viewport?.x.range;
     if (
         !viewport ||

@@ -12,6 +12,7 @@ import {resolveBarLabelPlacement} from '../bar-label-placement';
 
 import type {PreparedWaterfallSeries, PreparedWaterfallSeriesData} from './prepared-series';
 import type {WaterfallSeries} from './public-types';
+import type {WaterfallPluginOptions} from './types';
 import {getWaterfallPointRole} from './utils';
 
 export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfallSeriesData[] {
@@ -39,7 +40,7 @@ export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfa
 }
 
 export function prepareWaterfallSeries(
-    args: PrepareSeriesArgs<WaterfallSeries>,
+    args: PrepareSeriesArgs<WaterfallSeries, WaterfallPluginOptions>,
 ): PreparedWaterfallSeries[] {
     const {colorScale, series: seriesList, legend, colors, yAxis} = args;
     const [, negativeColor, positiveColor] = colors;

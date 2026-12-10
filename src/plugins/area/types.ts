@@ -2,7 +2,7 @@ import type {AnnotationAnchor, PreparedAnnotation} from '~core/series/types';
 import type {BandColumn} from '~core/shapes/band';
 import type {GradientShapeData, MarkerItem, SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData} from '../../types';
+import type {ChartSeriesOptions, LabelData} from '../../types';
 
 import type {PreparedAreaSeries} from './prepared-series';
 import type {AreaSeriesData, TooltipDataChunkArea} from './public-types';
@@ -50,3 +50,5 @@ export interface PreparedAreaData extends SeriesShapeData, GradientShapeData {
 export interface AreaTooltipChunk extends Omit<TooltipDataChunkArea, 'series'> {
     series: PreparedAreaSeries;
 }
+
+export type AreaPluginOptions = Pick<ChartSeriesOptions, 'area'>;

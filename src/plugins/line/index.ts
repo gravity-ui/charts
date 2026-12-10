@@ -2,10 +2,9 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipLineSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {CustomFormatContext} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import {
@@ -22,18 +21,19 @@ import {getLineAxisPadding} from './axis-padding';
 import {lineDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
+import type {LineInteractionItem} from './interaction-types';
 import {prepareLineData, projectLineData} from './prepare-data';
 import {prepareLineSeries} from './prepare-line-series';
 import type {PreparedLineSeries} from './prepared-series';
 import type {LineSeries, TooltipDataChunkLine} from './public-types';
 import {renderLine} from './renderer';
-import type {LineTooltipChunk, PreparedLineData} from './types';
+import type {LinePluginOptions, LineTooltipChunk, PreparedLineData} from './types';
 import {validateLabelAnchor} from './validation';
 import {filterLineData, getLineAxisData} from './zoom';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs,
-): Promise<PrepareShapeDataResult<PreparedLineData>> {
+    args: PrepareShapeDataArgs<PreparedLineSeries, LinePluginOptions>,
+): Promise<PrepareShapeDataResult<PreparedLineData[]>> {
     const {
         series,
         seriesOptions,
@@ -53,7 +53,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareLineData({
-        series: series as PreparedLineSeries[],
+        series,
         seriesOptions,
         xAxis,
         xScale,
@@ -77,52 +77,63 @@ async function prepareShapeData(
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
+    renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs) {
-    return renderLine(
-        {plot, labelsPlot, getCurveFactory},
-        preparedData as PreparedLineData[],
-        seriesOptions,
-        dispatcher,
-    );
+}: RenderShapesArgs<PreparedLineData[], LinePluginOptions>) {
+    return renderLine({plot, labelsPlot, getCurveFactory}, renderData, seriesOptions, dispatcher);
 }
 
-export const linePlugin = {
+export const linePlugin = defineSeriesPlugin<{
+    raw: LineSeries;
+    prepared: PreparedLineSeries;
+    shape: PreparedLineData;
+    options: LinePluginOptions;
+    tooltipChunk: LineTooltipChunk;
+    interaction: LineInteractionItem;
+}>()({
     type: 'line',
-    optionsDefaults: lineDefaults,
+    series: {
+        optionsDefaults: lineDefaults,
+        validate: ({series, xAxis, yAxis}) => {
+            validateAxisPlotValues({series, xAxis, yAxis});
+            validateInterpolation({series});
+            validateLabelAnchor({series});
+            validateSeriesColor({color: series.color, seriesName: series.name});
+            validateXYSeries({series, xAxis, yAxis});
+        },
+        prepare: prepareLineSeries,
+    },
     axes: {
         x: {singleValueDomain: 'center'},
         y: {singleValueDomain: 'center', getData: getLineAxisData},
     },
     measureBounds: (args) => measureAutoBounds(args, getLineAxisPadding),
-    getLayerKey: ({seriesKey}) => seriesKey,
-    getClipPath: ({isRangeSlider, yAxis, zoomState}) => {
-        if (isRangeSlider) return 'bounds';
-        const hasMinOrMax = yAxis.some(
-            (axis) => typeof axis?.min === 'number' || typeof axis?.max === 'number',
-        );
-        const hasZoom = zoomState && Object.keys(zoomState).length > 0;
-        return hasZoom || hasMinOrMax ? 'bounds' : 'horizontal';
+    colorScale: {
+        getValue: (d) => d.y,
+    },
+    layers: {
+        getKey: ({seriesKey}) => seriesKey,
+        getClipMode: ({isRangeSlider, yAxis, zoomState}) => {
+            if (isRangeSlider) return 'bounds';
+            const hasMinOrMax = yAxis.some(
+                (axis) => typeof axis?.min === 'number' || typeof axis?.max === 'number',
+            );
+            const hasZoom = zoomState && Object.keys(zoomState).length > 0;
+            return hasZoom || hasMinOrMax ? 'bounds' : 'horizontal';
+        },
+        prepareData: prepareShapeData,
+        prepareGradientGeometry: createGradientGeometryPreparer<
+            PreparedLineSeries,
+            LinePluginOptions
+        >(projectLineData),
+        render: renderShapes,
     },
     zoom: {
         types: ['x', 'xy', 'y'],
         defaultType: 'x',
         filterData: filterLineData,
     },
-    prepareGradientGeometry: createGradientGeometryPreparer(projectLineData),
-    prepareSeries: prepareLineSeries,
-    validate: ({series, xAxis, yAxis}) => {
-        validateAxisPlotValues({series, xAxis, yAxis});
-        validateInterpolation({series});
-        validateLabelAnchor({series});
-        validateSeriesColor({color: series.color, seriesName: series.name});
-        validateXYSeries({series, xAxis, yAxis});
-    },
-    getColorValue: (d) => d.y,
-    prepareShapeData,
-    renderShapes,
     interaction: {
         prepareNearestData,
         getTargetElements,
@@ -163,4 +174,4 @@ export const linePlugin = {
             ];
         },
     },
-} satisfies SeriesPlugin<LineSeries, LineTooltipChunk, CustomFormatContext, PreparedLineData>;
+});

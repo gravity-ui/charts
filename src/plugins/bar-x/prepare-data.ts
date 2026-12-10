@@ -7,7 +7,6 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarBandContentSize, getBarLayout, getBarWidthBySeries} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isPointDataLabelEnabled} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
@@ -21,7 +20,7 @@ import type {HtmlItem, LabelData} from '../../types';
 import {barXDefaults} from './defaults';
 import type {PreparedBarXSeries} from './prepared-series';
 import type {BarXSeriesData} from './public-types';
-import type {PreparedBarXData} from './types';
+import type {BarXPluginOptions, PreparedBarXData} from './types';
 import {getBarXRect, getBarXStackKey} from './utils';
 
 /**
@@ -130,7 +129,7 @@ type GroupedSeries = Map<
 
 export const prepareBarXData = async (args: {
     series: PreparedBarXSeries[];
-    seriesOptions: PreparedSeriesOptions;
+    seriesOptions: BarXPluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];

@@ -7,16 +7,15 @@ import type {PreparedLegendOptions} from '~core/series/types';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedTreemapSeries} from './prepared-series';
 import type {TreemapSeries} from './public-types';
+import type {TreemapPluginOptions} from './types';
 
 type PrepareTreemapSeriesArgs = {
     colorScale: ScaleOrdinal<string, string>;
     legend: PreparedLegendOptions;
     series: TreemapSeries[];
-    seriesOptions?: ChartSeriesOptions;
+    seriesOptions?: TreemapPluginOptions;
 };
 
 export function prepareTreemap(args: PrepareTreemapSeriesArgs) {

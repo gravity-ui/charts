@@ -9,7 +9,7 @@ import type {StackLabelAnchor} from '../stack-labels';
 import {resolveStackLabelsOptions} from '../stack-labels-options';
 
 import type {AreaSeriesData} from './public-types';
-import type {PreparedAreaData} from './types';
+import type {AreaPluginOptions, PreparedAreaData} from './types';
 
 const DEFAULT_POSITIVE_EXTENDS_UP = true;
 
@@ -84,7 +84,10 @@ function getAllSignsAnchor(
     return total === undefined ? undefined : createAnchor(stack, boundary, total);
 }
 
-export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: PrepareShapeDataArgs) {
+export function getAreaStackLabelAnchors(
+    data: PreparedAreaData[],
+    args: PrepareShapeDataArgs<unknown, AreaPluginOptions>,
+) {
     const stacks = new Map<string, StackAtX>();
     for (const item of data) {
         if (!item.series.stacking) continue;

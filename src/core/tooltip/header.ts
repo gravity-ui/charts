@@ -1,4 +1,11 @@
-import type {ChartSeries, ChartSeriesData, ChartTooltip, ChartXAxis, ChartYAxis} from '../../types';
+import type {
+    ChartSeries,
+    ChartSeriesData,
+    ChartTooltip,
+    ChartXAxis,
+    ChartYAxis,
+    TooltipDataChunk,
+} from '../../types';
 import type {SeriesPluginTooltipHeader} from '../series/plugin';
 import {getSeriesPlugin} from '../series/seriesRegistry';
 import type {PreparedSeries} from '../series/types';
@@ -31,7 +38,7 @@ export function getTooltipHeader<T extends TooltipHeaderItem>(items: T[]) {
     let selected:
         | {
               item: T;
-              header: SeriesPluginTooltipHeader;
+              header: SeriesPluginTooltipHeader<TooltipDataChunk, ChartSeries | PreparedSeries>;
           }
         | undefined;
     for (const item of items) {

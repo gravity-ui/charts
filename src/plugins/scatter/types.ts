@@ -1,6 +1,6 @@
 import type {SeriesShapeGroup} from '~core/shapes/types';
 
-import type {HtmlItem, LabelData} from '../../types';
+import type {ChartSeriesOptions, HtmlItem, LabelData} from '../../types';
 
 import type {PreparedScatterSeries} from './prepared-series';
 import type {ScatterClusterData, ScatterSeriesData, TooltipDataChunkScatter} from './public-types';
@@ -36,3 +36,5 @@ export interface PreparedScatterShapeData extends SeriesShapeGroup<PreparedScatt
 export interface ScatterTooltipChunk extends Omit<TooltipDataChunkScatter, 'series'> {
     series: PreparedScatterSeries;
 }
+
+export type ScatterPluginOptions = Pick<ChartSeriesOptions, 'scatter'>;

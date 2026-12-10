@@ -5,7 +5,6 @@ import type {BaseType} from 'd3-selection';
 import type {PieArcDatum} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {setActiveState} from '~core/shapes/utils';
 import {setEllipsisForOverflowTexts} from '~core/utils';
@@ -13,7 +12,13 @@ import {setEllipsisForOverflowTexts} from '~core/utils';
 import {block} from '../../utils';
 
 import type {TooltipDataChunkPie} from './public-types';
-import type {PieConnectorData, PieSvgLabelData, PreparedPieData, SegmentData} from './types';
+import type {
+    PieConnectorData,
+    PiePluginOptions,
+    PieSvgLabelData,
+    PreparedPieData,
+    SegmentData,
+} from './types';
 import {getPieArcPath} from './utils';
 
 const b = block('pie');
@@ -28,7 +33,7 @@ export function renderPie(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedPieData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: PiePluginOptions,
     dispatcher?: Dispatch<object>,
     registerCompletion?: (completion: Promise<void>) => void,
     signal?: AbortSignal,

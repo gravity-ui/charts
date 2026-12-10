@@ -3,13 +3,12 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {filterOverlappingLabels} from '~core/utils';
 
 import {block} from '../../utils';
 
-import type {PreparedBarXData} from './types';
+import type {BarXPluginOptions, PreparedBarXData} from './types';
 import {getBarXPaths} from './utils';
 
 const b = block('bar-x');
@@ -22,7 +21,7 @@ export function renderBarX(
         boundsHeight: number;
     },
     preparedData: PreparedBarXData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: BarXPluginOptions,
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {

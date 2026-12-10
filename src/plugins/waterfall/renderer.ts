@@ -5,14 +5,13 @@ import {line as lineGenerator} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
 import {DASH_STYLE} from '~core/constants';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {filterOverlappingLabels, getLineDashArray} from '~core/utils';
 
 import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
-import type {PreparedWaterfallData} from './types';
+import type {PreparedWaterfallData, WaterfallPluginOptions} from './types';
 import {getWaterfallPointColor} from './utils';
 
 const b = block('waterfall');
@@ -23,7 +22,7 @@ export function renderWaterfall(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedWaterfallData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: WaterfallPluginOptions,
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {

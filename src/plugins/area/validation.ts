@@ -21,7 +21,7 @@ function getNormalizedInterpolationKey(interpolation?: SeriesInterpolation) {
     }
 }
 
-export function validateAreaInterpolation(series: AreaSeries, allSeries: ChartSeries[]) {
+export function validateAreaInterpolation(series: AreaSeries, allSeries: readonly ChartSeries[]) {
     validateInterpolation({series});
     if (!series.stacking && !series.stackId) {
         return;

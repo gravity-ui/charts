@@ -15,6 +15,7 @@ import {merge} from '~core/utils/merge';
 
 import type {PreparedAreaRangeSeries} from './prepared-series';
 import type {AreaRangeSeries, AreaRangeSeriesData} from './public-types';
+import type {AreaRangePluginOptions} from './types';
 
 const DEFAULT_LINE_WIDTH = 1;
 
@@ -30,7 +31,7 @@ function prepareSeriesData(
 }
 
 export function prepareAreaRangeSeries(
-    args: PrepareSeriesArgs<AreaRangeSeries>,
+    args: PrepareSeriesArgs<AreaRangeSeries, AreaRangePluginOptions>,
 ): PreparedAreaRangeSeries[] {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis, yAxis} = args;
     const defaultLineWidth = get(seriesOptions, 'area-range.lineWidth', DEFAULT_LINE_WIDTH);

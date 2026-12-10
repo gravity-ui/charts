@@ -2,10 +2,9 @@ import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
     RenderShapesArgs,
-    SeriesPlugin,
 } from '~core/series/plugin';
+import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol} from '~core/tooltip/utils';
-import type {CustomFormatContext} from '~core/types';
 import {getSourcePoint} from '~core/utils/source-point';
 
 import {getTooltipData} from './get-tooltip-data';
@@ -32,42 +31,48 @@ function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs): PrepareShapeDataResult<PreparedSankeyData> {
+}: PrepareShapeDataArgs<PreparedSankeySeries>): PrepareShapeDataResult<PreparedSankeyData[]> {
     const data = prepareSankeyData({
-        series: series[0] as PreparedSankeySeries,
+        series: series[0],
         width: boundsWidth,
         height: boundsHeight,
     });
-    return {renderData: [data]};
+    return {
+        renderData: [data],
+    };
 }
 
 function renderShapes({
     plot,
     labelsPlot,
-    preparedData,
-    seriesOptions,
+    renderData,
     dispatcher,
-}: RenderShapesArgs) {
-    return renderSankey(
-        {plot, labelsPlot},
-        preparedData[0] as PreparedSankeyData,
-        seriesOptions,
-        dispatcher,
-    );
+}: RenderShapesArgs<PreparedSankeyData[]>) {
+    return renderSankey({plot, labelsPlot}, renderData[0], dispatcher);
 }
 
-export const sankeyPlugin = {
+export const sankeyPlugin = defineSeriesPlugin<{
+    raw: SankeySeries;
+    prepared: PreparedSankeySeries;
+    shape: PreparedSankeyData;
+    tooltipChunk: SankeyTooltipChunk;
+    interaction: SankeyInteractionItem;
+}>()({
     type: 'sankey',
-    getClipPath: () => false,
-    prepareSeries: ({series, seriesOptions, legend, colorScale}) =>
-        prepareSankeySeries({series: series as SankeySeries[], seriesOptions, legend, colorScale}),
-    prepareShapeData,
-    renderShapes,
+    series: {
+        prepare: ({series, legend, colorScale}) =>
+            prepareSankeySeries({series, legend, colorScale}),
+    },
+    layers: {
+        getClipMode: () => false,
+        prepareData: prepareShapeData,
+        render: renderShapes,
+    },
     interaction: {
         prepareNearestData,
         getTargetElements,
         getClosestItem: (item): SankeyInteractionItem => {
-            const series = item.series;
+            const {series} = item;
             const source = getSourcePoint(item.data);
             const value = getLinkValue(item);
             if (!item.target || value === undefined) {
@@ -117,4 +122,4 @@ export const sankeyPlugin = {
             },
         ],
     },
-} satisfies SeriesPlugin<SankeySeries, SankeyTooltipChunk, CustomFormatContext, PreparedSankeyData>;
+});

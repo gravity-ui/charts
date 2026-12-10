@@ -3,13 +3,12 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 
 import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
-import type {BarYShapesArgs, PreparedBarYData} from './types';
+import type {BarYPluginOptions, BarYShapesArgs, PreparedBarYData} from './types';
 import {getAdjustedRectBorderPath, getAdjustedRectPath} from './utils';
 
 const b = block('bar-y');
@@ -20,7 +19,7 @@ export function renderBarY(
         labelsPlot: SVGGElement;
     },
     preparedData: BarYShapesArgs,
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: BarYPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const {shapes, svgLabels: dataLabels} = preparedData;

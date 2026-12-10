@@ -10,8 +10,11 @@ import {getUniqId} from '~core/utils';
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
 import type {XRangeSeries} from './public-types';
+import type {XRangePluginOptions} from './types';
 
-export function prepareXRangeSeries(args: PrepareSeriesArgs<XRangeSeries>): PreparedXRangeSeries[] {
+export function prepareXRangeSeries(
+    args: PrepareSeriesArgs<XRangeSeries, XRangePluginOptions>,
+): PreparedXRangeSeries[] {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
 
     return seriesList.map<PreparedXRangeSeries>((series) => {

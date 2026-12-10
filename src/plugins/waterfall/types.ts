@@ -1,6 +1,6 @@
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData} from '../../types';
+import type {ChartSeriesOptions, LabelData} from '../../types';
 
 import type {PreparedWaterfallSeries, PreparedWaterfallSeriesData} from './prepared-series';
 import type {TooltipDataChunkWaterfall} from './public-types';
@@ -29,3 +29,5 @@ export type PreparedWaterfallData = {
 export interface WaterfallTooltipChunk extends Omit<TooltipDataChunkWaterfall, 'series'> {
     series: PreparedWaterfallSeries;
 }
+
+export type WaterfallPluginOptions = Pick<ChartSeriesOptions, 'waterfall'>;

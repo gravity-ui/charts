@@ -4,7 +4,7 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
-import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
+import type {PreparedSeries} from '~core/series/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import type {ShapeLabels} from '~core/shapes/types';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
@@ -21,7 +21,7 @@ import {
 import {hasNormalMarker} from './normal-marker';
 import {hasSmoothInterpolation} from './path';
 import type {PreparedLineSeries} from './prepared-series';
-import type {PointData, PreparedLineData} from './types';
+import type {LinePluginOptions, PointData, PreparedLineData} from './types';
 
 function isLabeledLineLayer(layer: ShapeLabels): boolean {
     const layerSeries = (layer as Partial<PreparedLineData>).series;
@@ -56,7 +56,7 @@ function buildSegmentGetter(
 
 interface Args {
     series: PreparedLineSeries[];
-    seriesOptions?: PreparedSeriesOptions;
+    seriesOptions?: LinePluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];
@@ -65,7 +65,7 @@ interface Args {
     isOutsideBounds: (x: number, y: number) => boolean;
     isRangeSlider?: boolean;
     otherLayers?: ShapeLabels[];
-    allSeries?: PreparedSeries[];
+    allSeries?: readonly PreparedSeries[];
     getCurveFactory?: (interpolation?: PreparedLineSeries['interpolation']) => CurveFactory;
 }
 
@@ -268,7 +268,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
                 });
             };
 
-            const allLineSeries = ((allSeries ?? series) as PreparedSeries[]).filter(
+            const allLineSeries = (allSeries ?? series).filter(
                 (s): s is PreparedLineSeries => s.type === 'line',
             );
             const seriesWithPoints: Array<{points: PointData[]; series: PreparedLineSeries}> = [];

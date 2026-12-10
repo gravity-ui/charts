@@ -3,14 +3,13 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {getRectPath} from '~core/shapes/utils';
 import {getLineDashArray} from '~core/utils';
 
 import {block} from '../../utils';
 
-import type {PreparedXRangeData} from './types';
+import type {PreparedXRangeData, XRangePluginOptions} from './types';
 import {getXRangeBorderRadius} from './utils';
 
 const b = block('x-range');
@@ -21,7 +20,7 @@ export function renderXRange(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedXRangeData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: XRangePluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);
