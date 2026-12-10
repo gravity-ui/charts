@@ -7,9 +7,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import {
@@ -33,7 +31,7 @@ import {prepareAreaRangeData, projectAreaRangeData} from './prepare-data';
 import type {PreparedAreaRangeSeries} from './prepared-series';
 import type {AreaRangeSeries, AreaRangeSeriesData} from './public-types';
 import {renderAreaRange} from './renderer';
-import type {AreaRangeTooltipChunk, PreparedAreaRangeData} from './types';
+import type {AreaRangePluginOptions, AreaRangeTooltipChunk, PreparedAreaRangeData} from './types';
 
 function isAreaRangePointDefined(point: AreaRangeSeriesData) {
     return point.y0 !== null && point.y1 !== null;
@@ -48,7 +46,7 @@ export const areaRangePlugin = defineSeriesPlugin<{
     raw: AreaRangeSeries;
     prepared: PreparedAreaRangeSeries;
     shape: PreparedAreaRangeData;
-    options: ChartSeriesOptions;
+    options: AreaRangePluginOptions;
     tooltipChunk: AreaRangeTooltipChunk;
     interaction: AreaRangeInteractionItem;
 }>()({
@@ -109,7 +107,7 @@ export const areaRangePlugin = defineSeriesPlugin<{
     },
     layers: {
         prepareData: async (
-            args: PrepareShapeDataArgs<PreparedAreaRangeSeries, PreparedSeriesOptions>,
+            args: PrepareShapeDataArgs<PreparedAreaRangeSeries, AreaRangePluginOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaRangeData[]>> => {
             const {
                 series,
@@ -143,14 +141,17 @@ export const areaRangePlugin = defineSeriesPlugin<{
                 gradientGeometry: getGradientGeometry(filteredData),
             };
         },
-        prepareGradientGeometry: createGradientGeometryPreparer(projectAreaRangeData),
+        prepareGradientGeometry: createGradientGeometryPreparer<
+            PreparedAreaRangeSeries,
+            AreaRangePluginOptions
+        >(projectAreaRangeData),
         render: ({
             plot,
             labelsPlot,
             renderData,
             seriesOptions,
             dispatcher,
-        }: RenderShapesArgs<PreparedAreaRangeData[], PreparedSeriesOptions>) => {
+        }: RenderShapesArgs<PreparedAreaRangeData[], AreaRangePluginOptions>) => {
             const allowOverlap = renderData.some((item) => item.series.dataLabels.allowOverlap);
             return renderAreaRange(
                 {plot, labelsPlot},

@@ -4,9 +4,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 
 import {heatmapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -17,10 +15,10 @@ import {prepareHeatmapSeries} from './prepare-heatmap-series';
 import type {PreparedHeatmapSeries} from './prepared-series';
 import type {HeatmapSeries} from './public-types';
 import {renderHeatmap} from './renderer';
-import type {HeatmapTooltipChunk, PreparedHeatmapData} from './types';
+import type {HeatmapPluginOptions, HeatmapTooltipChunk, PreparedHeatmapData} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedHeatmapSeries, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<PreparedHeatmapSeries, HeatmapPluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedHeatmapData[]>> {
     const {series, xAxis, xScale, yAxis, yScale} = args;
 
@@ -47,7 +45,7 @@ function renderShapes({
     renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs<PreparedHeatmapData[], PreparedSeriesOptions>) {
+}: RenderShapesArgs<PreparedHeatmapData[], HeatmapPluginOptions>) {
     return renderHeatmap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
@@ -55,7 +53,7 @@ export const heatmapPlugin = defineSeriesPlugin<{
     raw: HeatmapSeries;
     prepared: PreparedHeatmapSeries;
     shape: PreparedHeatmapData;
-    options: ChartSeriesOptions;
+    options: HeatmapPluginOptions;
     tooltipChunk: HeatmapTooltipChunk;
     interaction: HeatmapInteractionItem;
 }>()({

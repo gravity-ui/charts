@@ -5,7 +5,6 @@ import get from 'es-toolkit/compat/get';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '~core/scales/axis-padding';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarWidthBySeries} from '~core/shapes/bar-width';
 import type {ShapeLabels} from '~core/shapes/types';
 import {
@@ -26,12 +25,12 @@ import {barYDefaults} from './defaults';
 import {getBarYLayout, groupBarYDataByYValue} from './layout';
 import type {PreparedBarYSeries} from './prepared-series';
 import type {BarYSeriesData} from './public-types';
-import type {BarYShapesArgs, PreparedBarYData} from './types';
+import type {BarYPluginOptions, BarYShapesArgs, PreparedBarYData} from './types';
 import {getBarYRect} from './utils';
 
 interface PrepareBarYDataArgs {
     series: PreparedBarYSeries[];
-    seriesOptions: PreparedSeriesOptions;
+    seriesOptions: BarYPluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];
@@ -305,7 +304,9 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
     return result;
 }
 
-export function measureBarYBounds(args: MeasureBoundsArgs<PreparedBarYSeries>): AxisPaddingPoint[] {
+export function measureBarYBounds(
+    args: MeasureBoundsArgs<PreparedBarYSeries, BarYPluginOptions>,
+): AxisPaddingPoint[] {
     const {series} = args;
     if (!args.expandableAxes.x) return [];
     const outsideLabels = new Set(

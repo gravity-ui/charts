@@ -5,9 +5,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {calculateNumericProperty} from '~core/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {validateAxisPlotValues, validateXYSeries} from '~core/validation/helpers';
@@ -26,10 +24,15 @@ import {prepareScatterSeries} from './prepare-scatter-series';
 import type {PreparedScatterSeries} from './prepared-series';
 import type {ScatterClusterData, ScatterSeries} from './public-types';
 import {renderScatter} from './renderer';
-import type {PreparedScatterData, PreparedScatterShapeData, ScatterTooltipChunk} from './types';
+import type {
+    PreparedScatterData,
+    PreparedScatterShapeData,
+    ScatterPluginOptions,
+    ScatterTooltipChunk,
+} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedScatterSeries, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<PreparedScatterSeries, ScatterPluginOptions>,
 ): Promise<PrepareShapeDataResult<[] | PreparedScatterShapeData>> {
     const {
         series,
@@ -73,7 +76,7 @@ function renderShapes({
     renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs<[] | PreparedScatterShapeData, PreparedSeriesOptions>) {
+}: RenderShapesArgs<[] | PreparedScatterShapeData, ScatterPluginOptions>) {
     if (Array.isArray(renderData)) return undefined;
     return renderScatter({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
 }
@@ -82,7 +85,7 @@ export const scatterPlugin = defineSeriesPlugin<{
     raw: ScatterSeries;
     prepared: PreparedScatterSeries;
     shape: PreparedScatterData;
-    options: ChartSeriesOptions;
+    options: ScatterPluginOptions;
     tooltipChunk: ScatterTooltipChunk;
     interaction: ScatterInteractionItem;
     shapeGroup: PreparedScatterShapeData;

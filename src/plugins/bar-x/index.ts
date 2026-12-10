@@ -5,9 +5,7 @@ import type {
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getStackedDomainValues} from '~core/series/stacked-domain';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {
     validateAxisPlotValues,
@@ -36,11 +34,11 @@ import type {PreparedBarXSeries} from './prepared-series';
 import type {BarXFormatContext, BarXSeries} from './public-types';
 import {renderBarX} from './renderer';
 import {getBarXStackLabelAnchors} from './stack-labels';
-import type {BarXTooltipChunk, PreparedBarXData} from './types';
+import type {BarXPluginOptions, BarXTooltipChunk, PreparedBarXData} from './types';
 import {getBarXStackKey} from './utils';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedBarXSeries, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<PreparedBarXSeries, BarXPluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedBarXData[]>> {
     const {
         series,
@@ -97,7 +95,7 @@ function renderShapes({
     boundsWidth,
     boundsHeight,
     dispatcher,
-}: RenderShapesArgs<PreparedBarXData[], PreparedSeriesOptions>) {
+}: RenderShapesArgs<PreparedBarXData[], BarXPluginOptions>) {
     const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
     const cleanup = renderBarX(
         {plot, labelsPlot, boundsWidth, boundsHeight},
@@ -114,7 +112,7 @@ export const barXPlugin = defineSeriesPlugin<{
     raw: BarXSeries;
     prepared: PreparedBarXSeries;
     shape: PreparedBarXData;
-    options: ChartSeriesOptions;
+    options: BarXPluginOptions;
     tooltipChunk: BarXTooltipChunk;
     interaction: BarXInteractionItem;
     formatContext: BarXFormatContext;

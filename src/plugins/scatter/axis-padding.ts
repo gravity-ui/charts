@@ -7,9 +7,10 @@ import {createPaddingPointFilter} from '../marker-axis-padding';
 import {prepareClusterMarkerSeries} from './cluster';
 import {getScatterMarkerBounds} from './marker-bounds';
 import type {PreparedScatterSeries} from './prepared-series';
+import type {ScatterPluginOptions} from './types';
 
 export function getScatterAxisPadding(
-    args: PrepareAxisPaddingArgs<PreparedScatterSeries>,
+    args: PrepareAxisPaddingArgs<PreparedScatterSeries, ScatterPluginOptions>,
 ): AxisPaddingPoint[] {
     const points: AxisPaddingPoint[] = [];
     const hoverEnabled = args.seriesOptions?.scatter?.states?.hover?.enabled !== false;

@@ -4,9 +4,10 @@ import {collectMarkerPadding} from '../marker-axis-padding';
 
 import {projectAreaRangeData} from './prepare-data';
 import type {PreparedAreaRangeSeries} from './prepared-series';
+import type {AreaRangePluginOptions} from './types';
 
 export function getAreaRangeAxisPadding(
-    args: PrepareAxisPaddingArgs<PreparedAreaRangeSeries>,
+    args: PrepareAxisPaddingArgs<PreparedAreaRangeSeries, AreaRangePluginOptions>,
 ): AxisPaddingPoint[] {
     const projected = projectAreaRangeData({
         ...args,

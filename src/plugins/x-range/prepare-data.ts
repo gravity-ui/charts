@@ -4,7 +4,6 @@ import get from 'es-toolkit/compat/get';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarBandContentSize, getBarWidth} from '~core/shapes/bar-width';
 import {
     getDataCategoryValue,
@@ -20,10 +19,10 @@ import type {HtmlItem, LabelData} from '../../types';
 
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
-import type {PreparedXRangeData} from './types';
+import type {PreparedXRangeData, XRangePluginOptions} from './types';
 
 interface PrepareXRangeDataArgs {
-    options: PreparedSeriesOptions['x-range'];
+    options: XRangePluginOptions['x-range'];
     series: PreparedXRangeSeries[];
     xAxis: PreparedXAxis;
     xScale: ChartScale;

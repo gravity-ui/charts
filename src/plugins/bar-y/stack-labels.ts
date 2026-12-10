@@ -2,14 +2,13 @@ import {group} from 'd3-array';
 
 import type {PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getDataCategoryValue, isBandScale} from '~core/utils';
 
 import {getStackLabelGroups, getStackLabelValue} from '../stack-labels';
 import type {StackLabelAnchor} from '../stack-labels';
 import {resolveStackLabelsOptions} from '../stack-labels-options';
 
-import type {PreparedBarYData} from './types';
+import type {BarYPluginOptions, PreparedBarYData} from './types';
 
 export function getBarYStackLabelAnchors(
     data: PreparedBarYData[],
@@ -21,7 +20,7 @@ export function getBarYStackLabelAnchors(
     }: {
         xScale: ChartScale;
         boundsWidth: number;
-        seriesOptions: PreparedSeriesOptions;
+        seriesOptions: BarYPluginOptions;
         yAxis?: PreparedYAxis[];
     },
 ) {

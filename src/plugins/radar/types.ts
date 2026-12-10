@@ -1,6 +1,6 @@
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData} from '../../types';
+import type {ChartSeriesOptions, LabelData} from '../../types';
 
 import type {PreparedRadarSeries} from './prepared-series';
 import type {RadarSeriesData, TooltipDataChunkRadar} from './public-types';
@@ -71,3 +71,5 @@ export type PreparedRadarData = {
 export interface RadarTooltipChunk extends Omit<TooltipDataChunkRadar, 'series'> {
     series: PreparedRadarSeries;
 }
+
+export type RadarPluginOptions = Pick<ChartSeriesOptions, 'radar'>;

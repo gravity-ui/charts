@@ -4,9 +4,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 
@@ -19,13 +17,13 @@ import {prepareRadarSeries} from './prepare-radar-series';
 import type {PreparedRadarSeries} from './prepared-series';
 import type {RadarSeries} from './public-types';
 import {renderRadar} from './renderer';
-import type {PreparedRadarData, RadarTooltipChunk} from './types';
+import type {PreparedRadarData, RadarPluginOptions, RadarTooltipChunk} from './types';
 
 async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs<PreparedRadarSeries, PreparedSeriesOptions>): Promise<
+}: PrepareShapeDataArgs<PreparedRadarSeries, RadarPluginOptions>): Promise<
     PrepareShapeDataResult<PreparedRadarData[]>
 > {
     const data = await prepareRadarData({
@@ -44,7 +42,7 @@ function renderShapes({
     renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs<PreparedRadarData[], PreparedSeriesOptions>) {
+}: RenderShapesArgs<PreparedRadarData[], RadarPluginOptions>) {
     return renderRadar({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
 }
 
@@ -52,7 +50,7 @@ export const radarPlugin = defineSeriesPlugin<{
     raw: RadarSeries;
     prepared: PreparedRadarSeries;
     shape: PreparedRadarData;
-    options: ChartSeriesOptions;
+    options: RadarPluginOptions;
     tooltipChunk: RadarTooltipChunk;
     interaction: RadarInteractionItem;
 }>()({

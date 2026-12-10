@@ -5,7 +5,6 @@ import {select} from 'd3-selection';
 import {area as areaGenerator, line as lineGenerator} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {setActiveState} from '~core/shapes/utils';
 import {filterOverlappingLabels} from '~core/utils';
@@ -15,7 +14,7 @@ import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
 import type {TooltipDataChunkAreaRange} from './public-types';
-import type {AreaRangePointData, PreparedAreaRangeData} from './types';
+import type {AreaRangePluginOptions, AreaRangePointData, PreparedAreaRangeData} from './types';
 import {getRangeBBox} from './utils';
 
 const b = block('area-range');
@@ -23,7 +22,7 @@ const b = block('area-range');
 export function renderAreaRange(
     elements: {plot: SVGGElement; labelsPlot: SVGGElement},
     preparedData: PreparedAreaRangeData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: AreaRangePluginOptions,
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {

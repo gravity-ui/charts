@@ -4,7 +4,6 @@ import sortBy from 'es-toolkit/compat/sortBy';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getBarWidth} from '~core/shapes/bar-width';
 import {PLOT_BOUNDS_PIXEL_TOLERANCE, getXValue, getYValue} from '~core/shapes/utils';
 import {isPointDataLabelEnabled} from '~core/utils';
@@ -17,7 +16,7 @@ import type {LabelData} from '../../types';
 
 import {waterfallDefaults} from './defaults';
 import type {PreparedWaterfallSeries, PreparedWaterfallSeriesData} from './prepared-series';
-import type {PreparedWaterfallData, WaterfallInterval} from './types';
+import type {PreparedWaterfallData, WaterfallInterval, WaterfallPluginOptions} from './types';
 import {getWaterfallPointRole} from './utils';
 
 interface PlotBounds {
@@ -92,7 +91,7 @@ interface DataItem {
 export const prepareWaterfallData = async (args: {
     series: PreparedWaterfallSeries[];
     intervals: ReadonlyMap<PreparedWaterfallSeriesData, WaterfallInterval>;
-    seriesOptions: PreparedSeriesOptions;
+    seriesOptions: WaterfallPluginOptions;
     boundsWidth: number;
     xAxis: PreparedXAxis;
     xScale: ChartScale;

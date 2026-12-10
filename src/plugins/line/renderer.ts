@@ -6,7 +6,6 @@ import type {CurveFactory} from 'd3-shape';
 import {line as lineGenerator} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {setActiveState} from '~core/shapes/utils';
 import {getLineDashArray, getUniqId} from '~core/utils';
@@ -21,7 +20,7 @@ import {block} from '../../utils';
 
 import {getLinePathPointFilter, hasSmoothInterpolation} from './path';
 import type {TooltipDataChunkLine} from './public-types';
-import type {PointData, PreparedLineData} from './types';
+import type {LinePluginOptions, PointData, PreparedLineData} from './types';
 
 const b = block('line');
 
@@ -34,7 +33,7 @@ interface RenderLineElements {
 export function renderLine(
     elements: RenderLineElements,
     preparedData: PreparedLineData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: LinePluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const plotSvgElement = select(elements.plot);

@@ -4,9 +4,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {waterfallDefaults} from './defaults';
@@ -19,7 +17,7 @@ import {prepareWaterfallPoints, prepareWaterfallSeries} from './prepare-waterfal
 import type {PreparedWaterfallSeries} from './prepared-series';
 import type {WaterfallSeries} from './public-types';
 import {renderWaterfall} from './renderer';
-import type {PreparedWaterfallData, WaterfallTooltipChunk} from './types';
+import type {PreparedWaterfallData, WaterfallPluginOptions, WaterfallTooltipChunk} from './types';
 import {getWaterfallPointRole} from './utils';
 import {validateWaterfallSeries} from './validation';
 
@@ -32,7 +30,7 @@ function isPreparedWaterfallSeries(
 }
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedWaterfallSeries, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<PreparedWaterfallSeries, WaterfallPluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedWaterfallData[]>> {
     const {series, seriesOptions, boundsWidth, xAxis, xScale, yAxis, yScale} = args;
 
@@ -60,7 +58,7 @@ export const waterfallPlugin = defineSeriesPlugin<{
     raw: WaterfallSeries;
     prepared: PreparedWaterfallSeries;
     shape: PreparedWaterfallData;
-    options: ChartSeriesOptions;
+    options: WaterfallPluginOptions;
     tooltipChunk: WaterfallTooltipChunk;
     interaction: WaterfallInteractionItem;
 }>()({
@@ -100,7 +98,7 @@ export const waterfallPlugin = defineSeriesPlugin<{
             renderData,
             seriesOptions,
             dispatcher,
-        }: RenderShapesArgs<PreparedWaterfallData[], PreparedSeriesOptions>) {
+        }: RenderShapesArgs<PreparedWaterfallData[], WaterfallPluginOptions>) {
             const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
             return renderWaterfall(
                 {plot, labelsPlot},

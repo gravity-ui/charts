@@ -143,9 +143,15 @@ After these changes, a chart can use:
 }
 ```
 
-Declare namespace options as an exported type in the plugin’s `public-types.ts`. Reference the type from `ChartSeriesOptions` and use `Pick<ChartSeriesOptions, 'sample'>` as `options` in the plugin’s type map. Define defaults in the plugin’s `defaults.ts`. Assign them to `series.optionsDefaults`. Layer preparation and rendering receive nested defaults merged with user options; `series.prepare` receives raw options and resolves its own fallbacks. Keep defaults immutable and handle a missing namespace when the plugin has no defaults.
+Declare namespace options as an exported type in the plugin’s `public-types.ts`. Reference the type from `ChartSeriesOptions` and use `Pick<ChartSeriesOptions, 'sample'>` as `options` in the plugin’s type map. Plugins with no chart-level options, such as Sankey, omit `options` from the type map.
 
 Export the chart-level options from `docs/src/Series/<Type>/index.ts` so TypeDoc can link to their fields.
+
+Define defaults in the plugin’s `defaults.ts` and assign them to `series.optionsDefaults`. Keep the defaults immutable.
+
+`series.validate` and `series.prepare` receive the raw user options, which may be absent. Use `series.validate` to check supplied values and `series.prepare` to resolve preparation fallbacks.
+
+Layer preparation and rendering receive options with the nested defaults merged in. Handle a missing namespace when the plugin has no defaults.
 
 ## 4. Add capabilities as needed
 

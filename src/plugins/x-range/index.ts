@@ -5,9 +5,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
@@ -22,10 +20,10 @@ import {prepareXRangeSeries} from './prepare-x-range-series';
 import type {PreparedXRangeSeries} from './prepared-series';
 import type {XRangeSeries, XRangeSeriesData} from './public-types';
 import {renderXRange} from './renderer';
-import type {PreparedXRangeData, XRangeTooltipChunk} from './types';
+import type {PreparedXRangeData, XRangePluginOptions, XRangeTooltipChunk} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedXRangeSeries, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<PreparedXRangeSeries, XRangePluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedXRangeData[]>> {
     const {series, xAxis, xScale, yAxis, yScale, boundsWidth, isRangeSlider} = args;
 
@@ -55,7 +53,7 @@ function renderShapes({
     renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs<PreparedXRangeData[], PreparedSeriesOptions>) {
+}: RenderShapesArgs<PreparedXRangeData[], XRangePluginOptions>) {
     return renderXRange({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
 }
 
@@ -67,7 +65,7 @@ export const xRangePlugin = defineSeriesPlugin<{
     raw: XRangeSeries;
     prepared: PreparedXRangeSeries;
     shape: PreparedXRangeData;
-    options: ChartSeriesOptions;
+    options: XRangePluginOptions;
     tooltipChunk: XRangeTooltipChunk;
     interaction: XRangeInteractionItem;
 }>()({

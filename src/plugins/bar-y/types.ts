@@ -1,6 +1,6 @@
 import type {SeriesShapeGroup} from '~core/shapes/types';
 
-import type {HtmlItem, LabelData} from '../../types';
+import type {ChartSeriesOptions, HtmlItem, LabelData} from '../../types';
 
 import type {PreparedBarYSeries} from './prepared-series';
 import type {TooltipDataChunkBarY} from './public-types';
@@ -27,3 +27,5 @@ export interface BarYShapesArgs extends SeriesShapeGroup<PreparedBarYData> {
 export interface BarYTooltipChunk extends Omit<TooltipDataChunkBarY, 'series'> {
     series: PreparedBarYSeries;
 }
+
+export type BarYPluginOptions = Pick<ChartSeriesOptions, 'bar-y'>;

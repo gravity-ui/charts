@@ -5,9 +5,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import type {GetTooltipDataArgs} from '~core/utils/tooltip-helpers';
@@ -38,7 +36,7 @@ import {getAreaProjectionArgs} from './projection';
 import type {AreaFormatContext, AreaSeries} from './public-types';
 import {renderArea} from './renderer';
 import {getAreaStackLabelAnchors} from './stack-labels';
-import type {AreaTooltipChunk, PreparedAreaData} from './types';
+import type {AreaPluginOptions, AreaTooltipChunk, PreparedAreaData} from './types';
 import {validateAreaInterpolation} from './validation';
 import {filterAreaData} from './zoom';
 
@@ -46,7 +44,7 @@ export const areaPlugin = defineSeriesPlugin<{
     raw: AreaSeries;
     prepared: PreparedAreaSeries;
     shape: PreparedAreaData;
-    options: ChartSeriesOptions;
+    options: AreaPluginOptions;
     tooltipChunk: AreaTooltipChunk;
     interaction: AreaInteractionItem;
     formatContext: AreaFormatContext;
@@ -97,7 +95,7 @@ export const areaPlugin = defineSeriesPlugin<{
     },
     layers: {
         prepareData: async function (
-            args: PrepareShapeDataArgs<PreparedAreaSeries, PreparedSeriesOptions>,
+            args: PrepareShapeDataArgs<PreparedAreaSeries, AreaPluginOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaData[]>> {
             const {
                 series,
@@ -146,12 +144,12 @@ export const areaPlugin = defineSeriesPlugin<{
                 gradientGeometry: getGradientGeometry(filteredData),
             };
         },
-        prepareGradientGeometry: createGradientGeometryPreparer<PreparedAreaSeries>(
-            (args) => projectAreaData(getAreaProjectionArgs(args)),
-            {
-                includeSolidSeries: true,
-            },
-        ),
+        prepareGradientGeometry: createGradientGeometryPreparer<
+            PreparedAreaSeries,
+            AreaPluginOptions
+        >((args) => projectAreaData(getAreaProjectionArgs(args)), {
+            includeSolidSeries: true,
+        }),
         render: function ({
             plot,
             labelsPlot,
@@ -159,7 +157,7 @@ export const areaPlugin = defineSeriesPlugin<{
             seriesOptions,
             dispatcher,
             svgLabels,
-        }: RenderShapesArgs<PreparedAreaData[], PreparedSeriesOptions>) {
+        }: RenderShapesArgs<PreparedAreaData[], AreaPluginOptions>) {
             const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
             const cleanup = renderArea(
                 {plot, labelsPlot},

@@ -14,10 +14,9 @@ import {getSymbolType, getUniqId} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedScatterSeries} from './prepared-series';
 import type {ScatterSeries, ScatterSeriesData} from './public-types';
+import type {ScatterPluginOptions} from './types';
 
 const DEFAULT_CLUSTER_MINIMUM_SIZE = 2;
 const DEFAULT_CLUSTER_RADIUS = 8;
@@ -30,7 +29,7 @@ const DEFAULT_CLUSTER_DATALABELS_STYLE = {
 
 function prepareMarker(
     series: ScatterSeries,
-    seriesOptions: ChartSeriesOptions | undefined,
+    seriesOptions: ScatterPluginOptions | undefined,
     index: number,
 ) {
     const seriesHoverState = get(seriesOptions, 'scatter.states.hover');
@@ -70,7 +69,7 @@ function prepareSeriesData(series: ScatterSeries): ScatterSeriesData[] {
 }
 
 export function prepareScatterSeries(
-    args: PrepareSeriesArgs<ScatterSeries, ChartSeriesOptions>,
+    args: PrepareSeriesArgs<ScatterSeries, ScatterPluginOptions>,
 ): PreparedScatterSeries[] {
     const {colorScale, series, seriesOptions, legend, yAxis} = args;
 

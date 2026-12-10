@@ -17,12 +17,10 @@ import {getGradientBBox, setGradientPointFills} from '~core/utils/gradient';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
 import {getPositiveShare} from '~core/utils/percentage';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedAreaSeries} from './prepared-series';
 import type {AreaSeriesData} from './public-types';
 import {createAreaStackAccumulator, getAreaNeighborPoint, getAreaStackContext} from './stack';
-import type {PointData, PreparedAreaData} from './types';
+import type {AreaPluginOptions, PointData, PreparedAreaData} from './types';
 import {getAreaBBox} from './utils';
 
 // Round after projecting cumulative values so small errors cannot push the
@@ -99,7 +97,7 @@ function getXValues(
 
 export const projectAreaData = (args: {
     series: PreparedAreaSeries[];
-    seriesOptions?: ChartSeriesOptions;
+    seriesOptions?: AreaPluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];

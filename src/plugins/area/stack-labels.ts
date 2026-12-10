@@ -1,7 +1,6 @@
 import {group} from 'd3-array';
 
 import type {PrepareShapeDataArgs} from '~core/series/plugin';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {sumDecimals} from '~core/utils/math';
 import {getSymbolBounds} from '~core/utils/symbol';
 
@@ -10,7 +9,7 @@ import type {StackLabelAnchor} from '../stack-labels';
 import {resolveStackLabelsOptions} from '../stack-labels-options';
 
 import type {AreaSeriesData} from './public-types';
-import type {PreparedAreaData} from './types';
+import type {AreaPluginOptions, PreparedAreaData} from './types';
 
 const DEFAULT_POSITIVE_EXTENDS_UP = true;
 
@@ -87,7 +86,7 @@ function getAllSignsAnchor(
 
 export function getAreaStackLabelAnchors(
     data: PreparedAreaData[],
-    args: PrepareShapeDataArgs<unknown, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<unknown, AreaPluginOptions>,
 ) {
     const stacks = new Map<string, StackAtX>();
     for (const item of data) {

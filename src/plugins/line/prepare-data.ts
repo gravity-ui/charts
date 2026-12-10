@@ -8,7 +8,6 @@ import type {PreparedSeries} from '~core/series/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import type {ShapeLabels} from '~core/shapes/types';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {getGradientBBox, setGradientPointFills} from '~core/utils/gradient';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
 
@@ -22,7 +21,7 @@ import {
 import {hasNormalMarker} from './normal-marker';
 import {hasSmoothInterpolation} from './path';
 import type {PreparedLineSeries} from './prepared-series';
-import type {PointData, PreparedLineData} from './types';
+import type {LinePluginOptions, PointData, PreparedLineData} from './types';
 
 function isLabeledLineLayer(layer: ShapeLabels): boolean {
     const layerSeries = (layer as Partial<PreparedLineData>).series;
@@ -57,7 +56,7 @@ function buildSegmentGetter(
 
 interface Args {
     series: PreparedLineSeries[];
-    seriesOptions?: ChartSeriesOptions;
+    seriesOptions?: LinePluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];

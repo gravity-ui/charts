@@ -2,7 +2,7 @@ import type {DashStyle, LineCap, LineJoin} from '~core/constants';
 import type {AnnotationAnchor, PreparedAnnotation} from '~core/series/types';
 import type {GradientShapeData, MarkerItem, SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData, SeriesInterpolation} from '../../types';
+import type {ChartSeriesOptions, LabelData, SeriesInterpolation} from '../../types';
 
 import type {PlacementSegment} from './auto-placement';
 import type {PreparedLineSeries} from './prepared-series';
@@ -50,3 +50,5 @@ export interface PreparedLineData
 export interface LineTooltipChunk extends Omit<TooltipDataChunkLine, 'series'> {
     series: PreparedLineSeries;
 }
+
+export type LinePluginOptions = Pick<ChartSeriesOptions, 'line'>;

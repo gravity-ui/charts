@@ -1,7 +1,6 @@
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 
 import type {TooltipDataChunkTreemap} from '../../types';
@@ -17,7 +16,6 @@ export function renderSankey(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedSankeyData,
-    _seriesOptions: PreparedSeriesOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);

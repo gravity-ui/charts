@@ -8,14 +8,13 @@ import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedPieSeries} from './prepared-series';
 import type {PieSeries, PieSeriesData} from './public-types';
+import type {PiePluginOptions} from './types';
 
 type PreparePieSeriesArgs = {
     series: PieSeries[];
-    seriesOptions?: ChartSeriesOptions;
+    seriesOptions?: PiePluginOptions;
     legend: PreparedLegendOptions;
     colors: string[];
 };

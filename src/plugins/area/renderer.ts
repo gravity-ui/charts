@@ -5,7 +5,6 @@ import {select} from 'd3-selection';
 import {area as areaGenerator, line as lineGenerator} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {setActiveState} from '~core/shapes/utils';
 import {filterOverlappingLabels} from '~core/utils';
@@ -19,7 +18,7 @@ import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
 import type {TooltipDataChunkArea} from './public-types';
-import type {PointData, PreparedAreaData} from './types';
+import type {AreaPluginOptions, PointData, PreparedAreaData} from './types';
 import {getAreaBBox} from './utils';
 
 const b = block('area');
@@ -30,7 +29,7 @@ export function renderArea(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedAreaData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: AreaPluginOptions,
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {

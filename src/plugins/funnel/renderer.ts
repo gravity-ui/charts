@@ -2,14 +2,13 @@ import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {getLineDashArray} from '~core/utils';
 
 import {block} from '../../utils';
 
 import type {TooltipDataChunkFunnel} from './public-types';
-import type {PreparedFunnelData} from './types';
+import type {FunnelPluginOptions, PreparedFunnelData} from './types';
 
 const b = block('funnel');
 
@@ -19,7 +18,7 @@ export function renderFunnel(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedFunnelData,
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: FunnelPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);

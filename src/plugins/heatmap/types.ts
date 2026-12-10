@@ -1,6 +1,6 @@
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {BaseTextStyle} from '../../types';
+import type {BaseTextStyle, ChartSeriesOptions} from '../../types';
 
 import type {PreparedHeatmapSeries} from './prepared-series';
 import type {HeatmapSeriesData, TooltipDataChunkHeatmap} from './public-types';
@@ -33,3 +33,5 @@ export type PreparedHeatmapData = {
 export interface HeatmapTooltipChunk extends Omit<TooltipDataChunkHeatmap, 'series'> {
     series: PreparedHeatmapSeries;
 }
+
+export type HeatmapPluginOptions = Pick<ChartSeriesOptions, 'heatmap'>;

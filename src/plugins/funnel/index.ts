@@ -4,9 +4,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 
 import {funnelDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -17,13 +15,13 @@ import {prepareFunnelSeries} from './prepare-funnel-series';
 import type {PreparedFunnelSeries} from './prepared-series';
 import type {FunnelSeries} from './public-types';
 import {renderFunnel} from './renderer';
-import type {FunnelTooltipChunk, PreparedFunnelData} from './types';
+import type {FunnelPluginOptions, FunnelTooltipChunk, PreparedFunnelData} from './types';
 
 async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs<PreparedFunnelSeries, PreparedSeriesOptions>): Promise<
+}: PrepareShapeDataArgs<PreparedFunnelSeries, FunnelPluginOptions>): Promise<
     PrepareShapeDataResult<PreparedFunnelData[]>
 > {
     const data = await prepareFunnelData({
@@ -42,7 +40,7 @@ function renderShapes({
     renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs<PreparedFunnelData[], PreparedSeriesOptions>) {
+}: RenderShapesArgs<PreparedFunnelData[], FunnelPluginOptions>) {
     return renderFunnel({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
@@ -50,7 +48,7 @@ export const funnelPlugin = defineSeriesPlugin<{
     raw: FunnelSeries;
     prepared: PreparedFunnelSeries;
     shape: PreparedFunnelData;
-    options: ChartSeriesOptions;
+    options: FunnelPluginOptions;
     tooltipChunk: FunnelTooltipChunk;
     interaction: FunnelInteractionItem;
 }>()({

@@ -5,13 +5,12 @@ import {select} from 'd3-selection';
 import type {BaseType} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 
 import {block} from '../../utils';
 
 import type {TooltipDataChunkTreemap, TreemapSeriesData} from './public-types';
-import type {PreparedTreemapData, TreemapLabelData} from './types';
+import type {PreparedTreemapData, TreemapLabelData, TreemapPluginOptions} from './types';
 
 const b = block('treemap');
 
@@ -21,7 +20,7 @@ export function renderTreemap(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedTreemapData,
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: TreemapPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);

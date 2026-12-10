@@ -2,13 +2,12 @@ import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 
 import {block} from '../../utils';
 
 import type {TooltipDataChunkHeatmap} from './public-types';
-import type {PreparedHeatmapData} from './types';
+import type {HeatmapPluginOptions, PreparedHeatmapData} from './types';
 
 const b = block('heatmap');
 
@@ -18,7 +17,7 @@ export function renderHeatmap(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedHeatmapData,
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: HeatmapPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);

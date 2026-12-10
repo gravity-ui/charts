@@ -5,7 +5,6 @@ import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
@@ -13,6 +12,7 @@ import {resolveBarLabelPlacement} from '../bar-label-placement';
 
 import type {PreparedWaterfallSeries, PreparedWaterfallSeriesData} from './prepared-series';
 import type {WaterfallSeries} from './public-types';
+import type {WaterfallPluginOptions} from './types';
 import {getWaterfallPointRole} from './utils';
 
 export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfallSeriesData[] {
@@ -40,7 +40,7 @@ export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfa
 }
 
 export function prepareWaterfallSeries(
-    args: PrepareSeriesArgs<WaterfallSeries, ChartSeriesOptions>,
+    args: PrepareSeriesArgs<WaterfallSeries, WaterfallPluginOptions>,
 ): PreparedWaterfallSeries[] {
     const {colorScale, series: seriesList, legend, colors, yAxis} = args;
     const [, negativeColor, positiveColor] = colors;

@@ -5,7 +5,6 @@ import type {BaseType} from 'd3-selection';
 import {line} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {
     getMarkerHaloVisibility,
@@ -21,7 +20,7 @@ import {block} from '../../utils';
 
 import type {PreparedRadarSeries} from './prepared-series';
 import type {TooltipDataChunkRadar} from './public-types';
-import type {PreparedRadarData, RadarMarkerData, RadarShapeData} from './types';
+import type {PreparedRadarData, RadarMarkerData, RadarPluginOptions, RadarShapeData} from './types';
 
 const b = block('radar');
 
@@ -31,7 +30,7 @@ export function renderRadar(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedRadarData[],
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: RadarPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);

@@ -2,7 +2,7 @@ import type {HierarchyRectangularNode} from 'd3-hierarchy';
 
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {BaseTextStyle} from '../../types';
+import type {BaseTextStyle, ChartSeriesOptions} from '../../types';
 
 import type {PreparedTreemapSeries} from './prepared-series';
 import type {TooltipDataChunkTreemap, TreemapSeriesData} from './public-types';
@@ -27,3 +27,5 @@ export type PreparedTreemapData = {
 export interface TreemapTooltipChunk extends Omit<TooltipDataChunkTreemap, 'series'> {
     series: PreparedTreemapSeries;
 }
+
+export type TreemapPluginOptions = Pick<ChartSeriesOptions, 'treemap'>;

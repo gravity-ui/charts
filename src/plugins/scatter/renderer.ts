@@ -3,7 +3,6 @@ import type {BaseType} from 'd3-selection';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import {
     getMarkerHaloVisibility,
@@ -18,7 +17,7 @@ import type {TooltipDataChunk} from '../../types';
 import {block} from '../../utils';
 
 import type {TooltipDataChunkScatter} from './public-types';
-import type {MarkerData, PreparedScatterShapeData} from './types';
+import type {MarkerData, PreparedScatterShapeData, ScatterPluginOptions} from './types';
 
 const b = block('scatter');
 const pointLabelClassName = b('label');
@@ -30,7 +29,7 @@ export function renderScatter(
         labelsPlot: SVGGElement;
     },
     preparedData: PreparedScatterShapeData,
-    seriesOptions: PreparedSeriesOptions,
+    seriesOptions: ScatterPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);

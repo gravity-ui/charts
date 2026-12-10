@@ -3,7 +3,6 @@ import get from 'es-toolkit/compat/get';
 import type {PreparedAxis, PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import type {LabelRect} from '~core/shapes/types';
 import {createIsOutsideBounds, getXValue, getYValue} from '~core/shapes/utils';
 import {
@@ -23,7 +22,12 @@ import {clusterSeriesData, prepareClusterMarkerSeries} from './cluster';
 import {getScatterMarkerBounds} from './marker-bounds';
 import type {PreparedScatterSeries} from './prepared-series';
 import type {ScatterSeriesData} from './public-types';
-import type {PreparedScatterData, PreparedScatterShapeData, ScatterSvgLabelData} from './types';
+import type {
+    PreparedScatterData,
+    PreparedScatterShapeData,
+    ScatterPluginOptions,
+    ScatterSvgLabelData,
+} from './types';
 
 function getFilteredLinearScatterData(data: ScatterSeriesData[]) {
     return data.filter((d) => typeof d.x === 'number' && typeof d.y === 'number');
@@ -77,7 +81,7 @@ function getFilteredCategoryScatterData(args: {
 
 export async function prepareScatterData(args: {
     series: PreparedScatterSeries[];
-    seriesOptions?: PreparedSeriesOptions;
+    seriesOptions?: ScatterPluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];

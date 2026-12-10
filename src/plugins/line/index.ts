@@ -4,9 +4,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipLineSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {filterLayerLabels} from '~core/utils';
 import {createGradientGeometryPreparer, getGradientGeometry} from '~core/utils/gradient-geometry';
 import {
@@ -29,12 +27,12 @@ import {prepareLineSeries} from './prepare-line-series';
 import type {PreparedLineSeries} from './prepared-series';
 import type {LineSeries, TooltipDataChunkLine} from './public-types';
 import {renderLine} from './renderer';
-import type {LineTooltipChunk, PreparedLineData} from './types';
+import type {LinePluginOptions, LineTooltipChunk, PreparedLineData} from './types';
 import {validateLabelAnchor} from './validation';
 import {filterLineData, getLineAxisData} from './zoom';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedLineSeries, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<PreparedLineSeries, LinePluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedLineData[]>> {
     const {
         series,
@@ -82,7 +80,7 @@ function renderShapes({
     renderData,
     seriesOptions,
     dispatcher,
-}: RenderShapesArgs<PreparedLineData[], PreparedSeriesOptions>) {
+}: RenderShapesArgs<PreparedLineData[], LinePluginOptions>) {
     return renderLine({plot, labelsPlot, getCurveFactory}, renderData, seriesOptions, dispatcher);
 }
 
@@ -90,7 +88,7 @@ export const linePlugin = defineSeriesPlugin<{
     raw: LineSeries;
     prepared: PreparedLineSeries;
     shape: PreparedLineData;
-    options: ChartSeriesOptions;
+    options: LinePluginOptions;
     tooltipChunk: LineTooltipChunk;
     interaction: LineInteractionItem;
 }>()({
@@ -125,7 +123,10 @@ export const linePlugin = defineSeriesPlugin<{
             return hasZoom || hasMinOrMax ? 'bounds' : 'horizontal';
         },
         prepareData: prepareShapeData,
-        prepareGradientGeometry: createGradientGeometryPreparer(projectLineData),
+        prepareGradientGeometry: createGradientGeometryPreparer<
+            PreparedLineSeries,
+            LinePluginOptions
+        >(projectLineData),
         render: renderShapes,
     },
     zoom: {

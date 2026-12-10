@@ -9,9 +9,10 @@ import {getVisiblePathYValues} from '../path-domain';
 import {hasSmoothInterpolation} from './path';
 import {projectLineData} from './prepare-data';
 import type {PreparedLineSeries} from './prepared-series';
+import type {LinePluginOptions} from './types';
 
 export function getLineAxisPadding(
-    args: PrepareAxisPaddingArgs<PreparedLineSeries>,
+    args: PrepareAxisPaddingArgs<PreparedLineSeries, LinePluginOptions>,
 ): AxisPaddingPoint[] {
     const projected = projectLineData({
         ...args,

@@ -12,14 +12,13 @@ import {prepareLegendSymbol, prepareNormalMarker} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 import {merge} from '~core/utils/merge';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedRadarSeries} from './prepared-series';
 import type {RadarSeries} from './public-types';
+import type {RadarPluginOptions} from './types';
 
 type PrepareRadarSeriesArgs = {
     series: RadarSeries[];
-    seriesOptions?: ChartSeriesOptions;
+    seriesOptions?: RadarPluginOptions;
     legend: PreparedLegendOptions;
     colors: string[];
 };
@@ -32,7 +31,7 @@ export const DEFAULT_MARKER = {
 
 function prepareMarker(
     series: RadarSeries,
-    seriesOptions?: ChartSeriesOptions,
+    seriesOptions?: RadarPluginOptions,
 ): PreparedSeriesMarker {
     const seriesHoverState = get(seriesOptions, 'radar.states.hover');
     const markerNormalState = prepareNormalMarker(

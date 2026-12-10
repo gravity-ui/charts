@@ -5,10 +5,8 @@ import type {
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getStackedDomainValues} from '~core/series/stacked-domain';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getSeriesStackId} from '~core/series/utils';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 import {
     validateAxisPlotValues,
     validatePercentStackingValues,
@@ -36,10 +34,10 @@ import type {PreparedBarYSeries} from './prepared-series';
 import type {BarYFormatContext, BarYSeries} from './public-types';
 import {renderBarY} from './renderer';
 import {getBarYStackLabelAnchors} from './stack-labels';
-import type {BarYShapesArgs, BarYTooltipChunk, PreparedBarYData} from './types';
+import type {BarYPluginOptions, BarYShapesArgs, BarYTooltipChunk, PreparedBarYData} from './types';
 
 async function prepareShapeData(
-    args: PrepareShapeDataArgs<PreparedBarYSeries, PreparedSeriesOptions>,
+    args: PrepareShapeDataArgs<PreparedBarYSeries, BarYPluginOptions>,
 ): Promise<PrepareShapeDataResult<[] | BarYShapesArgs>> {
     const {series, seriesOptions, xAxis, xScale, yAxis, yScale, boundsHeight, boundsWidth} = args;
 
@@ -88,7 +86,7 @@ function renderShapes({
     seriesOptions,
     dispatcher,
     svgLabels,
-}: RenderShapesArgs<[] | BarYShapesArgs, PreparedSeriesOptions>) {
+}: RenderShapesArgs<[] | BarYShapesArgs, BarYPluginOptions>) {
     if (Array.isArray(renderData)) return undefined;
     const cleanup = renderBarY({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
     renderStackLabels(labelsPlot, svgLabels);
@@ -99,7 +97,7 @@ export const barYPlugin = defineSeriesPlugin<{
     raw: BarYSeries;
     prepared: PreparedBarYSeries;
     shape: PreparedBarYData;
-    options: ChartSeriesOptions;
+    options: BarYPluginOptions;
     tooltipChunk: BarYTooltipChunk;
     interaction: BarYInteractionItem;
     formatContext: BarYFormatContext;

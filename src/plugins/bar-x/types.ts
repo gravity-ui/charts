@@ -1,7 +1,7 @@
 import type {AnnotationAnchor, PreparedAnnotation} from '~core/series/types';
 import type {SeriesShapeData} from '~core/shapes/types';
 
-import type {LabelData} from '../../types';
+import type {ChartSeriesOptions, LabelData} from '../../types';
 
 import type {PreparedBarXSeries} from './prepared-series';
 import type {TooltipDataChunkBarX} from './public-types';
@@ -28,3 +28,5 @@ export type PreparedBarXData = Omit<TooltipDataChunkBarX, 'series'> & {
 export interface BarXTooltipChunk extends Omit<TooltipDataChunkBarX, 'series'> {
     series: PreparedBarXSeries;
 }
+
+export type BarXPluginOptions = Pick<ChartSeriesOptions, 'bar-x'>;

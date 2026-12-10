@@ -5,9 +5,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import type {PreparedSeriesOptions} from '~core/series/types';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import type {ChartSeriesOptions} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 
@@ -20,7 +18,7 @@ import {preparePieSeries} from './prepare-pie-series';
 import type {PreparedPieSeries} from './prepared-series';
 import type {PieFormatContext, PieSeries} from './public-types';
 import {renderPie} from './renderer';
-import type {PieTooltipChunk, PreparedPieData} from './types';
+import type {PiePluginOptions, PieTooltipChunk, PreparedPieData} from './types';
 
 import './styles.scss';
 
@@ -28,7 +26,7 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
-}: PrepareShapeDataArgs<PreparedPieSeries, PreparedSeriesOptions>): Promise<
+}: PrepareShapeDataArgs<PreparedPieSeries, PiePluginOptions>): Promise<
     PrepareShapeDataResult<PreparedPieData[]>
 > {
     const data = await preparePieData({
@@ -49,7 +47,7 @@ function renderShapes({
     dispatcher,
     registerCompletion,
     signal,
-}: RenderShapesArgs<PreparedPieData[], PreparedSeriesOptions>) {
+}: RenderShapesArgs<PreparedPieData[], PiePluginOptions>) {
     return renderPie(
         {plot, labelsPlot},
         renderData,
@@ -64,7 +62,7 @@ export const piePlugin = defineSeriesPlugin<{
     raw: PieSeries;
     prepared: PreparedPieSeries;
     shape: PreparedPieData;
-    options: ChartSeriesOptions;
+    options: PiePluginOptions;
     tooltipChunk: PieTooltipChunk;
     interaction: PieInteractionItem;
     formatContext: PieFormatContext;

@@ -10,6 +10,27 @@ import type {InteractionElementsArgs} from '../../utils/chart-interaction';
 import type {GetTooltipValueArgs, PrepareSeriesArgs, SeriesPlugin} from '../plugin';
 import {defineSeriesPlugin, registerSeriesPlugin} from '../seriesRegistry';
 
+export function checkBuiltInPluginOptions(
+    prepare: Parameters<typeof linePlugin.series.prepare>[0],
+    prepareData: Parameters<typeof linePlugin.layers.prepareData>[0],
+    render: Parameters<typeof linePlugin.layers.render>[0],
+    renderSankey: Parameters<typeof sankeyPlugin.layers.render>[0],
+) {
+    return [
+        prepare.seriesOptions?.line?.lineWidth,
+        prepareData.seriesOptions.line?.annotation,
+        render.seriesOptions.line?.states,
+        // @ts-expect-error Raw series preparation can only read line options.
+        prepare.seriesOptions?.area,
+        // @ts-expect-error Layer preparation can only read line options.
+        prepareData.seriesOptions.area,
+        // @ts-expect-error Rendering can only read line options.
+        render.seriesOptions.area,
+        // @ts-expect-error Sankey has no chart-level options namespace.
+        renderSankey.seriesOptions.line,
+    ];
+}
+
 interface LineTypes {
     raw: LineSeries;
     prepared: PreparedLineSeries;

@@ -8,16 +8,15 @@ import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedHeatmapSeries} from './prepared-series';
 import type {HeatmapSeries, HeatmapSeriesData} from './public-types';
+import type {HeatmapPluginOptions} from './types';
 
 type PrepareHeatmapSeriesArgs = {
     colorScale: ScaleOrdinal<string, string>;
     series: HeatmapSeries[];
     legend: PreparedLegendOptions;
-    seriesOptions?: ChartSeriesOptions;
+    seriesOptions?: HeatmapPluginOptions;
 };
 
 function prepareSeriesData(series: HeatmapSeries): HeatmapSeriesData[] {

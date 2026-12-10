@@ -15,10 +15,9 @@ import {getGradientMidColor, getUniqId, isLinearGradient} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedAreaSeries} from './prepared-series';
 import type {AreaSeries, AreaSeriesData} from './public-types';
+import type {AreaPluginOptions} from './types';
 
 export const DEFAULT_LINE_WIDTH = 1;
 
@@ -29,7 +28,7 @@ export const DEFAULT_MARKER = {
 
 function prepareMarker(
     series: AreaSeries,
-    seriesOptions?: ChartSeriesOptions,
+    seriesOptions?: AreaPluginOptions,
 ): PreparedSeriesMarker {
     const seriesHoverState = get(seriesOptions, 'area.states.hover');
     const markerNormalState = prepareNormalMarker(
@@ -68,7 +67,7 @@ function prepareSeriesData(series: AreaSeries): AreaSeriesData[] {
     }
 }
 
-export function prepareAreaSeries(args: PrepareSeriesArgs<AreaSeries, ChartSeriesOptions>) {
+export function prepareAreaSeries(args: PrepareSeriesArgs<AreaSeries, AreaPluginOptions>) {
     const {colorScale, series: seriesList, seriesOptions, legend, yAxis} = args;
     const defaultAreaWidth = get(seriesOptions, 'area.lineWidth', DEFAULT_LINE_WIDTH);
     const defaultOpacity = get(seriesOptions, 'area.opacity', 0.75);

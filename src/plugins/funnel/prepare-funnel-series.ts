@@ -7,14 +7,13 @@ import type {PreparedLegendOptions} from '~core/series/types';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 
-import type {ChartSeriesOptions} from '../../types';
-
 import type {PreparedFunnelSeries} from './prepared-series';
 import type {FunnelSeries} from './public-types';
+import type {FunnelPluginOptions} from './types';
 
 type PrepareFunnelSeriesArgs = {
     series: FunnelSeries[];
-    seriesOptions?: ChartSeriesOptions;
+    seriesOptions?: FunnelPluginOptions;
     legend: PreparedLegendOptions;
     colors: string[];
 };
