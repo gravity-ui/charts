@@ -54,34 +54,35 @@ function getSeriesDependencies(source: string, includeTypes = false): string[] {
     return dependencies;
 }
 
-function getPluginDependencies(source: string): string[] {
+function getTypeOnlyImportPositions(source: string): Set<number> {
+    const file = ts.createSourceFile('types.ts', source, ts.ScriptTarget.Latest, true);
+    return new Set(
+        file.statements.flatMap((statement) => {
+            if (
+                (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly) ||
+                (ts.isExportDeclaration(statement) && statement.isTypeOnly)
+            ) {
+                const specifier = statement.moduleSpecifier;
+                if (specifier && ts.isStringLiteral(specifier)) {
+                    return [specifier.getStart(file)];
+                }
+            }
+            return [];
+        }),
+    );
+}
+
+function getPluginDependencies(source: string) {
     return ts
         .preProcessFile(source, true, true)
-        .importedFiles.map(({fileName}) => fileName)
-        .filter((fileName) => /(?:^|\/)plugins(?:\/|$)/.test(fileName));
+        .importedFiles.filter(({fileName}) => /(?:^|\/)plugins(?:\/|$)/.test(fileName));
 }
 
-function getTypeOnlyDependencies(source: string): string[] {
-    const file = ts.createSourceFile('types.ts', source, ts.ScriptTarget.Latest, true);
-    return file.statements.flatMap((statement) => {
-        if (
-            (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly) ||
-            (ts.isExportDeclaration(statement) && statement.isTypeOnly)
-        ) {
-            const specifier = statement.moduleSpecifier;
-            if (specifier && ts.isStringLiteral(specifier)) {
-                return [specifier.text];
-            }
-        }
-        return [];
-    });
-}
-
-const configAggregates = new Set([
-    'core/types/chart/series.ts',
-    'core/types/chart/tooltip.ts',
-    'core/types/index.ts',
-]);
+const publicTypeAggregates = [
+    ['core/types/index.ts', '../../plugins'],
+    ['core/types/chart/series.ts', '../../../plugins'],
+    ['core/types/chart/tooltip.ts', '../../../plugins'],
+] as const;
 
 it('keeps built-in plugins independent of other series implementations', () => {
     const plugins = path.join(sourceRoot, 'plugins');
@@ -90,17 +91,14 @@ it('keeps built-in plugins independent of other series implementations', () => {
         if (file === path.join(plugins, 'index.ts')) return [];
 
         const source = readFileSync(file, 'utf8');
-        const typeOnly = getTypeOnlyDependencies(source);
-        return ts.preProcessFile(source, true, true).importedFiles.flatMap(({fileName}) => {
+        const typeOnly = getTypeOnlyImportPositions(source);
+        return ts.preProcessFile(source, true, true).importedFiles.flatMap(({fileName, pos}) => {
             if (!fileName.startsWith('.')) return [];
             const target = path.resolve(path.dirname(file), fileName);
             const dependency = path.relative(plugins, target).split(path.sep)[0];
             if (!seriesNames.has(dependency) || dependency === owner) return [];
 
-            // Shared features can use another plugin's public config types.
-            if (path.basename(target) === 'public-types' && typeOnly.includes(fileName)) {
-                return [];
-            }
+            if (path.basename(target) === 'public-types' && typeOnly.has(pos)) return [];
             return [`${path.relative(sourceRoot, file)}: ${fileName}`];
         });
     });
@@ -114,48 +112,112 @@ it('keeps shared code and public types independent of plugin internals', () => {
     const violations = files.flatMap((file) => {
         const relativePath = path.relative(sourceRoot, file);
         const source = readFileSync(file, 'utf8');
-        const typeOnly = getTypeOnlyDependencies(source);
+        const typeOnly = getTypeOnlyImportPositions(source);
         return getPluginDependencies(source)
-            .filter((dependency) => {
-                if (relativePath === 'components/index.tsx' && dependency === '../plugins') {
+            .filter(({fileName, pos}) => {
+                if (relativePath === 'components/index.tsx' && fileName === '../plugins') {
                     return false;
                 }
-                if (!typeOnly.includes(dependency)) return true;
+                if (!typeOnly.has(pos)) return true;
 
                 if (relativePath === 'core/series/types.ts') {
-                    return !dependency.endsWith('/prepared-series');
+                    return !fileName.endsWith('/prepared-series');
                 }
                 return (
-                    !configAggregates.has(relativePath) ||
+                    !publicTypeAggregates.some(([aggregate]) => relativePath === aggregate) ||
                     !/(?:\/public-types|\/plugins\/(?:bar-data-labels|stack-labels-types))$/.test(
-                        dependency,
+                        fileName,
                     )
                 );
             })
-            .map((dependency) => `${relativePath}: ${dependency}`);
+            .map(({fileName}) => `${relativePath}: ${fileName}`);
     });
     expect(violations).toEqual([]);
 });
 
-it('defines each built-in series config in its plugin', () => {
-    const barrel = readFileSync(path.join(sourceRoot, 'core/types/index.ts'), 'utf8');
-    const configExports = getTypeOnlyDependencies(barrel).filter((dependency) =>
-        dependency.endsWith('/public-types'),
-    );
-    const expected = [...seriesNames].map((type) => `../../plugins/${type}/public-types`);
+it.each(publicTypeAggregates)('aggregates built-in public types in %s', (file, pluginPath) => {
+    const source = readFileSync(path.join(sourceRoot, file), 'utf8');
+    const configImports = getPluginDependencies(source)
+        .map(({fileName}) => fileName)
+        .filter((name) => name.endsWith('/public-types'));
+    const expected = [...seriesNames].map((type) => `${pluginPath}/${type}/public-types`);
 
-    expect(configExports.sort()).toEqual(expected.sort());
+    expect(configImports.sort()).toEqual(expected.sort());
+});
+
+it('exports built-in plugin types from the package or the API docs', () => {
+    const root = path.dirname(sourceRoot);
+    const packageEntry = path.join(sourceRoot, 'index.ts');
+    const pluginEntries = [...seriesNames].map((type) =>
+        path.join(sourceRoot, 'plugins', type, 'public-types.ts'),
+    );
+    const docsDirectory = path.join(root, 'docs/src/Series');
+    const docsEntries = readdirSync(docsDirectory, {withFileTypes: true})
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => path.join(docsDirectory, entry.name, 'index.ts'));
+
+    const config = ts.readConfigFile(path.join(root, 'tsconfig.json'), ts.sys.readFile);
+    expect(config.error).toBeUndefined();
+    const {options, errors} = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
+    expect(errors).toEqual([]);
+    const program = ts.createProgram([packageEntry, ...pluginEntries, ...docsEntries], {
+        ...options,
+        types: [],
+    });
+    const checker = program.getTypeChecker();
+
+    function getExports(file: string): Map<string, ts.Symbol> {
+        const source = program.getSourceFile(file);
+        const module = source && checker.getSymbolAtLocation(source);
+        if (!module) {
+            throw new Error(`Cannot resolve exports from ${path.relative(root, file)}`);
+        }
+        return new Map(
+            checker.getExportsOfModule(module).map((symbol) => [
+                symbol.getName(),
+                // eslint-disable-next-line no-bitwise
+                symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
+            ]),
+        );
+    }
+
+    const packageExports = getExports(packageEntry);
+    const docsExports = new Map(docsEntries.flatMap((file) => [...getExports(file)]));
+    const typesOutsidePackage = pluginEntries
+        .flatMap((file) => [...getExports(file)])
+        .filter(([name, symbol]) => packageExports.get(name) !== symbol);
+
+    // ChartSeriesOptions exposes these options by key. Only the API docs export their names.
+    expect(typesOutsidePackage.map(([name]) => name).sort()).toEqual([
+        'AreaRangeSeriesOptions',
+        'AreaSeriesOptions',
+        'BarXSeriesOptions',
+        'BarYSeriesOptions',
+        'FunnelSeriesOptions',
+        'HeatmapSeriesOptions',
+        'LineSeriesOptions',
+        'PieSeriesOptions',
+        'RadarSeriesOptions',
+        'ScatterSeriesOptions',
+        'TreemapSeriesOptions',
+        'WaterfallSeriesOptions',
+        'XRangeSeriesOptions',
+    ]);
+    expect(
+        typesOutsidePackage
+            .filter(([name, symbol]) => docsExports.get(name) !== symbol)
+            .map(([name]) => name),
+    ).toEqual([]);
 });
 
 it('uses type-only imports to aggregate the built-in prepared series', () => {
     const source = readFileSync(path.join(sourceRoot, 'core/series/types.ts'), 'utf8');
-    const typeOnlyImports = getTypeOnlyDependencies(source).filter((dependency) =>
-        dependency.endsWith('/prepared-series'),
-    );
+    const typeOnly = getTypeOnlyImportPositions(source);
+    const imports = getPluginDependencies(source);
     const expected = [...seriesNames].map((type) => `../../plugins/${type}/prepared-series`).sort();
 
-    expect(typeOnlyImports.sort()).toEqual(expected);
-    expect(getPluginDependencies(source).sort()).toEqual(expected);
+    expect(imports.every(({pos}) => typeOnly.has(pos))).toBe(true);
+    expect(imports.map(({fileName}) => fileName).sort()).toEqual(expected);
 });
 
 it.each([
@@ -174,9 +236,12 @@ it('keeps interaction contracts generic, including type-only dependencies', () =
     expect(getSeriesDependencies("type Item = {series: {type: 'bar-y'}};", true)).toEqual([
         'bar-y',
     ]);
-    expect(getSeriesDependencies("import type {BarYSeriesData} from './bar-y';", true)).toEqual([
-        './bar-y',
-    ]);
+    expect(
+        getSeriesDependencies(
+            "import type {BarYSeriesData} from '../../../plugins/bar-y/public-types';",
+            true,
+        ),
+    ).toEqual(['../../../plugins/bar-y/public-types']);
 });
 
 it('keeps all shared runtime independent of built-in series implementations', () => {
@@ -210,7 +275,7 @@ it.each([
     expect(getSeriesDependencies(source).length).toBeGreaterThan(0);
 });
 
-it('allows type-only dependencies at runtime and reusable shape primitives', () => {
+it('allows type-only imports and reusable shape primitives', () => {
     expect(
         getSeriesDependencies(`
             import type {LineSeries} from '../../../plugins/line/public-types';

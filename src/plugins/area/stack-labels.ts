@@ -5,8 +5,8 @@ import type {PreparedSeriesOptions} from '~core/series/types';
 import {sumDecimals} from '~core/utils/math';
 import {getSymbolBounds} from '~core/utils/symbol';
 
-import type {StackLabelAnchor} from '../stack-labels';
 import {getStackLabelValue} from '../stack-labels';
+import type {StackLabelAnchor} from '../stack-labels';
 import {resolveStackLabelsOptions} from '../stack-labels-options';
 
 import type {AreaSeriesData} from './public-types';

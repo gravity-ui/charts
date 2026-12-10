@@ -5,4 +5,5 @@ export type {
     AreaFormatContext,
     AreaValueFormat,
     AreaSeries,
+    AreaSeriesOptions,
 } from '../../../../src/plugins/area/public-types';

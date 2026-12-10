@@ -41,6 +41,21 @@ describe('chart config artifacts', () => {
         expect(Buffer.byteLength(declaration)).toBeLessThan(150_000);
     });
 
+    test('per-series chart options are assignable to a string-keyed record', () => {
+        expect(() =>
+            validateDeclaration(
+                path.resolve(__dirname, 'series-options-record-usage.ts'),
+                declaration +
+                    `
+                type SeriesKey = Exclude<keyof ChartSeriesOptions, 'dataLabels'>;
+                declare const options: NonNullable<ChartSeriesOptions[SeriesKey]>;
+                const record: Record<string, unknown> = options;
+                void record;
+            `,
+            ),
+        ).not.toThrow();
+    });
+
     test('line and area share interpolation while area-range stays unchanged', () => {
         expect(() =>
             validateDeclaration(

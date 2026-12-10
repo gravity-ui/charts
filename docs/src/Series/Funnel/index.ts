@@ -1,1 +1,5 @@
-export type {FunnelSeriesData, FunnelSeries} from '../../../../src/plugins/funnel/public-types';
+export type {
+    FunnelSeriesData,
+    FunnelSeries,
+    FunnelSeriesOptions,
+} from '../../../../src/plugins/funnel/public-types';
