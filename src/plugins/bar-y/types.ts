@@ -1,8 +1,9 @@
 import type {SeriesShapeGroup} from '~core/shapes/types';
 
-import type {HtmlItem, LabelData, TooltipDataChunkBarY} from '../../types';
+import type {HtmlItem, LabelData} from '../../types';
 
 import type {PreparedBarYSeries} from './prepared-series';
+import type {TooltipDataChunkBarY} from './public-types';
 
 export type PreparedBarYData = Omit<TooltipDataChunkBarY, 'series'> & {
     x: number;

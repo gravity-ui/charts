@@ -5,7 +5,9 @@ import type {
 } from '~core/series/types';
 import type {PointMarkerOptions} from '~core/types/chart/marker';
 
-import type {BaseTextStyle, ScatterSeries, ScatterSeriesData, ValueFormat} from '../../types';
+import type {BaseTextStyle, ValueFormat} from '../../types';
+
+import type {ScatterSeries, ScatterSeriesData} from './public-types';
 
 export type PreparedScatterSeries = {
     type: ScatterSeries['type'];

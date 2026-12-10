@@ -7,10 +7,9 @@ import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getUniqId} from '~core/utils';
 
-import type {XRangeSeries} from '../../types';
-
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
+import type {XRangeSeries} from './public-types';
 
 export function prepareXRangeSeries(args: PrepareSeriesArgs<XRangeSeries>): PreparedXRangeSeries[] {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;

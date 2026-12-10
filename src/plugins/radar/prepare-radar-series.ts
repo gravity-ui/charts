@@ -12,9 +12,10 @@ import {prepareLegendSymbol, prepareNormalMarker} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 import {merge} from '~core/utils/merge';
 
-import type {ChartSeriesOptions, RadarSeries} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedRadarSeries} from './prepared-series';
+import type {RadarSeries} from './public-types';
 
 type PrepareRadarSeriesArgs = {
     series: RadarSeries[];

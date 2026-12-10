@@ -2,11 +2,9 @@ import {group} from 'd3-array';
 
 import type {AxisDomainValue} from './plugin';
 import {getSeriesStackId} from './utils';
+import type {SeriesStack} from './utils';
 
-interface StackedDomainSeries {
-    stackId?: string;
-    resolvedStackId?: string;
-    stacking?: 'normal' | 'percent';
+interface StackedDomainSeries extends SeriesStack {
     data: readonly {x?: AxisDomainValue; y?: AxisDomainValue}[];
 }
 

@@ -13,7 +13,6 @@ import type {
     PreparedLegendSymbol,
     PreparedSeries,
     PreparedSeriesMarker,
-    StackedSeries,
 } from './types';
 
 export function prepareNormalMarker(
@@ -57,9 +56,13 @@ export function prepareLegendSymbol(
 
 const getCommonStackId = memoize(getUniqId);
 
-export function getSeriesStackId(
-    series: Pick<StackedSeries, 'stackId' | 'stacking'> & {resolvedStackId?: string},
-) {
+export interface SeriesStack {
+    stackId?: string;
+    resolvedStackId?: string;
+    stacking?: 'normal' | 'percent';
+}
+
+export function getSeriesStackId(series: SeriesStack) {
     let stackId = series.resolvedStackId ?? series.stackId;
 
     if (!stackId) {

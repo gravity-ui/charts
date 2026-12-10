@@ -14,10 +14,11 @@ import {
 } from '~core/utils';
 import {merge} from '~core/utils/merge';
 
-import type {HtmlItem, PieSeries, PointPosition} from '../../types';
+import type {HtmlItem, PointPosition} from '../../types';
 
 import {getPieDataLabelText, getPiePercentages} from './label-format';
 import type {PreparedPieSeries} from './prepared-series';
+import type {PieSeries} from './public-types';
 import type {
     PieConnectorData,
     PieLabelData,

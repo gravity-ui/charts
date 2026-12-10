@@ -1,9 +1,9 @@
 import type {GradientShapeData, SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkAreaRange} from '~core/types';
 
-import type {AreaRangeSeriesData, LabelData} from '../../types';
+import type {LabelData} from '../../types';
 
 import type {PreparedAreaRangeSeries} from './prepared-series';
+import type {AreaRangeSeriesData, TooltipDataChunkAreaRange} from './public-types';
 
 export interface AreaRangePointData {
     color?: string;

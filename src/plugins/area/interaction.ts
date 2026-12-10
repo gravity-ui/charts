@@ -7,11 +7,10 @@ import type {InteractionElement, InteractionElementsArgs} from '~core/utils/char
 import type {NearestCandidate, PrepareNearestDataArgs} from '~core/utils/nearest-point';
 import {getPointCandidates} from '~core/utils/nearest-point';
 
-import type {AreaSeriesData} from '../../types';
-
 import {getTooltipData} from './get-tooltip-data';
 import type {AreaInteractionItem} from './interaction-types';
 import type {PreparedAreaSeries} from './prepared-series';
+import type {AreaSeriesData} from './public-types';
 import type {PointData, PreparedAreaData} from './types';
 
 const sourcePoints = new WeakMap<AreaSeriesData[], Set<AreaSeriesData>>();

@@ -8,7 +8,6 @@ import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils'
 import type {CustomFormatContext} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {RadarSeries} from '../../types';
 
 import {radarDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -16,6 +15,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareRadarData} from './prepare-data';
 import {prepareRadarSeries} from './prepare-radar-series';
 import type {PreparedRadarSeries} from './prepared-series';
+import type {RadarSeries} from './public-types';
 import {renderRadar} from './renderer';
 import type {PreparedRadarData, RadarTooltipChunk} from './types';
 

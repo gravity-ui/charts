@@ -5,11 +5,11 @@ import {getDomainPoints} from '~core/series/domain-points';
 import {getStackedDomainValues} from '~core/series/stacked-domain';
 import {getSeriesStackId} from '~core/series/utils';
 
-import type {AreaSeries, AreaSeriesData} from '../../types';
 import {getCurveFactory} from '../interpolation';
 import {getVisiblePathYValues} from '../path-domain';
 
 import {getAreaGeometryDomain} from './geometry';
+import type {AreaSeries, AreaSeriesData} from './public-types';
 import {createAreaStackAccumulator, getAreaNeighborPoint, getAreaStackContext} from './stack';
 import {withAreaGeometryBreaks} from './zoom';
 

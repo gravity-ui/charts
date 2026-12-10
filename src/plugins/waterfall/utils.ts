@@ -1,6 +1,5 @@
-import type {WaterfallSeriesData} from '../../types';
-
 import type {PreparedWaterfallSeries} from './prepared-series';
+import type {WaterfallSeriesData} from './public-types';
 
 export function getWaterfallPointRole(point: WaterfallSeriesData) {
     return point.role ?? (point.total ? 'total' : 'change');

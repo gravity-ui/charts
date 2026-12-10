@@ -1,1 +1,9 @@
-export * from '../../../../src/core/types/chart/area';
+export type {
+    AreaSeriesData,
+    AreaMarkerSymbol,
+    AreaMarkerOptions,
+    AreaFormatContext,
+    AreaValueFormat,
+    AreaSeries,
+    AreaSeriesOptions,
+} from '../../../../src/plugins/area/public-types';

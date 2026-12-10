@@ -1,14 +1,14 @@
-import type {DashStyle, SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
+import type {DashStyle, SERIES_TYPE} from '~core/constants';
 import type {
     BaseDataLabels,
     BaseSeries,
     BaseSeriesData,
     BaseSeriesLegend,
     ValueFormat,
-} from './base';
-import type {ChartLegendItem, RectLegendSymbolOptions} from './legend';
+} from '~core/types/chart/base';
+import type {ChartLegendItem, RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {BasicHoverState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
 export interface FunnelSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /** The value of the funnel segment. */
@@ -117,5 +117,22 @@ export interface FunnelSeries<T = MeaningfulAny> extends Omit<BaseSeries, 'dataL
     /** Individual series legend options. Has higher priority than legend options in widget data */
     legend?: ChartLegendItem & {
         symbol?: RectLegendSymbolOptions;
+    };
+}
+
+export type FunnelSeriesOptions = {
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState;
+    };
+};
+
+export interface TooltipDataChunkFunnel<T = MeaningfulAny> {
+    data: FunnelSeriesData<T>;
+    series: {
+        type: FunnelSeries['type'];
+        id: string;
+        name: string;
+        tooltip?: BaseSeries['tooltip'];
     };
 }

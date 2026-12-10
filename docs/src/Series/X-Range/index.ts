@@ -1,1 +1,5 @@
-export * from '../../../../src/core/types/chart/x-range';
+export type {
+    XRangeSeriesData,
+    XRangeSeries,
+    XRangeSeriesOptions,
+} from '../../../../src/plugins/x-range/public-types';

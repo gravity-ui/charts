@@ -10,7 +10,6 @@ import type {CustomFormatContext} from '~core/types';
 import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import type {XRangeSeries, XRangeSeriesData} from '../../types';
 import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
 import {xRangeDefaults} from './defaults';
@@ -19,6 +18,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareXRangeData} from './prepare-data';
 import {prepareXRangeSeries} from './prepare-x-range-series';
 import type {PreparedXRangeSeries} from './prepared-series';
+import type {XRangeSeries, XRangeSeriesData} from './public-types';
 import {renderXRange} from './renderer';
 import type {PreparedXRangeData, XRangeTooltipChunk} from './types';
 

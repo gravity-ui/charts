@@ -16,7 +16,9 @@ import {sumDecimals} from '~core/utils/math';
 import {getSourcePoint} from '~core/utils/source-point';
 import {getMultilineTextInfo, getTextSizeFn} from '~core/utils/text';
 
-import type {BaseTextStyle, StackLabelsAggregationArgs, StackLabelsOptions} from '../types';
+import type {BaseTextStyle} from '../types';
+
+import type {StackLabelsAggregationArgs, StackLabelsOptions} from './stack-labels-types';
 
 // Prepared geometry may be rounded to hundredths of a pixel while plot bounds are not.
 const COORDINATE_EPSILON = 0.01;

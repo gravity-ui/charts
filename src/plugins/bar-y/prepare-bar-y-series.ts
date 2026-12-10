@@ -7,12 +7,12 @@ import {getDefaultValueFormat} from '~core/tooltip/utils';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {BarYSeries, BarYSeriesData} from '../../types';
 import {resolveBarLabelPlacement} from '../bar-label-placement';
 import {resolveStackBarSizing} from '../bar-sizing';
 
 import {barYDefaults} from './defaults';
 import type {PreparedBarYSeries} from './prepared-series';
+import type {BarYSeries, BarYSeriesData} from './public-types';
 
 const DEFAULT_LABEL_PADDING = 7;
 

@@ -7,8 +7,9 @@ import {
 } from '~core/validation/helpers';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {WaterfallSeries} from '../../types';
 import {validateBarLabelPlacement} from '../bar-label-placement';
+
+import type {WaterfallSeries} from './public-types';
 
 function invalid(message: string): never {
     throw new ChartError({code: CHART_ERROR_CODE.INVALID_DATA, message: `waterfall.${message}`});

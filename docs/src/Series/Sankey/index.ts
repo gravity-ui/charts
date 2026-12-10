@@ -1,1 +1,1 @@
-export * from '../../../../src/core/types/chart/sankey';
+export type {SankeySeriesData, SankeySeries} from '../../../../src/plugins/sankey/public-types';

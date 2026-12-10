@@ -1,9 +1,10 @@
-import type {SERIES_TYPE} from '../../constants';
-import type {MeaningfulAny} from '../misc';
+import type {SERIES_TYPE} from '~core/constants';
+import type {BaseDataLabels, BaseSeries, BaseSeriesData, ValueFormat} from '~core/types/chart/base';
+import type {ChartLegendItem, RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
 
-import type {BarSeriesDataLabelPlacementOptions} from './bar-data-labels';
-import type {BaseDataLabels, BaseSeries, BaseSeriesData, ValueFormat} from './base';
-import type {ChartLegendItem, RectLegendSymbolOptions} from './legend';
+import type {BarSeriesDataLabelPlacementOptions} from '../bar-data-labels';
 
 export interface WaterfallSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -123,4 +124,30 @@ export interface WaterfallSeries<T = MeaningfulAny> extends BaseSeries {
      * @default 'skip'
      */
     nullMode?: 'zero' | 'skip';
+}
+
+export type WaterfallSeriesOptions = {
+    /**
+     * The maximum allowed pixel width for a column.
+     * This prevents the columns from becoming too wide when there is a small number of points in the chart.
+     * @default 50
+     */
+    barMaxWidth?: number;
+    /**
+     * Padding between each bar as a fraction of the space allocated per bar.
+     * @default 0.2
+     */
+    barPadding?: number;
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState;
+        inactive?: BasicInactiveState;
+    };
+};
+
+export interface TooltipDataChunkWaterfall<T = MeaningfulAny> {
+    data: WaterfallSeriesData<T>;
+    series: WaterfallSeries<T>;
+    /** Running balance after this point. This is the displayed value for subtotal and total points. */
+    subTotal?: number;
 }

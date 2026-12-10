@@ -15,9 +15,10 @@ import {
     getGradientBBox,
 } from '~core/utils/gradient';
 
-import type {LabelData, TooltipDataChunkArea} from '../../types';
+import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
+import type {TooltipDataChunkArea} from './public-types';
 import type {PointData, PreparedAreaData} from './types';
 import {getAreaBBox} from './utils';
 

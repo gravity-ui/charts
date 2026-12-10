@@ -1,8 +1,7 @@
 import {getSeriesStackId} from '~core/series/utils';
 import {getRectPath} from '~core/shapes/utils';
 
-import type {BarXSeries} from '../../types';
-
+import type {BarXSeries} from './public-types';
 import type {PreparedBarXData} from './types';
 
 interface BarXStackSeries extends Pick<BarXSeries, 'yAxis' | 'stackId' | 'stacking'> {

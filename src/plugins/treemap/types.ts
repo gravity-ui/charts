@@ -1,11 +1,11 @@
 import type {HierarchyRectangularNode} from 'd3-hierarchy';
 
 import type {SeriesShapeData} from '~core/shapes/types';
-import type {TooltipDataChunkTreemap} from '~core/types';
 
-import type {BaseTextStyle, TreemapSeriesData} from '../../types';
+import type {BaseTextStyle} from '../../types';
 
 import type {PreparedTreemapSeries} from './prepared-series';
+import type {TooltipDataChunkTreemap, TreemapSeriesData} from './public-types';
 
 export interface TreemapLabelData {
     text: string;

@@ -14,7 +14,6 @@ import {
     validateXYSeries,
 } from '~core/validation/helpers';
 
-import type {LineSeries, TooltipDataChunkLine} from '../../types';
 import {getCurveFactory} from '../interpolation';
 import {validateInterpolation} from '../interpolation/validation';
 import {measureAutoBounds} from '../marker-axis-padding';
@@ -26,6 +25,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareLineData, projectLineData} from './prepare-data';
 import {prepareLineSeries} from './prepare-line-series';
 import type {PreparedLineSeries} from './prepared-series';
+import type {LineSeries, TooltipDataChunkLine} from './public-types';
 import {renderLine} from './renderer';
 import type {LineTooltipChunk, PreparedLineData} from './types';
 import {validateLabelAnchor} from './validation';

@@ -1,8 +1,9 @@
 import {getFormattedValue} from '~core/utils/format';
 
-import type {HtmlItem, SankeySeriesData} from '../../types';
+import type {HtmlItem} from '../../types';
 
 import type {PreparedSankeySeries} from './prepared-series';
+import type {SankeySeriesData} from './public-types';
 import {sankey, sankeyLinkHorizontal} from './sankey-layout';
 import type {PreparedSankeyData, SankeyDataLabel} from './types';
 

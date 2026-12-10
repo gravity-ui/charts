@@ -1,1 +1,5 @@
-export * from '../../../../src/core/types/chart/treemap';
+export type {
+    TreemapSeriesData,
+    TreemapSeries,
+    TreemapSeriesOptions,
+} from '../../../../src/plugins/treemap/public-types';

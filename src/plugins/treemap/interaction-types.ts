@@ -1,4 +1,6 @@
-import type {ChartInteractionSeries, MeaningfulAny, TreemapSeriesData} from '~core/types';
+import type {ChartInteractionSeries, MeaningfulAny} from '~core/types';
+
+import type {TreemapSeriesData} from './public-types';
 
 export interface TreemapInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'treemap'>;

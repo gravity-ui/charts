@@ -1,4 +1,6 @@
-import type {ChartInteractionSeries, MeaningfulAny, ScatterClusterData} from '~core/types';
+import type {ChartInteractionSeries, MeaningfulAny} from '~core/types';
+
+import type {ScatterClusterData} from './public-types';
 
 export interface ScatterInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'scatter'>;

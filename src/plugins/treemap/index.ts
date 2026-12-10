@@ -9,7 +9,6 @@ import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils'
 import type {CustomFormatContext} from '~core/types';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {TreemapSeries} from '../../types';
 
 import {treemapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -17,6 +16,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareTreemapData} from './prepare-data';
 import {prepareTreemap} from './prepare-treemap-series';
 import type {PreparedTreemapSeries} from './prepared-series';
+import type {TreemapSeries} from './public-types';
 import {renderTreemap} from './renderer';
 import type {PreparedTreemapData, TreemapTooltipChunk} from './types';
 

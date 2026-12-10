@@ -1,7 +1,8 @@
-import type {SERIES_TYPE, SymbolType} from '../../constants';
-import type {MeaningfulAny} from '../misc';
-
-import type {ChartPointAnnotation} from './annotation';
+import type {SERIES_TYPE, SymbolType} from '~core/constants';
+import type {
+    ChartAnnotationSeriesOptions,
+    ChartPointAnnotation,
+} from '~core/types/chart/annotation';
 import type {
     BaseDataLabels,
     BaseSeries,
@@ -10,12 +11,20 @@ import type {
     CustomFormatContext,
     PercentageFormatContext,
     ValueFormat,
-} from './base';
-import type {SeriesColor} from './gradient';
-import type {SeriesInterpolation} from './interpolation';
-import type {RectLegendSymbolOptions} from './legend';
-import type {PointMarkerOptions} from './marker';
-import type {ChartSeriesRangeSliderOptions, StackLabelsOptions} from './series';
+} from '~core/types/chart/base';
+import type {SeriesColor} from '~core/types/chart/gradient';
+import type {Halo} from '~core/types/chart/halo';
+import type {SeriesInterpolation} from '~core/types/chart/interpolation';
+import type {RectLegendSymbolOptions} from '~core/types/chart/legend';
+import type {PointMarkerOptions} from '~core/types/chart/marker';
+import type {
+    BasicHoverState,
+    BasicInactiveState,
+    ChartSeriesRangeSliderOptions,
+} from '~core/types/chart/series';
+import type {MeaningfulAny} from '~core/types/misc';
+
+import type {StackLabelsOptions} from '../stack-labels-types';
 
 export interface AreaSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -141,4 +150,44 @@ export interface AreaSeries<T = MeaningfulAny> extends BaseSeries {
      * Options to configure how this series appears and behaves in the Range Slider component.
      */
     rangeSlider?: ChartSeriesRangeSliderOptions;
+}
+
+export type AreaSeriesOptions<T = MeaningfulAny> = {
+    /** Total labels on the outer stack boundary, grouped by X value, stackId and value axis. */
+    stackLabels?: StackLabelsOptions<T>;
+    /**
+     * Pixel width of the graph line.
+     * @default 1
+     */
+    lineWidth?: number;
+    /** Options for the series states that provide additional styling information to the series. */
+    states?: {
+        hover?: BasicHoverState & {
+            marker?: PointMarkerOptions & {
+                /** Halo around the hovered marker. Disabled by default. */
+                halo?: Halo;
+            };
+        };
+        inactive?: BasicInactiveState;
+    };
+    /** Options for the point markers of line series */
+    marker?: PointMarkerOptions;
+    /** Default annotation settings for all area data points */
+    annotation?: ChartAnnotationSeriesOptions;
+};
+
+export interface TooltipDataChunkArea<T = MeaningfulAny> {
+    data: AreaSeriesData<T>;
+    /** Resolved fill color of the marker for the hovered point, when available. */
+    color?: string;
+    /** Value share in the stack. Present only for percent stacking. */
+    percentage?: number;
+    series: {
+        type: AreaSeries['type'];
+        /** Assigned Y axis index; defaults to 0. */
+        yAxis?: AreaSeries['yAxis'];
+        id: string;
+        name: string;
+        tooltip?: AreaSeries<T>['tooltip'];
+    };
 }

@@ -1,4 +1,6 @@
-import type {ChartInteractionSeries, HeatmapSeriesData, MeaningfulAny} from '~core/types';
+import type {ChartInteractionSeries, MeaningfulAny} from '~core/types';
+
+import type {HeatmapSeriesData} from './public-types';
 
 export interface HeatmapInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'heatmap'>;

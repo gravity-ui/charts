@@ -1,1 +1,5 @@
-export * from '../../../../src/core/types/chart/waterfall';
+export type {
+    WaterfallSeriesData,
+    WaterfallSeries,
+    WaterfallSeriesOptions,
+} from '../../../../src/plugins/waterfall/public-types';

@@ -4,7 +4,7 @@ import {area, line} from 'd3-shape';
 import type {BandColumn} from '~core/shapes/band';
 import {getGradientBBox} from '~core/utils/gradient';
 
-import type {AreaSeries, SeriesInterpolation} from '../../types';
+import type {SeriesInterpolation} from '../../types';
 import {
     evaluateAtX,
     evaluateSection,
@@ -17,6 +17,7 @@ import type {CurvePoint, CurveSection} from '../interpolation/curves';
 
 import {collectSections, intervalKey} from './curves';
 import type {PreparedAreaSeries} from './prepared-series';
+import type {AreaSeries} from './public-types';
 import type {AreaGeometry, PointData, PreparedAreaData} from './types';
 import {withAreaGeometryBreaks} from './zoom';
 

@@ -17,10 +17,10 @@ import {
 } from '~core/shapes/marker';
 import {setActiveState} from '~core/shapes/utils';
 
-import type {TooltipDataChunkRadar} from '../../types';
 import {block} from '../../utils';
 
 import type {PreparedRadarSeries} from './prepared-series';
+import type {TooltipDataChunkRadar} from './public-types';
 import type {PreparedRadarData, RadarMarkerData, RadarShapeData} from './types';
 
 const b = block('radar');

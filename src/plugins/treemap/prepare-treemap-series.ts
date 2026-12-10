@@ -7,9 +7,10 @@ import type {PreparedLegendOptions} from '~core/series/types';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 
-import type {ChartSeriesOptions, TreemapSeries} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedTreemapSeries} from './prepared-series';
+import type {TreemapSeries} from './public-types';
 
 type PrepareTreemapSeriesArgs = {
     colorScale: ScaleOrdinal<string, string>;

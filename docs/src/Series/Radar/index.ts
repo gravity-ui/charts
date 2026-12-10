@@ -1,1 +1,8 @@
-export * from '../../../../src/core/types/chart/radar';
+export type {
+    RadarSeriesData,
+    RadarSeriesCategory,
+    RadarMarkerSymbol,
+    RadarMarkerOptions,
+    RadarSeries,
+    RadarSeriesOptions,
+} from '../../../../src/plugins/radar/public-types';

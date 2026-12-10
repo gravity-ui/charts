@@ -12,7 +12,7 @@ import {getFormattedValue} from '~core/utils/format';
 import {validateAxisPlotValues, validateXYSeries} from '~core/validation/helpers';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {ScatterClusterData, ScatterSeries, TooltipDataChunk} from '../../types';
+import type {TooltipDataChunk} from '../../types';
 import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getScatterAxisPadding} from './axis-padding';
@@ -22,6 +22,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareScatterData} from './prepare-data';
 import {prepareScatterSeries} from './prepare-scatter-series';
 import type {PreparedScatterSeries} from './prepared-series';
+import type {ScatterClusterData, ScatterSeries} from './public-types';
 import {renderScatter} from './renderer';
 import type {PreparedScatterData, PreparedScatterShapeData, ScatterTooltipChunk} from './types';
 

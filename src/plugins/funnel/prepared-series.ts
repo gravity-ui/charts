@@ -1,6 +1,8 @@
 import type {BasePreparedSeries} from '~core/series/types';
 
-import type {BaseTextStyle, FunnelSeries, FunnelSeriesData, ValueFormat} from '../../types';
+import type {BaseTextStyle, ValueFormat} from '../../types';
+
+import type {FunnelSeries, FunnelSeriesData} from './public-types';
 
 export type PreparedFunnelSeries = {
     type: FunnelSeries['type'];

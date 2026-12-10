@@ -1,9 +1,6 @@
-import type {
-    ChartInteractionSeries,
-    ChartShapePoint,
-    LineSeriesData,
-    MeaningfulAny,
-} from '~core/types';
+import type {ChartInteractionSeries, ChartShapePoint, MeaningfulAny} from '~core/types';
+
+import type {LineSeriesData} from './public-types';
 
 export interface LineInteractionItem<T = MeaningfulAny> {
     series: ChartInteractionSeries<'line'>;

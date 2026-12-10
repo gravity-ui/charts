@@ -1,6 +1,8 @@
 import type {BasePreparedSeries} from '~core/series/types';
 
-import type {BaseTextStyle, HeatmapSeries, HeatmapSeriesData, ValueFormat} from '../../types';
+import type {BaseTextStyle, ValueFormat} from '../../types';
+
+import type {HeatmapSeries, HeatmapSeriesData} from './public-types';
 
 export type PreparedHeatmapSeries = {
     type: HeatmapSeries['type'];

@@ -17,11 +17,12 @@ import {
 } from '~core/utils';
 import {getSourcePoint} from '~core/utils/source-point';
 
-import type {HtmlItem, ScatterSeriesData} from '../../types';
+import type {HtmlItem} from '../../types';
 
 import {clusterSeriesData, prepareClusterMarkerSeries} from './cluster';
 import {getScatterMarkerBounds} from './marker-bounds';
 import type {PreparedScatterSeries} from './prepared-series';
+import type {ScatterSeriesData} from './public-types';
 import type {PreparedScatterData, PreparedScatterShapeData, ScatterSvgLabelData} from './types';
 
 function getFilteredLinearScatterData(data: ScatterSeriesData[]) {

@@ -41,6 +41,21 @@ describe('chart config artifacts', () => {
         expect(Buffer.byteLength(declaration)).toBeLessThan(150_000);
     });
 
+    test('per-series chart options are assignable to a string-keyed record', () => {
+        expect(() =>
+            validateDeclaration(
+                path.resolve(__dirname, 'series-options-record-usage.ts'),
+                declaration +
+                    `
+                type SeriesKey = Exclude<keyof ChartSeriesOptions, 'dataLabels'>;
+                declare const options: NonNullable<ChartSeriesOptions[SeriesKey]>;
+                const record: Record<string, unknown> = options;
+                void record;
+            `,
+            ),
+        ).not.toThrow();
+    });
+
     test('line and area share interpolation while area-range stays unchanged', () => {
         expect(() =>
             validateDeclaration(
@@ -1222,10 +1237,11 @@ describe('chart config artifacts', () => {
             validateConfig({series: {data: [{...series, data: [{x: 1, y: 2, ...borders}]}]}}),
         ).toBe(false);
         expect(schema.definitions['BarXSeries<JsonValue>'].properties.borderWidth.default).toBe(0);
-        expect(
-            schema.definitions['ChartSeriesOptions<JsonValue>'].properties['bar-x'].properties
-                .borderWidth.default,
-        ).toBe(0);
+        const {$ref: optionsRef} =
+            schema.definitions['ChartSeriesOptions<JsonValue>'].properties['bar-x'];
+        const optionsDefinition =
+            schema.definitions[decodeURIComponent(optionsRef.split('/').pop())];
+        expect(optionsDefinition.properties.borderWidth.default).toBe(0);
     });
 
     test('area and area-range support all point marker symbols in declarations and schema', () => {

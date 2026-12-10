@@ -1,13 +1,14 @@
 import type {BasePreparedSeries, PreparedHaloOptions} from '~core/series/types';
 
+import type {BaseTextStyle} from '../../types';
+
 import type {
-    BaseTextStyle,
     ConnectorCurve,
     ConnectorShape,
     PieSeries,
     PieSeriesData,
     PieValueFormat,
-} from '../../types';
+} from './public-types';
 
 export type PreparedPieSeries = {
     type: PieSeries['type'];

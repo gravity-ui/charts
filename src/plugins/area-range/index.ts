@@ -19,7 +19,6 @@ import {
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
-import type {AreaRangeSeries, AreaRangeSeriesData} from '../../types';
 import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getAreaRangeAxisPadding} from './axis-padding';
@@ -30,6 +29,7 @@ import {getTargetElements, prepareNearestData} from './interaction';
 import {prepareAreaRangeSeries} from './prepare-area-range-series';
 import {prepareAreaRangeData, projectAreaRangeData} from './prepare-data';
 import type {PreparedAreaRangeSeries} from './prepared-series';
+import type {AreaRangeSeries, AreaRangeSeriesData} from './public-types';
 import {renderAreaRange} from './renderer';
 import type {AreaRangeTooltipChunk, PreparedAreaRangeData} from './types';
 

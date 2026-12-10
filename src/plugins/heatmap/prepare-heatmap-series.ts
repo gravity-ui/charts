@@ -8,9 +8,10 @@ import {prepareLegendSymbol} from '~core/series/utils';
 import {getUniqId} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
-import type {ChartSeriesOptions, HeatmapSeries, HeatmapSeriesData} from '../../types';
+import type {ChartSeriesOptions} from '../../types';
 
 import type {PreparedHeatmapSeries} from './prepared-series';
+import type {HeatmapSeries, HeatmapSeriesData} from './public-types';
 
 type PrepareHeatmapSeriesArgs = {
     colorScale: ScaleOrdinal<string, string>;
