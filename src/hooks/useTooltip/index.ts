@@ -3,7 +3,9 @@ import React from 'react';
 import type {Dispatch} from 'd3-dispatch';
 import isEqual from 'es-toolkit/compat/isEqual';
 
+import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeries} from '~core/series/types';
+import {isDefaultTooltipNullValue} from '~core/tooltip/utils';
 
 import {getPreparedHovered} from '../../components/Tooltip/DefaultTooltipContent/utils';
 import type {HoveredValue} from '../../components/Tooltip/DefaultTooltipContent/utils';
@@ -72,9 +74,12 @@ export const useTooltip = ({dispatcher, tooltip, seriesData, xAxis, yAxis}: Args
                         shapes: AxisPlotShape[];
                     },
                 ) => {
-                    const filteredNextHovered = nextHovered?.filter((item) =>
-                        'y' in item.data ? item.data.y !== null : true,
-                    );
+                    const filteredNextHovered = nextHovered?.filter((item) => {
+                        const isNullValue =
+                            getSeriesPlugin(item.series.type).tooltip?.isNullValue ??
+                            isDefaultTooltipNullValue;
+                        return !isNullValue(item);
+                    });
                     const preparedHovered = getPreparedHovered({
                         hovered: filteredNextHovered ?? [],
                         sorting: tooltip?.sorting,

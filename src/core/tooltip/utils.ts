@@ -55,6 +55,10 @@ export function getDefaultTooltipValue(args: GetTooltipValueArgs<TooltipDataChun
         : getTooltipYValue(args);
 }
 
+export function isDefaultTooltipNullValue({data}: {data: ChartSeriesData}) {
+    return 'y' in data && data.y === null;
+}
+
 export function getDefaultValueFormat({
     axis,
     closestPointsRange,
