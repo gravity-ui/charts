@@ -38,7 +38,7 @@ A chart supports at most one waterfall series.
 
 The boolean `total` flag is deprecated. Replace `total: true` with `role: 'total'`. For `total: false`, remove the flag or set `role: 'change'`.
 
-A subtotal ignores its `y`, including `null`. Other points with `y: null` are skipped by default. Set `nullMode: 'zero'` to include them.
+Totals and subtotals show the running balance even when `y` is omitted or set to `null`. The chart skips changes with `y: null` by default. Set `nullMode: 'zero'` to include those changes as zero.
 
 {% endnote %}
 

@@ -21,8 +21,6 @@ export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfa
 
     series.data.forEach((point) => {
         const role = getWaterfallPointRole(point);
-        if (point.y === null && !nullAsZero && role !== 'subtotal') return;
-
         const y = role === 'change' && nullAsZero ? (point.y ?? 0) : point.y;
         // A point without y can still reserve a position on the X axis.
         if (role === 'change' && y !== undefined && !Number.isFinite(y)) return;

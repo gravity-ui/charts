@@ -36,18 +36,24 @@ async function prepareUnzoomedWaterfall(
         boundsWidth?: number;
         xAxis?: PreparedXAxis;
         yMin?: number;
+        yMax?: number;
         yOrder?: PreparedYAxis['order'];
+        nullMode?: WaterfallSeries['nullMode'];
     } = {},
 ) {
     const {
         boundsWidth = 300,
         xAxis = {type: 'linear'} as PreparedXAxis,
         yMin = 0,
+        yMax = 20,
         yOrder,
+        nullMode,
     } = options;
-    const yAxis = {type: 'linear', min: yMin, max: 20, order: yOrder} as PreparedYAxis;
+    const yAxis = {type: 'linear', min: yMin, max: yMax, order: yOrder} as PreparedYAxis;
     const series = prepareWaterfallSeries({
-        series: [{type: 'waterfall', name: 'Balance', data, dataLabels: {enabled: false}}],
+        series: [
+            {type: 'waterfall', name: 'Balance', data, nullMode, dataLabels: {enabled: false}},
+        ],
         colorScale: scaleOrdinal<string, string>().range(['#000']),
         colors: [],
         legend: {enabled: false} as PreparedLegend,
@@ -235,6 +241,30 @@ test('resolves totals without overwriting point values', async () => {
     expect(result[5].label?.y).toBeLessThan(result[5].y);
 });
 
+const calculatedTotals: WaterfallSeriesData[] = [{total: true, y: null}, {total: true}];
+
+describe.each(['skip', 'zero'] as const)('calculated totals with nullMode %s', (nullMode) => {
+    test.each(calculatedTotals)(
+        'labels the balance after a missing change for %j',
+        async (total) => {
+            const data = [
+                {x: 0, y: 100},
+                {x: 1, y: -30},
+                {x: 2, y: null},
+                {...total, x: 3, dataLabels: {enabled: true}},
+            ];
+            const {shapes} = await prepareUnzoomedWaterfall(data, {nullMode, yMax: 120});
+
+            const missing = shapes.find((shape) => shape.data.x === 2);
+            expect(missing?.data.y).toBe(nullMode === 'zero' ? 0 : undefined);
+
+            const balance = shapes.find((shape) => shape.data.x === 3);
+            expect(balance?.label?.text).toBe('70');
+            expect(balance?.data.y).toBe(total.y);
+        },
+    );
+});
+
 test('places the label below a tiny negative total that has zero pixel height', async () => {
     const {shapes} = await prepareUnzoomedWaterfall(
         [
@@ -402,8 +432,9 @@ test.each(['skip', 'zero'] as const)(
             [0, -30],
             [-30, -20],
             [0, -20],
+            [0, -20],
+            [0, -20],
         ];
-        if (nullMode === 'zero') expected.push([0, -20], [0, -20]);
         expect([...intervals.values()].map(({start, end}) => [start, end])).toEqual(expected);
         expect(points.filter(({role}) => role === 'subtotal').map(({y}) => y)).toEqual([
             undefined,
