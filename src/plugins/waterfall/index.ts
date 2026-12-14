@@ -4,7 +4,7 @@ import type {
     RenderShapesArgs,
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
-import {getTooltipXValue, getTooltipYValue, isDefaultTooltipNullValue} from '~core/tooltip/utils';
+import {getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {waterfallDefaults} from './defaults';
@@ -137,8 +137,6 @@ export const waterfallPlugin = defineSeriesPlugin<{
     },
     tooltip: {
         prepareData: getTooltipData,
-        isNullValue: (item) =>
-            getWaterfallPointRole(item.data) === 'change' && isDefaultTooltipNullValue(item),
         getValue: (args) => {
             const {data, subTotal} = args.item;
             return getWaterfallPointRole(data) === 'change' ? getTooltipYValue(args) : subTotal;

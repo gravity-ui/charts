@@ -359,9 +359,6 @@ export interface SeriesPluginTooltip<
      */
     getValue?: (args: GetTooltipValueArgs<TDisplayChunk>) => AxisDomainValue;
 
-    /** Excludes a hovered point from the tooltip. Defaults to checking whether its y is null. */
-    isNullValue?: (item: TDisplayChunk) => boolean;
-
     /** Omit for series without a tooltip header. */
     header?: SeriesPluginTooltipHeader<TDisplayChunk, THeaderSeries>;
 

@@ -79,22 +79,7 @@ it.each(calculatedBalances)('keeps the calculated balance on hover for %j', (poi
     hover([balance]);
 
     expect(result.current.hovered).toEqual([balance]);
-});
-
-it('skips null waterfall changes and null line points on hover', () => {
-    const {hover, result} = setup();
-    const missingPoints: TooltipDataChunk[] = [
-        {
-            data: {x: 1, y: null},
-            series: {type: 'waterfall', name: 'Balance', data: []},
-            subTotal: 70,
-        },
-        {data: {x: 1, y: null}, series: {type: 'line', id: 'plan', name: 'Plan'}},
-    ];
-
-    hover(missingPoints);
-
-    expect(result.current.hovered).toEqual([]);
+    expect(result.current.hoveredValues).toEqual([70]);
 });
 
 describe.each(['xAxis', 'yAxis'] as const)('hover state on %s updates', (axisKey) => {

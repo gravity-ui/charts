@@ -8,6 +8,7 @@ import {createYScale} from '~core/scales/y-scale';
 import {getPreparedOptions} from '~core/series/prepare-options';
 import type {PreparedLegend} from '~core/series/types';
 import {getVisibleSeries} from '~core/series/utils';
+import {getClosestPoints} from '~core/utils/get-closest-data';
 import * as textUtils from '~core/utils/text';
 import {getZoomedSeriesData} from '~core/zoom';
 
@@ -256,11 +257,24 @@ describe.each(['skip', 'zero'] as const)('calculated totals with nullMode %s', (
             const {shapes} = await prepareUnzoomedWaterfall(data, {nullMode, yMax: 120});
 
             const missing = shapes.find((shape) => shape.data.x === 2);
-            expect(missing?.data.y).toBe(nullMode === 'zero' ? 0 : undefined);
+            if (nullMode === 'skip') {
+                expect(missing).toBeUndefined();
+            } else {
+                expect(missing?.data.y).toBe(0);
+            }
 
             const balance = shapes.find((shape) => shape.data.x === 3);
-            expect(balance?.label?.text).toBe('70');
-            expect(balance?.data.y).toBe(total.y);
+            if (!balance) throw new Error('Expected a calculated total column');
+            expect(balance.label?.text).toBe('70');
+            expect(balance.data.y).toBe(total.y);
+
+            const hovered = getClosestPoints({
+                position: [balance.x + balance.width / 2, balance.y + balance.height / 2],
+                shapesBySeriesType: new Map([['waterfall', shapes]]),
+                boundsWidth: 300,
+                boundsHeight: 200,
+            });
+            expect(hovered).toMatchObject([{closest: true, data: balance.data, subTotal: 70}]);
         },
     );
 });
