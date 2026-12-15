@@ -8,6 +8,7 @@ import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {validateOpacity} from '../opacity';
 
 import {treemapDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -55,19 +56,7 @@ function validateTreemapData(series: TreemapSeries) {
         }
     });
     series.data.forEach((d) => {
-        const opacity = d.opacity;
-        if (
-            opacity !== undefined &&
-            (typeof opacity !== 'number' || !Number.isFinite(opacity) || opacity < 0 || opacity > 1)
-        ) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-series-property', {
-                    key: 'data.opacity',
-                    values: 'a finite number in [0, 1]',
-                }),
-            });
-        }
+        validateOpacity(d.opacity, 'data.opacity');
 
         let idOrName = d.id;
         if (!idOrName) {

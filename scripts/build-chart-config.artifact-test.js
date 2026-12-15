@@ -388,6 +388,29 @@ describe('chart config artifacts', () => {
         }
     });
 
+    test('area fill opacity is available in series options in declarations and schema', () => {
+        expect(() =>
+            validateDeclaration(
+                path.resolve(__dirname, 'area-opacity-usage.ts'),
+                declaration +
+                    `
+                    const options: ChartData['series']['options'] = {area: {opacity: 0.4}};
+                    // @ts-expect-error Area fill opacity must be numeric.
+                    const invalid: ChartData['series']['options'] = {area: {opacity: '0.4'}};
+                    void [options, invalid];
+                `,
+            ),
+        ).not.toThrow();
+
+        const validateConfig = createSchemaValidator().compile(schema);
+        const data = [{type: 'area', name: 'Sales', data: [{x: 0, y: 1}]}];
+        for (const opacity of [undefined, 0, 0.4, 1, -0.1, 1.1, null, '0.4']) {
+            expect(validateConfig({series: {data, options: {area: {opacity}}}})).toBe(
+                [undefined, 0, 0.4, 1].includes(opacity),
+            );
+        }
+    });
+
     test('bar series opacity is available in declarations and constrained in schema', () => {
         const usage = `
             const vertical: BarXSeries = {type: 'bar-x', name: 'Plan', opacity: 0, data: [{x: 0, y: 10, opacity: null}]};
