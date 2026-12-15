@@ -198,7 +198,14 @@
       "x",
       "y"
     ],
-    "AreaSeriesOptions<JsonValue>": ["annotation", "lineWidth", "marker", "stackLabels", "states"],
+    "AreaSeriesOptions<JsonValue>": [
+      "annotation",
+      "lineWidth",
+      "marker",
+      "opacity",
+      "stackLabels",
+      "states"
+    ],
     "AxisCrosshair": [
       "color",
       "dashStyle",

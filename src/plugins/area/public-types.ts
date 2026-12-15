@@ -115,7 +115,7 @@ export interface AreaSeries<T = MeaningfulAny> extends BaseSeries {
      */
     fillColor?: SeriesColor;
     /**
-     * Fill opacity for the area
+     * Fill opacity for this area. Overrides `series.options.area.opacity`.
      * @default 0.75
      */
     opacity?: number;
@@ -155,6 +155,12 @@ export interface AreaSeries<T = MeaningfulAny> extends BaseSeries {
 export type AreaSeriesOptions<T = MeaningfulAny> = {
     /** Total labels on the outer stack boundary, grouped by X value, stackId and value axis. */
     stackLabels?: StackLabelsOptions<T>;
+    /**
+     * Default fill opacity for area series.
+     * Individual series opacity takes precedence.
+     * @default 0.75
+     */
+    opacity?: number;
     /**
      * Pixel width of the graph line.
      * @default 1
