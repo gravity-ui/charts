@@ -57,12 +57,12 @@ export function renderTreemap(
             const currentRect = select<BaseType, HierarchyRectangularNode<TreemapSeriesData>>(
                 list[index],
             );
-            const hovered = Boolean(hoverEnabled && hoveredData === d.data);
+            const hovered = hoveredData === d.data;
             const inactive = Boolean(inactiveEnabled && hoveredData && !hovered);
             currentRect
                 .attr('fill', () => {
                     const initialColor = colors.get(d) ?? null;
-                    if (hovered && initialColor) {
+                    if (hoverEnabled && hovered && initialColor) {
                         return (
                             color(initialColor)?.brighter(hoverOptions?.brightness).toString() ||
                             initialColor
@@ -81,7 +81,7 @@ export function renderTreemap(
         });
         labelSelection.datum((d, index, list) => {
             const currentLabel = select<BaseType, TreemapLabelData>(list[index]);
-            const hovered = Boolean(hoverEnabled && hoveredData === d.nodeData);
+            const hovered = hoveredData === d.nodeData;
             const inactive = Boolean(inactiveEnabled && hoveredData && !hovered);
             currentLabel.attr('opacity', () => {
                 if (inactive) {

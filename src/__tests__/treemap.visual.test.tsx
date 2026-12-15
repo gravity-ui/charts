@@ -16,7 +16,11 @@ test.describe('Treemap series', () => {
     });
 
     test('Point opacity', async ({mount, page}) => {
-        function createData(opacity?: number, inactiveOpacity = 0.2): ChartData {
+        function createData(
+            opacity?: number,
+            inactiveOpacity = 0.2,
+            hover = {enabled: true, brightness: 0},
+        ): ChartData {
             return {
                 series: {
                     data: [
@@ -45,7 +49,7 @@ test.describe('Treemap series', () => {
                     options: {
                         treemap: {
                             states: {
-                                hover: {enabled: true, brightness: 0},
+                                hover,
                                 inactive: {enabled: true, opacity: inactiveOpacity},
                             },
                         },
@@ -73,6 +77,14 @@ test.describe('Treemap series', () => {
         await component.update(<ChartTestStory data={createData(0.5, 0)} />);
         await component.locator('rect[id="hover-target"]').hover({position: {x: 10, y: 10}});
         await expect(svg).toHaveScreenshot('point-opacity-inactive-zero.png');
+        await page.mouse.move(0, 0);
+        await expect(svg).toHaveScreenshot('point-opacity-initial.png');
+
+        await component.update(
+            <ChartTestStory data={createData(0.5, 0.2, {enabled: false, brightness: 1})} />,
+        );
+        await component.locator('#hover-target').hover();
+        await expect(svg).toHaveScreenshot('point-opacity-inactive.png');
         await page.mouse.move(0, 0);
         await expect(svg).toHaveScreenshot('point-opacity-initial.png');
     });
