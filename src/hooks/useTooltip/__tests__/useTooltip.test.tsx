@@ -5,7 +5,12 @@ import {act, renderHook} from '@testing-library/react';
 import type {PreparedSeries} from '~core/series/types';
 import {getDispatcher} from '~core/utils/dispatcher';
 
-import type {PointPosition, TooltipDataChunkBarY} from '../../../types';
+import type {
+    PointPosition,
+    TooltipDataChunk,
+    TooltipDataChunkWaterfall,
+    WaterfallSeriesData,
+} from '../../../types';
 import type {PreparedTooltip} from '../../types';
 import type {PreparedXAxis, PreparedYAxis} from '../../useAxis/types';
 import {useTooltip} from '../index';
@@ -29,7 +34,7 @@ function setup() {
     const view = renderHook((props: AxisProps) => useTooltip({dispatcher, tooltip, ...props}), {
         initialProps: axes,
     });
-    const hovered: TooltipDataChunkBarY[] = [
+    const hovered: TooltipDataChunk[] = [
         {data: {x: 1, y: 1}, series: {type: 'bar-y', name: 'Series', data: []}},
     ];
     const pointerPosition: PointPosition = [10, 20];
@@ -54,6 +59,27 @@ it('clears hover when source series are replaced without changing axes', () => {
     expect(result.current.pointerPosition).toBeUndefined();
     hover();
     expect(result.current.hovered).toEqual(hovered);
+});
+
+const calculatedBalances: WaterfallSeriesData[] = [
+    {total: true, y: null},
+    {total: true},
+    {role: 'total', y: null},
+    {role: 'subtotal', y: null},
+];
+
+it.each(calculatedBalances)('keeps the calculated balance on hover for %j', (point) => {
+    const {hover, result} = setup();
+    const balance: TooltipDataChunkWaterfall = {
+        data: {x: 1, ...point},
+        series: {type: 'waterfall', name: 'Balance', data: []},
+        subTotal: 70,
+    };
+
+    hover([balance]);
+
+    expect(result.current.hovered).toEqual([balance]);
+    expect(result.current.hoveredValues).toEqual([70]);
 });
 
 describe.each(['xAxis', 'yAxis'] as const)('hover state on %s updates', (axisKey) => {

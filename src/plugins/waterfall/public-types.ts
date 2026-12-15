@@ -24,7 +24,7 @@ export interface WaterfallSeriesData<T = MeaningfulAny> extends BaseSeriesData<T
      * How the point contributes to the running balance.
      * - `'change'`: Add the signed y value to the balance.
      * - `'subtotal'`: Show the current balance from zero, ignoring y.
-     * - `'total'`: Show the current balance from zero. A null y follows the series nullMode.
+     * - `'total'`: Show the closing balance from zero, ignoring y.
      */
     role?: 'change' | 'subtotal' | 'total';
     /**
@@ -117,10 +117,10 @@ export interface WaterfallSeries<T = MeaningfulAny> extends BaseSeries {
         enabled?: boolean;
     };
     /**
-     * Defines how to handle null values in the data.
+     * How to handle changes with a null y. Subtotals and totals use the running balance in both modes.
      *
-     * - `'zero'`: Treat null values as zero
-     * - `'skip'`: Omit change and total points with null values. Subtotals still show the running balance.
+     * - `'zero'`: Treat a change with a null y as zero.
+     * - `'skip'`: Omit a change with a null y.
      * @default 'skip'
      */
     nullMode?: 'zero' | 'skip';

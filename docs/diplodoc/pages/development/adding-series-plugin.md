@@ -167,6 +167,8 @@ Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline 
 
 `tooltip.prepareData` returns either selected `{chunks}` or `{xLookupPoints}` for core X-column selection. Preserve formatter fields in every lookup point. Mark at most one chunk `closest`; when `measureDistance` is true, measure distance to drawn geometry for that chunk and every lookup point. Define `rows`, optional `getValue`, `header`, and `getValueFormatContext` for content and formatting.
 
+Return only points that can participate in the tooltip. When a point has no value to display, omit it from `chunks` or `xLookupPoints` so hover and click use the same candidates.
+
 Preparation may run for several layers and slider previews. Core calls render cleanup before container reuse or unmounting. Register delayed DOM work during rendering and respect `signal`; see [SeriesPlugin](https://github.com/gravity-ui/charts/blob/main/src/core/series/plugin.ts). Derive extracted hook arguments from `Parameters<SeriesPlugin<…>['layers']['prepareData']>[0]` to reuse the type map.
 
 The [custom-plugin fixture](https://github.com/gravity-ui/charts/blob/main/src/core/series/__tests__/fixtures/custom-plugin.ts) shows how grouped shapes can drive rendering, tooltip selection, and interaction.

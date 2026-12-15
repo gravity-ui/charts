@@ -72,11 +72,8 @@ export const useTooltip = ({dispatcher, tooltip, seriesData, xAxis, yAxis}: Args
                         shapes: AxisPlotShape[];
                     },
                 ) => {
-                    const filteredNextHovered = nextHovered?.filter((item) =>
-                        'y' in item.data ? item.data.y !== null : true,
-                    );
                     const preparedHovered = getPreparedHovered({
-                        hovered: filteredNextHovered ?? [],
+                        hovered: nextHovered ?? [],
                         sorting: tooltip?.sorting,
                         xAxis,
                         yAxes: yAxis,
