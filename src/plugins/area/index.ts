@@ -19,6 +19,7 @@ import {
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {measureAutoBounds} from '../marker-axis-padding';
+import {validateOpacity} from '../opacity';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
 import {validateStackLabelsOptions} from '../stack-labels-options';
 import {getPercentStackDomain} from '../stacked-axis';
@@ -54,6 +55,7 @@ export const areaPlugin = defineSeriesPlugin<{
         optionsDefaults: areaDefaults,
         validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
             validateAreaInterpolation(series, allSeries);
+            validateOpacity(seriesOptions?.area?.opacity, 'series.options.area.opacity');
             validateStackLabelsOptions({
                 series,
                 allSeries,

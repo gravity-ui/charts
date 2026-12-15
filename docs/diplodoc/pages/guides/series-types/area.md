@@ -73,7 +73,9 @@ Use [axis padding](../axes/index.md#axis-padding) to fit markers at free axis li
 
 The `color` property controls the line and, by default, the area fill. Use `fillColor` for a different fill. Both accept solid colors or [gradients](../colors.md#gradients).
 
-Set `series.options.area.opacity` to control fill opacity for all area series. The default is `0.75`. Set `opacity` on an individual series to override it. A value of `0` makes the fill transparent and leaves the line visible.
+Use `series.options.area.opacity` to set the fill opacity for all area series. Values range from `0` (transparent) to `1` (opaque). The default is `0.75`. The line stays visible even when the fill is transparent.
+
+Set `opacity` on an individual series to override the default.
 
 The legend uses the fill color. The tooltip symbol follows the line’s point color.
 

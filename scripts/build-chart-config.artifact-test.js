@@ -404,9 +404,9 @@ describe('chart config artifacts', () => {
 
         const validateConfig = createSchemaValidator().compile(schema);
         const data = [{type: 'area', name: 'Sales', data: [{x: 0, y: 1}]}];
-        for (const opacity of [0, 0.4, null, '0.4']) {
+        for (const opacity of [undefined, 0, 0.4, 1, -0.1, 1.1, null, '0.4']) {
             expect(validateConfig({series: {data, options: {area: {opacity}}}})).toBe(
-                typeof opacity === 'number',
+                [undefined, 0, 0.4, 1].includes(opacity),
             );
         }
     });

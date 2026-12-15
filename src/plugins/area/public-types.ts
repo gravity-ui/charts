@@ -158,6 +158,8 @@ export type AreaSeriesOptions<T = MeaningfulAny> = {
     /**
      * Default fill opacity for area series.
      * Individual series opacity takes precedence.
+     * @minimum 0
+     * @maximum 1
      * @default 0.75
      */
     opacity?: number;
