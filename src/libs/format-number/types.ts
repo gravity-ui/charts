@@ -8,7 +8,7 @@ export interface FormatOptions {
     showRankDelimiter?: boolean;
     /**
      * BCP 47 language tag used for locale-aware formatting (e.g. `'en'`, `'ru'`).
-     * Defaults to the application locale when omitted.
+     * Defaults to `'ru'` when omitted.
      */
     lang?: string;
     /** Internal rendering hint for axis label layout. Not intended for public use. */

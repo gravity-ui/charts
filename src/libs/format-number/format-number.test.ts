@@ -1,10 +1,11 @@
-import {i18nInstance} from './i18n/i18n';
 import {FORMAT_UNITS_BITS, FORMAT_UNITS_BYTES, FORMAT_UNITS_NUMBERS} from './presets';
 import type {FormatNumberOptions} from './types';
 
-import {formatNumber} from '.';
+import {formatNumber as formatNumberWithDefaultLang, getDefaultNumberUnits} from '.';
 
-i18nInstance.setLang('en');
+// The cases below expect English formatting: `lang: 'en'` unless a case sets its own.
+const formatNumber: typeof formatNumberWithDefaultLang = (value, options = {}) =>
+    formatNumberWithDefaultLang(value, {lang: 'en', ...options});
 
 const BYTES: FormatNumberOptions['units'] = {
     scale: {base: 1024, postfixes: ['B', 'KB', 'MB', 'GB', 'TB']},
@@ -267,5 +268,41 @@ describe('plugins/shared', () => {
             expect(formatNumber(500, {units: mixed})).toEqual('500');
             expect(formatNumber(2000, {units: mixed})).toEqual('2 · k');
         });
+    });
+
+    describe('default language', () => {
+        test('formats numbers with ru when lang is omitted', () => {
+            expect(formatNumberWithDefaultLang(1.5)).toEqual('1,5');
+        });
+
+        test('resolves postfix dictionaries with ru when lang is omitted', () => {
+            expect(
+                formatNumberWithDefaultLang(1536, {units: FORMAT_UNITS_BYTES, precision: 1}),
+            ).toEqual('1,5 КБ');
+        });
+
+        test('lang option overrides the default', () => {
+            expect(
+                formatNumberWithDefaultLang(1536, {
+                    units: FORMAT_UNITS_BYTES,
+                    precision: 1,
+                    lang: 'en',
+                }),
+            ).toEqual('1.5 KB');
+        });
+    });
+});
+
+describe('getDefaultNumberUnits', () => {
+    test.each<[number, string, number]>([
+        [0, '', 1],
+        [999, '', 1],
+        [1000, 'K', 1000],
+        [1e12, 'T', 1e12],
+        [1e15, 'T', 1e12],
+        [Infinity, 'T', 1e12],
+        [NaN, '', 1],
+    ])('value=%p → postfix %p', (value, postfix, factor) => {
+        expect(getDefaultNumberUnits(value)).toEqual({scale: [{factor, postfix}], delimiter: ''});
     });
 });
