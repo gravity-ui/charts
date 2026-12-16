@@ -23,7 +23,7 @@ import {Chart} from '@gravity-ui/charts';
 </Provider>;
 ```
 
-Without `lang` on a provider, the chart uses the language set with `configure()`. Charts on the page re-render when it changes.
+When no provider sets `lang` or `fallbackLang`, the chart uses the language set with `configure()`. Charts on the page re-render when it changes.
 
 ```ts
 import {configure} from '@gravity-ui/uikit';
@@ -37,11 +37,11 @@ Error messages for invalid chart data always use the `configure()` language. `Pr
 
 {% endnote %}
 
-A text that is missing in the chosen language is taken from the fallback language. Set it with `fallbackLang` on `Provider` or `LangProvider`, or with `configure({fallbackLang})`. It defaults to `'en'`.
+A text that is missing in the chosen language is taken from the fallback language, `'en'` by default. Set it where you set the language: with `configure({fallbackLang})`, or with `fallbackLang` on the provider that sets `lang`.
 
 {% note info %}
 
-`Provider` and `LangProvider` do not inherit `fallbackLang` from `configure()`. A provider that sets `lang` uses its own `fallbackLang` or the one of a parent provider, otherwise `'en'`.
+A provider that sets `lang` or `fallbackLang` takes both values from its own props, then from a parent provider, otherwise `'en'`, never from `configure()`. So `fallbackLang` on a provider also fixes the chart language: when you use `configure()`, set the fallback language there too.
 
 {% endnote %}
 
