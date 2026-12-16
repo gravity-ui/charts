@@ -1,3 +1,4 @@
+import type {TooltipTranslate} from '~core/i18n/tooltip';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipHeader, getTooltipYAxis} from '~core/tooltip/header';
 import {getDefaultTooltipValue} from '~core/tooltip/utils';
@@ -85,7 +86,7 @@ export function getBuiltInAggregatedValue(args: {
 
 export function getBuiltInAggregationLabel(args: {
     aggregation: ChartTooltipTotalsBuiltInAggregation;
-    t: (key: 'label_totals-sum') => string;
+    t: TooltipTranslate;
 }): string {
     const {aggregation, t} = args;
 

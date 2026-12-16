@@ -8,6 +8,7 @@ import {select} from 'd3-selection';
 
 import {CONTINUOUS_LEGEND_SIZE} from '~core/constants';
 import {i18n} from '~core/i18n/legend';
+import type {LegendTranslate} from '~core/i18n/legend';
 import {createGradientRect, getContinuesColorFn, getTextSizeFn, getUniqId} from '~core/utils';
 import {axisBottom} from '~core/utils/axis-generators';
 
@@ -24,8 +25,6 @@ import {createLegendTooltipController} from './tooltip-controller';
 import './styles.scss';
 
 const b = block('legend');
-
-type LegendTranslate = ReturnType<(typeof i18n)['useTranslation']>['t'];
 
 interface Props {
     dispatcher: Dispatch<object>;
