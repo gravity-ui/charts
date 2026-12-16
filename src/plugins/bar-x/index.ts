@@ -96,12 +96,10 @@ function renderShapes({
     boundsHeight,
     dispatcher,
 }: RenderShapesArgs<PreparedBarXData[], BarXPluginOptions>) {
-    const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
     const cleanup = renderBarX(
         {plot, labelsPlot, boundsWidth, boundsHeight},
         renderData,
         seriesOptions,
-        allowOverlap,
         dispatcher,
     );
     renderStackLabels(labelsPlot, svgLabels);

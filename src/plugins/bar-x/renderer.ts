@@ -4,7 +4,6 @@ import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
 import {renderDataLabels} from '~core/shapes/data-labels';
-import {filterOverlappingLabels} from '~core/utils';
 
 import {block} from '../../utils';
 
@@ -22,7 +21,6 @@ export function renderBarX(
     },
     preparedData: PreparedBarXData[],
     seriesOptions: BarXPluginOptions,
-    allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const svgElement = select(elements.plot);
@@ -65,10 +63,7 @@ export function renderBarX(
         });
     }
 
-    let dataLabels = preparedData.map((d) => d.svgLabels).flat();
-    if (!allowOverlapDataLabels) {
-        dataLabels = filterOverlappingLabels(dataLabels);
-    }
+    const dataLabels = preparedData.map((d) => d.svgLabels).flat();
 
     const labelSelection = renderDataLabels({
         container: select(elements.labelsPlot),
