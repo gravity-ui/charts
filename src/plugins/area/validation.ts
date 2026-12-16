@@ -1,5 +1,5 @@
+import {i18n} from '~core/i18n/errors';
 import {getSeriesStackId} from '~core/series/utils';
-import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {ChartSeries, SeriesInterpolation} from '../../types';

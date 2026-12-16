@@ -1,9 +1,8 @@
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {AXIS_TYPE, DASH_STYLE} from '../constants';
+import {i18n} from '../i18n/errors';
 import type {ChartAxis, ChartXAxis, ChartYAxis} from '../types';
 import {parseNonNegativeSize} from '../utils/math';
-
-import {i18n} from './i18n';
 
 const AVAILABLE_AXIS_TYPES = Object.values(AXIS_TYPE);
 const AVAILABLE_DASH_STYLES = Object.values(DASH_STYLE);

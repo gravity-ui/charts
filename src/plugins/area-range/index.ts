@@ -1,3 +1,4 @@
+import {i18n} from '~core/i18n/errors';
 import type {DomainAxis} from '~core/series/axis-contract';
 import {getDomainPoints} from '~core/series/domain-points';
 import type {
@@ -14,7 +15,6 @@ import {
     validateSeriesColor,
     validateXYSeries,
 } from '~core/validation/helpers';
-import {i18n} from '~core/validation/i18n';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';

@@ -4,10 +4,10 @@ import type {ChartData, ChartInteractionItem, ChartTooltip, MeaningfulAny} from 
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../constants';
+import {i18n} from '../i18n/errors';
 import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
-import {i18n} from './i18n';
 import {validateAxes} from './validate-axes';
 
 type GetTypeOfResult = ReturnType<typeof getTypeOf>;

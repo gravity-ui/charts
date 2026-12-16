@@ -7,6 +7,7 @@ import type {Selection} from 'd3-selection';
 import {select} from 'd3-selection';
 
 import {CONTINUOUS_LEGEND_SIZE} from '~core/constants';
+import {i18n} from '~core/i18n/legend';
 import {createGradientRect, getContinuesColorFn, getTextSizeFn, getUniqId} from '~core/utils';
 import {axisBottom} from '~core/utils/axis-generators';
 
@@ -15,7 +16,6 @@ import {compactNumberUnits, formatNumber} from '../../libs';
 import type {LegendConfig} from '../../types';
 import {block} from '../../utils';
 
-import {i18n} from './i18n';
 import {bindLegendNavigation} from './keyboard-navigation';
 import type {PositionedLegendItem} from './render-items';
 import {renderLegendItems, renderLegendTitle} from './render-items';

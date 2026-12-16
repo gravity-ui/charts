@@ -1,3 +1,4 @@
+import {i18n} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -15,7 +16,6 @@ import {
     validateStacking,
     validateXYSeries,
 } from '~core/validation/helpers';
-import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {measureAutoBounds} from '../marker-axis-padding';

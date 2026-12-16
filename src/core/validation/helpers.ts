@@ -3,9 +3,8 @@ import get from 'es-toolkit/compat/get';
 
 import {CHART_ERROR_CODE, ChartError, MAX_NUMBER_FORMAT_PRECISION} from '../../libs';
 import {DEFAULT_AXIS_TYPE} from '../constants';
+import {i18n} from '../i18n/errors';
 import type {ChartXAxis, ChartYAxis, ValueFormat} from '../types';
-
-import {i18n} from './i18n';
 
 function invalid(message: string): never {
     throw new ChartError({code: CHART_ERROR_CODE.INVALID_DATA, message});

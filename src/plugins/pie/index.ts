@@ -1,3 +1,4 @@
+import {i18n} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -5,7 +6,6 @@ import type {
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
-import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 

@@ -1,7 +1,7 @@
 import isEqual from 'es-toolkit/compat/isEqual';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
-import {i18n} from '~core/validation/i18n';
+import {i18n} from '~core/i18n/errors';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
 import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../types';

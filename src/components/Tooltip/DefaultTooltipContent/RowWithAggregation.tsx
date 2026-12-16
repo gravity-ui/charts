@@ -1,5 +1,6 @@
 import React from 'react';
 
+import {i18n} from '~core/i18n/tooltip';
 import {getFormattedValue} from '~core/utils/format';
 
 import type {
@@ -8,7 +9,6 @@ import type {
     ValueFormat,
 } from '../../../types';
 import {block} from '../../../utils';
-import {i18n} from '../i18n';
 
 import {getBuiltInAggregatedValue, getBuiltInAggregationLabel} from './utils';
 import type {HoveredValue} from './utils';

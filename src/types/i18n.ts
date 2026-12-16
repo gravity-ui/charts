@@ -1,5 +1,5 @@
-import type {i18n as LegendI18n} from '../components/Legend/i18n';
-import type {i18n as TooltipI18n} from '../components/Tooltip/i18n';
+import type {i18n as LegendI18n} from '~core/i18n/legend';
+import type {i18n as TooltipI18n} from '~core/i18n/tooltip';
 
 /**
  * Built-in chart texts, by keyset name and key.

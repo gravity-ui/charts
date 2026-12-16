@@ -2,8 +2,8 @@ import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
 
 import type {Keysets, PartialKeysets} from '../i18n';
 
-import type legendEn from '../../components/Legend/i18n/en.json';
-import type tooltipEn from '../../components/Tooltip/i18n/en.json';
+import type legendEn from '~core/i18n/legend/en.json';
+import type tooltipEn from '~core/i18n/tooltip/en.json';
 
 type IsEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
@@ -20,8 +20,7 @@ export function checkPartialKeysets() {
     });
 }
 
-// The keyset annotation catches a listed key missing from the JSON, not a JSON key left out of
-// the list: compare both ways.
+// The public keysets have exactly the keys of their English texts.
 export function checkKeysetKeys() {
     const legend: IsEqual<keyof typeof legendEn, keyof Keysets['ChartsLegend']> = true;
     const tooltip: IsEqual<keyof typeof tooltipEn, keyof Keysets['ChartsTooltip']> = true;

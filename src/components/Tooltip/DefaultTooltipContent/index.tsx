@@ -6,6 +6,7 @@ import isEqual from 'es-toolkit/compat/isEqual';
 import toPath from 'es-toolkit/compat/toPath';
 import parse from 'html-react-parser';
 
+import {i18n} from '~core/i18n/tooltip';
 import type {PluginTooltipRowCell} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getFormattedValue} from '~core/utils/format';
@@ -20,7 +21,6 @@ import type {
     ValueFormat,
 } from '../../../types';
 import {block} from '../../../utils';
-import {i18n} from '../i18n';
 
 import {Row} from './Row';
 import {RowWithAggregation} from './RowWithAggregation';
