@@ -3,7 +3,7 @@
  */
 import React from 'react';
 
-import {ThemeProvider} from '@gravity-ui/uikit';
+import {LangProvider, ThemeProvider} from '@gravity-ui/uikit';
 import {render, screen} from '@testing-library/react';
 
 import {getSeriesPlugin, registerSeriesPlugin} from '~core/series/seriesRegistry';
@@ -795,5 +795,44 @@ describe('DefaultTooltipContent — default color cell rendering', () => {
         });
 
         expect(html).toContain(getTooltipColorSymbol({color: '#ff0000'}));
+    });
+});
+
+describe('DefaultTooltipContent — translations', () => {
+    const hovered = [
+        makeLineChunk('First', 10),
+        makeLineChunk('Second', 20),
+        makeLineChunk('Third', 30),
+    ];
+
+    beforeEach(() => {
+        // jsdom has no layout: let the rows overflow so that only one of them fits and the
+        // other two are summarized in a separate row.
+        jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+        jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    function renderInLanguage(lang: string) {
+        renderTooltip(
+            <LangProvider lang={lang}>
+                <DefaultTooltipContent
+                    hovered={hovered}
+                    yAxis={{type: 'linear'}}
+                    totals={{enabled: true}}
+                />
+            </LangProvider>,
+        );
+    }
+
+    test('translates the totals label and the hidden rows count', () => {
+        renderInLanguage('ru');
+
+        expect(screen.getByText('Сумма')).toBeDefined();
+        expect(screen.getByText('Еще 2')).toBeDefined();
     });
 });

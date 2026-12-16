@@ -8,6 +8,7 @@ import type {
     ValueFormat,
 } from '../../../types';
 import {block} from '../../../utils';
+import {i18n} from '../i18n';
 
 import {getBuiltInAggregatedValue, getBuiltInAggregationLabel} from './utils';
 import type {HoveredValue} from './utils';
@@ -22,10 +23,11 @@ export function RowWithAggregation(props: {
     valueFormat?: ValueFormat;
 }) {
     const {aggregation, label, style, valueFormat, values} = props;
+    const {t} = i18n.useTranslation();
     let resultLabel = label;
 
     if (!resultLabel && typeof aggregation === 'string') {
-        resultLabel = getBuiltInAggregationLabel({aggregation});
+        resultLabel = getBuiltInAggregationLabel({aggregation, t});
     }
 
     const resultValue =

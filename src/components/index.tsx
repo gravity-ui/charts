@@ -1,9 +1,9 @@
 import React from 'react';
 
+import {LangProvider} from '@gravity-ui/uikit';
 import type {DebouncedFunc} from 'es-toolkit/compat';
 import debounce from 'es-toolkit/compat/debounce';
 
-import {i18nFactory} from '~core/i18n';
 import {validateData} from '~core/validation';
 
 import '../plugins';
@@ -53,6 +53,12 @@ export type ChartOnResize = (args: {dimensions?: ChartDimentions}) => void;
 
 export interface ChartProps<TItem extends ChartInteractionItem = ChartInteractionItem> {
     data: ChartData<MeaningfulAny, TItem>;
+    /**
+     * Language of the chart's built-in texts, such as the legend and tooltip labels.
+     * @deprecated Use `lang` of `LangProvider` or `Provider` from `@gravity-ui/uikit` instead.
+     * Validation error messages follow the language set with `configure()` from `@gravity-ui/uikit`.
+     * The prop will be removed in the next major version.
+     */
     lang?: string;
     onResize?: ChartOnResize;
     onReady?: ChartOnResize;
@@ -271,34 +277,32 @@ export const Chart = React.forwardRef<ChartRef, ChartProps>(function Chart(props
         }
     }, [dimensions, onResize]);
 
-    React.useEffect(() => {
-        if (lang && i18nFactory.lang !== lang) {
-            i18nFactory.setLang(lang);
-        }
-    }, [lang]);
-
+    // Without `lang` the provider passes the parent language through, so the chart is not
+    // remounted when the deprecated prop is set or unset.
     return (
-        <div
-            ref={ref}
-            style={{
-                width: dimensions?.width || '100%',
-                height: dimensions?.height || '100%',
-                position: 'relative',
-            }}
-        >
-            {Boolean(dimensions?.height && dimensions?.width) && (
-                <ChartInner
-                    ref={innerRef}
-                    chartApi={chartApi}
-                    height={dimensions?.height ?? 0}
-                    width={dimensions?.width ?? 0}
-                    data={data}
-                    onReady={onReady}
-                    onCommitted={handleCommitted}
-                    reflowId={reflowId}
-                    onRenderError={handleRenderError}
-                />
-            )}
-        </div>
+        <LangProvider lang={lang}>
+            <div
+                ref={ref}
+                style={{
+                    width: dimensions?.width || '100%',
+                    height: dimensions?.height || '100%',
+                    position: 'relative',
+                }}
+            >
+                {Boolean(dimensions?.height && dimensions?.width) && (
+                    <ChartInner
+                        ref={innerRef}
+                        chartApi={chartApi}
+                        height={dimensions?.height ?? 0}
+                        width={dimensions?.width ?? 0}
+                        data={data}
+                        onReady={onReady}
+                        onCommitted={handleCommitted}
+                        reflowId={reflowId}
+                        onRenderError={handleRenderError}
+                    />
+                )}
+            </div>
+        </LangProvider>
     );
 }) as ChartComponent;

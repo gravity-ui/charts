@@ -1,4 +1,3 @@
-import {i18n} from '~core/i18n';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipHeader, getTooltipYAxis} from '~core/tooltip/header';
 import {getDefaultTooltipValue} from '~core/tooltip/utils';
@@ -86,12 +85,13 @@ export function getBuiltInAggregatedValue(args: {
 
 export function getBuiltInAggregationLabel(args: {
     aggregation: ChartTooltipTotalsBuiltInAggregation;
+    t: (key: 'label_totals-sum') => string;
 }): string {
-    const {aggregation} = args;
+    const {aggregation, t} = args;
 
     switch (aggregation) {
         case 'sum':
-            return i18n('tooltip', 'label_totals_sum');
+            return t('label_totals-sum');
         default:
             return '';
     }
