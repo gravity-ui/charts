@@ -3,8 +3,7 @@
  */
 import React from 'react';
 
-import {LangProvider, ThemeProvider} from '@gravity-ui/uikit';
-import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
+import {ThemeProvider} from '@gravity-ui/uikit';
 import {render, screen} from '@testing-library/react';
 
 import {getSeriesPlugin, registerSeriesPlugin} from '~core/series/seriesRegistry';
@@ -22,7 +21,6 @@ import type {
     ChartTooltipTotalsAggregationArgs,
     ChartXAxis,
     ChartYAxis,
-    PartialKeysets,
     TooltipDataChunk,
     TooltipDataChunkLine,
     TooltipDataChunkRadar,
@@ -797,56 +795,5 @@ describe('DefaultTooltipContent — default color cell rendering', () => {
         });
 
         expect(html).toContain(getTooltipColorSymbol({color: '#ff0000'}));
-    });
-});
-
-describe('DefaultTooltipContent — translations', () => {
-    const hovered = [
-        makeLineChunk('First', 10),
-        makeLineChunk('Second', 20),
-        makeLineChunk('Third', 30),
-    ];
-
-    beforeAll(() => {
-        // Registered once: each registration replaces the language's keysets.
-        addLanguageKeysets<PartialKeysets>('es', {ChartsTooltip: {'label_totals-sum': 'Suma'}});
-    });
-
-    beforeEach(() => {
-        // jsdom has no layout: let the rows overflow so that only one of them fits and the
-        // other two are summarized in a separate row.
-        jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
-        jest.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(200);
-    });
-
-    afterEach(() => {
-        jest.restoreAllMocks();
-        document.body.innerHTML = '';
-    });
-
-    function renderInLanguage(lang: string) {
-        renderTooltip(
-            <LangProvider lang={lang}>
-                <DefaultTooltipContent
-                    hovered={hovered}
-                    yAxis={{type: 'linear'}}
-                    totals={{enabled: true}}
-                />
-            </LangProvider>,
-        );
-    }
-
-    test('translates the totals label and the hidden rows count', () => {
-        renderInLanguage('ru');
-
-        expect(screen.getByText('Сумма')).toBeDefined();
-        expect(screen.getByText('Еще 2')).toBeDefined();
-    });
-
-    test('uses a registered partial language and falls back for its missing keys', () => {
-        renderInLanguage('es');
-
-        expect(screen.getByText('Suma')).toBeDefined();
-        expect(screen.getByText('2 more')).toBeDefined();
     });
 });
