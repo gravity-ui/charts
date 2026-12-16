@@ -183,6 +183,12 @@ export const Legend = (props: Props) => {
         onError,
     } = props;
     const {t} = i18n.useTranslation();
+    // `t` sets the global language for each call and then restores the one captured at render.
+    // Translated during render, where both are the same: in an effect, a `configure()` call made
+    // since render would be undone.
+    const legendLabel = t('label_legend');
+    const previousPageLabel = t('label_previous-page');
+    const nextPageLabel = t('label_next-page');
     const ref = React.useRef<SVGGElement>(null);
     const onErrorRef = React.useRef(onError);
     onErrorRef.current = onError;
@@ -212,11 +218,6 @@ export const Legend = (props: Props) => {
     React.useEffect(() => {
         let cancelled = false;
         const handleError = onErrorRef.current;
-        // `t` sets the global language for each call and then restores the one captured at
-        // render, so every text is translated here, before the first `await`.
-        const legendLabel = t('label_legend');
-        const previousPageLabel = t('label_previous-page');
-        const nextPageLabel = t('label_next-page');
         onReady?.(false);
         async function prepareLegend() {
             if (!ref.current || !htmlLayout) {
@@ -562,7 +563,9 @@ export const Legend = (props: Props) => {
         htmlLayout,
         tooltipController,
         pageCount,
-        t,
+        legendLabel,
+        previousPageLabel,
+        nextPageLabel,
     ]);
 
     React.useEffect(
