@@ -4,6 +4,7 @@
 import React from 'react';
 
 import {LangProvider, ThemeProvider} from '@gravity-ui/uikit';
+import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
 import {render, screen} from '@testing-library/react';
 
 import {getSeriesPlugin, registerSeriesPlugin} from '~core/series/seriesRegistry';
@@ -21,6 +22,7 @@ import type {
     ChartTooltipTotalsAggregationArgs,
     ChartXAxis,
     ChartYAxis,
+    PartialKeysets,
     TooltipDataChunk,
     TooltipDataChunkLine,
     TooltipDataChunkRadar,
@@ -805,6 +807,11 @@ describe('DefaultTooltipContent — translations', () => {
         makeLineChunk('Third', 30),
     ];
 
+    beforeAll(() => {
+        // Registered once: each registration replaces the language's keysets.
+        addLanguageKeysets<PartialKeysets>('es', {ChartsTooltip: {'label_totals-sum': 'Suma'}});
+    });
+
     beforeEach(() => {
         // jsdom has no layout: let the rows overflow so that only one of them fits and the
         // other two are summarized in a separate row.
@@ -834,5 +841,12 @@ describe('DefaultTooltipContent — translations', () => {
 
         expect(screen.getByText('Сумма')).toBeDefined();
         expect(screen.getByText('Еще 2')).toBeDefined();
+    });
+
+    test('uses a registered partial language and falls back for its missing keys', () => {
+        renderInLanguage('es');
+
+        expect(screen.getByText('Suma')).toBeDefined();
+        expect(screen.getByText('2 more')).toBeDefined();
     });
 });
