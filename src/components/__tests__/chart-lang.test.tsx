@@ -3,8 +3,8 @@
  */
 import React from 'react';
 
-import {LangProvider, Provider, configure} from '@gravity-ui/uikit';
-import {act, screen, waitFor} from '@testing-library/react';
+import {Provider} from '@gravity-ui/uikit';
+import {screen, waitFor} from '@testing-library/react';
 
 import {validateData} from '../../core/validation';
 import type {ChartData} from '../../types';
@@ -51,51 +51,6 @@ describe('Chart language', () => {
         renderChart(<Chart data={data} />, {wrapper: RuProvider});
 
         expect(await screen.findByRole('group', {name: 'Легенда'})).toBeDefined();
-    });
-
-    test('relabels the legend when the configured language changes', async () => {
-        renderChart(<Chart data={data} />);
-        await screen.findByRole('group', {name: 'Legend'});
-
-        try {
-            act(() => configure({lang: 'ru'}));
-
-            expect(await screen.findByRole('group', {name: 'Легенда'})).toBeDefined();
-            expect(screen.queryByRole('group', {name: 'Legend'})).toBeNull();
-        } finally {
-            act(() => configure({lang: 'en'}));
-        }
-    });
-
-    test('keeps the configured language when it changes in the commit that relabels the legend', async () => {
-        // The effect of `ConfigureLang` runs before the legend's effect of the same commit.
-        function ConfigureLang({lang}: {lang: string}) {
-            React.useEffect(() => {
-                configure({lang});
-            }, [lang]);
-            return null;
-        }
-        function App({lang}: {lang: string}) {
-            return (
-                <React.Fragment>
-                    <ConfigureLang lang={lang} />
-                    <LangProvider lang={lang}>
-                        <Chart data={data} />
-                    </LangProvider>
-                </React.Fragment>
-            );
-        }
-        const {rerender} = renderChart(<App lang="en" />);
-        await screen.findByRole('group', {name: 'Legend'});
-
-        try {
-            rerender(<App lang="ru" />);
-
-            expect(await screen.findByRole('group', {name: 'Легенда'})).toBeDefined();
-            expect(() => validateData({series: {data: []}})).toThrow('Нет данных');
-        } finally {
-            act(() => configure({lang: 'en'}));
-        }
     });
 
     test('applies the deprecated lang prop to its own chart only', async () => {

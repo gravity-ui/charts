@@ -25,6 +25,8 @@ import './styles.scss';
 
 const b = block('legend');
 
+type LegendTranslate = ReturnType<(typeof i18n)['useTranslation']>['t'];
+
 interface Props {
     dispatcher: Dispatch<object>;
     chartSeries: PreparedSeries[];
@@ -57,19 +59,9 @@ async function appendPaginator(args: {
     pages: NonNullable<LegendConfig['pagination']>['pages'];
     onArrowClick: (nextPageIndex: number) => void;
     isCurrent: () => boolean;
-    previousPageLabel: string;
-    nextPageLabel: string;
+    t: LegendTranslate;
 }) {
-    const {
-        container,
-        pageIndex,
-        legend,
-        transform,
-        pages,
-        onArrowClick,
-        previousPageLabel,
-        nextPageLabel,
-    } = args;
+    const {container, pageIndex, legend, transform, pages, onArrowClick, t} = args;
     const maxPage = pages.length;
     const paginationCounterText = `${pageIndex + 1}/${maxPage}`;
 
@@ -119,7 +111,10 @@ async function appendPaginator(args: {
             .join('g')
             .attr('data-direction', direction)
             .attr('role', 'button')
-            .attr('aria-label', direction === 'previous' ? previousPageLabel : nextPageLabel)
+            .attr(
+                'aria-label',
+                t(direction === 'previous' ? 'label_previous-page' : 'label_next-page'),
+            )
             .attr('aria-disabled', String(inactive))
             .attr('tabindex', inactive ? -1 : 0)
             .attr('class', b('pagination-arrow', {inactive}))
@@ -183,12 +178,6 @@ export const Legend = (props: Props) => {
         onError,
     } = props;
     const {t} = i18n.useTranslation();
-    // `t` sets the global language for each call and then restores the one captured at render.
-    // Translated during render, where both are the same: in an effect, a `configure()` call made
-    // since render would be undone.
-    const legendLabel = t('label_legend');
-    const previousPageLabel = t('label_previous-page');
-    const nextPageLabel = t('label_next-page');
     const ref = React.useRef<SVGGElement>(null);
     const onErrorRef = React.useRef(onError);
     onErrorRef.current = onError;
@@ -278,7 +267,7 @@ export const Legend = (props: Props) => {
                 .join('div')
                 .attr('data-legend', 1)
                 .attr('role', 'group')
-                .attr('aria-label', legendLabel)
+                .attr('aria-label', t('label_legend'))
                 .style('position', 'absolute')
                 .style('width', null)
                 .style('height', null)
@@ -287,7 +276,7 @@ export const Legend = (props: Props) => {
             const htmlContainer = htmlSelection.empty() ? null : htmlSelection;
             svgElement
                 .attr('role', htmlContainer ? null : 'group')
-                .attr('aria-label', htmlContainer ? null : legendLabel);
+                .attr('aria-label', htmlContainer ? null : t('label_legend'));
 
             if (legend.clipContent) {
                 const clipId = getUniqId();
@@ -400,8 +389,7 @@ export const Legend = (props: Props) => {
                         pages: pagination.pages,
                         onArrowClick: (pageIndex) =>
                             setPaginationState((state) => ({...state, pageIndex})),
-                        previousPageLabel,
-                        nextPageLabel,
+                        t,
                     });
                     if (!paginator || cancelled) return;
                     if (pageFocus && !focusableItems.length) {
@@ -563,9 +551,7 @@ export const Legend = (props: Props) => {
         htmlLayout,
         tooltipController,
         pageCount,
-        legendLabel,
-        previousPageLabel,
-        nextPageLabel,
+        t,
     ]);
 
     React.useEffect(
