@@ -1,4 +1,3 @@
-import {i18n} from '~core/i18n';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -6,6 +5,7 @@ import type {
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 
@@ -75,7 +75,7 @@ export const piePlugin = defineSeriesPlugin<{
                 if (typeof value !== 'number' && value !== null) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('error', 'label_invalid-pie-data-value'),
+                        message: i18n('label_invalid-pie-data-value'),
                     });
                 }
             });

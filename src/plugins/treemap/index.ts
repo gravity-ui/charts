@@ -1,4 +1,3 @@
-import {i18n} from '~core/i18n';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -6,6 +5,7 @@ import type {
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {validateOpacity} from '../opacity';
@@ -66,7 +66,7 @@ function validateTreemapData(series: TreemapSeries) {
         if (parentIds[idOrName] && typeof d.value === 'number') {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-treemap-redundant-value', {
+                message: i18n('label_invalid-treemap-redundant-value', {
                     id: d.id,
                     name: d.name,
                 }),
@@ -76,7 +76,7 @@ function validateTreemapData(series: TreemapSeries) {
         if (!parentIds[idOrName] && typeof d.value !== 'number') {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-treemap-missing-value', {
+                message: i18n('label_invalid-treemap-missing-value', {
                     id: d.id,
                     name: d.name,
                 }),

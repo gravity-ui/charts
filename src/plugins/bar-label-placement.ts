@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n';
+import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
 
@@ -27,7 +27,7 @@ export function validateBarLabelPlacement(options?: BarSeriesDataLabelPlacementO
     ) {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-series-property', {
+            message: i18n('label_invalid-series-property', {
                 key: 'dataLabels.placement',
                 values: 'auto or a nonempty array of outside, inside-end, inside-center',
             }),
@@ -36,7 +36,7 @@ export function validateBarLabelPlacement(options?: BarSeriesDataLabelPlacementO
     if (placementFallback !== undefined && !['show', 'hide'].includes(placementFallback)) {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-series-property', {
+            message: i18n('label_invalid-series-property', {
                 key: 'dataLabels.placementFallback',
                 values: 'show, hide',
             }),

@@ -1,4 +1,5 @@
-import {i18nFactory} from '~core/i18n';
+import {configure} from '@gravity-ui/uikit';
+
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -46,13 +47,13 @@ test.each([
         {...area({type: 'monotone'}), name: 'Online', data: [{x: 0, y: 10}]},
         {...area({type: 'step'}), name: 'Retail', data: [{x: 0, y: 20}]},
     ];
-    i18nFactory.setLang(language);
+    configure({lang: language});
     try {
         expect(() => validateData({series: {data}})).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA, message}),
         );
     } finally {
-        i18nFactory.setLang('en');
+        configure({lang: 'en'});
     }
 });
 

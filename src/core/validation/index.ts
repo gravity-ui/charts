@@ -4,10 +4,10 @@ import type {ChartData, ChartInteractionItem, ChartTooltip, MeaningfulAny} from 
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../constants';
-import {i18n} from '../i18n';
 import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
+import {i18n} from './i18n';
 import {validateAxes} from './validate-axes';
 
 type GetTypeOfResult = ReturnType<typeof getTypeOf>;
@@ -35,7 +35,7 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
             if (!AVAILABLE_TOOLTIP_TOTALS_AGGREGATION_TYPES.includes(aggregationType)) {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_invalid-tooltip-totals-aggregation-type'),
+                    message: i18n('label_invalid-tooltip-totals-aggregation-type'),
                 });
             }
 
@@ -45,7 +45,7 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
             ) {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_invalid-tooltip-totals-aggregation-type-str', {
+                    message: i18n('label_invalid-tooltip-totals-aggregation-type-str', {
                         values: AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS,
                     }),
                 });
@@ -65,7 +65,7 @@ export function validateData<TItem extends ChartInteractionItem>(
     ) {
         throw new ChartError({
             code: CHART_ERROR_CODE.NO_DATA,
-            message: i18n('error', 'label_no-data'),
+            message: i18n('label_no-data'),
         });
     }
 
@@ -110,7 +110,7 @@ export function validateData<TItem extends ChartInteractionItem>(
         if (!hasSeriesPlugin(series.type)) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-series-type', {
+                message: i18n('label_invalid-series-type', {
                     types: getRegisteredSeriesTypes().join(', '),
                 }),
             });

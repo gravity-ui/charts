@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n';
+import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
 import type {BarXSeries, BarYSeries, ChartSeries} from '../types';
@@ -26,7 +26,7 @@ export function validateBarGrouping(args: {
         if (previous && (previous.grouping ?? true) !== grouping) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_inconsistent-stack-grouping', {
+                message: i18n('label_inconsistent-stack-grouping', {
                     firstSeries: previous.name,
                     secondSeries: bar.name,
                 }),

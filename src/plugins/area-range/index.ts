@@ -1,4 +1,3 @@
-import {i18n} from '~core/i18n';
 import type {DomainAxis} from '~core/series/axis-contract';
 import {getDomainPoints} from '~core/series/domain-points';
 import type {
@@ -15,6 +14,7 @@ import {
     validateSeriesColor,
     validateXYSeries,
 } from '~core/validation/helpers';
+import {i18n} from '~core/validation/i18n';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
@@ -80,7 +80,7 @@ export const areaRangePlugin = defineSeriesPlugin<{
             ) {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_invalid-area-range-bounds', {
+                    message: i18n('label_invalid-area-range-bounds', {
                         seriesName: series.name,
                     }),
                 });

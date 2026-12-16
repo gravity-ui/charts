@@ -1,7 +1,7 @@
 import isEqual from 'es-toolkit/compat/isEqual';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
-import {i18n} from '~core/i18n';
+import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
 import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../types';
@@ -15,7 +15,7 @@ function validateStackLabelsAggregation(aggregation: StackLabelsOptions['aggrega
 
     throw new ChartError({
         code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('error', 'label_invalid-series-property', {
+        message: i18n('label_invalid-series-property', {
             key: 'stackLabels.aggregation',
             values: 'sum or a function',
         }),
@@ -27,7 +27,7 @@ function validateStackLabelsMode(mode: StackLabelsOptions['mode']) {
 
     throw new ChartError({
         code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('error', 'label_invalid-series-property', {
+        message: i18n('label_invalid-series-property', {
             key: 'stackLabels.mode',
             values: 'perSign or allSigns',
         }),
@@ -78,7 +78,7 @@ export function validateStackLabelsOptions(args: {
         if (previous && !isEqual(previous.options, resolved)) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_inconsistent-stack-labels-options', {
+                message: i18n('label_inconsistent-stack-labels-options', {
                     firstSeries: previous.name,
                     secondSeries: stacked.name,
                 }),

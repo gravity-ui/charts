@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n';
+import {i18n} from '~core/validation/i18n';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 
@@ -16,7 +16,7 @@ interface ValidateInterpolationArgs {
 function throwInvalidSeriesProperty(key: string, values: string | string[]): never {
     throw new ChartError({
         code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('error', 'label_invalid-series-property', {key, values}),
+        message: i18n('label_invalid-series-property', {key, values}),
     });
 }
 

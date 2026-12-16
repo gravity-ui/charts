@@ -1,7 +1,8 @@
+import {configure} from '@gravity-ui/uikit';
+
 import {validateData} from '../';
 import type {ChartError} from '../../../libs';
 import {CHART_ERROR_CODE} from '../../../libs';
-import {i18nFactory} from '../../i18n';
 import type {ChartData, ChartLegend} from '../../types';
 import {PIE_SERIES, XY_SERIES} from '../__mocks__';
 
@@ -237,7 +238,7 @@ describe('validation/validateData', () => {
                 },
             };
 
-            i18nFactory.setLang(language);
+            configure({lang: language});
 
             try {
                 expect(() => validateData(data)).toThrow(
@@ -251,7 +252,7 @@ describe('validation/validateData', () => {
                     }),
                 );
             } finally {
-                i18nFactory.setLang('en');
+                configure({lang: 'en'});
             }
         });
     });
