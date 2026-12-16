@@ -1,6 +1,6 @@
 # Localization
 
-A chart has a few built-in texts: the accessible names of the legend and its page buttons, the label of the tooltip totals row, and the tooltip row that counts hovered items that do not fit. They ship in English and Russian.
+A chart has a few built-in texts: the accessible names of the legend and its page buttons, the label of the tooltip totals row, the tooltip row that counts hovered items that do not fit, and the error messages for invalid chart data. They ship in English and Russian.
 
 The chart takes the language of these texts from `@gravity-ui/uikit`, the same way uikit components do. You can switch the language, add your own language, or change the built-in texts.
 
@@ -23,27 +23,7 @@ import {Chart} from '@gravity-ui/charts';
 </Provider>;
 ```
 
-When no provider sets `lang` or `fallbackLang`, the chart uses the language set with `configure()`. Charts on the page re-render when it changes.
-
-```ts
-import {configure} from '@gravity-ui/uikit';
-
-configure({lang: 'ru'});
-```
-
-{% note info %}
-
-Error messages for invalid chart data always use the `configure()` language. `Provider` and `LangProvider` do not change them.
-
-{% endnote %}
-
-A text that is missing in the chosen language is taken from the fallback language, `'en'` by default. Set it where you set the language: with `configure({fallbackLang})`, or with `fallbackLang` on the provider that sets `lang`.
-
-{% note info %}
-
-A provider that sets `lang` or `fallbackLang` takes both values from its own props, then from a parent provider, otherwise `'en'`, never from `configure()`. So `fallbackLang` on a provider also fixes the chart language: when you use `configure()`, set the fallback language there too.
-
-{% endnote %}
+A text that is missing in the chosen language is taken from the fallback language, `'en'` by default. Set it with `fallbackLang` on the provider that sets `lang`.
 
 ## Add a language
 
@@ -66,7 +46,7 @@ addLanguageKeysets<PartialKeysets>('es', {
 });
 ```
 
-Then set `lang="es"` on a provider, or call `configure({lang: 'es'})`. Keys you leave out are shown in the fallback language.
+Then set `lang="es"` on a provider. Keys you leave out are shown in the fallback language.
 
 ### Built-in texts
 
@@ -130,5 +110,3 @@ import {LangProvider} from '@gravity-ui/uikit';
 ```
 
 To change the language of every chart and uikit component, set `lang` on your app's `Provider` instead.
-
-The prop also changed the language of error messages for invalid chart data. `LangProvider` and `Provider` do not: set that language with `configure({lang})`.
