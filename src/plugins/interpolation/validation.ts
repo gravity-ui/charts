@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n/errors';
+import type {ErrorsTranslate} from '~core/i18n/errors';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 
@@ -11,16 +11,21 @@ interface ValidatableSeries {
 
 interface ValidateInterpolationArgs {
     series: ValidatableSeries;
+    t: ErrorsTranslate;
 }
 
-function throwInvalidSeriesProperty(key: string, values: string | string[]): never {
+function throwInvalidSeriesProperty(
+    key: string,
+    values: string | string[],
+    t: ErrorsTranslate,
+): never {
     throw new ChartError({
         code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('label_invalid-series-property', {key, values}),
+        message: t('label_invalid-series-property', {key, values}),
     });
 }
 
-export function validateInterpolation({series}: ValidateInterpolationArgs) {
+export function validateInterpolation({series, t}: ValidateInterpolationArgs) {
     const {interpolation} = series;
     if (interpolation === undefined) {
         return;
@@ -31,7 +36,7 @@ export function validateInterpolation({series}: ValidateInterpolationArgs) {
         interpolation === null ||
         Array.isArray(interpolation)
     ) {
-        throwInvalidSeriesProperty('interpolation.type', AVAILABLE_INTERPOLATION_TYPES);
+        throwInvalidSeriesProperty('interpolation.type', AVAILABLE_INTERPOLATION_TYPES, t);
     }
 
     const {type, tension, position} = interpolation as {
@@ -40,7 +45,7 @@ export function validateInterpolation({series}: ValidateInterpolationArgs) {
         position?: unknown;
     };
     if (typeof type !== 'string' || !AVAILABLE_INTERPOLATION_TYPES.includes(type)) {
-        throwInvalidSeriesProperty('interpolation.type', AVAILABLE_INTERPOLATION_TYPES);
+        throwInvalidSeriesProperty('interpolation.type', AVAILABLE_INTERPOLATION_TYPES, t);
     }
 
     if (
@@ -48,7 +53,7 @@ export function validateInterpolation({series}: ValidateInterpolationArgs) {
         tension !== undefined &&
         (typeof tension !== 'number' || !Number.isFinite(tension) || tension < 0 || tension > 1)
     ) {
-        throwInvalidSeriesProperty('interpolation.tension', '0 ≤ tension ≤ 1');
+        throwInvalidSeriesProperty('interpolation.tension', '0 ≤ tension ≤ 1', t);
     }
 
     if (
@@ -56,6 +61,6 @@ export function validateInterpolation({series}: ValidateInterpolationArgs) {
         position !== undefined &&
         (typeof position !== 'string' || !AVAILABLE_STEP_POSITIONS.includes(position))
     ) {
-        throwInvalidSeriesProperty('interpolation.position', AVAILABLE_STEP_POSITIONS);
+        throwInvalidSeriesProperty('interpolation.position', AVAILABLE_STEP_POSITIONS, t);
     }
 }

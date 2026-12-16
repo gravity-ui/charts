@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n/errors';
+import type {ErrorsTranslate} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -48,7 +48,7 @@ function renderShapes({
     return renderTreemap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
-function validateTreemapData(series: TreemapSeries) {
+function validateTreemapData(series: TreemapSeries, t: ErrorsTranslate) {
     const parentIds: Record<string, boolean> = {};
     series.data.forEach((d) => {
         if (d.parentId && !parentIds[d.parentId]) {
@@ -56,7 +56,7 @@ function validateTreemapData(series: TreemapSeries) {
         }
     });
     series.data.forEach((d) => {
-        validateOpacity(d.opacity, 'data.opacity');
+        validateOpacity(d.opacity, 'data.opacity', t);
 
         let idOrName = d.id;
         if (!idOrName) {
@@ -66,7 +66,7 @@ function validateTreemapData(series: TreemapSeries) {
         if (parentIds[idOrName] && typeof d.value === 'number') {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('label_invalid-treemap-redundant-value', {
+                message: t('label_invalid-treemap-redundant-value', {
                     id: d.id,
                     name: d.name,
                 }),
@@ -76,7 +76,7 @@ function validateTreemapData(series: TreemapSeries) {
         if (!parentIds[idOrName] && typeof d.value !== 'number') {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('label_invalid-treemap-missing-value', {
+                message: t('label_invalid-treemap-missing-value', {
                     id: d.id,
                     name: d.name,
                 }),
@@ -96,7 +96,7 @@ export const treemapPlugin = defineSeriesPlugin<{
     type: 'treemap',
     series: {
         optionsDefaults: treemapDefaults,
-        validate: ({series, allSeries}) => {
+        validate: ({series, allSeries, t}) => {
             const treemapCount = allSeries.filter((s) => s.type === 'treemap').length;
             if (treemapCount > 1) {
                 throw new ChartError({
@@ -106,7 +106,7 @@ export const treemapPlugin = defineSeriesPlugin<{
                 });
             }
 
-            validateTreemapData(series);
+            validateTreemapData(series, t);
         },
         prepare: ({series, seriesOptions, legend, colorScale}) =>
             prepareTreemap({series, seriesOptions, legend, colorScale}),

@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n/errors';
+import type {ErrorsTranslate} from '~core/i18n/errors';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
 import type {BarXSeries, BarYSeries, ChartSeries} from '../types';
@@ -9,8 +9,9 @@ export function validateBarGrouping(args: {
     series: BarSeries;
     allSeries: readonly ChartSeries[];
     getStackKey: (series: BarSeries) => string;
+    t: ErrorsTranslate;
 }) {
-    const {series, allSeries, getStackKey} = args;
+    const {series, allSeries, getStackKey, t} = args;
     // Check the collection once per plugin, including initially hidden series.
     if (allSeries.find((item) => item.type === series.type) !== series) return;
 
@@ -26,7 +27,7 @@ export function validateBarGrouping(args: {
         if (previous && (previous.grouping ?? true) !== grouping) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('label_inconsistent-stack-grouping', {
+                message: t('label_inconsistent-stack-grouping', {
                     firstSeries: previous.name,
                     secondSeries: bar.name,
                 }),

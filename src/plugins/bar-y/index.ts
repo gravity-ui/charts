@@ -106,25 +106,30 @@ export const barYPlugin = defineSeriesPlugin<{
     type: 'bar-y',
     series: {
         optionsDefaults: barYDefaults,
-        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
-            validateBarLabelPlacement(series.dataLabels);
-            validateBarPadding(series.barPadding);
-            validateBarMaxWidth(series.barMaxWidth);
-            validateBarOpacity(series.opacity, 'opacity');
-            validateBarOpacity(seriesOptions?.['bar-y']?.opacity, 'series.options.bar-y.opacity');
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis, t}) => {
+            validateBarLabelPlacement(series.dataLabels, t);
+            validateBarPadding(series.barPadding, t);
+            validateBarMaxWidth(series.barMaxWidth, t);
+            validateBarOpacity(series.opacity, 'opacity', t);
+            validateBarOpacity(
+                seriesOptions?.['bar-y']?.opacity,
+                'series.options.bar-y.opacity',
+                t,
+            );
             series.data.forEach((point, index) => {
-                validateBarOpacity(point.opacity, `data[${index}].opacity`);
+                validateBarOpacity(point.opacity, `data[${index}].opacity`, t);
             });
             validateStackLabelsOptions({
                 series,
                 allSeries,
                 options: seriesOptions?.['bar-y']?.stackLabels,
+                t,
             });
-            validateAxisPlotValues({series, xAxis, yAxis});
-            validateXYSeries({series, xAxis, yAxis});
-            validateStacking({series});
-            validateBarGrouping({series, allSeries, getStackKey: getSeriesStackId});
-            validatePercentStackingValues({series, valueKey: 'x', valueAxisType: xAxis?.type});
+            validateAxisPlotValues({series, xAxis, yAxis, t});
+            validateXYSeries({series, xAxis, yAxis, t});
+            validateStacking({series, t});
+            validateBarGrouping({series, allSeries, getStackKey: getSeriesStackId, t});
+            validatePercentStackingValues({series, valueKey: 'x', valueAxisType: xAxis?.type, t});
         },
         prepare: prepareBarYSeries,
     },

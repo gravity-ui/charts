@@ -1,3 +1,4 @@
+import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
@@ -24,7 +25,7 @@ describe('waterfall series count', () => {
         {scenario: 'adjacent', series: [income, expenses]},
         {scenario: 'separated by a line series', series: [income, target, expenses]},
     ])('rejects two waterfall series that are $scenario', ({series}) => {
-        expect(() => validateData({series: {data: series}})).toThrow(
+        expect(() => validateData({series: {data: series}}, t)).toThrow(
             expect.objectContaining({
                 code: CHART_ERROR_CODE.INVALID_DATA,
                 message: 'A chart supports at most one waterfall series',
@@ -33,7 +34,7 @@ describe('waterfall series count', () => {
     });
 
     test('accepts a single waterfall series alongside a line series', () => {
-        expect(() => validateData({series: {data: [income, target]}})).not.toThrow();
+        expect(() => validateData({series: {data: [income, target]}}, t)).not.toThrow();
     });
 });
 
@@ -45,7 +46,7 @@ function validateConnectors(connectors: unknown) {
         // Exercise runtime input that does not necessarily conform to the public type.
         connectors: connectors as WaterfallSeries['connectors'],
     };
-    validateData({series: {data: [series]}});
+    validateData({series: {data: [series]}}, t);
 }
 
 describe('waterfall connector validation', () => {
@@ -94,7 +95,7 @@ describe('waterfall subtotals', () => {
         {subtotal: {dataLabels: {format: 'number'}}},
     ])('rejects invalid declarations: %j', (options) => {
         const series = {type: 'waterfall', name: 'Balance', data: [{y: 1}], ...options};
-        expect(() => validateData({series: {data: [series as WaterfallSeries]}})).toThrow(
+        expect(() => validateData({series: {data: [series as WaterfallSeries]}}, t)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -115,7 +116,7 @@ describe('waterfall subtotals', () => {
                     : {tooltip: {valueFormat: format}},
         };
 
-        expect(() => validateData({series: {data: [series]}})).toThrow(
+        expect(() => validateData({series: {data: [series]}}, t)).toThrow(
             expect.objectContaining({
                 code: CHART_ERROR_CODE.INVALID_DATA,
                 message: `waterfall.subtotal.${path}.precision must be "auto" or an integer from 0 to 20`,
@@ -133,7 +134,7 @@ describe('waterfall subtotals', () => {
                 subtotal: {dataLabels: {format: {type: 'number', precision}}},
             };
 
-            expect(() => validateData({series: {data: [series]}})).not.toThrow();
+            expect(() => validateData({series: {data: [series]}}, t)).not.toThrow();
         },
     );
 
@@ -173,7 +174,7 @@ describe('waterfall subtotals', () => {
                 : {dataLabels: {format}},
         };
 
-        expect(() => validateData({series: {data: [series]}})).toThrow(
+        expect(() => validateData({series: {data: [series]}}, t)).toThrow(
             expect.objectContaining({
                 code: CHART_ERROR_CODE.INVALID_DATA,
                 message: expect.stringContaining(`waterfall.subtotal.${path} must`),
@@ -200,7 +201,7 @@ describe('waterfall subtotals', () => {
             },
         };
 
-        expect(() => validateData({series: {data: [series]}})).not.toThrow();
+        expect(() => validateData({series: {data: [series]}}, t)).not.toThrow();
     });
 
     test.each([
@@ -222,6 +223,6 @@ describe('waterfall subtotals', () => {
             subtotal: {dataLabels: {format: {type: 'number', units, lang: 'en-GB'}}},
         };
 
-        expect(() => validateData({series: {data: [series]}})).not.toThrow();
+        expect(() => validateData({series: {data: [series]}}, t)).not.toThrow();
     });
 });

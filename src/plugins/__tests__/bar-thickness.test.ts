@@ -3,6 +3,7 @@
 import {scaleLinear, scaleOrdinal} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
+import {i18n as t} from '~core/i18n/errors';
 import type {PreparedSplit} from '~core/layout/split-types';
 import {getPreparedOptions} from '~core/series/prepare-options';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
@@ -106,12 +107,15 @@ test.each([{barMaxWidth: 0.5}, {barMaxWidth: Infinity}, {barPadding: -1}, {barPa
     'rejects invalid x-range sizing options %j',
     (options) => {
         expect(() =>
-            validateData({
-                series: {
-                    options: {'x-range': options},
-                    data: [{type: 'x-range', name: 'Task', data: [{x0: 1, x1: 3, y: 1}]}],
+            validateData(
+                {
+                    series: {
+                        options: {'x-range': options},
+                        data: [{type: 'x-range', name: 'Task', data: [{x0: 1, x1: 3, y: 1}]}],
+                    },
                 },
-            }),
+                t,
+            ),
         ).toThrow(/barMaxWidth|barPadding/);
     },
 );

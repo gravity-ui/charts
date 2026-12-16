@@ -4,7 +4,7 @@ import type {ChartData, ChartInteractionItem, ChartTooltip, MeaningfulAny} from 
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../constants';
-import {i18n} from '../i18n/errors';
+import type {ErrorsTranslate} from '../i18n/errors';
 import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
@@ -21,7 +21,7 @@ const AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS = Object.values(
 );
 const AVAILABLE_TOOLTIP_TOTALS_AGGREGATION_TYPES: GetTypeOfResult[] = ['function', 'string'];
 
-function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
+function validateTooltip({tooltip, t}: {tooltip?: ChartTooltip; t: ErrorsTranslate}) {
     if (!tooltip) {
         return;
     }
@@ -35,7 +35,7 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
             if (!AVAILABLE_TOOLTIP_TOTALS_AGGREGATION_TYPES.includes(aggregationType)) {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('label_invalid-tooltip-totals-aggregation-type'),
+                    message: t('label_invalid-tooltip-totals-aggregation-type'),
                 });
             }
 
@@ -45,7 +45,7 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
             ) {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('label_invalid-tooltip-totals-aggregation-type-str', {
+                    message: t('label_invalid-tooltip-totals-aggregation-type-str', {
                         values: AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS,
                     }),
                 });
@@ -55,7 +55,8 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
 }
 
 export function validateData<TItem extends ChartInteractionItem>(
-    data?: ChartData<MeaningfulAny, TItem>,
+    data: ChartData<MeaningfulAny, TItem> | undefined,
+    t: ErrorsTranslate,
 ) {
     if (
         isEmpty(data) ||
@@ -65,7 +66,7 @@ export function validateData<TItem extends ChartInteractionItem>(
     ) {
         throw new ChartError({
             code: CHART_ERROR_CODE.NO_DATA,
-            message: i18n('label_no-data'),
+            message: t('label_no-data'),
         });
     }
 
@@ -96,8 +97,8 @@ export function validateData<TItem extends ChartInteractionItem>(
         });
     }
 
-    validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
-    validateTooltip({tooltip: data.tooltip});
+    validateAxes({xAxis: data.xAxis, yAxis: data.yAxis}, t);
+    validateTooltip({tooltip: data.tooltip, t});
 
     if (data.series.data.some((s) => isEmpty(s.data))) {
         throw new ChartError({
@@ -110,7 +111,7 @@ export function validateData<TItem extends ChartInteractionItem>(
         if (!hasSeriesPlugin(series.type)) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('label_invalid-series-type', {
+                message: t('label_invalid-series-type', {
                     types: getRegisteredSeriesTypes().join(', '),
                 }),
             });
@@ -122,6 +123,7 @@ export function validateData<TItem extends ChartInteractionItem>(
             seriesOptions: data.series.options,
             xAxis: data.xAxis,
             yAxis: data.yAxis,
+            t,
         });
     });
 }

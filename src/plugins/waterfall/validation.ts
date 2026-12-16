@@ -15,7 +15,11 @@ function invalid(message: string): never {
     throw new ChartError({code: CHART_ERROR_CODE.INVALID_DATA, message: `waterfall.${message}`});
 }
 
-export function validateWaterfallSeries({series, allSeries}: ValidateSeriesArgs<WaterfallSeries>) {
+export function validateWaterfallSeries({
+    series,
+    allSeries,
+    t,
+}: ValidateSeriesArgs<WaterfallSeries>) {
     const waterfallCount = allSeries.filter((item) => item.type === 'waterfall').length;
     if (waterfallCount > 1) {
         throw new ChartError({
@@ -24,7 +28,7 @@ export function validateWaterfallSeries({series, allSeries}: ValidateSeriesArgs<
         });
     }
 
-    validateBarLabelPlacement(series.dataLabels);
+    validateBarLabelPlacement(series.dataLabels, t);
     validateEnabled(series.connectors, 'waterfall.connectors');
 
     const {subtotal} = series;

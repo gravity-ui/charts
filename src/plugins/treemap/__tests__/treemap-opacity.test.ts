@@ -1,3 +1,4 @@
+import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -19,11 +20,11 @@ function config(opacity: unknown): ChartData {
 
 describe('treemap point opacity', () => {
     test.each([undefined, 0, 0.5, 1])('accepts %s', (opacity) => {
-        expect(() => validateData(config(opacity))).not.toThrow();
+        expect(() => validateData(config(opacity), t)).not.toThrow();
     });
 
     test.each([-1, 2, NaN, Infinity, -Infinity, null, '0.5'])('rejects %s', (opacity) => {
-        expect(() => validateData(config(opacity))).toThrow(
+        expect(() => validateData(config(opacity), t)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });

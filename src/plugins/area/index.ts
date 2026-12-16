@@ -1,4 +1,3 @@
-import {i18n} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -53,30 +52,32 @@ export const areaPlugin = defineSeriesPlugin<{
     type: 'area',
     series: {
         optionsDefaults: areaDefaults,
-        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
-            validateAreaInterpolation(series, allSeries);
-            validateOpacity(seriesOptions?.area?.opacity, 'series.options.area.opacity');
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis, t}) => {
+            validateAreaInterpolation(series, allSeries, t);
+            validateOpacity(seriesOptions?.area?.opacity, 'series.options.area.opacity', t);
             validateStackLabelsOptions({
                 series,
                 allSeries,
                 options: seriesOptions?.area?.stackLabels,
+                t,
             });
-            validateAxisPlotValues({series, xAxis, yAxis});
-            validateSeriesColor({color: series.color, seriesName: series.name});
-            validateSeriesColor({color: series.fillColor, seriesName: series.name});
-            validateXYSeries({series, xAxis, yAxis});
-            validateStacking({series});
+            validateAxisPlotValues({series, xAxis, yAxis, t});
+            validateSeriesColor({color: series.color, seriesName: series.name, t});
+            validateSeriesColor({color: series.fillColor, seriesName: series.name, t});
+            validateXYSeries({series, xAxis, yAxis, t});
+            validateStacking({series, t});
             validatePercentStackingValues({
                 series,
                 valueKey: 'y',
                 valueAxisType: yAxis?.[series.yAxis ?? 0]?.type,
+                t,
             });
 
             const isStacking = ['normal', 'percent'].includes(series.stacking as string);
             if (isStacking && series.nullMode === 'connect') {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('label_stacking-area-connect-null-mode'),
+                    message: t('label_stacking-area-connect-null-mode'),
                 });
             }
         },

@@ -1,4 +1,3 @@
-import {i18n} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -70,12 +69,12 @@ export const piePlugin = defineSeriesPlugin<{
     type: 'pie',
     series: {
         optionsDefaults: pieDefaults,
-        validate: ({series}) => {
+        validate: ({series, t}) => {
             series.data.forEach(({value}) => {
                 if (typeof value !== 'number' && value !== null) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('label_invalid-pie-data-value'),
+                        message: t('label_invalid-pie-data-value'),
                     });
                 }
             });

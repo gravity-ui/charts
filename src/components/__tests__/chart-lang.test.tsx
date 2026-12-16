@@ -6,7 +6,6 @@ import React from 'react';
 import {Provider} from '@gravity-ui/uikit';
 import {screen, waitFor} from '@testing-library/react';
 
-import {validateData} from '../../core/validation';
 import type {ChartData} from '../../types';
 import {Chart} from '../index';
 
@@ -27,6 +26,8 @@ const data: ChartData = {
     },
     legend: {enabled: true},
 };
+
+const noData: ChartData = {series: {data: []}};
 
 function RuProvider({children}: {children: React.ReactNode}) {
     return (
@@ -67,6 +68,30 @@ describe('Chart language', () => {
                 screen.getByRole('group', {name: 'Legend'}),
             ]),
         );
-        expect(() => validateData({series: {data: []}})).toThrow('No data');
+    });
+
+    describe('error messages', () => {
+        beforeEach(() => {
+            // React reports the error thrown during render.
+            jest.spyOn(console, 'error').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        test('are in English by default', () => {
+            expect(() => renderChart(<Chart data={noData} />)).toThrow('No data');
+        });
+
+        test('follow the language of the uikit Provider', () => {
+            expect(() => renderChart(<Chart data={noData} />, {wrapper: RuProvider})).toThrow(
+                'Нет данных',
+            );
+        });
+
+        test('follow the deprecated lang prop', () => {
+            expect(() => renderChart(<Chart data={noData} lang="ru" />)).toThrow('Нет данных');
+        });
     });
 });

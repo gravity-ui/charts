@@ -1,3 +1,4 @@
+import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
@@ -15,13 +16,13 @@ describe.each(['bar-x', 'bar-y'] as const)('%s width limit validation', (type) =
     }
 
     test.each([undefined, 1, 1.5, 30, 1000])('accepts %s', (width) => {
-        expect(() => validateData(config(width))).not.toThrow();
+        expect(() => validateData(config(width), t)).not.toThrow();
     });
 
     test.each([null, -1, 0, 0.5, NaN, Infinity, -Infinity, '30', '30px', '50%', false, {}, []])(
         'rejects %s',
         (width) => {
-            expect(() => validateData(config(width))).toThrow(
+            expect(() => validateData(config(width), t)).toThrow(
                 expect.objectContaining({
                     code: CHART_ERROR_CODE.INVALID_DATA,
                     message: expect.stringContaining('barMaxWidth'),
@@ -33,6 +34,6 @@ describe.each(['bar-x', 'bar-y'] as const)('%s width limit validation', (type) =
     test.each([-1, 0, 0.5])('preserves legacy shared option validation for %s', (width) => {
         const data = config(undefined);
         data.series.options = {[type]: {barMaxWidth: width}};
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, t)).not.toThrow();
     });
 });

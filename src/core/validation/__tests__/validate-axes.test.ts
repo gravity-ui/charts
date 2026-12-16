@@ -1,6 +1,7 @@
 import type {ChartError} from '../../../libs';
 import {CHART_ERROR_CODE} from '../../../libs';
 import {DASH_STYLE} from '../../constants';
+import {i18n as t} from '../../i18n/errors';
 import {validateAxes} from '../validate-axes';
 
 type Args = Parameters<typeof validateAxes>[0];
@@ -11,10 +12,13 @@ describe('validation/validateAxes', () => {
 
     test.each(validGridDashStyles)('accepts grid dash style %s on X and Y axes', (dashStyle) => {
         expect(() =>
-            validateAxes({
-                xAxis: {grid: {dashStyle}},
-                yAxis: [{grid: {dashStyle}}, {grid: {dashStyle}}],
-            }),
+            validateAxes(
+                {
+                    xAxis: {grid: {dashStyle}},
+                    yAxis: [{grid: {dashStyle}}, {grid: {dashStyle}}],
+                },
+                t,
+            ),
         ).not.toThrow();
     });
 
@@ -28,7 +32,7 @@ describe('validation/validateAxes', () => {
             ];
 
             for (const args of invalidAxes) {
-                expect(() => validateAxes(args as Args)).toThrow(
+                expect(() => validateAxes(args as Args, t)).toThrow(
                     expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
                 );
             }
@@ -41,7 +45,7 @@ describe('validation/validateAxes', () => {
             let error: ChartError | null = null;
 
             try {
-                validateAxes(data as Args);
+                validateAxes(data as Args, t);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -57,13 +61,13 @@ describe('validation/validateAxes', () => {
             let yAxisError: ChartError | null = null;
 
             try {
-                validateAxes({xAxis: {labels: {html: html as boolean}}});
+                validateAxes({xAxis: {labels: {html: html as boolean}}}, t);
             } catch (e) {
                 xAxisError = e as ChartError;
             }
 
             try {
-                validateAxes({yAxis: [{labels: {html: html as boolean}}]});
+                validateAxes({yAxis: [{labels: {html: html as boolean}}]}, t);
             } catch (e) {
                 yAxisError = e as ChartError;
             }
@@ -82,7 +86,7 @@ describe('validation/validateAxes', () => {
             let error: ChartError | null = null;
 
             try {
-                validateAxes(args);
+                validateAxes(args, t);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -126,7 +130,7 @@ describe('validation/validateAxes', () => {
         let error: ChartError | null = null;
 
         try {
-            validateAxes(args);
+            validateAxes(args, t);
         } catch (e) {
             error = e as ChartError;
         }
@@ -139,7 +143,7 @@ describe('validation/validateAxes', () => {
             let error: ChartError | null = null;
 
             try {
-                validateAxes(args);
+                validateAxes(args, t);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -177,7 +181,7 @@ describe('validation/validateAxes', () => {
             let error: ChartError | null = null;
 
             try {
-                validateAxes(args);
+                validateAxes(args, t);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -208,7 +212,7 @@ describe('validation/validateAxes', () => {
         let error: ChartError | null = null;
 
         try {
-            validateAxes(args);
+            validateAxes(args, t);
         } catch (e) {
             error = e as ChartError;
         }
@@ -246,7 +250,7 @@ describe('validation/validateAxes', () => {
         let error: ChartError | null = null;
 
         try {
-            validateAxes(args);
+            validateAxes(args, t);
         } catch (e) {
             error = e as ChartError;
         }

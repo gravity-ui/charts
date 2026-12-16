@@ -3,7 +3,7 @@ import get from 'es-toolkit/compat/get';
 
 import {CHART_ERROR_CODE, ChartError, MAX_NUMBER_FORMAT_PRECISION} from '../../libs';
 import {DEFAULT_AXIS_TYPE} from '../constants';
-import {i18n} from '../i18n/errors';
+import type {ErrorsTranslate} from '../i18n/errors';
 import type {ChartXAxis, ChartYAxis, ValueFormat} from '../types';
 
 function invalid(message: string): never {
@@ -160,8 +160,9 @@ export function validatePercentStackingValues(args: {
     series: PercentStackingValidationSeries;
     valueKey: keyof XYDataPoint;
     valueAxisType?: ChartXAxis['type'];
+    t: ErrorsTranslate;
 }) {
-    const {series, valueKey, valueAxisType} = args;
+    const {series, valueKey, valueAxisType, t} = args;
     if (
         series.stacking === 'percent' &&
         series.data.some((point) => {
@@ -175,7 +176,7 @@ export function validatePercentStackingValues(args: {
     ) {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('label_invalid-percent-stacking-value', {
+            message: t('label_invalid-percent-stacking-value', {
                 key: valueKey,
                 seriesName: series.name,
             }),
@@ -187,15 +188,16 @@ export function validateXYSeries(args: {
     series: XYValidationSeries;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
+    t: ErrorsTranslate;
 }) {
-    const {series, xAxis, yAxis = []} = args;
+    const {series, xAxis, yAxis = [], t} = args;
 
     const yAxisIndex = get(series, 'yAxis', 0);
     const seriesYAxis = yAxis[yAxisIndex];
     if (yAxisIndex !== 0 && typeof seriesYAxis === 'undefined') {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('label_invalid-y-axis-index', {
+            message: t('label_invalid-y-axis-index', {
                 index: yAxisIndex,
                 seriesName: series.name,
             }),
@@ -211,7 +213,7 @@ export function validateXYSeries(args: {
                 if (typeof x !== 'string' && typeof x !== 'number' && x !== null) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('label_invalid-axis-category-data-point', {
+                        message: t('label_invalid-axis-category-data-point', {
                             key: 'x',
                             seriesName: series.name,
                         }),
@@ -224,7 +226,7 @@ export function validateXYSeries(args: {
                 if (typeof x !== 'number') {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('label_invalid-axis-datetime-data-point', {
+                        message: t('label_invalid-axis-datetime-data-point', {
                             key: 'x',
                             seriesName: series.name,
                         }),
@@ -238,7 +240,7 @@ export function validateXYSeries(args: {
                 if (typeof x !== 'number' && x !== null) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n(
+                        message: t(
                             xType === 'logarithmic'
                                 ? 'label_invalid-axis-logarithmic-data-point'
                                 : 'label_invalid-axis-linear-data-point',
@@ -253,7 +255,7 @@ export function validateXYSeries(args: {
                 if (typeof y !== 'string' && typeof y !== 'number' && y !== null) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('label_invalid-axis-category-data-point', {
+                        message: t('label_invalid-axis-category-data-point', {
                             key: 'y',
                             seriesName: series.name,
                         }),
@@ -266,7 +268,7 @@ export function validateXYSeries(args: {
                 if (typeof y !== 'number') {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('label_invalid-axis-datetime-data-point', {
+                        message: t('label_invalid-axis-datetime-data-point', {
                             key: 'y',
                             seriesName: series.name,
                         }),
@@ -280,7 +282,7 @@ export function validateXYSeries(args: {
                 if (typeof y !== 'number' && y !== null) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n(
+                        message: t(
                             yType === 'logarithmic'
                                 ? 'label_invalid-axis-logarithmic-data-point'
                                 : 'label_invalid-axis-linear-data-point',
@@ -297,15 +299,16 @@ export function validateAxisPlotValues(args: {
     series: XYValidationSeries;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
+    t: ErrorsTranslate;
 }) {
-    const {series, xAxis, yAxis = []} = args;
+    const {series, xAxis, yAxis = [], t} = args;
 
     const yAxisIndex = get(series, 'yAxis', 0);
     const seriesYAxis = yAxis[yAxisIndex];
     if (yAxisIndex !== 0 && typeof seriesYAxis === 'undefined') {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('label_invalid-y-axis-index', {
+            message: t('label_invalid-y-axis-index', {
                 index: yAxisIndex,
                 seriesName: series.name,
             }),
@@ -328,7 +331,7 @@ export function validateAxisPlotValues(args: {
         if (fromNotEqualTo) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                message: i18n('label_axis-plot-band-options-not-equal', {
+                message: t('label_axis-plot-band-options-not-equal', {
                     axis: 'x',
                     option: 'from',
                 }),
@@ -342,7 +345,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidFrom) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'x',
                             option: 'from',
                         }),
@@ -352,7 +355,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidTo) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'x',
                             option: 'to',
                         }),
@@ -368,7 +371,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidFrom) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'x',
                             option: 'from',
                         }),
@@ -378,7 +381,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidTo) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'x',
                             option: 'to',
                         }),
@@ -396,7 +399,7 @@ export function validateAxisPlotValues(args: {
         if (fromNotEqualTo) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                message: i18n('label_axis-plot-band-options-not-equal', {
+                message: t('label_axis-plot-band-options-not-equal', {
                     axis: 'x',
                     option: 'from',
                 }),
@@ -410,7 +413,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidFrom) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'y',
                             option: 'from',
                         }),
@@ -420,7 +423,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidTo) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'y',
                             option: 'to',
                         }),
@@ -436,7 +439,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidFrom) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'y',
                             option: 'from',
                         }),
@@ -446,7 +449,7 @@ export function validateAxisPlotValues(args: {
                 if (invalidTo) {
                     throw new ChartError({
                         code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('label_invalid-axis-plot-band-option', {
+                        message: t('label_invalid-axis-plot-band-option', {
                             axis: 'y',
                             option: 'to',
                         }),
@@ -459,13 +462,13 @@ export function validateAxisPlotValues(args: {
     });
 }
 
-export function validateStacking({series}: {series: {stacking?: string}}) {
+export function validateStacking({series, t}: {series: {stacking?: string}; t: ErrorsTranslate}) {
     const availableStackingValues = ['normal', 'percent'];
 
     if (series.stacking && !availableStackingValues.includes(series.stacking)) {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('label_invalid-series-property', {
+            message: t('label_invalid-series-property', {
                 key: 'stacking',
                 values: availableStackingValues,
             }),
@@ -519,11 +522,19 @@ function isValidSeriesColor(color: unknown) {
     return true;
 }
 
-export function validateSeriesColor({color, seriesName}: {color: unknown; seriesName: string}) {
+export function validateSeriesColor({
+    color,
+    seriesName,
+    t,
+}: {
+    color: unknown;
+    seriesName: string;
+    t: ErrorsTranslate;
+}) {
     if (!isValidSeriesColor(color)) {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('label_invalid-series-color', {
+            message: t('label_invalid-series-color', {
                 seriesName,
             }),
         });

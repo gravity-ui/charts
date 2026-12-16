@@ -1,4 +1,3 @@
-import {i18n} from '~core/i18n/errors';
 import type {DomainAxis} from '~core/series/axis-contract';
 import {getDomainPoints} from '~core/series/domain-points';
 import type {
@@ -53,24 +52,27 @@ export const areaRangePlugin = defineSeriesPlugin<{
     type: 'area-range',
     series: {
         optionsDefaults: areaRangeDefaults,
-        validate: ({series, xAxis, yAxis}) => {
+        validate: ({series, xAxis, yAxis, t}) => {
             validateAxisPlotValues({
                 series: {...series, data: series.data.map((data) => ({x: data.x, y: data.y0}))},
                 xAxis,
                 yAxis,
+                t,
             });
             validateXYSeries({
                 series: {...series, data: series.data.map((data) => ({x: data.x, y: data.y0}))},
                 xAxis,
                 yAxis,
+                t,
             });
             validateXYSeries({
                 series: {...series, data: series.data.map((data) => ({x: data.x, y: data.y1}))},
                 xAxis,
                 yAxis,
+                t,
             });
-            validateSeriesColor({color: series.color, seriesName: series.name});
-            validateSeriesColor({color: series.fillColor, seriesName: series.name});
+            validateSeriesColor({color: series.color, seriesName: series.name, t});
+            validateSeriesColor({color: series.fillColor, seriesName: series.name, t});
 
             if (
                 series.data.some(
@@ -80,7 +82,7 @@ export const areaRangePlugin = defineSeriesPlugin<{
             ) {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('label_invalid-area-range-bounds', {
+                    message: t('label_invalid-area-range-bounds', {
                         seriesName: series.name,
                     }),
                 });

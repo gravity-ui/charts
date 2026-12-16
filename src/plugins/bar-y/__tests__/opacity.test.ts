@@ -1,3 +1,4 @@
+import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -28,7 +29,7 @@ describe('bar-y opacity', () => {
         }
 
         test.each([undefined, null, 0, 0.3, 1])('accepts %s', (opacity) => {
-            expect(() => validateData(config(opacity))).not.toThrow();
+            expect(() => validateData(config(opacity), t)).not.toThrow();
         });
 
         test.each([-0.1, 1.1, NaN, Infinity, '0.3'])(
@@ -36,7 +37,7 @@ describe('bar-y opacity', () => {
             (opacity) => {
                 const data = config(opacity);
                 data.series.data[0].visible = false;
-                expect(() => validateData(data)).toThrow(
+                expect(() => validateData(data, t)).toThrow(
                     expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
                 );
             },

@@ -1,33 +1,36 @@
 import isEqual from 'es-toolkit/compat/isEqual';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
-import {i18n} from '~core/i18n/errors';
+import type {ErrorsTranslate} from '~core/i18n/errors';
 
 import {CHART_ERROR_CODE, ChartError} from '../libs';
 import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../types';
 
 import type {StackLabelsOptions} from './stack-labels-types';
 
-function validateStackLabelsAggregation(aggregation: StackLabelsOptions['aggregation']) {
+function validateStackLabelsAggregation(
+    aggregation: StackLabelsOptions['aggregation'],
+    t: ErrorsTranslate,
+) {
     if (aggregation === undefined || aggregation === 'sum' || typeof aggregation === 'function') {
         return;
     }
 
     throw new ChartError({
         code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('label_invalid-series-property', {
+        message: t('label_invalid-series-property', {
             key: 'stackLabels.aggregation',
             values: 'sum or a function',
         }),
     });
 }
 
-function validateStackLabelsMode(mode: StackLabelsOptions['mode']) {
+function validateStackLabelsMode(mode: StackLabelsOptions['mode'], t: ErrorsTranslate) {
     if (mode === undefined || mode === 'perSign' || mode === 'allSigns') return;
 
     throw new ChartError({
         code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('label_invalid-series-property', {
+        message: t('label_invalid-series-property', {
             key: 'stackLabels.mode',
             values: 'perSign or allSigns',
         }),
@@ -53,13 +56,14 @@ export function validateStackLabelsOptions(args: {
     series: BarXSeries | BarYSeries | AreaSeries;
     allSeries: readonly ChartSeries[];
     options?: StackLabelsOptions;
+    t: ErrorsTranslate;
 }) {
-    const {series, allSeries, options} = args;
+    const {series, allSeries, options, t} = args;
     // Collection validation runs once per plugin, including initially hidden series.
     if (allSeries.find((item) => item.type === series.type) !== series) return;
 
-    validateStackLabelsAggregation(options?.aggregation);
-    validateStackLabelsMode(options?.mode);
+    validateStackLabelsAggregation(options?.aggregation, t);
+    validateStackLabelsMode(options?.mode, t);
     const stacks = new Map<
         string,
         {name: string; options: ReturnType<typeof resolveStackLabelsOptions>}
@@ -67,8 +71,8 @@ export function validateStackLabelsOptions(args: {
     for (const item of allSeries) {
         if (item.type !== series.type) continue;
         const stacked = item as typeof series;
-        validateStackLabelsAggregation(stacked.stackLabels?.aggregation);
-        validateStackLabelsMode(stacked.stackLabels?.mode);
+        validateStackLabelsAggregation(stacked.stackLabels?.aggregation, t);
+        validateStackLabelsMode(stacked.stackLabels?.mode, t);
         if (!stacked.stacking) continue;
         const resolved = resolveStackLabelsOptions(options, stacked.stackLabels);
         if (!resolved.enabled) continue;
@@ -78,7 +82,7 @@ export function validateStackLabelsOptions(args: {
         if (previous && !isEqual(previous.options, resolved)) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('label_inconsistent-stack-labels-options', {
+                message: t('label_inconsistent-stack-labels-options', {
                     firstSeries: previous.name,
                     secondSeries: stacked.name,
                 }),
