@@ -96,6 +96,8 @@ items:
         href: ./pages/guides/tooltip.md
       - name: Value formatting
         href: ./pages/guides/value-formatting.md
+      - name: Localization
+        href: ./pages/guides/localization.md
   - name: API
     href: ./pages/api
     autodoc: true
