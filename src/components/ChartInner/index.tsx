@@ -573,6 +573,7 @@ function ChartInnerComponent(
                     onReady={handleLegendReady}
                     onError={handlePreparationError}
                     htmlLayout={htmlLayout}
+                    numberFormat={chartNumberFormat}
                 />
             )}
         </React.Fragment>

@@ -5,11 +5,12 @@ import React from 'react';
 
 import {screen, within} from '@testing-library/react';
 
+import * as axisGenerators from '../../core/utils/axis-generators/bottom';
 import {FORMAT_UNITS_BYTES} from '../../libs/format-number/presets';
 import type {ChartData, ChartTooltipRendererArgs, ChartYAxis, LineSeries} from '../../types';
 import {Chart, ChartTooltipContent} from '../index';
 
-import {renderChart} from './utils';
+import {renderChart, timeout} from './utils';
 
 function getData(args: {
     chart?: ChartData['chart'];
@@ -598,6 +599,73 @@ describe('Chart number format', () => {
             expect(await screen.findAllByText(RU_TOOLTIP.total)).toHaveLength(1);
             expect(screen.getAllByText(EN_TOOLTIP.header)).toHaveLength(1);
             expect(screen.getAllByText(RU_TOOLTIP.header)).toHaveLength(1);
+        });
+    });
+
+    describe('continuous legend', () => {
+        beforeEach(() => {
+            // The gradient of the continuous legend is drawn on a canvas.
+            jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+                fillRect: () => undefined,
+                measureText: (text: string) => ({
+                    width: text.length * 6,
+                    fontBoundingBoxAscent: 10,
+                    fontBoundingBoxDescent: 2,
+                    actualBoundingBoxLeft: 0,
+                    actualBoundingBoxRight: text.length * 6,
+                }),
+            } as unknown as CanvasRenderingContext2D);
+            jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+                'data:image/png;base64,',
+            );
+        });
+
+        test.each([
+            {name: 'Russian by default', chart: undefined, tick: '1,2K', other: '1.2K'},
+            {
+                name: 'the chart language',
+                chart: {numberFormat: {lang: 'en'}},
+                tick: '1.2K',
+                other: '1,2K',
+            },
+        ])('formats the ticks in $name and renders them once', async ({chart, tick, other}) => {
+            const axisBottom = jest.spyOn(axisGenerators, 'axisBottom');
+            // The legend axis is the only one with a transparent domain line.
+            const getLegendAxisCalls = () =>
+                axisBottom.mock.calls.filter(([args]) => args.domain.color === 'transparent')
+                    .length;
+            renderChart(
+                <Chart
+                    data={{
+                        series: {
+                            data: [
+                                {
+                                    type: 'bar-x',
+                                    name: 'Series',
+                                    data: [
+                                        {x: 0, y: 0},
+                                        {x: 1, y: 1500},
+                                    ],
+                                },
+                            ],
+                        },
+                        legend: {
+                            enabled: true,
+                            type: 'continuous',
+                            colorScale: {colors: ['red', 'blue']},
+                        },
+                        chart,
+                    }}
+                />,
+            );
+
+            const legend = within(await screen.findByRole('group', {name: 'Legend'}));
+            expect(await legend.findByText(tick)).toBeDefined();
+            expect(legend.queryByText(other)).toBeNull();
+
+            const legendAxisCalls = getLegendAxisCalls();
+            await timeout(100);
+            expect(getLegendAxisCalls()).toBe(legendAxisCalls);
         });
     });
 });
