@@ -94,6 +94,7 @@
     "PlotBandAlign",
     "PlotLayerPlacement",
     "PointMarkerOptions",
+    "PointStackLabelsOptions",
     "RadarMarkerOptions",
     "RadarMarkerSymbol",
     "RadarSeries<JsonValue>",
@@ -194,6 +195,7 @@
       "dataLabels",
       "label",
       "marker",
+      "stackLabels",
       "tooltip",
       "x",
       "y"
@@ -271,6 +273,7 @@
       "dataLabels",
       "label",
       "opacity",
+      "stackLabels",
       "tooltip",
       "x",
       "y"
@@ -318,6 +321,7 @@
       "dataLabels",
       "label",
       "opacity",
+      "stackLabels",
       "tooltip",
       "x",
       "y"
@@ -683,6 +687,7 @@
     ],
     "PieSeriesOptions": ["states"],
     "PointMarkerOptions": ["borderColor", "borderWidth", "color", "enabled", "radius", "symbol"],
+    "PointStackLabelsOptions": ["enabled"],
     "RadarMarkerOptions": ["borderColor", "borderWidth", "color", "enabled", "radius", "symbol"],
     "RadarSeries<JsonValue>": [
       "borderColor",

@@ -17,11 +17,11 @@ export function getBarXStackLabelAnchors(
     const optionsBySeries = new Map(
         [...new Set(data.map((item) => item.series))].map((series) => [
             series,
-            resolveStackLabelsOptions(args.seriesOptions['bar-x']?.stackLabels, series.stackLabels),
+            resolveStackLabelsOptions(args.seriesOptions['bar-x']?.stackLabels, series),
         ]),
     );
     const stacks = group(
-        data.filter((item) => item.series.stacking && optionsBySeries.get(item.series)?.enabled),
+        data.filter((item) => optionsBySeries.get(item.series)?.includesPoint(item.data)),
         (item) =>
             JSON.stringify([
                 item.series.yAxis,
@@ -36,8 +36,8 @@ export function getBarXStackLabelAnchors(
             ]),
     );
     for (const items of stacks.values()) {
-        const options = optionsBySeries.get(items[0].series);
-        if (!options?.enabled) continue;
+        const options = optionsBySeries.get(items[0].series)?.options;
+        if (!options) continue;
         const yAxisIndex = items[0].series.yAxis;
         const plotIndex = args.yAxis?.[yAxisIndex]?.plotIndex ?? 0;
         const yScale = args.yScale?.[yAxisIndex];

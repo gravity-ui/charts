@@ -24,7 +24,7 @@ import type {
 } from '~core/types/chart/series';
 import type {MeaningfulAny} from '~core/types/misc';
 
-import type {StackLabelsOptions} from '../stack-labels-types';
+import type {PointStackLabelsOptions, StackLabelsOptions} from '../stack-labels-types';
 
 export interface AreaSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -43,6 +43,8 @@ export interface AreaSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     y?: string | number | null;
     /** Data label value of the point. If not specified, the y value is used. */
     label?: string | number;
+    /** Override stack total visibility for this point. */
+    stackLabels?: PointStackLabelsOptions;
     /** Individual marker options for the point. */
     marker?: {
         /** Fill color of the marker for this point */

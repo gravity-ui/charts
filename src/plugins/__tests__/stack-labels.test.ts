@@ -11,7 +11,13 @@ import type {PreparedLegend} from '~core/series/types';
 import type {SvgLabel} from '~core/shapes/types';
 import * as textUtils from '~core/utils/text';
 
-import type {ChartSeries, StackLabelsAggregationArgs, StackLabelsOptions} from '../../types';
+import type {
+    AreaSeries,
+    BarXSeries,
+    BarYSeries,
+    StackLabelsAggregationArgs,
+    StackLabelsOptions,
+} from '../../types';
 import {getAreaStackLabelAnchors} from '../area/stack-labels';
 import type {PreparedAreaData} from '../area/types';
 import {getBarXStackLabelAnchors} from '../bar-x/stack-labels';
@@ -36,16 +42,18 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
+type StackedSeries = AreaSeries | BarXSeries | BarYSeries;
+
 async function prepare(
     plugin: RegisteredSeriesPlugin,
     values: (number | null)[][],
     stacking: 'normal' | 'percent' = 'normal',
     options: StackLabelsOptions = {enabled: true},
     perSeriesOptions: (StackLabelsOptions | undefined)[] = [],
-    configure?: (series: ChartSeries[]) => void,
+    configure?: (series: StackedSeries[]) => void,
 ) {
     const horizontal = plugin.type === 'bar-y';
-    const raw: ChartSeries[] = values.map((points, index) =>
+    const raw: StackedSeries[] = values.map((points, index) =>
         horizontal
             ? {
                   type: 'bar-y',
@@ -60,7 +68,9 @@ async function prepare(
                   data: points.map((y, x) => ({x: x + 1, y})),
               },
     );
-    raw.forEach((series, index) => Object.assign(series, {stackLabels: perSeriesOptions[index]}));
+    raw.forEach((series, index) => {
+        series.stackLabels = perSeriesOptions[index];
+    });
     configure?.(raw);
     const original = JSON.stringify(raw);
     const series = await plugin.series.prepare({
@@ -185,6 +195,79 @@ describe.each([barXPlugin, barYPlugin])('$type combined stack labels', (plugin) 
 });
 
 describe.each(plugins)('$type stack labels', (plugin) => {
+    test.each(['normal', 'percent'] as const)(
+        'hides only totals disabled by all participating points in %s stacks',
+        async (stacking) => {
+            const values = [
+                [10, 20, 30],
+                [5, 8, 12],
+            ];
+            const {result: baseline} = await prepare(plugin, values, stacking);
+            const {result, args} = await prepare(
+                plugin,
+                values,
+                stacking,
+                {enabled: true},
+                [],
+                (series) => {
+                    for (const item of series) {
+                        item.data[1].stackLabels = {enabled: false};
+                    }
+                    series[0].data[2].stackLabels = {enabled: false};
+                },
+            );
+
+            expect(texts(result.svgLabels)).toEqual(['15', '42']);
+            expect(result.svgLabels).toEqual(
+                baseline.svgLabels?.filter((label) => label.text !== '28'),
+            );
+
+            args.series = args.series.filter((series) => series.name === '0');
+            expect(texts((await plugin.layers.prepareData(args)).svgLabels)).toEqual(['10']);
+        },
+    );
+
+    test('enables just one point on a series with stack labels disabled', async () => {
+        const {result} = await prepare(
+            plugin,
+            [
+                [10, 20],
+                [5, 8],
+            ],
+            'normal',
+            {enabled: true},
+            [{enabled: false}, {enabled: false}],
+            (series) => {
+                series[0].data[1].stackLabels = {enabled: true};
+            },
+        );
+        expect(texts(result.svgLabels)).toEqual(['20']);
+    });
+
+    test('uses the mode to decide visibility and keeps disabled points in custom totals', async () => {
+        const aggregation = jest.fn(({points}: StackLabelsAggregationArgs) => points.length);
+        const {result, args, raw} = await prepare(
+            plugin,
+            [[10], [-5]],
+            'normal',
+            {enabled: true},
+            [],
+            (series) => {
+                series[0].data[0].stackLabels = {enabled: false};
+            },
+        );
+        expect(texts(result.svgLabels)).toEqual(['-5']);
+
+        args.seriesOptions = getPreparedOptions({
+            [plugin.type]: {stackLabels: {enabled: true, mode: 'allSigns', aggregation}},
+        });
+        expect(texts((await plugin.layers.prepareData(args)).svgLabels)).toEqual(['2']);
+        expect(aggregation).toHaveBeenCalledTimes(1);
+        for (const series of raw) {
+            expect(aggregation.mock.calls[0][0].points).toContain(series.data[0]);
+        }
+    });
+
     test.each(['normal', 'percent'] as const)(
         'aggregates original custom data independently of geometry in %s stacks',
         async (stacking) => {

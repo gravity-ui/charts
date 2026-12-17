@@ -1091,8 +1091,15 @@ describe('chart config artifacts', () => {
             const area: AreaSeries = {type: 'area', name: 'A', data: [], stackLabels: labels};
             const barX: BarXSeries = {type: 'bar-x', name: 'X', data: [], stackLabels: labels};
             const barY: BarYSeries = {type: 'bar-y', name: 'Y', data: [], stackLabels: labels};
+            area.data.push({x: 0, y: 1, stackLabels: {enabled: false}});
+            barX.data.push({x: 0, y: 1, stackLabels: {enabled: true}});
+            barY.data.push({x: 1, y: 0, stackLabels: {enabled: false}});
+            // @ts-expect-error Aggregation is configured for the whole stack.
+            barX.data.push({x: 0, y: 1, stackLabels: {aggregation: 'sum'}});
             // @ts-expect-error Line series do not support stack labels.
             const line: LineSeries = {type: 'line', name: 'L', data: [], stackLabels: labels};
+            // @ts-expect-error Line points do not support stack labels.
+            line.data.push({x: 0, y: 1, stackLabels: {enabled: true}});
             // @ts-expect-error Stack labels are not supported by all series.
             const series: BaseSeries = {stackLabels: labels};
             // @ts-expect-error Point data labels do not contain stack settings.
@@ -1181,7 +1188,7 @@ describe('chart config artifacts', () => {
                         type,
                         name: 'A',
                         stacking: 'normal',
-                        data: [{x: 0, y: 1}],
+                        data: [{x: 0, y: 1, stackLabels: {enabled: false}}],
                         stackLabels: {
                             enabled: true,
                             style: {fontSize: '14px'},
@@ -1205,6 +1212,13 @@ describe('chart config artifacts', () => {
                 },
             },
         };
+        expect(validateConfig(config)).toBe(true);
+        const point = config.series.data[0].data[0];
+        point.stackLabels = {enabled: 'yes'};
+        expect(validateConfig(config)).toBe(false);
+        point.stackLabels = {aggregation: 'sum'};
+        expect(validateConfig(config)).toBe(false);
+        point.stackLabels = {enabled: true};
         expect(validateConfig(config)).toBe(true);
         config.series.options[type].stackLabels.aggregation = 'average';
         expect(validateConfig(config)).toBe(false);

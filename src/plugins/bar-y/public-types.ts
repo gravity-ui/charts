@@ -13,7 +13,7 @@ import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series
 import type {MeaningfulAny} from '~core/types/misc';
 
 import type {BarSeriesDataLabelPlacementOptions} from '../bar-data-labels';
-import type {StackLabelsOptions} from '../stack-labels-types';
+import type {PointStackLabelsOptions, StackLabelsOptions} from '../stack-labels-types';
 
 export interface BarYSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -32,6 +32,8 @@ export interface BarYSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     y?: string | number;
     /** Data label value of the bar. If not specified, the x value is used. */
     label?: string | number;
+    /** Override stack total visibility for this point. */
+    stackLabels?: PointStackLabelsOptions;
     /**
      * Individual opacity for the bar. Omitted or null values inherit series opacity.
      * @minimum 0

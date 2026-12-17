@@ -83,7 +83,7 @@ stackLabels: {
 }
 ```
 
-Totals use points from **visible series with stack labels enabled** and update when you show or hide a series in the legend. The default aggregation uses raw values, including on percent stacks.
+By default, totals include points from visible series with stack labels enabled. They update when you show or hide a series in the legend. The default aggregation uses raw values, including on percent stacks.
 
 Participants with the same type, `stackId` and value axis must have matching effective `mode`, `aggregation`, `style`, `format`, `padding` and `allowOverlap`; otherwise validation fails. Custom aggregations and formats must share the same callback function.
 
@@ -94,6 +94,23 @@ Participants with the same type, `stackId` and value axis must have matching eff
 The combined label uses the outer edge of the positive part of the stack when available. For stacks with only negative values, it uses the negative edge. See [Area gaps and isolated points](#area-gaps-and-isolated-points) for placement at gaps.
 
 In `'perSign'` mode, a group of zero axis values has no separate label if its calculated total is zero and a visible series with stack labels enabled contributes a negative value to the same stack at that category or axis position.
+
+### Show totals at selected points
+
+To show totals only for the first and last months, set `stackLabels.enabled` to `false` on the intermediate points in each participating series.
+
+```ts
+stackLabels: {enabled: true},
+data: [
+  {x: 'Jan', y: 10},
+  {x: 'Feb', y: 20, stackLabels: {enabled: false}},
+  {x: 'Mar', y: 30},
+],
+```
+
+If another series keeps the February label enabled, the total still includes the `20`. Custom aggregation callbacks also receive that point. With `'perSign'`, this rule applies separately to each sign. With `'allSigns'`, it applies to the combined total.
+
+If stack labels are disabled for a series, set `stackLabels.enabled` to `true` on a point to include it in the total at that position only.
 
 ### Custom stack totals
 

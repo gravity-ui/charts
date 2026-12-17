@@ -66,6 +66,29 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         expect(() => validateData(data)).not.toThrow();
     });
 
+    test('checks stack options for series enabled only at a point', () => {
+        const {series, data} = config();
+        series[1].stackLabels = {enabled: false};
+        series[1].data[0].stackLabels = {enabled: true};
+        expect(() => validateData(data)).not.toThrow();
+
+        series[1].stackLabels.mode = 'allSigns';
+        expect(() => validateData(data)).toThrow(
+            expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+        );
+    });
+
+    test.each([null, true, [], {enabled: 'false'}, {enabled: null}])(
+        'rejects invalid stack label overrides on a point: %j',
+        (stackLabels) => {
+            const {series, data} = config({enabled: false});
+            Object.assign(series[0].data[0], {stackLabels});
+            expect(() => validateData(data)).toThrow(
+                expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+            );
+        },
+    );
+
     test('allows distinct settings in separate stacks', () => {
         const {series, data} = config();
         series[1].stackId = 'other';

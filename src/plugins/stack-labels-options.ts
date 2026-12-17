@@ -6,7 +6,7 @@ import {i18n} from '~core/i18n';
 import {CHART_ERROR_CODE, ChartError} from '../libs';
 import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../types';
 
-import type {StackLabelsOptions} from './stack-labels-types';
+import type {PointStackLabelsOptions, StackLabelsOptions} from './stack-labels-types';
 
 function validateStackLabelsAggregation(aggregation: StackLabelsOptions['aggregation']) {
     if (aggregation === undefined || aggregation === 'sum' || typeof aggregation === 'function') {
@@ -34,18 +34,55 @@ function validateStackLabelsMode(mode: StackLabelsOptions['mode']) {
     });
 }
 
+interface StackLabelPoint {
+    stackLabels?: PointStackLabelsOptions;
+}
+
+function validatePointStackLabels({stackLabels}: StackLabelPoint, index: number) {
+    if (stackLabels === undefined) return;
+    if (
+        !stackLabels ||
+        typeof stackLabels !== 'object' ||
+        Array.isArray(stackLabels) ||
+        (stackLabels.enabled !== undefined && typeof stackLabels.enabled !== 'boolean')
+    ) {
+        throw new ChartError({
+            code: CHART_ERROR_CODE.INVALID_DATA,
+            message: i18n('error', 'label_invalid-series-property', {
+                key: `data[${index}].stackLabels`,
+                values: '{enabled?: boolean}',
+            }),
+        });
+    }
+}
+
+function optsIntoStackLabels(point: StackLabelPoint) {
+    return point.stackLabels?.enabled === true;
+}
+
 export function resolveStackLabelsOptions(
-    defaults?: StackLabelsOptions,
-    overrides?: StackLabelsOptions,
-): Required<Omit<StackLabelsOptions, 'format'>> & Pick<StackLabelsOptions, 'format'> {
-    return {
+    defaults: StackLabelsOptions | undefined,
+    series: Pick<BarXSeries | BarYSeries | AreaSeries, 'stacking' | 'stackLabels' | 'data'>,
+) {
+    if (!series.stacking) return undefined;
+    const overrides = series.stackLabels;
+    const enabled = overrides?.enabled ?? defaults?.enabled ?? false;
+    if (!enabled && !series.data.some(optsIntoStackLabels)) return undefined;
+
+    const options = {
         aggregation: overrides?.aggregation ?? defaults?.aggregation ?? 'sum',
-        enabled: overrides?.enabled ?? defaults?.enabled ?? false,
+        enabled: true,
         mode: overrides?.mode ?? defaults?.mode ?? 'perSign',
         format: overrides?.format ?? defaults?.format,
         style: {...DEFAULT_DATALABELS_STYLE, ...defaults?.style, ...overrides?.style},
         padding: overrides?.padding ?? defaults?.padding ?? 5,
         allowOverlap: overrides?.allowOverlap ?? defaults?.allowOverlap ?? false,
+    } satisfies StackLabelsOptions;
+
+    // A point can opt into a disabled series. In an enabled series even hidden points contribute.
+    return {
+        options,
+        includesPoint: (point: StackLabelPoint) => enabled || optsIntoStackLabels(point),
     };
 }
 
@@ -60,18 +97,15 @@ export function validateStackLabelsOptions(args: {
 
     validateStackLabelsAggregation(options?.aggregation);
     validateStackLabelsMode(options?.mode);
-    const stacks = new Map<
-        string,
-        {name: string; options: ReturnType<typeof resolveStackLabelsOptions>}
-    >();
+    const stacks = new Map<string, {name: string; options: StackLabelsOptions}>();
     for (const item of allSeries) {
         if (item.type !== series.type) continue;
         const stacked = item as typeof series;
         validateStackLabelsAggregation(stacked.stackLabels?.aggregation);
         validateStackLabelsMode(stacked.stackLabels?.mode);
-        if (!stacked.stacking) continue;
-        const resolved = resolveStackLabelsOptions(options, stacked.stackLabels);
-        if (!resolved.enabled) continue;
+        stacked.data.forEach(validatePointStackLabels);
+        const resolved = resolveStackLabelsOptions(options, stacked)?.options;
+        if (!resolved) continue;
         const axis = 'yAxis' in stacked ? (stacked.yAxis ?? 0) : 0;
         const key = JSON.stringify([axis, stacked.stackId || '']);
         const previous = stacks.get(key);
