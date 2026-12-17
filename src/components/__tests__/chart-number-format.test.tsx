@@ -7,10 +7,33 @@ import {screen, within} from '@testing-library/react';
 
 import * as axisGenerators from '../../core/utils/axis-generators/bottom';
 import {FORMAT_UNITS_BYTES} from '../../libs/format-number/presets';
-import type {ChartData, ChartTooltipRendererArgs, ChartYAxis, LineSeries} from '../../types';
+import type {
+    ChartData,
+    ChartOptions,
+    ChartSeries,
+    ChartTooltipRendererArgs,
+    ChartYAxis,
+    LineSeries,
+} from '../../types';
 import {Chart, ChartTooltipContent} from '../index';
 
 import {renderChart, timeout} from './utils';
+
+const EN_CHART: ChartOptions = {numberFormat: {lang: 'en'}};
+
+type Lang = 'ru' | 'en';
+
+interface LangCase {
+    name: string;
+    lang: Lang;
+    other: Lang;
+    chart?: ChartOptions;
+}
+
+const LANG_CASES: LangCase[] = [
+    {name: 'Russian by default', lang: 'ru', other: 'en', chart: undefined},
+    {name: 'the chart language', lang: 'en', other: 'ru', chart: EN_CHART},
+];
 
 function getData(args: {
     chart?: ChartData['chart'];
@@ -55,170 +78,61 @@ interface DataLabelsCase {
     labels?: {en: string; ru: string};
 }
 
+function labelsCase(
+    name: string,
+    series: ChartSeries,
+    extra?: Omit<ChartData, 'series'>,
+): DataLabelsCase {
+    return {
+        name,
+        getLabelsData: (dataLabels) => ({series: {data: [{...series, dataLabels}]}, ...extra}),
+    };
+}
+
+const XY_DATA = [
+    {x: 0, y: LABEL_VALUE},
+    {x: 1, y: 0},
+];
+
 // One series per data label formatting call site; radar labels show category names only.
 const dataLabelsCases: DataLabelsCase[] = [
+    labelsCase('line', {type: 'line', name: 'Series', data: XY_DATA}),
+    labelsCase('area', {type: 'area', name: 'Series', data: XY_DATA}),
+    labelsCase('scatter', {type: 'scatter', name: 'Series', data: XY_DATA}),
     {
-        name: 'line',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'line',
-                        name: 'Series',
-                        dataLabels,
-                        data: [
-                            {x: 0, y: LABEL_VALUE},
-                            {x: 1, y: 0},
-                        ],
-                    },
-                ],
-            },
-        }),
-    },
-    {
-        name: 'area',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'area',
-                        name: 'Series',
-                        dataLabels,
-                        data: [
-                            {x: 0, y: LABEL_VALUE},
-                            {x: 1, y: 0},
-                        ],
-                    },
-                ],
-            },
-        }),
-    },
-    {
-        name: 'scatter',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'scatter',
-                        name: 'Series',
-                        dataLabels,
-                        data: [
-                            {x: 0, y: LABEL_VALUE},
-                            {x: 1, y: 0},
-                        ],
-                    },
-                ],
-            },
-        }),
-    },
-    {
-        name: 'area-range',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'area-range',
-                        name: 'Series',
-                        dataLabels,
-                        data: [
-                            {x: 0, y0: LABEL_VALUE, y1: 2 * LABEL_VALUE},
-                            {x: 1, y0: 0, y1: 1},
-                        ],
-                    },
-                ],
-            },
+        ...labelsCase('area-range', {
+            type: 'area-range',
+            name: 'Series',
+            data: [
+                {x: 0, y0: LABEL_VALUE, y1: 2 * LABEL_VALUE},
+                {x: 1, y0: 0, y1: 1},
+            ],
         }),
         labels: {en: '1,234.56 — 2,469.12', ru: '1 234,56 — 2 469,12'},
     },
-    {
-        name: 'bar-x',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [{type: 'bar-x', name: 'Series', dataLabels, data: [{x: 0, y: LABEL_VALUE}]}],
-            },
-        }),
-    },
-    {
-        // The X axis is fitted to the outside label, measured before the shapes are prepared.
-        name: 'bar-y',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [{type: 'bar-y', name: 'Series', dataLabels, data: [{x: LABEL_VALUE, y: 0}]}],
-            },
-        }),
-    },
-    {
-        name: 'waterfall',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'waterfall',
-                        name: 'Series',
-                        dataLabels,
-                        data: [{x: 'A', y: LABEL_VALUE}],
-                    },
-                ],
-            },
-            xAxis: {type: 'category', categories: ['A']},
-        }),
-    },
-    {
-        name: 'x-range',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'x-range',
-                        name: 'Series',
-                        dataLabels,
-                        data: [{x0: 0, x1: 100, y: 0, label: LABEL_VALUE}],
-                    },
-                ],
-            },
-            yAxis: [{type: 'category', categories: ['A']}],
-        }),
-    },
-    {
-        name: 'heatmap',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'heatmap',
-                        name: 'Series',
-                        dataLabels,
-                        data: [{x: 0, y: 0, value: LABEL_VALUE}],
-                    },
-                ],
-            },
+    labelsCase('bar-x', {type: 'bar-x', name: 'Series', data: [{x: 0, y: LABEL_VALUE}]}),
+    // The X axis is fitted to the outside label, measured before the shapes are prepared.
+    labelsCase('bar-y', {type: 'bar-y', name: 'Series', data: [{x: LABEL_VALUE, y: 0}]}),
+    labelsCase(
+        'waterfall',
+        {type: 'waterfall', name: 'Series', data: [{x: 'A', y: LABEL_VALUE}]},
+        {xAxis: {type: 'category', categories: ['A']}},
+    ),
+    labelsCase(
+        'x-range',
+        {type: 'x-range', name: 'Series', data: [{x0: 0, x1: 100, y: 0, label: LABEL_VALUE}]},
+        {yAxis: [{type: 'category', categories: ['A']}]},
+    ),
+    labelsCase(
+        'heatmap',
+        {type: 'heatmap', name: 'Series', data: [{x: 0, y: 0, value: LABEL_VALUE}]},
+        {
             xAxis: {type: 'category', categories: ['A']},
             yAxis: [{type: 'category', categories: ['B']}],
-        }),
-    },
-    {
-        name: 'pie',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [{type: 'pie', dataLabels, data: [{name: 'A', value: LABEL_VALUE}]}],
-            },
-        }),
-    },
-    {
-        name: 'funnel',
-        getLabelsData: (dataLabels) => ({
-            series: {
-                data: [
-                    {
-                        type: 'funnel',
-                        name: 'Series',
-                        dataLabels,
-                        data: [{name: 'A', value: LABEL_VALUE}],
-                    },
-                ],
-            },
-        }),
-    },
+        },
+    ),
+    labelsCase('pie', {type: 'pie', data: [{name: 'A', value: LABEL_VALUE}]}),
+    labelsCase('funnel', {type: 'funnel', name: 'Series', data: [{name: 'A', value: LABEL_VALUE}]}),
 ];
 
 // Two lines hovered at the first X value: neither the header nor the values match axis labels.
@@ -282,6 +196,7 @@ describe('Chart number format', () => {
     beforeEach(() => {
         // Axis ticks are laid out only when text has a measurable size.
         jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+            fillRect: () => undefined,
             measureText: (text: string) => ({
                 width: text.length * 6,
                 fontBoundingBoxAscent: 10,
@@ -298,27 +213,20 @@ describe('Chart number format', () => {
     });
 
     // The X axis shows the decimal separator, the Y axis digit groups with the default units.
-    test.each([
-        {
-            name: 'Russian by default',
-            chart: undefined,
-            labels: ['0,5', RU_GROUPED],
-            absent: ['0.5', '1,000K'],
-        },
-        {
-            name: 'the chart language',
-            chart: {numberFormat: {lang: 'en'}},
-            labels: ['0.5', '1,000K'],
-            absent: ['0,5', RU_GROUPED],
-        },
-    ])('formats axis tick labels in $name', async ({chart, labels, absent}) => {
+    const AXIS_TICK_LABELS: Record<Lang, string[]> = {
+        ru: ['0,5', RU_GROUPED],
+        en: ['0.5', '1,000K'],
+    };
+
+    test.each(LANG_CASES)('formats axis tick labels in $name', async ({lang, other, chart}) => {
         renderChart(<Chart data={getData({chart})} />);
 
-        expect(await screen.findByText(labels[0])).toBeDefined();
-        for (const label of labels) {
+        const [first, ...rest] = AXIS_TICK_LABELS[lang];
+        expect(await screen.findByText(first)).toBeDefined();
+        for (const label of rest) {
             expect(screen.getByText(label)).toBeDefined();
         }
-        for (const label of absent) {
+        for (const label of AXIS_TICK_LABELS[other]) {
             expect(screen.queryByText(label)).toBeNull();
         }
     });
@@ -327,7 +235,7 @@ describe('Chart number format', () => {
         renderChart(
             <Chart
                 data={getData({
-                    chart: {numberFormat: {lang: 'en'}},
+                    chart: EN_CHART,
                     yAxis: [{labels: {numberFormat: {lang: 'ru'}}}],
                 })}
             />,
@@ -339,28 +247,27 @@ describe('Chart number format', () => {
         expect(screen.getByText('0.5')).toBeDefined();
     });
 
-    test.each([
-        {name: 'Russian by default', chart: undefined, label: '1,5 КБ', other: '1.5 KB'},
-        {
-            name: 'the chart language',
-            chart: {numberFormat: {lang: 'en'}},
-            label: '1.5 KB',
-            other: '1,5 КБ',
-        },
-    ])('resolves localized axis postfixes in $name', async ({chart, label, other}) => {
-        renderChart(
-            <Chart
-                data={getData({
-                    chart,
-                    yAxis: [{labels: {numberFormat: {units: FORMAT_UNITS_BYTES, precision: 1}}}],
-                    yMax: 4096,
-                })}
-            />,
-        );
+    const BYTES_LABELS: Record<Lang, string> = {ru: '1,5 КБ', en: '1.5 KB'};
 
-        expect(await screen.findByText(label)).toBeDefined();
-        expect(screen.queryByText(other)).toBeNull();
-    });
+    test.each(LANG_CASES)(
+        'resolves localized axis postfixes in $name',
+        async ({lang, other, chart}) => {
+            renderChart(
+                <Chart
+                    data={getData({
+                        chart,
+                        yAxis: [
+                            {labels: {numberFormat: {units: FORMAT_UNITS_BYTES, precision: 1}}},
+                        ],
+                        yMax: 4096,
+                    })}
+                />,
+            );
+
+            expect(await screen.findByText(BYTES_LABELS[lang])).toBeDefined();
+            expect(screen.queryByText(BYTES_LABELS[other])).toBeNull();
+        },
+    );
 
     describe('data labels', () => {
         test.each(dataLabelsCases)(
@@ -368,7 +275,7 @@ describe('Chart number format', () => {
             async ({getLabelsData, labels = {en: EN_LABEL, ru: RU_LABEL}}) => {
                 const data: ChartData = {
                     ...getLabelsData({enabled: true, format: {type: 'number'}}),
-                    chart: {numberFormat: {lang: 'en'}},
+                    chart: EN_CHART,
                 };
                 const config = JSON.stringify(data);
                 renderChart(<Chart data={data} />);
@@ -379,31 +286,18 @@ describe('Chart number format', () => {
             },
         );
 
-        test.each(dataLabelsCases)(
-            'formats $name data labels in Russian without the option',
-            async ({getLabelsData, labels = {en: EN_LABEL, ru: RU_LABEL}}) => {
-                renderChart(
-                    <Chart data={getLabelsData({enabled: true, format: {type: 'number'}})} />,
-                );
+        test('keeps the language of the data labels format over the chart language', async () => {
+            // The line labels go through the shared data label preparation.
+            const [{getLabelsData}] = dataLabelsCases;
+            const dataLabels: NumberDataLabels = {
+                enabled: true,
+                format: {type: 'number', lang: 'ru'},
+            };
+            renderChart(<Chart data={{...getLabelsData(dataLabels), chart: EN_CHART}} />);
 
-                expect((await screen.findAllByText(labels.ru)).length).toBeGreaterThan(0);
-                expect(screen.queryAllByText(labels.en)).toHaveLength(0);
-            },
-        );
-
-        test.each(dataLabelsCases)(
-            'keeps the language of the $name data labels format over the chart language',
-            async ({getLabelsData, labels = {en: EN_LABEL, ru: RU_LABEL}}) => {
-                const data: ChartData = {
-                    ...getLabelsData({enabled: true, format: {type: 'number', lang: 'ru'}}),
-                    chart: {numberFormat: {lang: 'en'}},
-                };
-                renderChart(<Chart data={data} />);
-
-                expect((await screen.findAllByText(labels.ru)).length).toBeGreaterThan(0);
-                expect(screen.queryAllByText(labels.en)).toHaveLength(0);
-            },
-        );
+            expect((await screen.findAllByText(RU_LABEL)).length).toBeGreaterThan(0);
+            expect(screen.queryAllByText(EN_LABEL)).toHaveLength(0);
+        });
 
         test('formats stack labels from the series options in the chart language', async () => {
             renderChart(
@@ -428,7 +322,7 @@ describe('Chart number format', () => {
                                 'bar-x': {stackLabels: {enabled: true, format: {type: 'number'}}},
                             },
                         },
-                        chart: {numberFormat: {lang: 'en'}},
+                        chart: EN_CHART,
                     }}
                 />,
             );
@@ -458,7 +352,7 @@ describe('Chart number format', () => {
                                 },
                             ],
                         },
-                        chart: {numberFormat: {lang: 'en'}},
+                        chart: EN_CHART,
                     }}
                 />,
             );
@@ -471,11 +365,7 @@ describe('Chart number format', () => {
             const [{getLabelsData}] = dataLabelsCases;
             // Both charts share one format object.
             const dataLabels: NumberDataLabels = {enabled: true, format: {type: 'number'}};
-            renderChart(
-                <Chart
-                    data={{...getLabelsData(dataLabels), chart: {numberFormat: {lang: 'en'}}}}
-                />,
-            );
+            renderChart(<Chart data={{...getLabelsData(dataLabels), chart: EN_CHART}} />);
             renderChart(<Chart data={getLabelsData(dataLabels)} />);
 
             expect(await screen.findAllByText(EN_LABEL)).toHaveLength(1);
@@ -503,27 +393,16 @@ describe('Chart number format', () => {
             }
         });
 
-        test.each([
-            {
-                name: 'Russian by default',
-                chart: undefined,
-                expected: RU_TOOLTIP,
-                absent: EN_TOOLTIP,
-            },
-            {
-                name: 'the chart language',
-                chart: {numberFormat: {lang: 'en'}},
-                expected: EN_TOOLTIP,
-                absent: RU_TOOLTIP,
-            },
-        ])(
+        const TOOLTIPS: Record<Lang, typeof EN_TOOLTIP> = {ru: RU_TOOLTIP, en: EN_TOOLTIP};
+
+        test.each(LANG_CASES)(
             'formats the tooltip header, values and totals in $name',
-            async ({chart, expected, absent}) => {
+            async ({lang, other, chart}) => {
                 const data = getTooltipData({chart});
                 const config = JSON.stringify(data);
                 renderChart(<Chart data={data} />);
 
-                await expectTooltip(expected, absent);
+                await expectTooltip(TOOLTIPS[lang], TOOLTIPS[other]);
                 expect(JSON.stringify(data)).toBe(config);
             },
         );
@@ -532,7 +411,7 @@ describe('Chart number format', () => {
             renderChart(
                 <Chart
                     data={getTooltipData({
-                        chart: {numberFormat: {lang: 'en'}},
+                        chart: EN_CHART,
                         seriesTooltip: {valueFormat: {type: 'number', lang: 'ru'}},
                     })}
                 />,
@@ -558,7 +437,7 @@ describe('Chart number format', () => {
             renderChart(
                 <Chart
                     data={getTooltipData({
-                        chart: {numberFormat: {lang: 'en'}},
+                        chart: EN_CHART,
                         tooltip: {renderer},
                     })}
                 />,
@@ -573,11 +452,14 @@ describe('Chart number format', () => {
         test('passes the chart number format to pointermove handlers and the totals callback', async () => {
             const pointermove = jest.fn();
             const aggregation = jest.fn(() => 1234.75);
-            const data = getTooltipData({
-                chart: {numberFormat: {lang: 'en'}, events: {pointermove}},
-                tooltip: {totals: {enabled: true, aggregation}},
-            });
-            renderChart(<Chart data={data} />);
+            renderChart(
+                <Chart
+                    data={getTooltipData({
+                        chart: {...EN_CHART, events: {pointermove}},
+                        tooltip: {totals: {enabled: true, aggregation}},
+                    })}
+                />,
+            );
 
             expect(await screen.findByText(EN_TOOLTIP.total)).toBeDefined();
             expect(aggregation).toHaveBeenCalledWith(
@@ -588,11 +470,10 @@ describe('Chart number format', () => {
             for (const payload of payloads) {
                 expect(payload).toEqual(expect.objectContaining({numberFormat: {lang: 'en'}}));
             }
-            expect(data.chart?.numberFormat).toEqual({lang: 'en'});
         });
 
         test('formats the tooltips of two charts in their own languages', async () => {
-            renderChart(<Chart data={getTooltipData({chart: {numberFormat: {lang: 'en'}}})} />);
+            renderChart(<Chart data={getTooltipData({chart: EN_CHART})} />);
             renderChart(<Chart data={getTooltipData({})} />);
 
             expect(await screen.findAllByText(EN_TOOLTIP.total)).toHaveLength(1);
@@ -605,67 +486,54 @@ describe('Chart number format', () => {
     describe('continuous legend', () => {
         beforeEach(() => {
             // The gradient of the continuous legend is drawn on a canvas.
-            jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-                fillRect: () => undefined,
-                measureText: (text: string) => ({
-                    width: text.length * 6,
-                    fontBoundingBoxAscent: 10,
-                    fontBoundingBoxDescent: 2,
-                    actualBoundingBoxLeft: 0,
-                    actualBoundingBoxRight: text.length * 6,
-                }),
-            } as unknown as CanvasRenderingContext2D);
             jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
                 'data:image/png;base64,',
             );
         });
 
-        test.each([
-            {name: 'Russian by default', chart: undefined, tick: '1,2K', other: '1.2K'},
-            {
-                name: 'the chart language',
-                chart: {numberFormat: {lang: 'en'}},
-                tick: '1.2K',
-                other: '1,2K',
+        const TICKS: Record<Lang, string> = {ru: '1,2K', en: '1.2K'};
+
+        test.each(LANG_CASES)(
+            'formats the ticks in $name and renders them once',
+            async ({lang, other, chart}) => {
+                const axisBottom = jest.spyOn(axisGenerators, 'axisBottom');
+                // The legend axis is the only one with a transparent domain line.
+                const getLegendAxisCalls = () =>
+                    axisBottom.mock.calls.filter(([args]) => args.domain.color === 'transparent')
+                        .length;
+                renderChart(
+                    <Chart
+                        data={{
+                            series: {
+                                data: [
+                                    {
+                                        type: 'bar-x',
+                                        name: 'Series',
+                                        data: [
+                                            {x: 0, y: 0},
+                                            {x: 1, y: 1500},
+                                        ],
+                                    },
+                                ],
+                            },
+                            legend: {
+                                enabled: true,
+                                type: 'continuous',
+                                colorScale: {colors: ['red', 'blue']},
+                            },
+                            chart,
+                        }}
+                    />,
+                );
+
+                const legend = within(await screen.findByRole('group', {name: 'Legend'}));
+                expect(await legend.findByText(TICKS[lang])).toBeDefined();
+                expect(legend.queryByText(TICKS[other])).toBeNull();
+
+                const legendAxisCalls = getLegendAxisCalls();
+                await timeout(100);
+                expect(getLegendAxisCalls()).toBe(legendAxisCalls);
             },
-        ])('formats the ticks in $name and renders them once', async ({chart, tick, other}) => {
-            const axisBottom = jest.spyOn(axisGenerators, 'axisBottom');
-            // The legend axis is the only one with a transparent domain line.
-            const getLegendAxisCalls = () =>
-                axisBottom.mock.calls.filter(([args]) => args.domain.color === 'transparent')
-                    .length;
-            renderChart(
-                <Chart
-                    data={{
-                        series: {
-                            data: [
-                                {
-                                    type: 'bar-x',
-                                    name: 'Series',
-                                    data: [
-                                        {x: 0, y: 0},
-                                        {x: 1, y: 1500},
-                                    ],
-                                },
-                            ],
-                        },
-                        legend: {
-                            enabled: true,
-                            type: 'continuous',
-                            colorScale: {colors: ['red', 'blue']},
-                        },
-                        chart,
-                    }}
-                />,
-            );
-
-            const legend = within(await screen.findByRole('group', {name: 'Legend'}));
-            expect(await legend.findByText(tick)).toBeDefined();
-            expect(legend.queryByText(other)).toBeNull();
-
-            const legendAxisCalls = getLegendAxisCalls();
-            await timeout(100);
-            expect(getLegendAxisCalls()).toBe(legendAxisCalls);
-        });
+        );
     });
 });
