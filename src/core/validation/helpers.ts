@@ -3,7 +3,7 @@ import get from 'es-toolkit/compat/get';
 
 import {CHART_ERROR_CODE, ChartError, MAX_NUMBER_FORMAT_PRECISION} from '../../libs';
 import {DEFAULT_AXIS_TYPE} from '../constants';
-import {i18n} from '../i18n';
+import {chartDataError} from '../i18n/errors';
 import type {ChartXAxis, ChartYAxis, ValueFormat} from '../types';
 
 function invalid(message: string): never {
@@ -173,13 +173,14 @@ export function validatePercentStackingValues(args: {
             return typeof value === 'number' && value < 0;
         })
     ) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-percent-stacking-value', {
+        throw chartDataError(
+            CHART_ERROR_CODE.INVALID_DATA,
+            'label_invalid-percent-stacking-value',
+            {
                 key: valueKey,
                 seriesName: series.name,
-            }),
-        });
+            },
+        );
     }
 }
 
@@ -193,12 +194,9 @@ export function validateXYSeries(args: {
     const yAxisIndex = get(series, 'yAxis', 0);
     const seriesYAxis = yAxis[yAxisIndex];
     if (yAxisIndex !== 0 && typeof seriesYAxis === 'undefined') {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-y-axis-index', {
-                index: yAxisIndex,
-                seriesName: series.name,
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-y-axis-index', {
+            index: yAxisIndex,
+            seriesName: series.name,
         });
     }
 
@@ -209,26 +207,28 @@ export function validateXYSeries(args: {
         switch (xType) {
             case 'category': {
                 if (typeof x !== 'string' && typeof x !== 'number' && x !== null) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('error', 'label_invalid-axis-category-data-point', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_DATA,
+                        'label_invalid-axis-category-data-point',
+                        {
                             key: 'x',
                             seriesName: series.name,
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
             }
             case 'datetime': {
                 if (typeof x !== 'number') {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('error', 'label_invalid-axis-datetime-data-point', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_DATA,
+                        'label_invalid-axis-datetime-data-point',
+                        {
                             key: 'x',
                             seriesName: series.name,
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
@@ -236,42 +236,41 @@ export function validateXYSeries(args: {
             case 'linear':
             case 'logarithmic': {
                 if (typeof x !== 'number' && x !== null) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n(
-                            'error',
-                            xType === 'logarithmic'
-                                ? 'label_invalid-axis-logarithmic-data-point'
-                                : 'label_invalid-axis-linear-data-point',
-                            {key: 'x', seriesName: series.name},
-                        ),
-                    });
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_DATA,
+                        xType === 'logarithmic'
+                            ? 'label_invalid-axis-logarithmic-data-point'
+                            : 'label_invalid-axis-linear-data-point',
+                        {key: 'x', seriesName: series.name},
+                    );
                 }
             }
         }
         switch (yType) {
             case 'category': {
                 if (typeof y !== 'string' && typeof y !== 'number' && y !== null) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('error', 'label_invalid-axis-category-data-point', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_DATA,
+                        'label_invalid-axis-category-data-point',
+                        {
                             key: 'y',
                             seriesName: series.name,
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
             }
             case 'datetime': {
                 if (typeof y !== 'number') {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n('error', 'label_invalid-axis-datetime-data-point', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_DATA,
+                        'label_invalid-axis-datetime-data-point',
+                        {
                             key: 'y',
                             seriesName: series.name,
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
@@ -279,16 +278,13 @@ export function validateXYSeries(args: {
             case 'linear':
             case 'logarithmic': {
                 if (typeof y !== 'number' && y !== null) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: i18n(
-                            'error',
-                            yType === 'logarithmic'
-                                ? 'label_invalid-axis-logarithmic-data-point'
-                                : 'label_invalid-axis-linear-data-point',
-                            {key: 'y', seriesName: series.name},
-                        ),
-                    });
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_DATA,
+                        yType === 'logarithmic'
+                            ? 'label_invalid-axis-logarithmic-data-point'
+                            : 'label_invalid-axis-linear-data-point',
+                        {key: 'y', seriesName: series.name},
+                    );
                 }
             }
         }
@@ -305,12 +301,9 @@ export function validateAxisPlotValues(args: {
     const yAxisIndex = get(series, 'yAxis', 0);
     const seriesYAxis = yAxis[yAxisIndex];
     if (yAxisIndex !== 0 && typeof seriesYAxis === 'undefined') {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-y-axis-index', {
-                index: yAxisIndex,
-                seriesName: series.name,
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-y-axis-index', {
+            index: yAxisIndex,
+            seriesName: series.name,
         });
     }
 
@@ -328,13 +321,14 @@ export function validateAxisPlotValues(args: {
         const fromNotEqualTo = typeof to !== typeof from;
 
         if (fromNotEqualTo) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                message: i18n('error', 'label_axis-plot-band-options-not-equal', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                'label_axis-plot-band-options-not-equal',
+                {
                     axis: 'x',
                     option: 'from',
-                }),
-            });
+                },
+            );
         }
 
         switch (xType) {
@@ -342,23 +336,25 @@ export function validateAxisPlotValues(args: {
                 const invalidFrom = typeof from !== 'string' && typeof from !== 'number';
                 const invalidTo = typeof to !== 'string' && typeof to !== 'number';
                 if (invalidFrom) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'x',
                             option: 'from',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 if (invalidTo) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'x',
                             option: 'to',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
@@ -368,23 +364,25 @@ export function validateAxisPlotValues(args: {
                 const invalidFrom = typeof from !== 'number';
                 const invalidTo = typeof to !== 'number';
                 if (invalidFrom) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'x',
                             option: 'from',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 if (invalidTo) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'x',
                             option: 'to',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
@@ -396,13 +394,14 @@ export function validateAxisPlotValues(args: {
         const fromNotEqualTo = typeof to !== typeof from;
 
         if (fromNotEqualTo) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                message: i18n('error', 'label_axis-plot-band-options-not-equal', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                'label_axis-plot-band-options-not-equal',
+                {
                     axis: 'x',
                     option: 'from',
-                }),
-            });
+                },
+            );
         }
 
         switch (yType) {
@@ -410,23 +409,25 @@ export function validateAxisPlotValues(args: {
                 const invalidFrom = typeof from !== 'string' && typeof from !== 'number';
                 const invalidTo = typeof to !== 'string' && typeof to !== 'number';
                 if (invalidFrom) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'y',
                             option: 'from',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 if (invalidTo) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'y',
                             option: 'to',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
@@ -436,23 +437,25 @@ export function validateAxisPlotValues(args: {
                 const invalidFrom = typeof from !== 'number';
                 const invalidTo = typeof to !== 'number';
                 if (invalidFrom) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'y',
                             option: 'from',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 if (invalidTo) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_OPTION_TYPE,
-                        message: i18n('error', 'label_invalid-axis-plot-band-option', {
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_OPTION_TYPE,
+                        'label_invalid-axis-plot-band-option',
+                        {
                             axis: 'y',
                             option: 'to',
-                        }),
-                    });
+                        },
+                    );
                 }
 
                 break;
@@ -465,12 +468,9 @@ export function validateStacking({series}: {series: {stacking?: string}}) {
     const availableStackingValues = ['normal', 'percent'];
 
     if (series.stacking && !availableStackingValues.includes(series.stacking)) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-series-property', {
-                key: 'stacking',
-                values: availableStackingValues,
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
+            key: 'stacking',
+            values: availableStackingValues,
         });
     }
 }
@@ -523,11 +523,8 @@ function isValidSeriesColor(color: unknown) {
 
 export function validateSeriesColor({color, seriesName}: {color: unknown; seriesName: string}) {
     if (!isValidSeriesColor(color)) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-series-color', {
-                seriesName,
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-color', {
+            seriesName,
         });
     }
 }

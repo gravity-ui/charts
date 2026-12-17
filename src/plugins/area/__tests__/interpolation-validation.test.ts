@@ -1,4 +1,5 @@
-import {i18nFactory} from '~core/i18n';
+import {getErrorsTranslate} from '~core/i18n/__tests__/utils';
+import {translateChartError} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -46,14 +47,21 @@ test.each([
         {...area({type: 'monotone'}), name: 'Online', data: [{x: 0, y: 10}]},
         {...area({type: 'step'}), name: 'Retail', data: [{x: 0, y: 20}]},
     ];
-    i18nFactory.setLang(language);
+    let error: unknown;
     try {
-        expect(() => validateData({series: {data}})).toThrow(
-            expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA, message}),
-        );
-    } finally {
-        i18nFactory.setLang('en');
+        validateData({series: {data}});
+    } catch (e) {
+        error = e;
     }
+    expect(error).toMatchObject({
+        code: CHART_ERROR_CODE.INVALID_DATA,
+        messageKey: 'label_inconsistent-area-stack-interpolation',
+        messageParams: {firstSeries: 'Online', secondSeries: 'Retail'},
+    });
+    expect(translateChartError(error, getErrorsTranslate(language))).toMatchObject({
+        code: CHART_ERROR_CODE.INVALID_DATA,
+        message,
+    });
 });
 
 test('allows different interpolation in separate stacks, axes and unstacked areas', () => {

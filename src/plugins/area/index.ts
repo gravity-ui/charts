@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -17,7 +17,7 @@ import {
     validateXYSeries,
 } from '~core/validation/helpers';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 import {measureAutoBounds} from '../marker-axis-padding';
 import {validateOpacity} from '../opacity';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
@@ -74,10 +74,10 @@ export const areaPlugin = defineSeriesPlugin<{
 
             const isStacking = ['normal', 'percent'].includes(series.stacking as string);
             if (isStacking && series.nullMode === 'connect') {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_stacking-area-connect-null-mode'),
-                });
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_stacking-area-connect-null-mode',
+                );
             }
         },
         prepare: prepareAreaSeries,

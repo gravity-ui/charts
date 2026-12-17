@@ -1,9 +1,10 @@
 import React from 'react';
 
+import {LangProvider} from '@gravity-ui/uikit';
 import type {DebouncedFunc} from 'es-toolkit/compat';
 import debounce from 'es-toolkit/compat/debounce';
 
-import {i18nFactory} from '~core/i18n';
+import {i18n as errorsI18n, translateChartError} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import '../plugins';
@@ -53,6 +54,11 @@ export type ChartOnResize = (args: {dimensions?: ChartDimentions}) => void;
 
 export interface ChartProps<TItem extends ChartInteractionItem = ChartInteractionItem> {
     data: ChartData<MeaningfulAny, TItem>;
+    /**
+     * Language of the chart's built-in texts, such as the legend and tooltip labels.
+     * @deprecated Use `lang` of `LangProvider` or `Provider` from `@gravity-ui/uikit` instead.
+     * The prop will be removed in the next major version.
+     */
     lang?: string;
     onResize?: ChartOnResize;
     onReady?: ChartOnResize;
@@ -66,8 +72,9 @@ interface ChartComponent extends React.ForwardRefExoticComponent<
     ): React.ReactNode;
 }
 
-export const Chart = React.forwardRef<ChartRef, ChartProps>(function Chart(props, forwardedRef) {
-    const {data, lang, onResize, onReady} = props;
+function ChartContentComponent(props: ChartProps, forwardedRef: React.ForwardedRef<ChartRef>) {
+    const {data, onResize, onReady} = props;
+    const {t} = errorsI18n.useTranslation();
     const innerRef = React.useRef<ChartInnerRef>(null);
     const validatedData = React.useRef<ChartData>();
     const ref = React.useRef<HTMLDivElement>(null);
@@ -102,7 +109,11 @@ export const Chart = React.forwardRef<ChartRef, ChartProps>(function Chart(props
     );
 
     if (validatedData.current !== data) {
-        validateData(data);
+        try {
+            validateData(data);
+        } catch (error) {
+            throw translateChartError(error, t);
+        }
         validatedData.current = data;
     }
 
@@ -271,12 +282,6 @@ export const Chart = React.forwardRef<ChartRef, ChartProps>(function Chart(props
         }
     }, [dimensions, onResize]);
 
-    React.useEffect(() => {
-        if (lang && i18nFactory.lang !== lang) {
-            i18nFactory.setLang(lang);
-        }
-    }, [lang]);
-
     return (
         <div
             ref={ref}
@@ -300,5 +305,17 @@ export const Chart = React.forwardRef<ChartRef, ChartProps>(function Chart(props
                 />
             )}
         </div>
+    );
+}
+
+const ChartContent = React.forwardRef(ChartContentComponent);
+
+export const Chart = React.forwardRef<ChartRef, ChartProps>(function Chart(props, forwardedRef) {
+    // Without `lang` the provider passes the parent language through, so the chart is not
+    // remounted when the deprecated prop is set or unset.
+    return (
+        <LangProvider lang={props.lang}>
+            <ChartContent {...props} ref={forwardedRef} />
+        </LangProvider>
     );
 }) as ChartComponent;

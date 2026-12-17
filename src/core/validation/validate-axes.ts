@@ -1,6 +1,6 @@
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 import {AXIS_TYPE, DASH_STYLE} from '../constants';
-import {i18n} from '../i18n';
+import {chartDataError} from '../i18n/errors';
 import type {ChartAxis, ChartXAxis, ChartYAxis} from '../types';
 import {parseNonNegativeSize} from '../utils/math';
 
@@ -11,12 +11,9 @@ function validateGridDashStyle({axis, key}: {axis: ChartAxis; key: 'x' | 'y'}) {
     const dashStyle = axis.grid?.dashStyle;
 
     if (dashStyle !== undefined && !AVAILABLE_DASH_STYLES.includes(dashStyle)) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-axis-grid-dash-style', {
-                key,
-                values: AVAILABLE_DASH_STYLES,
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-axis-grid-dash-style', {
+            key,
+            values: AVAILABLE_DASH_STYLES,
         });
     }
 }
@@ -25,17 +22,13 @@ function validatePadding(axis: ChartAxis) {
     const padding = axis.padding;
     if (padding === undefined) return;
     if (!padding || typeof padding !== 'object' || Array.isArray(padding)) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-axis-padding-type'),
-        });
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-axis-padding-type');
     }
     for (const side of ['min', 'max'] as const) {
         const value = padding[side];
         if (value !== undefined && value !== 'auto' && !parseNonNegativeSize(value)) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-axis-padding-size', {side}),
+            throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-axis-padding-size', {
+                side,
             });
         }
     }
@@ -43,10 +36,7 @@ function validatePadding(axis: ChartAxis) {
 
 function validateCategories(axis: ChartAxis) {
     if (!axis.categories || !Array.isArray(axis.categories) || axis.categories.length === 0) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-axis-categories'),
-        });
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-axis-categories');
     }
 }
 
@@ -63,13 +53,10 @@ function validateDuplicateCategories({
 
     categories.forEach((category) => {
         if (seen.has(category)) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_duplicate-axis-categories', {
-                    key,
-                    axisIndex,
-                    duplicate: category,
-                }),
+            throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_duplicate-axis-categories', {
+                key,
+                axisIndex,
+                duplicate: category,
             });
         }
         seen.add(category);
@@ -78,12 +65,9 @@ function validateDuplicateCategories({
 
 function validateAxisType({axis, key}: {axis: ChartAxis; key: 'x' | 'y'}) {
     if (axis.type && !AVAILABLE_AXIS_TYPES.includes(axis.type)) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-axis-type', {
-                key,
-                values: AVAILABLE_AXIS_TYPES,
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-axis-type', {
+            key,
+            values: AVAILABLE_AXIS_TYPES,
         });
     }
 }
@@ -97,17 +81,14 @@ function validateLabelsHtmlOptions(args: {axis: ChartAxis}) {
     }
 
     if (typeof html !== 'boolean') {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-axis-labels-html-type'),
-        });
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-axis-labels-html-type');
     }
 
     if (html && axis.type !== 'category') {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-axis-labels-html-not-supported-axis-type'),
-        });
+        throw chartDataError(
+            CHART_ERROR_CODE.INVALID_DATA,
+            'label_invalid-axis-labels-html-not-supported-axis-type',
+        );
     }
 }
 
@@ -129,10 +110,10 @@ function validateYAxesConsistency(yAxis: ChartYAxis[]) {
             const position = axis.position || defaultAxisPosition;
 
             if (seenPositions.has(position)) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_inconsistent-y-axis-configuration'),
-                });
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_inconsistent-y-axis-configuration',
+                );
             }
             seenPositions.add(position);
         });
@@ -140,10 +121,10 @@ function validateYAxesConsistency(yAxis: ChartYAxis[]) {
         if (axes.length > 1) {
             const hasCategoryAxis = axes.some((axis) => axis.type === 'category');
             if (hasCategoryAxis) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_inconsistent-y-axis-configuration'),
-                });
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_inconsistent-y-axis-configuration',
+                );
             }
         }
     });

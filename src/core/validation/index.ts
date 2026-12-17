@@ -4,7 +4,7 @@ import type {ChartData, ChartInteractionItem, ChartTooltip, MeaningfulAny} from 
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../constants';
-import {i18n} from '../i18n';
+import {chartDataError} from '../i18n/errors';
 import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
@@ -33,22 +33,23 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
             const aggregationType = getTypeOf(aggregation);
 
             if (!AVAILABLE_TOOLTIP_TOTALS_AGGREGATION_TYPES.includes(aggregationType)) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_invalid-tooltip-totals-aggregation-type'),
-                });
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_invalid-tooltip-totals-aggregation-type',
+                );
             }
 
             if (
                 typeof aggregation === 'string' &&
                 !AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS.includes(aggregation)
             ) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_invalid-tooltip-totals-aggregation-type-str', {
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_invalid-tooltip-totals-aggregation-type-str',
+                    {
                         values: AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS,
-                    }),
-                });
+                    },
+                );
             }
         }
     }
@@ -63,10 +64,7 @@ export function validateData<TItem extends ChartInteractionItem>(
         isEmpty(data.series.data) ||
         data.series.data.every((s) => isEmpty(s.data))
     ) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.NO_DATA,
-            message: i18n('error', 'label_no-data'),
-        });
+        throw chartDataError(CHART_ERROR_CODE.NO_DATA, 'label_no-data');
     }
 
     const itemMaxRowCount = data.legend?.itemMaxRowCount;
@@ -108,11 +106,8 @@ export function validateData<TItem extends ChartInteractionItem>(
 
     data.series.data.forEach((series) => {
         if (!hasSeriesPlugin(series.type)) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-series-type', {
-                    types: getRegisteredSeriesTypes().join(', '),
-                }),
+            throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-type', {
+                types: getRegisteredSeriesTypes().join(', '),
             });
         }
 

@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -64,23 +64,25 @@ function validateTreemapData(series: TreemapSeries) {
         }
 
         if (parentIds[idOrName] && typeof d.value === 'number') {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-treemap-redundant-value', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_invalid-treemap-redundant-value',
+                {
                     id: d.id,
                     name: d.name,
-                }),
-            });
+                },
+            );
         }
 
         if (!parentIds[idOrName] && typeof d.value !== 'number') {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_invalid-treemap-missing-value', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_invalid-treemap-missing-value',
+                {
                     id: d.id,
                     name: d.name,
-                }),
-            });
+                },
+            );
         }
     });
 }

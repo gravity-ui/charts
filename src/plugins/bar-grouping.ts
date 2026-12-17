@@ -1,6 +1,6 @@
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 
-import {CHART_ERROR_CODE, ChartError} from '../libs';
+import {CHART_ERROR_CODE} from '../libs';
 import type {BarXSeries, BarYSeries, ChartSeries} from '../types';
 
 type BarSeries = BarXSeries | BarYSeries;
@@ -24,13 +24,14 @@ export function validateBarGrouping(args: {
         const key = getStackKey(bar);
         const previous = stacks.get(key);
         if (previous && (previous.grouping ?? true) !== grouping) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_inconsistent-stack-grouping', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_inconsistent-stack-grouping',
+                {
                     firstSeries: previous.name,
                     secondSeries: bar.name,
-                }),
-            });
+                },
+            );
         }
         stacks.set(key, bar);
     }
