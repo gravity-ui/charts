@@ -50,7 +50,10 @@ export function getBarYStackLabelAnchors(
     );
     for (const items of stacks.values()) {
         const options = optionsBySeries.get(items[0].series)?.options;
-        if (!options) continue;
+        if (!options) {
+            continue;
+        }
+
         const groups = getStackLabelGroups(items, (item) => item.data.x, options.mode);
         for (const {
             points,

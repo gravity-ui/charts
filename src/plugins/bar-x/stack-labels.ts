@@ -37,7 +37,10 @@ export function getBarXStackLabelAnchors(
     );
     for (const items of stacks.values()) {
         const options = optionsBySeries.get(items[0].series)?.options;
-        if (!options) continue;
+        if (!options) {
+            continue;
+        }
+
         const yAxisIndex = items[0].series.yAxis;
         const plotIndex = args.yAxis?.[yAxisIndex]?.plotIndex ?? 0;
         const yScale = args.yScale?.[yAxisIndex];

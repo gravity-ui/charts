@@ -33,7 +33,10 @@ interface StackLabelPoint {
 }
 
 function validatePointStackLabels({stackLabels}: StackLabelPoint, index: number) {
-    if (stackLabels === undefined) return;
+    if (stackLabels === undefined) {
+        return;
+    }
+
     if (
         !stackLabels ||
         typeof stackLabels !== 'object' ||
@@ -55,10 +58,15 @@ export function resolveStackLabelsOptions(
     defaults: StackLabelsOptions | undefined,
     series: Pick<BarXSeries | BarYSeries | AreaSeries, 'stacking' | 'stackLabels' | 'data'>,
 ) {
-    if (!series.stacking) return undefined;
+    if (!series.stacking) {
+        return undefined;
+    }
+
     const overrides = series.stackLabels;
-    const enabled = overrides?.enabled ?? defaults?.enabled ?? false;
-    if (!enabled && !series.data.some(optsIntoStackLabels)) return undefined;
+    const seriesEnabled = overrides?.enabled ?? defaults?.enabled ?? false;
+    if (!seriesEnabled && !series.data.some(optsIntoStackLabels)) {
+        return undefined;
+    }
 
     const options = {
         aggregation: overrides?.aggregation ?? defaults?.aggregation ?? 'sum',
@@ -70,10 +78,10 @@ export function resolveStackLabelsOptions(
         allowOverlap: overrides?.allowOverlap ?? defaults?.allowOverlap ?? false,
     } satisfies StackLabelsOptions;
 
-    // A point can opt into a disabled series. In an enabled series even hidden points contribute.
+    // Disabling a label on a point keeps its value in the total.
     return {
         options,
-        includesPoint: (point: StackLabelPoint) => enabled || optsIntoStackLabels(point),
+        includesPoint: (point: StackLabelPoint) => seriesEnabled || optsIntoStackLabels(point),
     };
 }
 
@@ -84,19 +92,28 @@ export function validateStackLabelsOptions(args: {
 }) {
     const {series, allSeries, options} = args;
     // Collection validation runs once per plugin, including initially hidden series.
-    if (allSeries.find((item) => item.type === series.type) !== series) return;
+    if (allSeries.find((item) => item.type === series.type) !== series) {
+        return;
+    }
 
     validateStackLabelsAggregation(options?.aggregation);
     validateStackLabelsMode(options?.mode);
     const stacks = new Map<string, {name: string; options: StackLabelsOptions}>();
     for (const item of allSeries) {
-        if (item.type !== series.type) continue;
+        if (item.type !== series.type) {
+            continue;
+        }
+
         const stacked = item as typeof series;
         validateStackLabelsAggregation(stacked.stackLabels?.aggregation);
         validateStackLabelsMode(stacked.stackLabels?.mode);
         stacked.data.forEach(validatePointStackLabels);
+
         const resolved = resolveStackLabelsOptions(options, stacked)?.options;
-        if (!resolved) continue;
+        if (!resolved) {
+            continue;
+        }
+
         const axis = 'yAxis' in stacked ? (stacked.yAxis ?? 0) : 0;
         const key = JSON.stringify([axis, stacked.stackId || '']);
         const previous = stacks.get(key);

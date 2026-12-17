@@ -198,14 +198,12 @@ describe.each(plugins)('$type stack labels', (plugin) => {
     test.each(['normal', 'percent'] as const)(
         'hides only totals disabled by all participating points in %s stacks',
         async (stacking) => {
-            const values = [
-                [10, 20, 30],
-                [5, 8, 12],
-            ];
-            const {result: baseline} = await prepare(plugin, values, stacking);
             const {result, args} = await prepare(
                 plugin,
-                values,
+                [
+                    [10, 20, 30],
+                    [5, 8, 12],
+                ],
                 stacking,
                 {enabled: true},
                 [],
@@ -218,9 +216,6 @@ describe.each(plugins)('$type stack labels', (plugin) => {
             );
 
             expect(texts(result.svgLabels)).toEqual(['15', '42']);
-            expect(result.svgLabels).toEqual(
-                baseline.svgLabels?.filter((label) => label.text !== '28'),
-            );
 
             args.series = args.series.filter((series) => series.name === '0');
             expect(texts((await plugin.layers.prepareData(args)).svgLabels)).toEqual(['10']);

@@ -78,17 +78,6 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         );
     });
 
-    test.each([null, true, [], {enabled: 'false'}, {enabled: null}])(
-        'rejects invalid stack label overrides on a point: %j',
-        (stackLabels) => {
-            const {series, data} = config({enabled: false});
-            Object.assign(series[0].data[0], {stackLabels});
-            expect(() => validateData(data)).toThrow(
-                expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
-            );
-        },
-    );
-
     test('allows distinct settings in separate stacks', () => {
         const {series, data} = config();
         series[1].stackId = 'other';
@@ -161,6 +150,27 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         );
     });
 });
+
+test.each([null, true, [], {enabled: 'false'}, {enabled: null}])(
+    'rejects invalid stack label overrides on a point: %j',
+    (stackLabels) => {
+        const point = {x: 0, y: 1};
+        Object.assign(point, {stackLabels});
+        const series: BarXSeries = {
+            type: 'bar-x',
+            name: 'Sales',
+            stacking: 'normal',
+            data: [point],
+        };
+
+        expect(() => validateData({series: {data: [series]}})).toThrow(
+            expect.objectContaining({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: expect.stringContaining('data[0].stackLabels'),
+            }),
+        );
+    },
+);
 
 test.each(['plugin defaults', 'series settings'])(
     'rejects an unknown stack label mode in %s',

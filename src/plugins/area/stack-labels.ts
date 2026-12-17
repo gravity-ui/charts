@@ -94,7 +94,10 @@ export function getAreaStackLabelAnchors(
             args.seriesOptions.area?.stackLabels,
             item.series,
         );
-        if (!resolved) continue;
+        if (!resolved) {
+            continue;
+        }
+
         const {options, includesPoint} = resolved;
         const range = args.yScale?.[item.series.yAxis]?.range();
         const positiveExtendsUp = range
