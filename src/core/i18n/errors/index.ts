@@ -1,4 +1,5 @@
 import {addKeysets} from '..';
+import {ChartError, isCustomError} from '../../../libs';
 
 import en from './en.json';
 import ru from './ru.json';
@@ -7,3 +8,46 @@ export const i18n = addKeysets('ChartsErrors', {en, ru});
 
 /** Translates validation messages: `t` of `i18n.useTranslation()`, or `i18n` itself. */
 export type ErrorsTranslate = ReturnType<(typeof i18n)['useTranslation']>['t'];
+
+/** Key of a validation message in the `ChartsErrors` keyset. */
+export type ErrorKey = Parameters<typeof i18n>[0];
+
+/**
+ * Creates a validation error whose message comes from the `ChartsErrors` keyset. The message is in
+ * the global uikit language; the key and the parameters let the chart translate it into its own
+ * language with `translateChartError`.
+ */
+export function chartDataError(
+    code: ChartError['code'],
+    key: ErrorKey,
+    params?: Record<string, unknown>,
+): ChartError {
+    return new ChartError({
+        code,
+        message: i18n(key, params),
+        messageKey: key,
+        messageParams: params,
+    });
+}
+
+/**
+ * Translates the message of an error created by `chartDataError` with `t`, keeping its code, key
+ * and parameters. Any other error is returned unchanged.
+ */
+export function translateChartError(error: unknown, t: ErrorsTranslate): unknown {
+    if (!isCustomError(error) || error.messageKey === undefined) {
+        return error;
+    }
+
+    const {code, messageKey, messageParams} = error;
+
+    return new ChartError({
+        code,
+        // Only `chartDataError` sets a message key, so it is a key of this keyset.
+        message: t(messageKey as ErrorKey, messageParams),
+        messageKey,
+        messageParams,
+        // Keeps the stack of the validator that threw the error.
+        originalError: error,
+    });
+}

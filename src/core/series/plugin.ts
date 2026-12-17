@@ -15,7 +15,6 @@ import type {
 
 import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {ZoomType} from '../constants';
-import type {ErrorsTranslate} from '../i18n/errors';
 import type {PreparedSplit} from '../layout/split-types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
@@ -189,8 +188,6 @@ export interface ValidateSeriesArgs<T = PluginSeries, TOptions = object> {
     seriesOptions?: TOptions;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
-    /** Translates error messages into the chart's language. */
-    t: ErrorsTranslate;
 }
 
 /** Plugin-owned pipeline types. Only raw data, prepared data and geometry are mandatory. */

@@ -120,34 +120,28 @@ export const barXPlugin = defineSeriesPlugin<{
     type: 'bar-x',
     series: {
         optionsDefaults: barXDefaults,
-        validate: ({series, allSeries, seriesOptions, xAxis, yAxis, t}) => {
-            validateBarLabelPlacement(series.dataLabels, t);
-            validateBarPadding(series.barPadding, t);
-            validateBarMaxWidth(series.barMaxWidth, t);
-            validateBarOpacity(series.opacity, 'opacity', t);
-            validateBarOpacity(
-                seriesOptions?.['bar-x']?.opacity,
-                'series.options.bar-x.opacity',
-                t,
-            );
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
+            validateBarLabelPlacement(series.dataLabels);
+            validateBarPadding(series.barPadding);
+            validateBarMaxWidth(series.barMaxWidth);
+            validateBarOpacity(series.opacity, 'opacity');
+            validateBarOpacity(seriesOptions?.['bar-x']?.opacity, 'series.options.bar-x.opacity');
             series.data.forEach((point, index) => {
-                validateBarOpacity(point.opacity, `data[${index}].opacity`, t);
+                validateBarOpacity(point.opacity, `data[${index}].opacity`);
             });
             validateStackLabelsOptions({
                 series,
                 allSeries,
                 options: seriesOptions?.['bar-x']?.stackLabels,
-                t,
             });
-            validateAxisPlotValues({series, xAxis, yAxis, t});
-            validateXYSeries({series, xAxis, yAxis, t});
-            validateStacking({series, t});
-            validateBarGrouping({series, allSeries, getStackKey: getBarXStackKey, t});
+            validateAxisPlotValues({series, xAxis, yAxis});
+            validateXYSeries({series, xAxis, yAxis});
+            validateStacking({series});
+            validateBarGrouping({series, allSeries, getStackKey: getBarXStackKey});
             validatePercentStackingValues({
                 series,
                 valueKey: 'y',
                 valueAxisType: yAxis?.[series.yAxis ?? 0]?.type,
-                t,
             });
         },
         prepare: prepareBarXSeries,

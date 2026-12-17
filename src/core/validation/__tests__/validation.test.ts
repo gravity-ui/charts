@@ -2,7 +2,7 @@ import {validateData} from '../';
 import type {ChartError} from '../../../libs';
 import {CHART_ERROR_CODE} from '../../../libs';
 import {getErrorsTranslate} from '../../i18n/__tests__/utils';
-import {i18n as t} from '../../i18n/errors';
+import {translateChartError} from '../../i18n/errors';
 import type {ChartData, ChartLegend} from '../../types';
 import {PIE_SERIES, XY_SERIES} from '../__mocks__';
 
@@ -22,11 +22,11 @@ describe('validation/validateData', () => {
             series: {data: [{type: 'pie', data: [{name: 'Series', value: 1}]}]},
         };
         for (const clickMode of [undefined, 'plot', 'tooltip'] as const) {
-            expect(() => validateData({...data, chart: {events: {clickMode}}}, t)).not.toThrow();
+            expect(() => validateData({...data, chart: {events: {clickMode}}})).not.toThrow();
         }
         for (const clickMode of ['all', '', null, true, 1]) {
             expect(() =>
-                validateData({...data, chart: {events: {clickMode}}} as ChartData, t),
+                validateData({...data, chart: {events: {clickMode}}} as ChartData),
             ).toThrow(expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}));
         }
     });
@@ -36,12 +36,12 @@ describe('validation/validateData', () => {
             series: {data: [{type: 'pie', data: [{name: 'Series', value: 1}]}]},
         };
         for (const rowGap of [undefined, 0, 4, '0px', '4.5px', '.5px']) {
-            expect(() => validateData({...data, legend: {rowGap}}, t)).not.toThrow();
+            expect(() => validateData({...data, legend: {rowGap}})).not.toThrow();
         }
         // Strict decimal syntax is covered by parseLegendWidth's own tests.
         for (const value of [-1, NaN, Infinity, null, true, '4%', '4', 'auto', '-4px', '4px\n']) {
             expect(() =>
-                validateData({...data, legend: {rowGap: value as ChartLegend['rowGap']}}, t),
+                validateData({...data, legend: {rowGap: value as ChartLegend['rowGap']}}),
             ).toThrow(
                 expect.objectContaining({
                     code: CHART_ERROR_CODE.INVALID_DATA,
@@ -96,7 +96,7 @@ describe('validation/validateData', () => {
                 series: {data: [{type: 'pie', data: [{name: 'Series', value: 1}]}]},
                 legend: {width, enabled},
             };
-            expect(() => validateData(data, t)).not.toThrow();
+            expect(() => validateData(data)).not.toThrow();
         }
     });
 
@@ -119,7 +119,7 @@ describe('validation/validateData', () => {
             series: {data: [{type: 'pie', data: [{name: 'Series', value: 1}]}]},
             legend: {width},
         };
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test.each<any>([undefined, null, {}, {series: {}}, {series: {data: []}}])(
@@ -128,7 +128,7 @@ describe('validation/validateData', () => {
             let error: ChartError | null = null;
 
             try {
-                validateData(data, t);
+                validateData(data);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -144,7 +144,7 @@ describe('validation/validateData', () => {
         let error: ChartError | null = null;
 
         try {
-            validateData(data, t);
+            validateData(data);
         } catch (e) {
             error = e as ChartError;
         }
@@ -165,7 +165,7 @@ describe('validation/validateData', () => {
             let error: ChartError | null = null;
 
             try {
-                validateData(data, t);
+                validateData(data);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -211,7 +211,7 @@ describe('validation/validateData', () => {
                 test.each(['10', 'invalid', '', true, undefined, {}, []])(
                     'rejects nonnumeric value %j',
                     (value) => {
-                        expect(() => validateData(createData(value), t)).toThrow(
+                        expect(() => validateData(createData(value))).toThrow(
                             expect.objectContaining({
                                 code: CHART_ERROR_CODE.INVALID_DATA,
                             }),
@@ -220,7 +220,7 @@ describe('validation/validateData', () => {
                 );
 
                 test.each([10, null])('accepts %j and preserves category strings', (value) => {
-                    expect(() => validateData(createData(value), t)).not.toThrow();
+                    expect(() => validateData(createData(value))).not.toThrow();
                 });
             });
         },
@@ -238,16 +238,27 @@ describe('validation/validateData', () => {
                 },
             };
 
-            expect(() => validateData(data, getErrorsTranslate(language))).toThrow(
-                expect.objectContaining({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: expect.stringContaining(
-                        language === 'ru'
-                            ? 'оси с типом "logarithmic"'
-                            : 'axis with type "logarithmic"',
-                    ),
-                }),
-            );
+            let error: ChartError | null = null;
+
+            try {
+                validateData(data);
+            } catch (e) {
+                error = e as ChartError;
+            }
+
+            expect(error).toMatchObject({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                messageKey: 'label_invalid-axis-logarithmic-data-point',
+                messageParams: {key: axis, seriesName: 'Revenue'},
+            });
+            expect(translateChartError(error, getErrorsTranslate(language))).toMatchObject({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: expect.stringContaining(
+                    language === 'ru'
+                        ? 'оси с типом "logarithmic"'
+                        : 'axis with type "logarithmic"',
+                ),
+            });
         });
     });
 
@@ -270,13 +281,13 @@ describe('validation/validateData', () => {
         }
 
         test('rejects a numeric string', () => {
-            expect(() => validateData(createData('10'), t)).toThrow(
+            expect(() => validateData(createData('10'))).toThrow(
                 expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
             );
         });
 
         test.each([10, null])('accepts %j', (value) => {
-            expect(() => validateData(createData(value), t)).not.toThrow();
+            expect(() => validateData(createData(value))).not.toThrow();
         });
     });
 
@@ -286,7 +297,7 @@ describe('validation/validateData', () => {
             let error: ChartError | null = null;
 
             try {
-                validateData(data, t);
+                validateData(data);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -338,7 +349,7 @@ describe('validation/validateData', () => {
             },
         } as unknown as ChartData;
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -350,7 +361,7 @@ describe('validation/validateData', () => {
             },
         };
 
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test('validateData should reject an invalid area fill color', () => {
@@ -367,7 +378,7 @@ describe('validation/validateData', () => {
             },
         } as unknown as ChartData;
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -388,7 +399,7 @@ describe('validation/validateData', () => {
             },
         };
 
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test('validateData should reject an area range with y0 greater than y1', () => {
@@ -404,7 +415,7 @@ describe('validation/validateData', () => {
             },
         };
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -440,7 +451,7 @@ describe('validation/validateData', () => {
             let error: ChartError | null = null;
 
             try {
-                validateData(data as ChartData, t);
+                validateData(data as ChartData);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -459,7 +470,7 @@ describe('validation/validateData', () => {
             let error: ChartError | null = null;
 
             try {
-                validateData(data as ChartData, t);
+                validateData(data as ChartData);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -485,7 +496,7 @@ describe('validation/validateData', () => {
             },
         },
     ])('validateData should reject negative percent-stacking values (data: %j)', (data) => {
-        expect(() => validateData(data as ChartData, t)).toThrow(
+        expect(() => validateData(data as ChartData)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -507,7 +518,7 @@ describe('validation/validateData', () => {
                         ],
                     },
                 };
-                expect(() => validateData(data, t)).toThrow(
+                expect(() => validateData(data)).toThrow(
                     expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
                 );
             },
@@ -528,7 +539,7 @@ describe('validation/validateData', () => {
                     ],
                 },
             };
-            expect(() => validateData(data, t)).not.toThrow();
+            expect(() => validateData(data)).not.toThrow();
         });
     });
 
@@ -543,7 +554,7 @@ describe('validation/validateData', () => {
             },
         };
 
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test.each([undefined, 'center', 'marker-edge', null, '', 'edge', false, 1, {}, []])(
@@ -562,9 +573,9 @@ describe('validation/validateData', () => {
                 },
             } as unknown as ChartData;
             if (anchor === undefined || anchor === 'center' || anchor === 'marker-edge') {
-                expect(() => validateData(data, t)).not.toThrow();
+                expect(() => validateData(data)).not.toThrow();
             } else {
-                expect(() => validateData(data, t)).toThrow(
+                expect(() => validateData(data)).toThrow(
                     expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
                 );
             }
@@ -590,7 +601,7 @@ describe('validation/validateData', () => {
                 },
             } as unknown as ChartData;
 
-            expect(() => validateData(data, t)).toThrow(
+            expect(() => validateData(data)).toThrow(
                 expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
             );
         },
@@ -615,7 +626,7 @@ describe('validation/validateData', () => {
                 },
             } as ChartData;
 
-            expect(() => validateData(data, t)).not.toThrow();
+            expect(() => validateData(data)).not.toThrow();
         },
     );
 
@@ -649,7 +660,7 @@ describe('validation/validateData', () => {
             },
         } as ChartData;
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -676,7 +687,7 @@ describe('validation/validateData', () => {
                 ],
             },
         };
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test('does not restrict existing scatter axes when clustering is disabled', () => {
@@ -693,7 +704,7 @@ describe('validation/validateData', () => {
                 ],
             },
         };
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test.each([
@@ -719,19 +730,16 @@ describe('validation/validateData', () => {
             let error: ChartError | null = null;
 
             try {
-                validateData(
-                    {
-                        series: {
-                            data: [
-                                {
-                                    type: 'treemap',
-                                    data,
-                                },
-                            ] as ChartData['series']['data'],
-                        },
+                validateData({
+                    series: {
+                        data: [
+                            {
+                                type: 'treemap',
+                                data,
+                            },
+                        ] as ChartData['series']['data'],
                     },
-                    t,
-                );
+                });
             } catch (e) {
                 error = e as ChartError;
             }
@@ -748,7 +756,7 @@ describe('validation/validateData', () => {
         let error: ChartError | null = null;
 
         try {
-            validateData(data, t);
+            validateData(data);
         } catch (e) {
             error = e as ChartError;
         }
@@ -763,7 +771,7 @@ describe('validation/validateData', () => {
             yAxis: [{type: 'category', categories: ['Low', 'High']}],
             series: {data: [{type: 'line', name: 'Tier', yAxis, data: [{x: 1, y: 'High'}]}]},
         };
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test.each([
@@ -781,7 +789,7 @@ describe('validation/validateData', () => {
             let error: ChartError | null = null;
 
             try {
-                validateData(data as unknown as ChartData, t);
+                validateData(data as unknown as ChartData);
             } catch (e) {
                 error = e as ChartError;
             }
@@ -879,7 +887,7 @@ describe('validation/validateData', () => {
                 },
             },
         ])('[XY Series] validateData should accept null values for x and y (data: %j)', (data) => {
-            expect(() => validateData(data, t)).not.toThrow();
+            expect(() => validateData(data)).not.toThrow();
         });
 
         test.each([
@@ -935,7 +943,7 @@ describe('validation/validateData', () => {
                 let error: ChartError | null = null;
 
                 try {
-                    validateData(data as ChartData, t);
+                    validateData(data as ChartData);
                 } catch (e) {
                     error = e as ChartError;
                 }
@@ -947,12 +955,9 @@ describe('validation/validateData', () => {
 
 test.each([0, -1, 1.5, NaN, Infinity])('rejects legend.itemMaxRowCount=%s', (itemMaxRowCount) => {
     expect(() =>
-        validateData(
-            {
-                legend: {itemMaxRowCount},
-                series: {data: [{type: 'line', name: 'A', data: [{x: 0, y: 1}]}]},
-            },
-            t,
-        ),
+        validateData({
+            legend: {itemMaxRowCount},
+            series: {data: [{type: 'line', name: 'A', data: [{x: 0, y: 1}]}]},
+        }),
     ).toThrow('legend.itemMaxRowCount must be a positive integer');
 });

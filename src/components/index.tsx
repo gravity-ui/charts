@@ -4,7 +4,7 @@ import {LangProvider} from '@gravity-ui/uikit';
 import type {DebouncedFunc} from 'es-toolkit/compat';
 import debounce from 'es-toolkit/compat/debounce';
 
-import {i18n as errorsI18n} from '~core/i18n/errors';
+import {i18n as errorsI18n, translateChartError} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import '../plugins';
@@ -109,7 +109,11 @@ function ChartContentComponent(props: ChartProps, forwardedRef: React.ForwardedR
     );
 
     if (validatedData.current !== data) {
-        validateData(data, t);
+        try {
+            validateData(data);
+        } catch (error) {
+            throw translateChartError(error, t);
+        }
         validatedData.current = data;
     }
 

@@ -1,5 +1,5 @@
 import {getErrorsTranslate} from '~core/i18n/__tests__/utils';
-import {i18n as t} from '~core/i18n/errors';
+import {translateChartError} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -18,7 +18,7 @@ test.each([
     'accepts equivalent resolved settings: %p and %p',
     (first, second) => {
         const series = [area(first), area(second)];
-        expect(() => validateAreaInterpolation(series[0], series, t)).not.toThrow();
+        expect(() => validateAreaInterpolation(series[0], series)).not.toThrow();
     },
 );
 
@@ -30,7 +30,7 @@ test.each([
     'rejects conflicting stack settings, including hidden series: %p and %p',
     (first, second) => {
         const series = [area(first), {...area(second), visible: false}];
-        expect(() => validateAreaInterpolation(series[0], series, t)).toThrow(
+        expect(() => validateAreaInterpolation(series[0], series)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     },
@@ -47,9 +47,21 @@ test.each([
         {...area({type: 'monotone'}), name: 'Online', data: [{x: 0, y: 10}]},
         {...area({type: 'step'}), name: 'Retail', data: [{x: 0, y: 20}]},
     ];
-    expect(() => validateData({series: {data}}, getErrorsTranslate(language))).toThrow(
-        expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA, message}),
-    );
+    let error: unknown;
+    try {
+        validateData({series: {data}});
+    } catch (e) {
+        error = e;
+    }
+    expect(error).toMatchObject({
+        code: CHART_ERROR_CODE.INVALID_DATA,
+        messageKey: 'label_inconsistent-area-stack-interpolation',
+        messageParams: {firstSeries: 'Online', secondSeries: 'Retail'},
+    });
+    expect(translateChartError(error, getErrorsTranslate(language))).toMatchObject({
+        code: CHART_ERROR_CODE.INVALID_DATA,
+        message,
+    });
 });
 
 test('allows different interpolation in separate stacks, axes and unstacked areas', () => {
@@ -60,13 +72,13 @@ test('allows different interpolation in separate stacks, axes and unstacked area
         {...area({type: 'linear'}), stacking: undefined},
     ];
     for (const item of series) {
-        expect(() => validateAreaInterpolation(item, series, t)).not.toThrow();
+        expect(() => validateAreaInterpolation(item, series)).not.toThrow();
     }
 });
 
 test('area options are checked by the shared interpolation validator', () => {
     const series = area({type: 'cardinal', tension: NaN});
-    expect(() => validateAreaInterpolation(series, [series], t)).toThrow(
+    expect(() => validateAreaInterpolation(series, [series])).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
     );
 });
@@ -80,7 +92,7 @@ test.each(['normal', 'percent'] as const)(
             nullMode: 'connect',
             data: [10, null, 10, 10].map((y, x) => ({x, y})),
         };
-        expect(() => validateData({series: {data: [series]}}, t)).toThrow(
+        expect(() => validateData({series: {data: [series]}})).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     },
@@ -92,7 +104,7 @@ test('public validation rejects negative percent contributions before geometry p
         stacking: 'percent',
         data: [value, value, value].map((y, x) => ({x, y})),
     }));
-    expect(() => validateData({series: {data}}, t)).toThrow(
+    expect(() => validateData({series: {data}})).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
     );
 });

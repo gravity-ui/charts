@@ -1,4 +1,4 @@
-import type {ErrorsTranslate} from '~core/i18n/errors';
+import {chartDataError} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -48,7 +48,7 @@ function renderShapes({
     return renderTreemap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
 }
 
-function validateTreemapData(series: TreemapSeries, t: ErrorsTranslate) {
+function validateTreemapData(series: TreemapSeries) {
     const parentIds: Record<string, boolean> = {};
     series.data.forEach((d) => {
         if (d.parentId && !parentIds[d.parentId]) {
@@ -56,7 +56,7 @@ function validateTreemapData(series: TreemapSeries, t: ErrorsTranslate) {
         }
     });
     series.data.forEach((d) => {
-        validateOpacity(d.opacity, 'data.opacity', t);
+        validateOpacity(d.opacity, 'data.opacity');
 
         let idOrName = d.id;
         if (!idOrName) {
@@ -64,23 +64,25 @@ function validateTreemapData(series: TreemapSeries, t: ErrorsTranslate) {
         }
 
         if (parentIds[idOrName] && typeof d.value === 'number') {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: t('label_invalid-treemap-redundant-value', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_invalid-treemap-redundant-value',
+                {
                     id: d.id,
                     name: d.name,
-                }),
-            });
+                },
+            );
         }
 
         if (!parentIds[idOrName] && typeof d.value !== 'number') {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: t('label_invalid-treemap-missing-value', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_invalid-treemap-missing-value',
+                {
                     id: d.id,
                     name: d.name,
-                }),
-            });
+                },
+            );
         }
     });
 }
@@ -96,7 +98,7 @@ export const treemapPlugin = defineSeriesPlugin<{
     type: 'treemap',
     series: {
         optionsDefaults: treemapDefaults,
-        validate: ({series, allSeries, t}) => {
+        validate: ({series, allSeries}) => {
             const treemapCount = allSeries.filter((s) => s.type === 'treemap').length;
             if (treemapCount > 1) {
                 throw new ChartError({
@@ -106,7 +108,7 @@ export const treemapPlugin = defineSeriesPlugin<{
                 });
             }
 
-            validateTreemapData(series, t);
+            validateTreemapData(series);
         },
         prepare: ({series, seriesOptions, legend, colorScale}) =>
             prepareTreemap({series, seriesOptions, legend, colorScale}),

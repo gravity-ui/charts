@@ -95,12 +95,12 @@ export const linePlugin = defineSeriesPlugin<{
     type: 'line',
     series: {
         optionsDefaults: lineDefaults,
-        validate: ({series, xAxis, yAxis, t}) => {
-            validateAxisPlotValues({series, xAxis, yAxis, t});
-            validateInterpolation({series, t});
-            validateLabelAnchor({series, t});
-            validateSeriesColor({color: series.color, seriesName: series.name, t});
-            validateXYSeries({series, xAxis, yAxis, t});
+        validate: ({series, xAxis, yAxis}) => {
+            validateAxisPlotValues({series, xAxis, yAxis});
+            validateInterpolation({series});
+            validateLabelAnchor({series});
+            validateSeriesColor({color: series.color, seriesName: series.name});
+            validateXYSeries({series, xAxis, yAxis});
         },
         prepare: prepareLineSeries,
     },

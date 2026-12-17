@@ -1,4 +1,3 @@
-import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
@@ -16,13 +15,13 @@ describe.each(['bar-x', 'bar-y'] as const)('%s padding validation', (type) => {
     }
 
     test.each([undefined, 0, 0.2, 1])('accepts %s', (padding) => {
-        expect(() => validateData(config(padding), t)).not.toThrow();
+        expect(() => validateData(config(padding))).not.toThrow();
     });
 
     test.each([null, -0.1, 1.1, NaN, Infinity, -Infinity, '0.2', false, {}, []])(
         'rejects %s',
         (padding) => {
-            expect(() => validateData(config(padding), t)).toThrow(
+            expect(() => validateData(config(padding))).toThrow(
                 expect.objectContaining({
                     code: CHART_ERROR_CODE.INVALID_DATA,
                     message: expect.stringContaining('barPadding'),
@@ -34,6 +33,6 @@ describe.each(['bar-x', 'bar-y'] as const)('%s padding validation', (type) => {
     test('preserves legacy type-level validation', () => {
         const data = config(undefined);
         data.series.options = {[type]: {barPadding: 2}};
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 });

@@ -7,7 +7,6 @@ import {getNormalizedXAxis} from '../../../components/ChartInner/utils/normalize
 import {createScales} from '../../../hooks/useAxisScales';
 import * as areaPadding from '../../../plugins/area/axis-padding';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
-import {i18n} from '../../i18n/errors';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
 import {getSeriesPlugin} from '../../series/seriesRegistry';
@@ -635,13 +634,10 @@ describe('axis padding', () => {
         'rejects invalid new padding %j',
         (value) => {
             expect(() =>
-                validateData(
-                    {
-                        xAxis: {padding: {max: value} as ChartAxisPadding},
-                        series: {data: [line]},
-                    },
-                    i18n,
-                ),
+                validateData({
+                    xAxis: {padding: {max: value} as ChartAxisPadding},
+                    series: {data: [line]},
+                }),
             ).toThrow();
         },
     );

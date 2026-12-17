@@ -1,7 +1,7 @@
-import type {ErrorsTranslate} from '~core/i18n/errors';
+import {chartDataError} from '~core/i18n/errors';
 import {getSeriesStackId} from '~core/series/utils';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 import type {ChartSeries, SeriesInterpolation} from '../../types';
 import {validateInterpolation} from '../interpolation/validation';
 
@@ -21,12 +21,8 @@ function getNormalizedInterpolationKey(interpolation?: SeriesInterpolation) {
     }
 }
 
-export function validateAreaInterpolation(
-    series: AreaSeries,
-    allSeries: readonly ChartSeries[],
-    t: ErrorsTranslate,
-) {
-    validateInterpolation({series, t});
+export function validateAreaInterpolation(series: AreaSeries, allSeries: readonly ChartSeries[]) {
+    validateInterpolation({series});
     if (!series.stacking && !series.stackId) {
         return;
     }
@@ -41,15 +37,16 @@ export function validateAreaInterpolation(
         ) {
             continue;
         }
-        validateInterpolation({series: other, t});
+        validateInterpolation({series: other});
         if (getNormalizedInterpolationKey(other.interpolation) !== interpolation) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: t('label_inconsistent-area-stack-interpolation', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_inconsistent-area-stack-interpolation',
+                {
                     firstSeries: series.name,
                     secondSeries: other.name,
-                }),
-            });
+                },
+            );
         }
     }
 }

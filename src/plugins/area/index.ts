@@ -1,3 +1,4 @@
+import {chartDataError} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -16,7 +17,7 @@ import {
     validateXYSeries,
 } from '~core/validation/helpers';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 import {measureAutoBounds} from '../marker-axis-padding';
 import {validateOpacity} from '../opacity';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
@@ -52,33 +53,31 @@ export const areaPlugin = defineSeriesPlugin<{
     type: 'area',
     series: {
         optionsDefaults: areaDefaults,
-        validate: ({series, allSeries, seriesOptions, xAxis, yAxis, t}) => {
-            validateAreaInterpolation(series, allSeries, t);
-            validateOpacity(seriesOptions?.area?.opacity, 'series.options.area.opacity', t);
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
+            validateAreaInterpolation(series, allSeries);
+            validateOpacity(seriesOptions?.area?.opacity, 'series.options.area.opacity');
             validateStackLabelsOptions({
                 series,
                 allSeries,
                 options: seriesOptions?.area?.stackLabels,
-                t,
             });
-            validateAxisPlotValues({series, xAxis, yAxis, t});
-            validateSeriesColor({color: series.color, seriesName: series.name, t});
-            validateSeriesColor({color: series.fillColor, seriesName: series.name, t});
-            validateXYSeries({series, xAxis, yAxis, t});
-            validateStacking({series, t});
+            validateAxisPlotValues({series, xAxis, yAxis});
+            validateSeriesColor({color: series.color, seriesName: series.name});
+            validateSeriesColor({color: series.fillColor, seriesName: series.name});
+            validateXYSeries({series, xAxis, yAxis});
+            validateStacking({series});
             validatePercentStackingValues({
                 series,
                 valueKey: 'y',
                 valueAxisType: yAxis?.[series.yAxis ?? 0]?.type,
-                t,
             });
 
             const isStacking = ['normal', 'percent'].includes(series.stacking as string);
             if (isStacking && series.nullMode === 'connect') {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: t('label_stacking-area-connect-null-mode'),
-                });
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_stacking-area-connect-null-mode',
+                );
             }
         },
         prepare: prepareAreaSeries,

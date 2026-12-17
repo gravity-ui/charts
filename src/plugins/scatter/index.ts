@@ -93,9 +93,9 @@ export const scatterPlugin = defineSeriesPlugin<{
     type: 'scatter',
     series: {
         optionsDefaults: scatterDefaults,
-        validate: ({series, xAxis, yAxis, t}) => {
-            validateAxisPlotValues({series, xAxis, yAxis, t});
-            validateXYSeries({series, xAxis, yAxis, t});
+        validate: ({series, xAxis, yAxis}) => {
+            validateAxisPlotValues({series, xAxis, yAxis});
+            validateXYSeries({series, xAxis, yAxis});
             if (!series.cluster?.enabled) {
                 return;
             }

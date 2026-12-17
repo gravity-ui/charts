@@ -1,4 +1,3 @@
-import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
@@ -28,7 +27,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
     ])('rejects conflicting effective options: %j', (override) => {
         const {series, data} = config();
         series[1].stackLabels = override;
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -44,7 +43,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
             allowOverlap: false,
         };
         const original = JSON.stringify(data);
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
         expect(JSON.stringify(data)).toBe(original);
     });
 
@@ -53,7 +52,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         series[0].stackLabels = {enabled: true, style: {fontColor: 'red'}};
         series[1].stackLabels = {enabled: true, style: {fontColor: 'blue'}};
         series[1].visible = false;
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -61,17 +60,17 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
     test('ignores non-participating and unstacked series', () => {
         const {series, data} = config();
         series[1].stackLabels = {enabled: false, style: {fontColor: 'red'}};
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
         series[1].stackLabels.enabled = true;
         series[1].stacking = undefined;
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test('allows distinct settings in separate stacks', () => {
         const {series, data} = config();
         series[1].stackId = 'other';
         series[1].stackLabels = {style: {fontColor: 'red'}};
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test.each(['average', '', 42, false, null, {}])(
@@ -80,7 +79,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
             const {data} = config();
             Object.assign(data.series.options?.[type]?.stackLabels ?? {}, {aggregation});
 
-            expect(() => validateData(data, t)).toThrow(
+            expect(() => validateData(data)).toThrow(
                 expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
             );
         },
@@ -93,7 +92,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
             item.stackLabels = {aggregation: 'sum'};
         });
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -103,7 +102,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         series[1].stackLabels = {enabled: false};
         Object.assign(series[1].stackLabels, {aggregation: null});
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -113,14 +112,14 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         const {series, data} = config({aggregation});
         series[1].stackLabels = {aggregation};
 
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test('rejects distinct aggregation callbacks on stack participants', () => {
         const {series, data} = config({aggregation: () => 10});
         series[1].stackLabels = {aggregation: () => 10};
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -132,9 +131,9 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         };
         const {series, data} = config({format});
         series[1].stackLabels = {format: {...format}};
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
         series[1].stackLabels.format = {type: 'custom', formatter: () => 'other'};
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -160,7 +159,7 @@ test.each(['plugin defaults', 'series settings'])(
             },
         };
 
-        expect(() => validateData(data, t)).toThrow(
+        expect(() => validateData(data)).toThrow(
             expect.objectContaining({
                 code: CHART_ERROR_CODE.INVALID_DATA,
                 message: expect.stringContaining('stackLabels.mode'),
@@ -185,6 +184,6 @@ test.each(['bar-x', 'area'] as const)(
                 })),
             },
         };
-        expect(() => validateData(data, t)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     },
 );

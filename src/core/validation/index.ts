@@ -4,7 +4,7 @@ import type {ChartData, ChartInteractionItem, ChartTooltip, MeaningfulAny} from 
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../constants';
-import type {ErrorsTranslate} from '../i18n/errors';
+import {chartDataError} from '../i18n/errors';
 import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
@@ -21,7 +21,7 @@ const AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS = Object.values(
 );
 const AVAILABLE_TOOLTIP_TOTALS_AGGREGATION_TYPES: GetTypeOfResult[] = ['function', 'string'];
 
-function validateTooltip({tooltip, t}: {tooltip?: ChartTooltip; t: ErrorsTranslate}) {
+function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
     if (!tooltip) {
         return;
     }
@@ -33,30 +33,30 @@ function validateTooltip({tooltip, t}: {tooltip?: ChartTooltip; t: ErrorsTransla
             const aggregationType = getTypeOf(aggregation);
 
             if (!AVAILABLE_TOOLTIP_TOTALS_AGGREGATION_TYPES.includes(aggregationType)) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: t('label_invalid-tooltip-totals-aggregation-type'),
-                });
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_invalid-tooltip-totals-aggregation-type',
+                );
             }
 
             if (
                 typeof aggregation === 'string' &&
                 !AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS.includes(aggregation)
             ) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: t('label_invalid-tooltip-totals-aggregation-type-str', {
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_invalid-tooltip-totals-aggregation-type-str',
+                    {
                         values: AVAILABLE_TOOLTIP_TOTALS_BUILT_IN_AGGREGATIONS,
-                    }),
-                });
+                    },
+                );
             }
         }
     }
 }
 
 export function validateData<TItem extends ChartInteractionItem>(
-    data: ChartData<MeaningfulAny, TItem> | undefined,
-    t: ErrorsTranslate,
+    data?: ChartData<MeaningfulAny, TItem>,
 ) {
     if (
         isEmpty(data) ||
@@ -64,10 +64,7 @@ export function validateData<TItem extends ChartInteractionItem>(
         isEmpty(data.series.data) ||
         data.series.data.every((s) => isEmpty(s.data))
     ) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.NO_DATA,
-            message: t('label_no-data'),
-        });
+        throw chartDataError(CHART_ERROR_CODE.NO_DATA, 'label_no-data');
     }
 
     const itemMaxRowCount = data.legend?.itemMaxRowCount;
@@ -97,8 +94,8 @@ export function validateData<TItem extends ChartInteractionItem>(
         });
     }
 
-    validateAxes({xAxis: data.xAxis, yAxis: data.yAxis}, t);
-    validateTooltip({tooltip: data.tooltip, t});
+    validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
+    validateTooltip({tooltip: data.tooltip});
 
     if (data.series.data.some((s) => isEmpty(s.data))) {
         throw new ChartError({
@@ -109,11 +106,8 @@ export function validateData<TItem extends ChartInteractionItem>(
 
     data.series.data.forEach((series) => {
         if (!hasSeriesPlugin(series.type)) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: t('label_invalid-series-type', {
-                    types: getRegisteredSeriesTypes().join(', '),
-                }),
+            throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-type', {
+                types: getRegisteredSeriesTypes().join(', '),
             });
         }
 
@@ -123,7 +117,6 @@ export function validateData<TItem extends ChartInteractionItem>(
             seriesOptions: data.series.options,
             xAxis: data.xAxis,
             yAxis: data.yAxis,
-            t,
         });
     });
 }

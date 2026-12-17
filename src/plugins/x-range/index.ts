@@ -72,10 +72,10 @@ export const xRangePlugin = defineSeriesPlugin<{
     type: 'x-range',
     series: {
         optionsDefaults: xRangeDefaults,
-        validate: ({seriesOptions, t}) => {
+        validate: ({seriesOptions}) => {
             const options = seriesOptions?.['x-range'];
-            validateBarPadding(options?.barPadding ?? undefined, t);
-            validateBarMaxWidth(options?.barMaxWidth ?? undefined, t);
+            validateBarPadding(options?.barPadding ?? undefined);
+            validateBarMaxWidth(options?.barMaxWidth ?? undefined);
         },
         prepare: prepareXRangeSeries,
     },

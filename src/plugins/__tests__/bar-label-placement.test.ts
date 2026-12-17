@@ -1,4 +1,3 @@
-import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
@@ -23,7 +22,7 @@ describe('bar placement options', () => {
         {placement: ['outside', 'inside-end', 'inside-center'], placementFallback: 'hide'},
     ])('accepts %j', (options) => {
         expect(() =>
-            validateBarLabelPlacement(options as BarSeriesDataLabelPlacementOptions, t),
+            validateBarLabelPlacement(options as BarSeriesDataLabelPlacementOptions),
         ).not.toThrow();
     });
     test.each([
@@ -37,7 +36,7 @@ describe('bar placement options', () => {
         {placementFallback: 'auto'},
     ])('rejects %j', (options) => {
         expect(() =>
-            validateBarLabelPlacement(options as BarSeriesDataLabelPlacementOptions, t),
+            validateBarLabelPlacement(options as BarSeriesDataLabelPlacementOptions),
         ).toThrow(expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}));
     });
     test.each(['bar-x', 'bar-y', 'waterfall'] as const)('%s plugin validates placement', (type) => {
@@ -46,7 +45,7 @@ describe('bar placement options', () => {
                 data: [{type, name: 'Orders', data: [{x: 1, y: 2}], dataLabels: {placement: []}}],
             },
         };
-        expect(() => validateData(config, t)).toThrow(
+        expect(() => validateData(config)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });

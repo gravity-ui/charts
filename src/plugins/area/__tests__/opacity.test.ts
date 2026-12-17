@@ -1,4 +1,3 @@
-import {i18n as t} from '~core/i18n/errors';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -15,11 +14,11 @@ function config(opacity: unknown): ChartData {
 
 describe('series.options.area.opacity', () => {
     test.each([undefined, 0, 0.4, 1])('accepts %s', (opacity) => {
-        expect(() => validateData(config(opacity), t)).not.toThrow();
+        expect(() => validateData(config(opacity))).not.toThrow();
     });
 
     test.each([-0.1, 1.1, NaN, Infinity, -Infinity, null, '0.4'])('rejects %s', (opacity) => {
-        expect(() => validateData(config(opacity), t)).toThrow(
+        expect(() => validateData(config(opacity))).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });

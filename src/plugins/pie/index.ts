@@ -1,3 +1,4 @@
+import {chartDataError} from '~core/i18n/errors';
 import type {
     PrepareShapeDataArgs,
     PrepareShapeDataResult,
@@ -6,7 +7,7 @@ import type {
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 
 import {pieDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -69,13 +70,13 @@ export const piePlugin = defineSeriesPlugin<{
     type: 'pie',
     series: {
         optionsDefaults: pieDefaults,
-        validate: ({series, t}) => {
+        validate: ({series}) => {
             series.data.forEach(({value}) => {
                 if (typeof value !== 'number' && value !== null) {
-                    throw new ChartError({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: t('label_invalid-pie-data-value'),
-                    });
+                    throw chartDataError(
+                        CHART_ERROR_CODE.INVALID_DATA,
+                        'label_invalid-pie-data-value',
+                    );
                 }
             });
         },
