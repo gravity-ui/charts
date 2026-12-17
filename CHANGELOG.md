@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.76.0](https://github.com/gravity-ui/charts/compare/v1.75.0...v1.76.0) (2026-12-17)
+
+
+### Features
+
+* support per-point visibility for stack total labels ([#899](https://github.com/gravity-ui/charts/issues/899)) ([cb6dd86](https://github.com/gravity-ui/charts/commit/cb6dd86b1d90bee5dd5c28841df780ca045c0a9f))
+
 ## [1.75.0](https://github.com/gravity-ui/charts/compare/v1.74.0...v1.75.0) (2026-12-04)
 
 
