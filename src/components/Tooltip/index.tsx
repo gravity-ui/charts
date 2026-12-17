@@ -28,7 +28,6 @@ interface TooltipProps {
     yAxis: PreparedYAxis[];
     tooltipPinned: boolean;
     onOutsideClick?: () => void;
-    /** The chart's number format from the prepared chart. */
     numberFormat?: ChartNumberFormat;
 }
 

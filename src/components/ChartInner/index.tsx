@@ -117,7 +117,6 @@ function ChartInnerComponent(
         updateZoomState,
         zoomState,
     });
-    // Stable between preparations: chart state is replaced only by a new preparation.
     const chartNumberFormat = preparedChart?.numberFormat;
     const getHeaderFormat = React.useMemo(
         () =>

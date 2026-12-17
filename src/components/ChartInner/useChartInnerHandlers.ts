@@ -45,7 +45,6 @@ interface Props {
     xScale?: ChartScale;
     yScale?: (ChartScale | undefined)[];
     tooltipThrottle: number;
-    /** The chart's number format, passed to `pointermove` handlers. */
     numberFormat?: ChartNumberFormat;
 }
 

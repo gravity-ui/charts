@@ -38,7 +38,6 @@ interface Props {
     onUpdate?: () => void;
     onReady?: (ready: boolean) => void;
     onError?: (error: unknown) => void;
-    /** The chart's number format from the prepared chart, for continuous legend ticks. */
     numberFormat?: ChartNumberFormat;
 }
 

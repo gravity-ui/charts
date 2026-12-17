@@ -28,7 +28,6 @@ type Props = {
     yAxis: PreparedYAxis[];
     xScale?: ChartScale;
     yScale?: (ChartScale | undefined)[];
-    /** The chart's number format, passed to `pointermove` handlers. */
     numberFormat?: ChartNumberFormat;
 };
 
