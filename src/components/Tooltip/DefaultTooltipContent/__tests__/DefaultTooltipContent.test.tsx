@@ -26,6 +26,7 @@ import type {
     TooltipDataChunkRadar,
     TooltipDataChunkSankey,
     TooltipDataChunkScatter,
+    ValueFormat,
     WaterfallSeriesData,
 } from '../../../../types';
 import {DefaultTooltipContent} from '../index';
@@ -409,6 +410,29 @@ describe('DefaultTooltipContent — valueFormat precedence', () => {
         expect(formatter).toHaveBeenNthCalledWith(1, {value: 5});
         expect(formatter).toHaveBeenNthCalledWith(2, {value: 10});
     });
+
+    test.each<{name: string; format?: ValueFormat; formattedValue: string}>([
+        {
+            name: 'its own format',
+            format: {type: 'custom', formatter: ({value}) => `cell:${value}`},
+            formattedValue: 'cell:5',
+        },
+        {name: 'the row format without one', format: undefined, formattedValue: 'row:5'},
+    ])('rowRenderer gets a user value cell formatted with $name', ({format, formattedValue}) => {
+        const rowRenderer = jest.fn(({id}: ChartTooltipRowRendererArgs) => <tr key={id} />);
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[makeLineChunk('Line', 5)]}
+                rows={[{cells: [{id: 'value', source: 'data.y', format}]}]}
+                rowRenderer={rowRenderer}
+                valueFormat={{type: 'custom', formatter: ({value}) => `row:${value}`}}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+        expect(rowRenderer).toHaveBeenCalledWith(
+            expect.objectContaining({value: 5, formattedValue}),
+        );
+    });
 });
 
 describe('DefaultTooltipContent — area-range values', () => {
@@ -439,34 +463,6 @@ describe('DefaultTooltipContent — area-range values', () => {
         expect(formatter).toHaveBeenCalledTimes(2);
         expect(formatter).toHaveBeenNthCalledWith(1, {value: 5});
         expect(formatter).toHaveBeenNthCalledWith(2, {value: 10});
-    });
-
-    test('rowRenderer retains row value formatting when user cells specify another format', () => {
-        const cellFormatter = jest.fn(({value}) => `cell:${value}`);
-        const renderer = jest.fn(({id}: ChartTooltipRowRendererArgs) => <tr key={id} />);
-        renderTooltip(
-            <DefaultTooltipContent
-                hovered={[makeLineChunk('Line', 5)]}
-                rows={[
-                    {
-                        renderer,
-                        cells: [
-                            {
-                                id: 'value',
-                                source: 'data.y',
-                                format: {type: 'custom', formatter: cellFormatter},
-                            },
-                        ],
-                    },
-                ]}
-                valueFormat={{type: 'custom', formatter: ({value}) => `row:${value}`}}
-                yAxis={{type: 'linear'}}
-            />,
-        );
-        expect(renderer).toHaveBeenCalledWith(
-            expect.objectContaining({value: 5, formattedValue: 'row:5'}),
-        );
-        expect(cellFormatter).not.toHaveBeenCalled();
     });
 
     test('built-in totals sum widths', () => {
@@ -800,6 +796,10 @@ describe('DefaultTooltipContent — default color cell rendering', () => {
 
 describe('DefaultTooltipContent — chart number format', () => {
     const numberFormat = {lang: 'en'};
+    const cluster: TooltipDataChunkScatter = {
+        data: {x: 1, y: 1, cluster: {size: 1234, points: []}},
+        series: {type: 'scatter', id: 'cluster', name: 'Cluster'},
+    };
 
     test.each([
         {name: 'the chart language', numberFormat, range: '1,234.5 — 2,345.5'},
@@ -826,10 +826,6 @@ describe('DefaultTooltipContent — chart number format', () => {
         {name: 'the chart language', numberFormat, count: '1,234'},
         {name: 'Russian without it', numberFormat: undefined, count: '1 234'},
     ])('formats the scatter cluster count in $name', ({numberFormat: chartNumberFormat, count}) => {
-        const cluster: TooltipDataChunkScatter = {
-            data: {x: 1, y: 1, cluster: {size: 1234, points: []}},
-            series: {type: 'scatter', id: 'cluster', name: 'Cluster'},
-        };
         renderTooltip(
             <DefaultTooltipContent
                 hovered={[cluster]}
@@ -839,6 +835,23 @@ describe('DefaultTooltipContent — chart number format', () => {
         );
 
         expect(screen.getByText(count)).toBeDefined();
+    });
+
+    test('passes the scatter cluster count to rowRenderer as an integer in the chart language', () => {
+        const rowRenderer = jest.fn(({id}: ChartTooltipRowRendererArgs) => <tr key={id} />);
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[cluster]}
+                rowRenderer={rowRenderer}
+                valueFormat={{type: 'number', precision: 2}}
+                numberFormat={numberFormat}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+
+        expect(rowRenderer).toHaveBeenCalledWith(
+            expect.objectContaining({value: 1234, formattedValue: '1,234'}),
+        );
     });
 
     test('keeps the language of the point and cell formats over the chart language', () => {

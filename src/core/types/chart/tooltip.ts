@@ -138,7 +138,8 @@ export interface TooltipRowCellItem {
     /**
      * Optional value format applied when the source resolves to a raw value.
      *
-     * For default rendering of the built-in `'value'` cell, format priority (highest to lowest):
+     * For the built-in `'value'` cell, in default rendering and in the `formattedValue` of custom
+     * row renderers, format priority (highest to lowest):
      * `cell.format` → `series.tooltip.valueFormat` → `tooltip.valueFormat`.
      */
     format?: ValueFormat;
@@ -212,7 +213,7 @@ export interface ChartTooltip<T = MeaningfulAny> {
      * Formatting settings for tooltip value.
      *
      * Lowest-priority fallback for value cells: overridden by `series.tooltip.valueFormat`,
-     * and then by `rows[].cells[].format` for default cell rendering.
+     * and then by `rows[].cells[].format`.
      */
     valueFormat?: ValueFormat;
     /**

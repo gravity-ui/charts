@@ -421,15 +421,9 @@ export interface PluginTooltipRowCell<TTooltipChunk = TooltipDataChunk> extends 
     source: string | ((args: {item: TTooltipChunk}) => unknown);
     /**
      * Formats a plugin cell once using the resolved value format; not part of public tooltip.rows.
-     * `format` already carries the chart's language. A cell formatting with a fixed format of its own
-     * applies `chartNumberFormat`, the chart's number format, with `resolveValueFormatLang`.
+     * `format` already carries the chart's language.
      */
-    formatValue?: (args: {
-        item: TTooltipChunk;
-        value: unknown;
-        format?: ValueFormat;
-        chartNumberFormat?: ChartNumberFormat;
-    }) => string;
+    formatValue?: (args: {item: TTooltipChunk; value: unknown; format?: ValueFormat}) => string;
 }
 
 export interface TooltipRowDef<TTooltipChunk = TooltipDataChunk> {

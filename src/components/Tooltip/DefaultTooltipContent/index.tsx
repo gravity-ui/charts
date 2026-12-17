@@ -121,6 +121,18 @@ export const DefaultTooltipContent = ({
         );
     };
 
+    // The same rule for default rendering and for `formattedValue` of custom row renderers.
+    const getTooltipRowCellFormat = ({
+        cell,
+        rowValueFormat,
+    }: {
+        cell: Pick<TooltipRowCellItem, 'id' | 'format'>;
+        rowValueFormat: ValueFormat | undefined;
+    }) => {
+        const cellFormat = resolveValueFormatLang(cell.format, numberFormat);
+        return cell.id === 'value' ? (cellFormat ?? rowValueFormat) : cellFormat;
+    };
+
     const formattedHeadValue = measureValue?.formattedValue;
 
     React.useEffect(() => {
@@ -207,6 +219,9 @@ export const DefaultTooltipContent = ({
                                 cell: rowCells.find((c) => c.id === 'color'),
                                 tooltipDataChunk: seriesItem,
                             }) ?? undefined;
+                        const valueCellFormat = valueCell
+                            ? getTooltipRowCellFormat({cell: valueCell, rowValueFormat})
+                            : rowValueFormat;
                         const result = rowRenderer({
                             id: key,
                             name,
@@ -216,12 +231,11 @@ export const DefaultTooltipContent = ({
                                 ? valueCell.formatValue({
                                       item: seriesItem,
                                       value,
-                                      format: rowValueFormat,
-                                      chartNumberFormat: numberFormat,
+                                      format: valueCellFormat,
                                   })
                                 : getFormattedValue({
                                       value,
-                                      format: rowValueFormat,
+                                      format: valueCellFormat,
                                       context: valueFormatContext,
                                   }),
                             striped,
@@ -247,15 +261,12 @@ export const DefaultTooltipContent = ({
                             return null;
                         }
 
-                        const ownCellFormat = resolveValueFormatLang(cell.format, numberFormat);
-                        const cellFormat =
-                            cell.id === 'value' ? (ownCellFormat ?? rowValueFormat) : ownCellFormat;
+                        const cellFormat = getTooltipRowCellFormat({cell, rowValueFormat});
                         const cellFormattedValue = cell.formatValue
                             ? cell.formatValue({
                                   item: seriesItem,
                                   value: cellValue,
                                   format: cellFormat,
-                                  chartNumberFormat: numberFormat,
                               })
                             : getFormattedValue({
                                   value: cellValue,
