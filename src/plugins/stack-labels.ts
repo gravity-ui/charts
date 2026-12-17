@@ -5,13 +5,14 @@ import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import type {PreparedSplit} from '~core/layout/split-types';
 import {renderDataLabels} from '~core/shapes/data-labels';
 import type {LabelRect, ShapeLabels, SvgLabel} from '~core/shapes/types';
+import type {ChartNumberFormat} from '~core/types';
 import {
     filterOverlappingLabels,
     getHtmlLabelConstraintedPosition,
     getLabelRect,
     getLayerLabelRects,
 } from '~core/utils';
-import {getFormattedValue} from '~core/utils/format';
+import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 import {sumDecimals} from '~core/utils/math';
 import {getSourcePoint} from '~core/utils/source-point';
 import {getMultilineTextInfo, getTextSizeFn} from '~core/utils/text';
@@ -117,8 +118,17 @@ export async function prepareStackLabels(args: {
     split?: PreparedSplit;
     otherLayers?: ShapeLabels[];
     isRangeSlider?: boolean;
+    chartNumberFormat?: ChartNumberFormat;
 }): Promise<SvgLabel[]> {
-    const {anchors, boundsWidth, boundsHeight, split, otherLayers = [], isRangeSlider} = args;
+    const {
+        anchors,
+        boundsWidth,
+        boundsHeight,
+        split,
+        otherLayers = [],
+        isRangeSlider,
+        chartNumberFormat,
+    } = args;
     const defaultOptions = args.options ?? {};
     if (isRangeSlider || !anchors.length) {
         return [];
@@ -166,7 +176,10 @@ export async function prepareStackLabels(args: {
             continue;
         }
 
-        const text = getFormattedValue({value: anchor.total, format: options.format});
+        const text = getFormattedValue({
+            value: anchor.total,
+            format: resolveValueFormatLang(options.format, chartNumberFormat),
+        });
         if (!text) {
             continue;
         }

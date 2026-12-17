@@ -116,8 +116,8 @@ export const areaPlugin = defineSeriesPlugin<{
                 return {renderData: []};
             }
 
-            const data = await prepareAreaData(
-                getAreaProjectionArgs({
+            const data = await prepareAreaData({
+                ...getAreaProjectionArgs({
                     series,
                     seriesOptions,
                     xAxis,
@@ -129,7 +129,8 @@ export const areaPlugin = defineSeriesPlugin<{
                     isRangeSlider,
                     boundsWidth: args.boundsWidth,
                 }),
-            );
+                chartNumberFormat: args.chartNumberFormat,
+            });
 
             const svgLabels = await prepareStackLabels({
                 ...args,

@@ -52,6 +52,7 @@ async function prepareShapeData(
         split,
         isRangeSlider,
         otherLayers = [],
+        chartNumberFormat,
     } = args;
 
     if (!xAxis || !xScale || !yScale?.length || !split) {
@@ -69,6 +70,7 @@ async function prepareShapeData(
         boundsWidth,
         split,
         isRangeSlider,
+        chartNumberFormat,
     });
 
     const svgLabels = await prepareStackLabels({

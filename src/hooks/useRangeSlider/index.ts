@@ -72,6 +72,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
             xScale,
             yAxis: preparedYAxis,
             yScale,
+            chartNumberFormat: preparedChart.numberFormat,
         });
         return {preparedXAxis, preparedYAxis, xScale, shapes, rendering};
     }, [

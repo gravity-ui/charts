@@ -46,6 +46,7 @@ async function prepareShapeData(
         isRangeSlider,
         otherLayers,
         allSeries,
+        chartNumberFormat,
     } = args;
 
     if (!xAxis || !xScale || !yScale?.length || !split) {
@@ -65,6 +66,7 @@ async function prepareShapeData(
         otherLayers,
         allSeries,
         getCurveFactory,
+        chartNumberFormat,
     });
 
     const filteredData = filterLayerLabels(data, otherLayers ?? []);

@@ -26,6 +26,7 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
+    chartNumberFormat,
 }: PrepareShapeDataArgs<PreparedPieSeries, PiePluginOptions>): Promise<
     PrepareShapeDataResult<PreparedPieData[]>
 > {
@@ -33,6 +34,7 @@ async function prepareShapeData({
         series,
         boundsWidth,
         boundsHeight,
+        chartNumberFormat,
     });
     return {
         renderData: data,

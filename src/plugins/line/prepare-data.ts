@@ -8,6 +8,7 @@ import type {PreparedSeries} from '~core/series/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import type {ShapeLabels} from '~core/shapes/types';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
+import type {ChartNumberFormat} from '~core/types';
 import {getGradientBBox, setGradientPointFills} from '~core/utils/gradient';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
 
@@ -67,6 +68,7 @@ interface Args {
     otherLayers?: ShapeLabels[];
     allSeries?: readonly PreparedSeries[];
     getCurveFactory?: (interpolation?: PreparedLineSeries['interpolation']) => CurveFactory;
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 function projectLinePoints(args: {
@@ -177,6 +179,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
         otherLayers,
         allSeries,
         getCurveFactory,
+        chartNumberFormat,
     } = args;
     const xMax = Math.max(...xScale.range());
     const acc = projectLineData(args);
@@ -318,6 +321,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
                 points,
                 segments,
                 series: s,
+                chartNumberFormat,
             });
             const own = ownData.get(s.id);
             if (own) {

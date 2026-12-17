@@ -4,6 +4,7 @@ import type {ScaleOrdinal} from 'd3-scale';
 import type {
     ChartInteractionItem,
     ChartInteractionSeries,
+    ChartNumberFormat,
     ChartSeries,
     ChartXAxis,
     ChartYAxis,
@@ -92,6 +93,11 @@ export interface PrepareSeriesArgs<T = PluginSeries, TOptions = object> {
     colors: string[];
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis[];
+    /**
+     * The chart's number format. Resolve with it the formats applied outside layers.prepareData,
+     * such as in measureBounds or a tooltip cell source, using `resolveValueFormatLang`.
+     */
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 export interface PrepareShapeDataArgs<
@@ -122,6 +128,11 @@ export interface PrepareShapeDataArgs<
      * accessing plugin-specific data. Every layer receives the same list in preparation order.
      */
     allSeries?: readonly PreparedSeries[];
+    /**
+     * The chart's number format. Apply it to a label format at the formatting call with
+     * `resolveValueFormatLang`, so that number formats without their own `lang` use the chart's.
+     */
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 export type LayerRenderData<TShape extends object = object> =

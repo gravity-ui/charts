@@ -1,7 +1,7 @@
-import type {HtmlItem, LabelData} from '../../types';
+import type {ChartNumberFormat, HtmlItem, LabelData} from '../../types';
 import type {BaseTextStyle, CustomFormatContext, ValueFormat} from '../types/chart/base';
 
-import {getFormattedValue} from './format';
+import {getFormattedValue, resolveValueFormatLang} from './format';
 import {getLabelsSize, getTextSizeFn} from './text';
 
 interface PointLabelSeries<TContext extends CustomFormatContext = CustomFormatContext> {
@@ -81,6 +81,7 @@ export async function preparePointDataLabels<
     getAnchorYOffset,
     getFormatContext,
     getLabelText,
+    chartNumberFormat,
 }: {
     series: PointLabelSeries<TContext>;
     points: P[];
@@ -90,11 +91,13 @@ export async function preparePointDataLabels<
     getAnchorYOffset?: (point: P) => number;
     getFormatContext: (point: P) => Omit<TContext, 'value'>;
     getLabelText?: (point: P) => string;
+    chartNumberFormat?: ChartNumberFormat;
 }): Promise<{svgLabels: LabelData[]; htmlLabels: HtmlItem[]}> {
     const svgLabels: LabelData[] = [];
     const htmlLabels: HtmlItem[] = [];
 
     const getTextSize = getTextSizeFn({style: series.dataLabels.style});
+    const format = resolveValueFormatLang(series.dataLabels.format, chartNumberFormat);
 
     for (let i = 0; i < points.length; i++) {
         const point = points[i];
@@ -111,7 +114,7 @@ export async function preparePointDataLabels<
             getLabelText?.(point) ??
             getFormattedValue({
                 value: point.data.label ?? point.data.y,
-                format: series.dataLabels.format,
+                format,
                 context: getFormatContext(point),
             });
 

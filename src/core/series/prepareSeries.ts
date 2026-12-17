@@ -1,6 +1,6 @@
 import {scaleOrdinal} from 'd3-scale';
 
-import type {ChartData, ChartXAxis, ChartYAxis} from '../../types';
+import type {ChartData, ChartNumberFormat, ChartXAxis, ChartYAxis} from '../../types';
 import {getSeriesNames} from '../utils';
 
 import {getSeriesLayers} from './layers';
@@ -14,6 +14,7 @@ export const getPreparedSeries = async ({
     preparedLegend,
     xAxis,
     yAxis,
+    chartNumberFormat,
 }: {
     seriesData: ChartData['series']['data'];
     seriesOptions: ChartData['series']['options'];
@@ -21,6 +22,7 @@ export const getPreparedSeries = async ({
     preparedLegend?: PreparedLegendOptions | null;
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis[];
+    chartNumberFormat?: ChartNumberFormat;
 }) => {
     const seriesNames = getSeriesNames(seriesData);
     const colorScale = scaleOrdinal(seriesNames, colors);
@@ -42,6 +44,7 @@ export const getPreparedSeries = async ({
                 colors,
                 xAxis,
                 yAxis,
+                chartNumberFormat,
             })),
         );
     }

@@ -2,12 +2,14 @@ import type {CurveFactory} from 'd3-shape';
 import {curveLinear, line as lineGenerator} from 'd3-shape';
 
 import type {ShapeLabels} from '~core/shapes/types';
+import type {ChartNumberFormat} from '~core/types';
 import {
     getFormattedValue,
     getLabelsSize,
     getLayerLabelRects,
     getTextSizeFn,
     isPointDataLabelEnabled,
+    resolveValueFormatLang,
 } from '~core/utils';
 import {evaluateCubicBezier} from '~core/utils/bezier';
 import {getSymbolBounds} from '~core/utils/symbol';
@@ -471,10 +473,12 @@ export async function placeLineDataLabels(args: {
     points: PointData[];
     segments: PlacementSegment[];
     series: PreparedLineSeries;
+    chartNumberFormat?: ChartNumberFormat;
 }): Promise<{htmlLabels: HtmlItem[]; svgLabels: LabelData[]}> {
-    const {bounds, isOutsideBounds, obstacles, points, segments, series} = args;
+    const {bounds, isOutsideBounds, obstacles, points, segments, series, chartNumberFormat} = args;
     const htmlLabels: HtmlItem[] = [];
     const svgLabels: LabelData[] = [];
+    const format = resolveValueFormatLang(series.dataLabels.format, chartNumberFormat);
 
     const fallback = series.dataLabels.placementFallback;
     const positions = getPlacementPositions(series.dataLabels.placement);
@@ -507,6 +511,7 @@ export async function placeLineDataLabels(args: {
         const text = getFormattedValue({
             value: point.data.label ?? point.data.y,
             ...series.dataLabels,
+            format,
         });
 
         const {hangingOffset, height, width} = await measureLabel(series, text, getTextSize);

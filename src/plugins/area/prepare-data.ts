@@ -8,6 +8,7 @@ import type {ChartScale} from '~core/scales/types';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
+import type {ChartNumberFormat} from '~core/types';
 import {
     getDataCategoryValue,
     preparePointDataLabels,
@@ -370,9 +371,18 @@ export const projectAreaData = (args: {
 };
 
 export async function prepareAreaData(
-    args: Parameters<typeof projectAreaData>[0],
+    args: Parameters<typeof projectAreaData>[0] & {chartNumberFormat?: ChartNumberFormat},
 ): Promise<PreparedAreaData[]> {
-    const {seriesOptions, xScale, yAxis, yScale, split, isOutsideBounds, isRangeSlider} = args;
+    const {
+        seriesOptions,
+        xScale,
+        yAxis,
+        yScale,
+        split,
+        isOutsideBounds,
+        isRangeSlider,
+        chartNumberFormat,
+    } = args;
     const xMax = Math.max(...xScale.range());
     const result = projectAreaData(args);
     for (const item of result) {
@@ -450,6 +460,7 @@ export async function prepareAreaData(
                 yAxisTop,
                 isOutsideBounds,
                 getFormatContext: (point) => ({data: point.data, percentage: point.percentage}),
+                chartNumberFormat,
             });
             item.svgLabels.push(...labels.svgLabels);
             item.htmlLabels.push(...labels.htmlLabels);

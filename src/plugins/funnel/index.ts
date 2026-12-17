@@ -21,6 +21,7 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
+    chartNumberFormat,
 }: PrepareShapeDataArgs<PreparedFunnelSeries, FunnelPluginOptions>): Promise<
     PrepareShapeDataResult<PreparedFunnelData[]>
 > {
@@ -28,6 +29,7 @@ async function prepareShapeData({
         series,
         boundsWidth,
         boundsHeight,
+        chartNumberFormat,
     });
     return {
         renderData: [data],

@@ -4,7 +4,8 @@ import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {getSeriesStackId, prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import {getUniqId} from '~core/utils';
+import type {ChartNumberFormat} from '~core/types';
+import {getUniqId, resolveValueFormatLang} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
 import {resolveBarLabelPlacement} from '../bar-label-placement';
@@ -29,7 +30,10 @@ function prepareSeriesData(series: BarYSeries): BarYSeriesData[] {
     }
 }
 
-function prepareDataLabels(series: BarYSeries): PreparedBarYSeries['dataLabels'] {
+function prepareDataLabels(
+    series: BarYSeries,
+    chartNumberFormat: ChartNumberFormat | undefined,
+): PreparedBarYSeries['dataLabels'] {
     const enabled = get(series, 'dataLabels.enabled', false);
     const style = Object.assign({}, DEFAULT_DATALABELS_STYLE, series.dataLabels?.style);
     const html = get(series, 'dataLabels.html', false);
@@ -46,14 +50,15 @@ function prepareDataLabels(series: BarYSeries): PreparedBarYSeries['dataLabels']
         placementFallback: series.dataLabels?.placementFallback ?? 'show',
         style,
         html,
-        format: series.dataLabels?.format,
+        // measureBarYBounds formats the labels too, and its args carry no chart number format.
+        format: resolveValueFormatLang(series.dataLabels?.format, chartNumberFormat),
         allowOverlap: series.dataLabels?.allowOverlap ?? false,
         padding,
     };
 }
 
 export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries, BarYPluginOptions>) {
-    const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
+    const {colorScale, series: seriesList, seriesOptions, legend, xAxis, chartNumberFormat} = args;
 
     const preparedSeries = seriesList.map<
         Omit<PreparedBarYSeries, 'stackBarPadding' | 'stackBarMaxWidth'>
@@ -92,7 +97,7 @@ export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries, BarYPlugin
             resolvedStackId:
                 series.grouping === false && !series.stacking ? getUniqId() : undefined,
             valueAxis: 'x',
-            dataLabels: prepareDataLabels(series),
+            dataLabels: prepareDataLabels(series, chartNumberFormat),
             cursor: get(series, 'cursor', null),
             borderRadius: series.borderRadius ?? seriesOptions?.['bar-y']?.borderRadius ?? 0,
             borderWidth: series.borderWidth ?? seriesOptions?.['bar-y']?.borderWidth ?? 0,

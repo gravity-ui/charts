@@ -23,6 +23,7 @@ async function prepareShapeData({
     series,
     boundsWidth,
     boundsHeight,
+    chartNumberFormat,
 }: PrepareShapeDataArgs<PreparedRadarSeries, RadarPluginOptions>): Promise<
     PrepareShapeDataResult<PreparedRadarData[]>
 > {
@@ -30,6 +31,7 @@ async function prepareShapeData({
         series,
         boundsWidth,
         boundsHeight,
+        chartNumberFormat,
     });
     return {
         renderData: data,

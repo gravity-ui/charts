@@ -20,7 +20,7 @@ import type {HeatmapPluginOptions, HeatmapTooltipChunk, PreparedHeatmapData} fro
 async function prepareShapeData(
     args: PrepareShapeDataArgs<PreparedHeatmapSeries, HeatmapPluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedHeatmapData[]>> {
-    const {series, xAxis, xScale, yAxis, yScale} = args;
+    const {series, xAxis, xScale, yAxis, yScale, chartNumberFormat} = args;
 
     if (!xAxis || !xScale || !yScale?.[0]) {
         return {renderData: []};
@@ -32,6 +32,7 @@ async function prepareShapeData(
         xScale,
         yAxis: yAxis![0],
         yScale: yScale[0]!,
+        chartNumberFormat,
     });
 
     return {

@@ -3,6 +3,7 @@ import type {ScaleLinear, ScaleTime} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
+import type {ChartNumberFormat} from '~core/types';
 import type {CSSProperties} from '~core/types/css';
 import {
     getDomainDataXBySeries,
@@ -13,6 +14,7 @@ import {
     getTextWithElipsis,
     isBandScale,
     isPointDataLabelEnabled,
+    resolveValueFormatLang,
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
@@ -28,6 +30,7 @@ type PrepareHeatmapDataArgs = {
     yAxis: PreparedYAxis;
     xScale: ChartScale;
     yScale: ChartScale;
+    chartNumberFormat?: ChartNumberFormat;
 };
 
 export async function prepareHeatmapData({
@@ -36,6 +39,7 @@ export async function prepareHeatmapData({
     xScale,
     yAxis,
     yScale,
+    chartNumberFormat,
 }: PrepareHeatmapDataArgs) {
     const yDomainData = getDomainDataYBySeries([series]) as AxisDomain[];
     const bandHeight = getBandSize({domain: yDomainData, scale: yScale as AxisScale<AxisDomain>});
@@ -84,6 +88,7 @@ export async function prepareHeatmapData({
     const svgDataLabels: HeatmapLabel[] = [];
     const htmlDataLabels: HtmlItem[] = [];
     if (shouldPrepareSeriesDataLabels(series)) {
+        const format = resolveValueFormatLang(series.dataLabels.format, chartNumberFormat);
         if (series.dataLabels.html) {
             for (let i = 0; i < heatmapItems.length; i++) {
                 const item = heatmapItems[i];
@@ -91,8 +96,7 @@ export async function prepareHeatmapData({
                     continue;
                 }
                 const labelContent =
-                    item.data.label ??
-                    getFormattedValue({value: item.data.value, format: series.dataLabels.format});
+                    item.data.label ?? getFormattedValue({value: item.data.value, format});
                 if (labelContent) {
                     const dataLabelsStyle: BaseTextStyle & CSSProperties = {
                         ...series.dataLabels.style,
@@ -124,8 +128,7 @@ export async function prepareHeatmapData({
                     continue;
                 }
                 const labelContent =
-                    item.data.label ??
-                    getFormattedValue({value: item.data.value, format: series.dataLabels.format});
+                    item.data.label ?? getFormattedValue({value: item.data.value, format});
                 if (labelContent) {
                     const size = await getTextSize(labelContent);
                     const text = await getTextWithElipsis({

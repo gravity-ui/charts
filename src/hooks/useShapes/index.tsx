@@ -11,6 +11,7 @@ import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import type {ShapeLabels, ShapesBySeriesType} from '~core/shapes/types';
 import {getClipPathIdByBounds} from '~core/shapes/utils';
+import type {ChartNumberFormat} from '~core/types';
 import {getOnlyVisibleSeries} from '~core/utils';
 import {hasGradient} from '~core/utils/gradient';
 import type {GradientGeometry, SeriesGradientState} from '~core/utils/gradient-reference';
@@ -41,6 +42,7 @@ interface Args {
     zoomState?: Partial<ZoomState>;
     getGradientReference?: () => GradientLayoutReference | Promise<GradientLayoutReference>;
     gradientReference?: GradientLayoutReference;
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 const gradientStates = new WeakMap<
@@ -181,6 +183,7 @@ export async function getShapes(args: Args) {
         zoomState,
         getGradientReference,
         gradientReference,
+        chartNumberFormat,
     } = args;
 
     if (boundsWidth <= 0 || boundsHeight <= 0) {
@@ -236,6 +239,7 @@ export async function getShapes(args: Args) {
             isRangeSlider,
             otherLayers: layers,
             allSeries: visibleSeries,
+            chartNumberFormat,
         });
 
         if (gradientGeometry) preparedGradientGeometry.push(...gradientGeometry);
