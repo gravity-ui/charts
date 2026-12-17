@@ -3,13 +3,16 @@
  */
 import React from 'react';
 
-import {Provider} from '@gravity-ui/uikit';
+import {LangProvider, Provider} from '@gravity-ui/uikit';
+import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
 import {screen, waitFor} from '@testing-library/react';
 
-import type {ChartData} from '../../types';
+import type {ChartData, PartialKeysets} from '../../types';
 import {Chart} from '../index';
 
 import {renderChart} from './utils';
+
+addLanguageKeysets<PartialKeysets>('es', {ChartsLegend: {label_legend: 'Leyenda'}});
 
 const data: ChartData = {
     series: {
@@ -37,6 +40,14 @@ function RuProvider({children}: {children: React.ReactNode}) {
     );
 }
 
+function ChartInLang({lang}: {lang: string}) {
+    return (
+        <LangProvider lang={lang}>
+            <Chart data={data} />
+        </LangProvider>
+    );
+}
+
 describe('Chart language', () => {
     afterEach(() => {
         document.body.innerHTML = '';
@@ -52,6 +63,22 @@ describe('Chart language', () => {
         renderChart(<Chart data={data} />, {wrapper: RuProvider});
 
         expect(await screen.findByRole('group', {name: 'Легенда'})).toBeDefined();
+    });
+
+    test('labels the legend with a language added by the application', async () => {
+        renderChart(<ChartInLang lang="es" />);
+
+        expect(await screen.findByRole('group', {name: 'Leyenda'})).toBeDefined();
+    });
+
+    test('relabels the legend of a mounted chart when the language changes', async () => {
+        const {rerender} = renderChart(<ChartInLang lang="en" />);
+        expect(await screen.findByRole('group', {name: 'Legend'})).toBeDefined();
+
+        rerender(<ChartInLang lang="es" />);
+
+        expect(await screen.findByRole('group', {name: 'Leyenda'})).toBeDefined();
+        expect(screen.queryByRole('group', {name: 'Legend'})).toBeNull();
     });
 
     test('applies the deprecated lang prop to its own chart only', async () => {
