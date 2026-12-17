@@ -1,6 +1,6 @@
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 
 const AVAILABLE_INTERPOLATION_TYPES = ['linear', 'monotone', 'cardinal', 'step'];
 const AVAILABLE_STEP_POSITIONS = ['middle', 'before', 'after'];
@@ -14,9 +14,9 @@ interface ValidateInterpolationArgs {
 }
 
 function throwInvalidSeriesProperty(key: string, values: string | string[]): never {
-    throw new ChartError({
-        code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('error', 'label_invalid-series-property', {key, values}),
+    throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
+        key,
+        values,
     });
 }
 

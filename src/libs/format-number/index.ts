@@ -1,4 +1,3 @@
-import {i18nInstance, makeInstance} from './i18n/i18n';
 import {FORMAT_UNITS_NUMBERS} from './presets';
 import type {
     FormatI18nString,
@@ -8,19 +7,16 @@ import type {
     FormatUnitScaleEntry,
 } from './types';
 
-import en from './i18n/en.json';
-import ru from './i18n/ru.json';
-
-const i18n = makeInstance('units', {ru, en});
-
 export const MAX_NUMBER_FORMAT_PRECISION = 20;
 
-function getUnitRate(value: number, exponent: number, unitsI18nKeys: string[]) {
+/** Language used when format options have no `lang`. */
+const DEFAULT_LANG = 'ru';
+
+function getUnitRate(value: number, exponent: number, unitCount: number) {
     let resultUnitRate = 1;
     while (
         Math.abs(value / Math.pow(exponent, resultUnitRate)) >= 1 &&
-        resultUnitRate < 10 &&
-        i18n(unitsI18nKeys[resultUnitRate])
+        resultUnitRate < unitCount
     ) {
         resultUnitRate++;
     }
@@ -42,63 +38,12 @@ const formatScaledNumber = (
         result = Number(result.toFixed(Math.abs(result) > 1 ? 2 : 4));
     }
 
-    return new Intl.NumberFormat(lang ?? (i18nInstance.lang as string), {
+    return new Intl.NumberFormat(lang ?? DEFAULT_LANG, {
         minimumFractionDigits: typeof precision === 'number' ? precision : 0,
         maximumFractionDigits: MAX_NUMBER_FORMAT_PRECISION,
         useGrouping: showRankDelimiter,
     }).format(result);
 };
-
-const unitFormatter = ({
-    exponent,
-    unitsI18nKeys,
-    unitDelimiterI18nKey,
-}: {
-    exponent: number;
-    unitsI18nKeys: string[];
-    unitDelimiterI18nKey: string;
-}) => {
-    return function formatUnit(value: number, options: FormatOptions & {unitRate?: number} = {}) {
-        const {unitRate, lang} = options;
-
-        const i18nLang = i18nInstance.lang as string;
-        if (lang) {
-            i18nInstance.setLang(lang);
-        }
-
-        const resultUnitRate =
-            typeof unitRate === 'number' ? unitRate : getUnitRate(value, exponent, unitsI18nKeys);
-
-        const result = formatScaledNumber(value / Math.pow(exponent, resultUnitRate), options);
-
-        const unit = i18n(unitsI18nKeys[resultUnitRate]);
-        const delimiter = i18n(unitDelimiterI18nKey);
-
-        i18nInstance.setLang(i18nLang);
-
-        return `${result}${delimiter}${unit}`;
-    };
-};
-
-export const formatBytes = unitFormatter({
-    exponent: 1024,
-    unitDelimiterI18nKey: 'value_space-delimiter',
-    unitsI18nKeys: ['value_short-bytes', 'value_short-kilobytes', 'value_short-megabytes'],
-});
-
-export const formatDuration = unitFormatter({
-    exponent: 1000,
-    unitDelimiterI18nKey: 'value_space-delimiter',
-    unitsI18nKeys: ['value_short-milliseconds', 'value_short-seconds', 'value_short-minutes'],
-});
-
-const BASE_NUMBER_FORMAT_UNIT_KEYS = [
-    'value_short-empty',
-    'value_short-k',
-    'value_short-m',
-    'value_short-b',
-    'value_short-t',
-];
 
 const resolvePostfix = (postfix: FormatI18nString, lang: string): string => {
     if (typeof postfix === 'string') {
@@ -163,21 +108,12 @@ const customUnitFormatter = (
 ): string => {
     const {lang} = options;
 
-    const i18nLang = i18nInstance.lang as string;
-
-    if (lang) {
-        i18nInstance.setLang(lang);
-    }
-
     const normalizedScale = normalizeUnits(units);
     const entry = pickUnitEntry(value, normalizedScale);
     const result = formatScaledNumber(value / entry.factor, options);
-    const effectiveLang = lang ?? i18nLang;
-    const resolvedPostfix = resolvePostfix(entry.postfix, effectiveLang);
+    const resolvedPostfix = resolvePostfix(entry.postfix, lang ?? DEFAULT_LANG);
     const resolvedDelimiter = typeof units.delimiter === 'string' ? units.delimiter : ' ';
     const delimiter = resolvedPostfix ? resolvedDelimiter : '';
-
-    i18nInstance.setLang(i18nLang);
 
     return `${result}${delimiter}${resolvedPostfix}`;
 };
@@ -191,7 +127,7 @@ const defaultNumberUnitScales: FormatUnitScale[] = ['', 'K', 'M', 'B', 'T'].map(
 );
 
 export const getDefaultNumberUnits = (value: number): FormatUnitScale => {
-    const index = getUnitRate(value, 1000, BASE_NUMBER_FORMAT_UNIT_KEYS);
+    const index = getUnitRate(value, 1000, defaultNumberUnitScales.length);
     return defaultNumberUnitScales[index];
 };
 

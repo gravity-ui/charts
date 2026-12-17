@@ -131,7 +131,7 @@ units: {scale: [{factor: 1000, postfix: 'K'}], delimiter: ''}
 
 #### Localized postfixes
 
-Any `postfix` can be either a plain string or a `{lang: string}` dictionary. The lookup falls back to `en`, then to an empty string if neither is present. Resolution uses the `lang` option on `FormatNumberOptions` (defaulting to the current i18n instance language).
+Any `postfix` can be either a plain string or a `{lang: string}` dictionary. The lookup falls back to `en`, then to an empty string if neither is present. Resolution uses the `lang` option on `FormatNumberOptions`, which defaults to `'ru'`.
 
 ```javascript
 tooltip: {

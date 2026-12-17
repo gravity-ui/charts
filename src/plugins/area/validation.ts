@@ -1,7 +1,7 @@
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 import {getSeriesStackId} from '~core/series/utils';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 import type {ChartSeries, SeriesInterpolation} from '../../types';
 import {validateInterpolation} from '../interpolation/validation';
 
@@ -39,13 +39,14 @@ export function validateAreaInterpolation(series: AreaSeries, allSeries: readonl
         }
         validateInterpolation({series: other});
         if (getNormalizedInterpolationKey(other.interpolation) !== interpolation) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_inconsistent-area-stack-interpolation', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_inconsistent-area-stack-interpolation',
+                {
                     firstSeries: series.name,
                     secondSeries: other.name,
-                }),
-            });
+                },
+            );
         }
     }
 }

@@ -1,6 +1,6 @@
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 
-import {CHART_ERROR_CODE, ChartError} from '../libs';
+import {CHART_ERROR_CODE} from '../libs';
 
 import type {
     BarSeriesDataLabelPlacementFallback,
@@ -25,21 +25,15 @@ export function validateBarLabelPlacement(options?: BarSeriesDataLabelPlacementO
             !placement.length ||
             !Array.from(placement).every((position) => POSITIONS.includes(position)))
     ) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-series-property', {
-                key: 'dataLabels.placement',
-                values: 'auto or a nonempty array of outside, inside-end, inside-center',
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
+            key: 'dataLabels.placement',
+            values: 'auto or a nonempty array of outside, inside-end, inside-center',
         });
     }
     if (placementFallback !== undefined && !['show', 'hide'].includes(placementFallback)) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-series-property', {
-                key: 'dataLabels.placementFallback',
-                values: 'show, hide',
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
+            key: 'dataLabels.placementFallback',
+            values: 'show, hide',
         });
     }
 }

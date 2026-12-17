@@ -1,9 +1,9 @@
 import isEqual from 'es-toolkit/compat/isEqual';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 
-import {CHART_ERROR_CODE, ChartError} from '../libs';
+import {CHART_ERROR_CODE} from '../libs';
 import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../types';
 
 import type {PointStackLabelsOptions, StackLabelsOptions} from './stack-labels-types';
@@ -13,24 +13,18 @@ function validateStackLabelsAggregation(aggregation: StackLabelsOptions['aggrega
         return;
     }
 
-    throw new ChartError({
-        code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('error', 'label_invalid-series-property', {
-            key: 'stackLabels.aggregation',
-            values: 'sum or a function',
-        }),
+    throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
+        key: 'stackLabels.aggregation',
+        values: 'sum or a function',
     });
 }
 
 function validateStackLabelsMode(mode: StackLabelsOptions['mode']) {
     if (mode === undefined || mode === 'perSign' || mode === 'allSigns') return;
 
-    throw new ChartError({
-        code: CHART_ERROR_CODE.INVALID_DATA,
-        message: i18n('error', 'label_invalid-series-property', {
-            key: 'stackLabels.mode',
-            values: 'perSign or allSigns',
-        }),
+    throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
+        key: 'stackLabels.mode',
+        values: 'perSign or allSigns',
     });
 }
 
@@ -46,12 +40,9 @@ function validatePointStackLabels({stackLabels}: StackLabelPoint, index: number)
         Array.isArray(stackLabels) ||
         (stackLabels.enabled !== undefined && typeof stackLabels.enabled !== 'boolean')
     ) {
-        throw new ChartError({
-            code: CHART_ERROR_CODE.INVALID_DATA,
-            message: i18n('error', 'label_invalid-series-property', {
-                key: `data[${index}].stackLabels`,
-                values: '{enabled?: boolean}',
-            }),
+        throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
+            key: `data[${index}].stackLabels`,
+            values: '{enabled?: boolean}',
         });
     }
 }
@@ -110,13 +101,14 @@ export function validateStackLabelsOptions(args: {
         const key = JSON.stringify([axis, stacked.stackId || '']);
         const previous = stacks.get(key);
         if (previous && !isEqual(previous.options, resolved)) {
-            throw new ChartError({
-                code: CHART_ERROR_CODE.INVALID_DATA,
-                message: i18n('error', 'label_inconsistent-stack-labels-options', {
+            throw chartDataError(
+                CHART_ERROR_CODE.INVALID_DATA,
+                'label_inconsistent-stack-labels-options',
+                {
                     firstSeries: previous.name,
                     secondSeries: stacked.name,
-                }),
-            });
+                },
+            );
         }
         stacks.set(key, {name: stacked.name, options: resolved});
     }

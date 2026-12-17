@@ -1,7 +1,8 @@
 import {validateData} from '../';
 import type {ChartError} from '../../../libs';
 import {CHART_ERROR_CODE} from '../../../libs';
-import {i18nFactory} from '../../i18n';
+import {getErrorsTranslate} from '../../i18n/__tests__/utils';
+import {translateChartError} from '../../i18n/errors';
 import type {ChartData, ChartLegend} from '../../types';
 import {PIE_SERIES, XY_SERIES} from '../__mocks__';
 
@@ -237,22 +238,27 @@ describe('validation/validateData', () => {
                 },
             };
 
-            i18nFactory.setLang(language);
+            let error: ChartError | null = null;
 
             try {
-                expect(() => validateData(data)).toThrow(
-                    expect.objectContaining({
-                        code: CHART_ERROR_CODE.INVALID_DATA,
-                        message: expect.stringContaining(
-                            language === 'ru'
-                                ? 'оси с типом "logarithmic"'
-                                : 'axis with type "logarithmic"',
-                        ),
-                    }),
-                );
-            } finally {
-                i18nFactory.setLang('en');
+                validateData(data);
+            } catch (e) {
+                error = e as ChartError;
             }
+
+            expect(error).toMatchObject({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                messageKey: 'label_invalid-axis-logarithmic-data-point',
+                messageParams: {key: axis, seriesName: 'Revenue'},
+            });
+            expect(translateChartError(error, getErrorsTranslate(language))).toMatchObject({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: expect.stringContaining(
+                    language === 'ru'
+                        ? 'оси с типом "logarithmic"'
+                        : 'axis with type "logarithmic"',
+                ),
+            });
         });
     });
 

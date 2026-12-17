@@ -6,7 +6,7 @@ import isEqual from 'es-toolkit/compat/isEqual';
 import toPath from 'es-toolkit/compat/toPath';
 import parse from 'html-react-parser';
 
-import {i18n} from '~core/i18n';
+import {i18n} from '~core/i18n/tooltip';
 import type {PluginTooltipRowCell} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getFormattedValue} from '~core/utils/format';
@@ -77,6 +77,7 @@ export const DefaultTooltipContent = ({
     hoveredValues: preparedHoveredValues,
     qa,
 }: Props) => {
+    const {t} = i18n.useTranslation();
     const [visibleRows, setVisibleRows] = React.useState<number | undefined>();
     const [maxContentRowsHeight, setMaxContentRowsHeight] = React.useState<number | undefined>();
     const [scrollBarWidth, setScrollBarWidth] = React.useState<number>(0);
@@ -293,7 +294,7 @@ export const DefaultTooltipContent = ({
                         striped: (visibleHovered.length + 1) % 2 === 0,
                     })}
                 >
-                    {i18n('tooltip', 'label_more', {count: restHoveredValues.length})}
+                    {t('label_more', {count: restHoveredValues.length})}
                 </div>
             )}
             {totals?.enabled && hovered.length > 1 && (

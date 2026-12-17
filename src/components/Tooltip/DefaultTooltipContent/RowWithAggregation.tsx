@@ -1,5 +1,6 @@
 import React from 'react';
 
+import {i18n} from '~core/i18n/tooltip';
 import {getFormattedValue} from '~core/utils/format';
 
 import type {
@@ -22,10 +23,11 @@ export function RowWithAggregation(props: {
     valueFormat?: ValueFormat;
 }) {
     const {aggregation, label, style, valueFormat, values} = props;
+    const {t} = i18n.useTranslation();
     let resultLabel = label;
 
     if (!resultLabel && typeof aggregation === 'string') {
-        resultLabel = getBuiltInAggregationLabel({aggregation});
+        resultLabel = getBuiltInAggregationLabel({aggregation, t});
     }
 
     const resultValue =

@@ -1,4 +1,4 @@
-import {i18n} from '~core/i18n';
+import {chartDataError} from '~core/i18n/errors';
 import type {DomainAxis} from '~core/series/axis-contract';
 import {getDomainPoints} from '~core/series/domain-points';
 import type {
@@ -17,7 +17,7 @@ import {
 } from '~core/validation/helpers';
 import {filterPoints} from '~core/zoom/filter-data';
 
-import {CHART_ERROR_CODE, ChartError} from '../../libs';
+import {CHART_ERROR_CODE} from '../../libs';
 import {measureAutoBounds} from '../marker-axis-padding';
 
 import {getAreaRangeAxisPadding} from './axis-padding';
@@ -78,12 +78,13 @@ export const areaRangePlugin = defineSeriesPlugin<{
                         data.y0 !== null && data.y1 !== null && Number(data.y0) > Number(data.y1),
                 )
             ) {
-                throw new ChartError({
-                    code: CHART_ERROR_CODE.INVALID_DATA,
-                    message: i18n('error', 'label_invalid-area-range-bounds', {
+                throw chartDataError(
+                    CHART_ERROR_CODE.INVALID_DATA,
+                    'label_invalid-area-range-bounds',
+                    {
                         seriesName: series.name,
-                    }),
-                });
+                    },
+                );
             }
         },
         prepare: prepareAreaRangeSeries,

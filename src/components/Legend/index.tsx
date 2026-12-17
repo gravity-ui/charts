@@ -7,7 +7,8 @@ import type {Selection} from 'd3-selection';
 import {select} from 'd3-selection';
 
 import {CONTINUOUS_LEGEND_SIZE} from '~core/constants';
-import {i18n} from '~core/i18n';
+import {i18n} from '~core/i18n/legend';
+import type {LegendTranslate} from '~core/i18n/legend';
 import {createGradientRect, getContinuesColorFn, getTextSizeFn, getUniqId} from '~core/utils';
 import {axisBottom} from '~core/utils/axis-generators';
 
@@ -57,8 +58,9 @@ async function appendPaginator(args: {
     pages: NonNullable<LegendConfig['pagination']>['pages'];
     onArrowClick: (nextPageIndex: number) => void;
     isCurrent: () => boolean;
+    t: LegendTranslate;
 }) {
-    const {container, pageIndex, legend, transform, pages, onArrowClick} = args;
+    const {container, pageIndex, legend, transform, pages, onArrowClick, t} = args;
     const maxPage = pages.length;
     const paginationCounterText = `${pageIndex + 1}/${maxPage}`;
 
@@ -110,10 +112,7 @@ async function appendPaginator(args: {
             .attr('role', 'button')
             .attr(
                 'aria-label',
-                i18n(
-                    'legend',
-                    direction === 'previous' ? 'label_previous-page' : 'label_next-page',
-                ),
+                t(direction === 'previous' ? 'label_previous-page' : 'label_next-page'),
             )
             .attr('aria-disabled', String(inactive))
             .attr('tabindex', inactive ? -1 : 0)
@@ -177,6 +176,7 @@ export const Legend = (props: Props) => {
         onReady,
         onError,
     } = props;
+    const {t} = i18n.useTranslation();
     const ref = React.useRef<SVGGElement>(null);
     const onErrorRef = React.useRef(onError);
     onErrorRef.current = onError;
@@ -266,7 +266,7 @@ export const Legend = (props: Props) => {
                 .join('div')
                 .attr('data-legend', 1)
                 .attr('role', 'group')
-                .attr('aria-label', i18n('legend', 'label_legend'))
+                .attr('aria-label', t('label_legend'))
                 .style('position', 'absolute')
                 .style('width', null)
                 .style('height', null)
@@ -275,7 +275,7 @@ export const Legend = (props: Props) => {
             const htmlContainer = htmlSelection.empty() ? null : htmlSelection;
             svgElement
                 .attr('role', htmlContainer ? null : 'group')
-                .attr('aria-label', htmlContainer ? null : i18n('legend', 'label_legend'));
+                .attr('aria-label', htmlContainer ? null : t('label_legend'));
 
             if (legend.clipContent) {
                 const clipId = getUniqId();
@@ -388,6 +388,7 @@ export const Legend = (props: Props) => {
                         pages: pagination.pages,
                         onArrowClick: (pageIndex) =>
                             setPaginationState((state) => ({...state, pageIndex})),
+                        t,
                     });
                     if (!paginator || cancelled) return;
                     if (pageFocus && !focusableItems.length) {
@@ -549,6 +550,7 @@ export const Legend = (props: Props) => {
         htmlLayout,
         tooltipController,
         pageCount,
+        t,
     ]);
 
     React.useEffect(
