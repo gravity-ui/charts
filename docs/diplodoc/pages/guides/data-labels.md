@@ -97,18 +97,25 @@ In `'perSign'` mode, a group of zero axis values has no separate label if its ca
 
 ### Show totals at selected points
 
-To show totals only for the first and last months, set `stackLabels.enabled` to `false` on the intermediate points in each participating series.
+To hide the February total, set `stackLabels.enabled` to `false` on the February point in each participating series.
 
 ```ts
+name: 'In store',
 stackLabels: {enabled: true},
 data: [
-  {x: 'Jan', y: 10},
-  {x: 'Feb', y: 20, stackLabels: {enabled: false}},
-  {x: 'Mar', y: 30},
+  {x: 'Jan', y: 5},
+  {x: 'Feb', y: 8, stackLabels: {enabled: false}},
+  {x: 'Mar', y: 12},
 ],
 ```
 
-If another series keeps the February label enabled, the total still includes the `20`. Custom aggregation callbacks also receive that point. With `'perSign'`, this rule applies separately to each sign. With `'allSigns'`, it applies to the combined total.
+<div data-chart-example="data-labels/stack-labels-per-point"></div>
+
+January shows `15`. February has no label because both series disable it. In March, only **In store** keeps the label enabled, but both points contribute to the total of `42` (`30 + 12`).
+
+If you use a custom aggregation callback, the chart skips it for February and passes both points for March.
+
+With `'perSign'`, this rule applies separately to each sign. With `'allSigns'`, it applies to the combined total.
 
 If stack labels are disabled for a series, set `stackLabels.enabled` to `true` on a point to include it in the total at that position only.
 

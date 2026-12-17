@@ -239,20 +239,23 @@ describe.each(plugins)('$type stack labels', (plugin) => {
         expect(texts(result.svgLabels)).toEqual(['20']);
     });
 
-    test('uses the mode to decide visibility and keeps disabled points in custom totals', async () => {
+    test('skips hidden perSign groups but includes their points in a visible allSigns total', async () => {
         const aggregation = jest.fn(({points}: StackLabelsAggregationArgs) => points.length);
         const {result, args, raw} = await prepare(
             plugin,
             [[10], [-5]],
             'normal',
-            {enabled: true},
+            {enabled: true, mode: 'perSign', aggregation},
             [],
             (series) => {
                 series[0].data[0].stackLabels = {enabled: false};
             },
         );
-        expect(texts(result.svgLabels)).toEqual(['-5']);
+        expect(texts(result.svgLabels)).toEqual(['1']);
+        expect(aggregation).toHaveBeenCalledTimes(1);
+        expect(aggregation).toHaveBeenCalledWith({points: [raw[1].data[0]]});
 
+        aggregation.mockClear();
         args.seriesOptions = getPreparedOptions({
             [plugin.type]: {stackLabels: {enabled: true, mode: 'allSigns', aggregation}},
         });

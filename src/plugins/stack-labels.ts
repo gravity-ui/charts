@@ -90,14 +90,14 @@ export function getStackLabelValue<T>({
     hasSeparateNegativeGroup,
     getPoint,
 }: GetStackLabelValueArgs<T>): number | undefined {
+    if (points.every((item) => getPoint(item).stackLabels?.enabled === false)) {
+        return undefined;
+    }
+
     const total =
         typeof options?.aggregation === 'function'
             ? options.aggregation({points: points.map((item) => getSourcePoint(getPoint(item)))})
             : axisTotal;
-
-    if (points.every((item) => getPoint(item).stackLabels?.enabled === false)) {
-        return undefined;
-    }
 
     return hasSeparateNegativeGroup && axisTotal === 0 && total === 0 ? undefined : total;
 }
