@@ -9,6 +9,7 @@ export interface FormatOptions {
     /**
      * BCP 47 language tag used for locale-aware formatting (e.g. `'en'`, `'ru'`).
      * When omitted, the chart's `chart.numberFormat.lang` is used, then `'ru'`.
+     * `getFormattedValue` is not bound to a chart and uses `'ru'`.
      */
     lang?: string;
     /** Internal rendering hint for axis label layout. Not intended for public use. */
