@@ -1,8 +1,14 @@
 # Localization
 
-A chart has a few built-in texts: the accessible names of the legend and its page buttons, the label of the tooltip totals row, the tooltip row that counts hovered items that do not fit, and the error messages for invalid chart data. They ship in English and Russian.
+A chart has a few built-in texts: the accessible names of the legend and its page buttons, the label of the tooltip totals row, and the tooltip row that counts hovered items that do not fit. They ship in English and Russian.
 
 The chart takes the language of these texts from `@gravity-ui/uikit`, the same way uikit components do. You can switch the language, add your own language, or change the built-in texts.
+
+{% note info %}
+
+Error messages for invalid chart data follow the same language, but only some of them have a Russian translation; the rest are in English. They are not part of `Keysets` and `PartialKeysets` and cannot be overridden.
+
+{% endnote %}
 
 {% note info %}
 
