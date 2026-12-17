@@ -5,7 +5,6 @@ import get from 'es-toolkit/compat/get';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
 import {getBarBandContentSize, getBarWidth} from '~core/shapes/bar-width';
-import type {ChartNumberFormat} from '~core/types';
 import {
     getDataCategoryValue,
     getLabelsSize,
@@ -14,7 +13,7 @@ import {
     isPointDataLabelEnabled,
 } from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
-import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
+import {getFormattedValue} from '~core/utils/format';
 
 import type {HtmlItem, LabelData} from '../../types';
 
@@ -31,7 +30,6 @@ interface PrepareXRangeDataArgs {
     yScale: (ChartScale | undefined)[];
     boundsWidth?: number;
     isRangeSlider?: boolean;
-    chartNumberFormat?: ChartNumberFormat;
 }
 
 export async function prepareXRangeData(
@@ -45,7 +43,6 @@ export async function prepareXRangeData(
         yScale: [yScale],
         boundsWidth,
         isRangeSlider,
-        chartNumberFormat,
     } = args;
 
     if (!yScale) {
@@ -152,11 +149,7 @@ export async function prepareXRangeData(
             continue;
         }
 
-        const content = getFormattedValue({
-            value: item.data.label,
-            ...dataLabels,
-            format: resolveValueFormatLang(dataLabels.format, chartNumberFormat),
-        });
+        const content = getFormattedValue({value: item.data.label, ...dataLabels});
 
         const visibleStart = Math.max(0, item.x);
         const visibleEnd =

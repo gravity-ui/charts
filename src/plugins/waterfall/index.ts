@@ -32,8 +32,7 @@ function isPreparedWaterfallSeries(
 async function prepareShapeData(
     args: PrepareShapeDataArgs<PreparedWaterfallSeries, WaterfallPluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedWaterfallData[]>> {
-    const {series, seriesOptions, boundsWidth, xAxis, xScale, yAxis, yScale, chartNumberFormat} =
-        args;
+    const {series, seriesOptions, boundsWidth, xAxis, xScale, yAxis, yScale} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
         return {renderData: []};
@@ -50,7 +49,6 @@ async function prepareShapeData(
         xScale,
         yAxis: yAxis ?? [],
         yScale,
-        chartNumberFormat,
     });
 
     return {renderData: data};

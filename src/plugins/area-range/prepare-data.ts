@@ -2,12 +2,7 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {getXValue, getYValue} from '~core/shapes/utils';
-import type {ChartNumberFormat} from '~core/types';
-import {
-    isPointDataLabelEnabled,
-    resolveValueFormatLang,
-    shouldPrepareSeriesDataLabels,
-} from '~core/utils';
+import {isPointDataLabelEnabled, shouldPrepareSeriesDataLabels} from '~core/utils';
 import {createGradientColorResolver} from '~core/utils/gradient';
 import type {ProjectedGradientPoint} from '~core/utils/gradient-reference';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
@@ -134,9 +129,9 @@ export function projectAreaRangeData(args: {
 }
 
 export async function prepareAreaRangeData(
-    args: Parameters<typeof projectAreaRangeData>[0] & {chartNumberFormat?: ChartNumberFormat},
+    args: Parameters<typeof projectAreaRangeData>[0],
 ): Promise<PreparedAreaRangeData[]> {
-    const {xScale, yAxis, yScale, split, isOutsideBounds, isRangeSlider, chartNumberFormat} = args;
+    const {xScale, yAxis, yScale, split, isOutsideBounds, isRangeSlider} = args;
     const boundsWidth = Math.max(...xScale.range());
     const result = projectAreaRangeData(args);
     const measureLabel = createLabelMeasurer();
@@ -213,8 +208,7 @@ export async function prepareAreaRangeData(
         };
         if (bounds.height <= 0) continue;
 
-        const {style, html, padding} = item.dataLabels;
-        const format = resolveValueFormatLang(item.dataLabels.format, chartNumberFormat);
+        const {style, html, padding, format} = item.dataLabels;
         for (const point of points) {
             if (
                 point.hiddenInTooltip ||

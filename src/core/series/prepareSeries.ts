@@ -1,11 +1,50 @@
 import {scaleOrdinal} from 'd3-scale';
 
-import type {ChartData, ChartNumberFormat, ChartXAxis, ChartYAxis} from '../../types';
-import {getSeriesNames} from '../utils';
+import type {
+    ChartData,
+    ChartNumberFormat,
+    ChartXAxis,
+    ChartYAxis,
+    MeaningfulAny,
+    ValueFormat,
+} from '../../types';
+import {getSeriesNames, resolveValueFormatLang} from '../utils';
 
 import {getSeriesLayers} from './layers';
 import {getSeriesPlugin} from './seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from './types';
+
+interface SeriesNumberFormats {
+    dataLabels?: {format?: ValueFormat<MeaningfulAny>};
+    tooltip?: {valueFormat?: ValueFormat<MeaningfulAny>};
+}
+
+/**
+ * Returns the series with the chart's language filled into its `dataLabels.format` and
+ * `tooltip.valueFormat` when they are number formats without `lang`.
+ * Returns the same series when there is nothing to fill, otherwise a shallow copy in which only the
+ * changed `dataLabels` and `tooltip` objects are copied; never mutates the series.
+ */
+export function resolveSeriesNumberFormats<T extends SeriesNumberFormats>(
+    series: T,
+    chartNumberFormat: ChartNumberFormat | undefined,
+): T {
+    const {dataLabels, tooltip} = series;
+    const format = resolveValueFormatLang(dataLabels?.format, chartNumberFormat);
+    const valueFormat = resolveValueFormatLang(tooltip?.valueFormat, chartNumberFormat);
+
+    if (format === dataLabels?.format && valueFormat === tooltip?.valueFormat) {
+        return series;
+    }
+
+    return {
+        ...series,
+        ...(format === dataLabels?.format ? undefined : {dataLabels: {...dataLabels, format}}),
+        ...(valueFormat === tooltip?.valueFormat
+            ? undefined
+            : {tooltip: {...tooltip, valueFormat}}),
+    };
+}
 
 export const getPreparedSeries = async ({
     seriesData,
@@ -37,7 +76,9 @@ export const getPreparedSeries = async ({
         const plugin = getSeriesPlugin(layer.series[0].type);
         acc.push(
             ...(await plugin.series.prepare({
-                series: layer.series,
+                series: layer.series.map((series) =>
+                    resolveSeriesNumberFormats(series, chartNumberFormat),
+                ),
                 seriesOptions,
                 legend: preparedLegend,
                 colorScale,

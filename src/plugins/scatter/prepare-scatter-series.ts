@@ -10,7 +10,7 @@ import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
 import type {PointMarkerOptions} from '~core/types/chart/marker';
-import {getSymbolType, getUniqId} from '~core/utils';
+import {getSymbolType, getUniqId, resolveValueFormatLang} from '~core/utils';
 import {merge} from '~core/utils/merge';
 import {withSourcePoint} from '~core/utils/source-point';
 
@@ -71,7 +71,7 @@ function prepareSeriesData(series: ScatterSeries): ScatterSeriesData[] {
 export function prepareScatterSeries(
     args: PrepareSeriesArgs<ScatterSeries, ScatterPluginOptions>,
 ): PreparedScatterSeries[] {
-    const {colorScale, series, seriesOptions, legend, yAxis} = args;
+    const {colorScale, series, seriesOptions, legend, yAxis, chartNumberFormat} = args;
 
     return series.map<PreparedScatterSeries>((s, index) => {
         const id = getUniqId();
@@ -110,7 +110,10 @@ export function prepareScatterSeries(
                 dataLabels: {
                     enabled: s.cluster?.dataLabels?.enabled ?? true,
                     allowOverlap: s.cluster?.dataLabels?.allowOverlap ?? true,
-                    format: s.cluster?.dataLabels?.format,
+                    format: resolveValueFormatLang(
+                        s.cluster?.dataLabels?.format,
+                        chartNumberFormat,
+                    ),
                     style: Object.assign(
                         {},
                         DEFAULT_CLUSTER_DATALABELS_STYLE,

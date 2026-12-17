@@ -2,9 +2,8 @@ import {range} from 'd3-array';
 import {scaleLinear} from 'd3-scale';
 import {curveLinearClosed, line} from 'd3-shape';
 
-import type {ChartNumberFormat} from '~core/types';
 import {getLabelsSize, getTextSizeFn} from '~core/utils';
-import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
+import {getFormattedValue} from '~core/utils/format';
 
 import type {HtmlItem} from '../../types';
 
@@ -15,11 +14,10 @@ type Args = {
     series: PreparedRadarSeries[];
     boundsWidth: number;
     boundsHeight: number;
-    chartNumberFormat?: ChartNumberFormat;
 };
 
 export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]> {
-    const {series: preparedSeries, boundsWidth, boundsHeight, chartNumberFormat} = args;
+    const {series: preparedSeries, boundsWidth, boundsHeight} = args;
     const maxRadius = Math.min(boundsWidth, boundsHeight) / 2;
     const center: [number, number] = [boundsWidth / 2, boundsHeight / 2];
 
@@ -146,13 +144,11 @@ export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]>
             if (dataLabels.enabled) {
                 const {style} = dataLabels;
                 const shouldUseHtml = dataLabels.html;
-                const format = resolveValueFormatLang(dataLabels.format, chartNumberFormat);
                 data.labels = await Promise.all(
                     categories.map(async (category, index) => {
                         const text = getFormattedValue({
                             value: category.key,
                             ...dataLabels,
-                            format,
                         });
                         const angle = index * angleStep - Math.PI / 2;
 

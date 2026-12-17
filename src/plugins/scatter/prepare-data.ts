@@ -5,7 +5,6 @@ import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import type {LabelRect} from '~core/shapes/types';
 import {createIsOutsideBounds, getXValue, getYValue} from '~core/shapes/utils';
-import type {ChartNumberFormat} from '~core/types';
 import {
     filterOverlappingLabels,
     getDataCategoryValue,
@@ -13,7 +12,6 @@ import {
     getLabelRect,
     getTextSizeFn,
     preparePointDataLabels,
-    resolveValueFormatLang,
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
 import {getSourcePoint} from '~core/utils/source-point';
@@ -93,7 +91,6 @@ export async function prepareScatterData(args: {
     boundsWidth: number;
     boundsHeight: number;
     isRangeSlider?: boolean;
-    chartNumberFormat?: ChartNumberFormat;
 }): Promise<PreparedScatterShapeData> {
     const {
         series,
@@ -106,7 +103,6 @@ export async function prepareScatterData(args: {
         boundsWidth,
         boundsHeight,
         isRangeSlider,
-        chartNumberFormat,
     } = args;
 
     const xMax = Math.max(...xScale.range());
@@ -230,10 +226,7 @@ export async function prepareScatterData(args: {
             continue;
         }
         const {style, format, allowOverlap} = itemSeries.cluster.dataLabels;
-        const text = getFormattedValue({
-            value: data.cluster.size,
-            format: resolveValueFormatLang(format, chartNumberFormat),
-        });
+        const text = getFormattedValue({value: data.cluster.size, format});
         let getTextSize = textSizes.get(itemSeries.id);
         if (!getTextSize) {
             getTextSize = getTextSizeFn({style});
@@ -287,7 +280,6 @@ export async function prepareScatterData(args: {
                 isOutsideBounds,
                 getAnchorYOffset: (point) =>
                     get(point.data, 'radius', s.marker.states.normal.radius),
-                chartNumberFormat,
             });
 
             if (s.dataLabels.allowOverlap) {

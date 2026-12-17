@@ -25,8 +25,7 @@ import type {PreparedXRangeData, XRangePluginOptions, XRangeTooltipChunk} from '
 async function prepareShapeData(
     args: PrepareShapeDataArgs<PreparedXRangeSeries, XRangePluginOptions>,
 ): Promise<PrepareShapeDataResult<PreparedXRangeData[]>> {
-    const {series, xAxis, xScale, yAxis, yScale, boundsWidth, isRangeSlider, chartNumberFormat} =
-        args;
+    const {series, xAxis, xScale, yAxis, yScale, boundsWidth, isRangeSlider} = args;
 
     if (!xAxis || !xScale || !yScale?.length) {
         return {renderData: []};
@@ -41,7 +40,6 @@ async function prepareShapeData(
         yScale,
         boundsWidth,
         isRangeSlider,
-        chartNumberFormat,
     });
 
     return {

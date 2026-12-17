@@ -8,10 +8,9 @@ import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
 import {getBarBandContentSize, getBarLayout, getBarWidthBySeries} from '~core/shapes/bar-width';
-import type {ChartNumberFormat} from '~core/types';
 import {getDataCategoryValue, isPointDataLabelEnabled} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
-import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
+import {getFormattedValue} from '~core/utils/format';
 import {getPositiveShare} from '~core/utils/percentage';
 import {hasOutsideOnlyPlacement, placeRectLabel} from '~core/utils/rect-label-placement';
 import {createLabelMeasurer} from '~core/utils/text';
@@ -38,11 +37,10 @@ async function getLabelData(
     xMax: number,
     plot: {x: number; y: number; width: number; height: number},
     measureLabel: ReturnType<typeof createLabelMeasurer>,
-    chartNumberFormat: ChartNumberFormat | undefined,
 ): Promise<{svgLabel?: LabelData; htmlLabel?: HtmlItem}> {
     const text = getFormattedValue({
         value: d.data.label ?? d.data.y,
-        format: resolveValueFormatLang(d.series.dataLabels.format, chartNumberFormat),
+        format: d.series.dataLabels.format,
         context: {data: d.data, percentage: d.percentage},
     });
     const style = d.series.dataLabels.style;
@@ -140,7 +138,6 @@ export const prepareBarXData = async (args: {
     boundsWidth: number;
     split: PreparedSplit;
     isRangeSlider?: boolean;
-    chartNumberFormat?: ChartNumberFormat;
 }): Promise<PreparedBarXData[]> => {
     const {
         series,
@@ -153,7 +150,6 @@ export const prepareBarXData = async (args: {
         boundsWidth,
         split,
         isRangeSlider,
-        chartNumberFormat,
     } = args;
     const {
         barMaxWidth = barXDefaults.barMaxWidth,
@@ -524,7 +520,6 @@ export const prepareBarXData = async (args: {
                     height: currentPlot?.height ?? plotHeight,
                 },
                 measureLabel,
-                chartNumberFormat,
             );
             if (svgLabel) {
                 barData.svgLabels.push(svgLabel);

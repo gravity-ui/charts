@@ -94,8 +94,9 @@ export interface PrepareSeriesArgs<T = PluginSeries, TOptions = object> {
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis[];
     /**
-     * The chart's number format. Resolve with it the formats applied outside layers.prepareData,
-     * such as in measureBounds or a tooltip cell source, using `resolveValueFormatLang`.
+     * The chart's number format. The `dataLabels.format` and `tooltip.valueFormat` of each series
+     * arrive already resolved with it; resolve the plugin's own extra number formats here with
+     * `resolveValueFormatLang`.
      */
     chartNumberFormat?: ChartNumberFormat;
 }
@@ -129,8 +130,9 @@ export interface PrepareShapeDataArgs<
      */
     allSeries?: readonly PreparedSeries[];
     /**
-     * The chart's number format. Apply it to a label format at the formatting call with
-     * `resolveValueFormatLang`, so that number formats without their own `lang` use the chart's.
+     * The chart's number format, for formats read only at shape time, such as stack labels from
+     * `seriesOptions`: apply it at the formatting call with `resolveValueFormatLang`. Formats of
+     * prepared series are already resolved.
      */
     chartNumberFormat?: ChartNumberFormat;
 }

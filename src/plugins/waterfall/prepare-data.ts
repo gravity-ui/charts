@@ -6,10 +6,9 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
 import {getBarWidth} from '~core/shapes/bar-width';
 import {PLOT_BOUNDS_PIXEL_TOLERANCE, getXValue, getYValue} from '~core/shapes/utils';
-import type {ChartNumberFormat} from '~core/types';
 import {isPointDataLabelEnabled} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
-import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
+import {getFormattedValue} from '~core/utils/format';
 import {placeRectLabel} from '~core/utils/rect-label-placement';
 import {createLabelMeasurer} from '~core/utils/text';
 
@@ -34,7 +33,6 @@ async function getLabelData(
     bounds: PlotBounds,
     measureLabel: ReturnType<typeof createLabelMeasurer>,
     endAtMax: boolean,
-    chartNumberFormat: ChartNumberFormat | undefined,
 ): Promise<LabelData | undefined> {
     const intersectsX = column.x < bounds.width && column.x + column.width > 0;
     if (!intersectsX || !isPointDataLabelEnabled(column)) {
@@ -44,10 +42,7 @@ async function getLabelData(
     const value =
         getWaterfallPointRole(column.data) === 'change' ? Number(column.data.y) : column.subTotal;
     const {format, style, padding, placement, placementFallback} = column.series.dataLabels;
-    const text = getFormattedValue({
-        value: column.data.label ?? value,
-        format: resolveValueFormatLang(format, chartNumberFormat),
-    });
+    const text = getFormattedValue({value: column.data.label ?? value, format});
     const {width, height, hangingOffset} = await measureLabel(text, style, false);
     const placed = placeRectLabel({
         anchor: column,
@@ -102,7 +97,6 @@ export const prepareWaterfallData = async (args: {
     xScale: ChartScale;
     yAxis: PreparedYAxis[];
     yScale: (ChartScale | undefined)[];
-    chartNumberFormat?: ChartNumberFormat;
 }): Promise<PreparedWaterfallData[]> => {
     const {
         series,
@@ -113,7 +107,6 @@ export const prepareWaterfallData = async (args: {
         xScale,
         yAxis: [yAxis],
         yScale: [yScale],
-        chartNumberFormat,
     } = args;
     if (!yScale) {
         return [];
@@ -187,13 +180,7 @@ export const prepareWaterfallData = async (args: {
                 ? getWaterfallPointRole(item.data) !== 'change'
                 : end > start;
             const endAtMax = zeroHeight ? towardHigherValues === reversedYAxis : endY > startY;
-            preparedData.label = await getLabelData(
-                preparedData,
-                bounds,
-                measureLabel,
-                endAtMax,
-                chartNumberFormat,
-            );
+            preparedData.label = await getLabelData(preparedData, bounds, measureLabel, endAtMax);
         }
         result.push(preparedData);
     }

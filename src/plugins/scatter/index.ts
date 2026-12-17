@@ -63,7 +63,6 @@ async function prepareShapeData(
         boundsHeight,
         isOutsideBounds: isOutsideBounds ?? (() => false),
         isRangeSlider,
-        chartNumberFormat: args.chartNumberFormat,
     });
 
     return {

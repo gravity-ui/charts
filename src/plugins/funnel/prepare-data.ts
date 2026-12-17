@@ -1,6 +1,5 @@
 import {path} from 'd3-path';
 
-import type {ChartNumberFormat} from '~core/types';
 import {
     calculateNumericProperty,
     getFormattedValue,
@@ -8,7 +7,6 @@ import {
     getMultilineTextInfo,
     getTextSizeFn,
     isPointDataLabelEnabled,
-    resolveValueFormatLang,
 } from '~core/utils';
 
 import type {PreparedFunnelSeries} from './prepared-series';
@@ -18,7 +16,6 @@ type Args = {
     series: PreparedFunnelSeries[];
     boundsWidth: number;
     boundsHeight: number;
-    chartNumberFormat?: ChartNumberFormat;
 };
 
 type LabelInfo = {
@@ -64,7 +61,7 @@ function getAreaConnectorPath(args: {points: [number, number][]}) {
 }
 
 export async function prepareFunnelData(args: Args): Promise<PreparedFunnelData> {
-    const {series, boundsWidth, boundsHeight, chartNumberFormat} = args;
+    const {series, boundsWidth, boundsHeight} = args;
 
     const items: PreparedFunnelData['items'] = [];
     const svgLabels: PreparedFunnelData['svgLabels'] = [];
@@ -98,11 +95,7 @@ export async function prepareFunnelData(args: Args): Promise<PreparedFunnelData>
 
         const d = s.data;
         const labelContent =
-            d.label ??
-            getFormattedValue({
-                value: d.value,
-                format: resolveValueFormatLang(s.dataLabels.format, chartNumberFormat),
-            });
+            d.label ?? getFormattedValue({value: d.value, format: s.dataLabels.format});
 
         const {preserveLineBreaks} = s.dataLabels;
         const hasLineBreaks = preserveLineBreaks && labelContent.includes('\n');

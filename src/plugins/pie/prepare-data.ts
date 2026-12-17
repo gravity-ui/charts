@@ -3,7 +3,6 @@ import type {PieArcDatum} from 'd3-shape';
 import {arc, line as lineGenerator} from 'd3-shape';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
-import type {ChartNumberFormat} from '~core/types';
 import {
     calculateNumericProperty,
     getLabelsSize,
@@ -11,7 +10,6 @@ import {
     getTextSizeFn,
     isLabelsOverlapping,
     isPointDataLabelEnabled,
-    resolveValueFormatLang,
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
 import {merge} from '~core/utils/merge';
@@ -37,7 +35,6 @@ type Args = {
     series: PreparedPieSeries[];
     boundsWidth: number;
     boundsHeight: number;
-    chartNumberFormat?: ChartNumberFormat;
 };
 
 const getCenter = (
@@ -60,7 +57,7 @@ const getCenter = (
 };
 
 export function preparePieData(args: Args): Promise<PreparedPieData[]> {
-    const {series: preparedSeries, boundsWidth, boundsHeight, chartNumberFormat} = args;
+    const {series: preparedSeries, boundsWidth, boundsHeight} = args;
     const haloSize = preparedSeries[0].states.hover.halo.enabled
         ? preparedSeries[0].states.hover.halo.size
         : 0;
@@ -178,7 +175,7 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
 
             const text = getPieDataLabelText({
                 data: d.data,
-                format: resolveValueFormatLang(d.dataLabels.format, chartNumberFormat),
+                format: d.dataLabels.format,
                 percentage: percentages.get(d.id),
             });
 

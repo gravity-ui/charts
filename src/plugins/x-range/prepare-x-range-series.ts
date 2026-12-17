@@ -52,11 +52,11 @@ export function prepareXRangeSeries(
             cursor: get(series, 'cursor', null),
             tooltip: {
                 ...series.tooltip,
-                // The tooltip value cell formats the range with it directly.
-                valueFormat: resolveValueFormatLang(
-                    series.tooltip?.valueFormat ?? getDefaultValueFormat({axis: xAxis}),
-                    chartNumberFormat,
-                ),
+                // The tooltip value cell formats the range with it directly; a series format
+                // arrives resolved, the plugin's default does not.
+                valueFormat:
+                    series.tooltip?.valueFormat ??
+                    resolveValueFormatLang(getDefaultValueFormat({axis: xAxis}), chartNumberFormat),
             },
             dataLabels: {
                 enabled: get(series, 'dataLabels.enabled', false),

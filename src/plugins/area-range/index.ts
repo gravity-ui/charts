@@ -120,7 +120,6 @@ export const areaRangePlugin = defineSeriesPlugin<{
                 isOutsideBounds,
                 isRangeSlider,
                 otherLayers = [],
-                chartNumberFormat,
             } = args;
 
             if (!xAxis || !xScale || !yScale?.length || !split) {
@@ -136,7 +135,6 @@ export const areaRangePlugin = defineSeriesPlugin<{
                 split,
                 isOutsideBounds: isOutsideBounds ?? (() => false),
                 isRangeSlider,
-                chartNumberFormat,
             });
             const filteredData = filterLayerLabels(data, otherLayers);
             return {
