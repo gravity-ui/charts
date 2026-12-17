@@ -28,14 +28,14 @@ export function getBarYStackLabelAnchors(
     const optionsBySeries = new Map(
         [...new Set(data.map((item) => item.series))].map((series) => [
             series,
-            resolveStackLabelsOptions(seriesOptions['bar-y'].stackLabels, series.stackLabels),
+            resolveStackLabelsOptions(seriesOptions['bar-y'].stackLabels, series),
         ]),
     );
     const [rangeStart, rangeEnd] = xScale.range();
     const reversed = rangeStart > rangeEnd;
     const valueScale = isBandScale(xScale) ? undefined : xScale;
     const stacks = group(
-        data.filter((item) => item.series.stacking && optionsBySeries.get(item.series)?.enabled),
+        data.filter((item) => optionsBySeries.get(item.series)?.includesPoint(item.data)),
         (item) =>
             JSON.stringify([
                 item.series.stackId,
@@ -49,8 +49,11 @@ export function getBarYStackLabelAnchors(
             ]),
     );
     for (const items of stacks.values()) {
-        const options = optionsBySeries.get(items[0].series);
-        if (!options?.enabled) continue;
+        const options = optionsBySeries.get(items[0].series)?.options;
+        if (!options) {
+            continue;
+        }
+
         const groups = getStackLabelGroups(items, (item) => item.data.x, options.mode);
         for (const {
             points,

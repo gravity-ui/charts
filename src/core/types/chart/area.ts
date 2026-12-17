@@ -16,6 +16,7 @@ import type {SeriesInterpolation} from './interpolation';
 import type {RectLegendSymbolOptions} from './legend';
 import type {PointMarkerOptions} from './marker';
 import type {ChartSeriesRangeSliderOptions, StackLabelsOptions} from './series';
+import type {PointStackLabelsOptions} from './stack-labels';
 
 export interface AreaSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -34,6 +35,8 @@ export interface AreaSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     y?: string | number | null;
     /** Data label value of the point. If not specified, the y value is used. */
     label?: string | number;
+    /** Override stack total visibility for this point. */
+    stackLabels?: PointStackLabelsOptions;
     /** Individual marker options for the point. */
     marker?: {
         /** Fill color of the marker for this point */

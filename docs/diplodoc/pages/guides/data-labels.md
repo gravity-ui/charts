@@ -83,7 +83,7 @@ stackLabels: {
 }
 ```
 
-Totals use points from **visible series with stack labels enabled** and update when you show or hide a series in the legend. The default aggregation uses raw values, including on percent stacks.
+By default, totals include points from visible series with stack labels enabled. They update when you show or hide a series in the legend. The default aggregation uses raw values, including on percent stacks.
 
 Participants with the same type, `stackId` and value axis must have matching effective `mode`, `aggregation`, `style`, `format`, `padding` and `allowOverlap`; otherwise validation fails. Custom aggregations and formats must share the same callback function.
 
@@ -94,6 +94,30 @@ Participants with the same type, `stackId` and value axis must have matching eff
 The combined label uses the outer edge of the positive part of the stack when available. For stacks with only negative values, it uses the negative edge. See [Area gaps and isolated points](#area-gaps-and-isolated-points) for placement at gaps.
 
 In `'perSign'` mode, a group of zero axis values has no separate label if its calculated total is zero and a visible series with stack labels enabled contributes a negative value to the same stack at that category or axis position.
+
+### Show totals at selected points
+
+To hide the February total, set `stackLabels.enabled` to `false` on the February point in each participating series.
+
+```ts
+name: 'In store',
+stackLabels: {enabled: true},
+data: [
+  {x: 'Jan', y: 5},
+  {x: 'Feb', y: 8, stackLabels: {enabled: false}},
+  {x: 'Mar', y: 12},
+],
+```
+
+<div data-chart-example="data-labels/stack-labels-per-point"></div>
+
+January shows `15`. February has no label because both series disable it. In March, only **In store** keeps the label enabled, but both points contribute to the total of `42` (`30 + 12`).
+
+If you use a custom aggregation callback, the chart skips it for February and passes both points for March.
+
+With `'perSign'`, this rule applies separately to each sign. With `'allSigns'`, it applies to the combined total.
+
+If stack labels are disabled for a series, set `stackLabels.enabled` to `true` on a point to include it in the total at that position only.
 
 ### Custom stack totals
 

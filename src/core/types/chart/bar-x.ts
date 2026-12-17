@@ -14,6 +14,7 @@ import type {
 } from './base';
 import type {RectLegendSymbolOptions} from './legend';
 import type {ChartSeriesOptions, ChartSeriesRangeSliderOptions, StackLabelsOptions} from './series';
+import type {PointStackLabelsOptions} from './stack-labels';
 
 export interface BarXSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     /**
@@ -37,6 +38,8 @@ export interface BarXSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     category?: string;
     /** Data label value of the bar-x column. If not specified, the y value is used. */
     label?: string | number;
+    /** Override stack total visibility for this point. */
+    stackLabels?: PointStackLabelsOptions;
     /**
      * Individual opacity for the bar-x column. Omitted or null values inherit series opacity.
      * @minimum 0

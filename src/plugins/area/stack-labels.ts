@@ -86,12 +86,15 @@ function getAllSignsAnchor(
 export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: PrepareShapeDataArgs) {
     const stacks = new Map<string, StackAtX>();
     for (const item of data) {
-        if (!item.series.stacking) continue;
-        const options = resolveStackLabelsOptions(
+        const resolved = resolveStackLabelsOptions(
             args.seriesOptions.area?.stackLabels,
-            item.series.stackLabels,
+            item.series,
         );
-        if (!options.enabled) continue;
+        if (!resolved) {
+            continue;
+        }
+
+        const {options, includesPoint} = resolved;
         const range = args.yScale?.[item.series.yAxis]?.range();
         const positiveExtendsUp = range
             ? range[0] > range[range.length - 1]
@@ -125,6 +128,7 @@ export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: Prepare
             const value = point.data.y;
             if (
                 !rawPoints.has(point.data) ||
+                !includesPoint(point.data) ||
                 typeof value !== 'number' ||
                 !Number.isFinite(value)
             ) {
