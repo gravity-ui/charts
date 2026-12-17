@@ -8,6 +8,7 @@ import {chartDataError} from '../i18n/errors';
 import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
+import {validateLocale, validateObject} from './helpers';
 import {validateAxes} from './validate-axes';
 
 type GetTypeOfResult = ReturnType<typeof getTypeOf>;
@@ -93,6 +94,9 @@ export function validateData<TItem extends ChartInteractionItem>(
             message: 'chart.events.clickMode must be "plot" or "tooltip"',
         });
     }
+
+    validateObject(data.chart?.numberFormat, 'chart.numberFormat');
+    validateLocale(data.chart?.numberFormat?.lang, 'chart.numberFormat.lang');
 
     validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
     validateTooltip({tooltip: data.tooltip});

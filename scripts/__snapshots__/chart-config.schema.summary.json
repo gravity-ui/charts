@@ -42,6 +42,7 @@
     "ChartBrush",
     "ChartConfig",
     "ChartLegend",
+    "ChartNumberFormat",
     "ChartOptions",
     "ChartOptions<ChartInteractionItem>",
     "ChartOptions<JsonValue>",
@@ -393,7 +394,8 @@
       "verticalAlign",
       "width"
     ],
-    "ChartOptions<ChartInteractionItem>": ["events", "margin", "zoom"],
+    "ChartNumberFormat": ["lang"],
+    "ChartOptions<ChartInteractionItem>": ["events", "margin", "numberFormat", "zoom"],
     "ChartPointAnnotation": ["label", "popup"],
     "ChartSeriesOptions<JsonValue>": [
       "area",

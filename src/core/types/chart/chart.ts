@@ -9,6 +9,21 @@ export interface ChartMargin {
     left: number;
 }
 
+/** Chart-wide defaults for number formatting. */
+export interface ChartNumberFormat {
+    /**
+     * BCP 47 language tag (e.g. `'en'`, `'ru'`) of the numbers in this chart: axis labels, data labels,
+     * tooltip and legend values. Localized unit postfixes, such as those of `FORMAT_UNITS_BYTES`,
+     * are resolved in the same language.
+     *
+     * The `lang` of the number format that applies to a value takes precedence.
+     * It applies to numbers only: dates are not affected, and the built-in texts of the chart
+     * follow the language of the uikit `Provider` or `LangProvider`.
+     * @default 'ru'
+     */
+    lang?: string;
+}
+
 export interface ChartOptions<TItem extends ChartInteractionItem = ChartInteractionItem> {
     margin?: Partial<ChartMargin>;
     events?: {
@@ -28,6 +43,11 @@ export interface ChartOptions<TItem extends ChartInteractionItem = ChartInteract
         click?: (data: ChartLegacyClickData<TItem>, legacyEvent: PointerEvent) => void;
         pointermove?: (data: ChartTooltipRendererArgs | undefined, event: PointerEvent) => void;
     };
+    /**
+     * Default number formatting options of this chart.
+     * An option set in the number format that applies to a value takes precedence.
+     */
+    numberFormat?: ChartNumberFormat;
     /**
      * Configuration options for chart zooming functionality.
      */

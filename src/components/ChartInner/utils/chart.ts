@@ -41,6 +41,7 @@ export const getPreparedChart = (args: {
             bottom: marginBottom,
             left: marginLeft,
         },
+        numberFormat: {lang: chart?.numberFormat?.lang},
         zoom,
     };
 };

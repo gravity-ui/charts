@@ -31,6 +31,28 @@ describe('validation/validateData', () => {
         }
     });
 
+    test('validates the chart number format and its language', () => {
+        const data: ChartData = {
+            series: {data: [{type: 'pie', data: [{name: 'Series', value: 1}]}]},
+        };
+        for (const numberFormat of [undefined, {}, {lang: 'en'}, {lang: 'ru'}, {lang: 'xx'}]) {
+            expect(() => validateData({...data, chart: {numberFormat}})).not.toThrow();
+        }
+        for (const [numberFormat, message] of [
+            ['en', 'chart.numberFormat must be an object'],
+            [null, 'chart.numberFormat must be an object'],
+            [['en'], 'chart.numberFormat must be an object'],
+            [{lang: 1}, 'chart.numberFormat.lang must be a string'],
+            [{lang: null}, 'chart.numberFormat.lang must be a string'],
+            [{lang: ''}, 'chart.numberFormat.lang must be a valid BCP 47 language tag'],
+            [{lang: 'en_US'}, 'chart.numberFormat.lang must be a valid BCP 47 language tag'],
+        ] as const) {
+            expect(() =>
+                validateData({...data, chart: {numberFormat}} as unknown as ChartData),
+            ).toThrow(expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA, message}));
+        }
+    });
+
     test('accepts nonnegative pixel row gaps and rejects invalid formats', () => {
         const data: ChartData = {
             series: {data: [{type: 'pie', data: [{name: 'Series', value: 1}]}]},

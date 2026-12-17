@@ -786,6 +786,41 @@ describe('chart config artifacts', () => {
         expect(declaration).not.toContain('BuiltInInteractionItem');
     });
 
+    test('chart number format sets the default language of numbers', () => {
+        const usage = `
+            const numberFormat: ChartNumberFormat = {lang: 'en'};
+            const options: ChartOptions = {numberFormat};
+            const config: ChartConfig = {series: {data: []}, chart: {numberFormat: {lang: 'ru'}}};
+            const empty: ChartOptions = {numberFormat: {}};
+            // @ts-expect-error The language is a BCP 47 tag string.
+            const numericLang: ChartNumberFormat = {lang: 1};
+            // @ts-expect-error Format options belong to value formats, not to the chart defaults.
+            const precision: ChartNumberFormat = {precision: 2};
+            void [options, config, empty, numericLang, precision];
+        `;
+        expect(() =>
+            validateDeclaration(
+                path.resolve(__dirname, 'number-format-usage.ts'),
+                declaration + usage,
+            ),
+        ).not.toThrow();
+        expect(
+            schema.definitions['ChartOptions<ChartInteractionItem>'].properties.numberFormat,
+        ).toMatchObject({$ref: '#/definitions/ChartNumberFormat'});
+        expect(schema.definitions.ChartNumberFormat).toMatchObject({
+            type: 'object',
+            properties: {lang: {type: 'string', default: 'ru'}},
+            additionalProperties: false,
+        });
+        const validate = createSchemaValidator().compile(schema);
+        for (const numberFormat of [{}, {lang: 'en'}, {lang: 'ru'}]) {
+            expect(validate({series: {data: []}, chart: {numberFormat}})).toBe(true);
+        }
+        for (const numberFormat of [{lang: 1}, {lang: null}, {precision: 2}, 'en', null]) {
+            expect(validate({series: {data: []}, chart: {numberFormat}})).toBe(false);
+        }
+    });
+
     test('standalone declarations support automatic legend width and size limits', () => {
         const usage = `
             const autoLegend: ChartLegend = {position: 'left', width: 'auto', maxWidth: '30.5%'};
