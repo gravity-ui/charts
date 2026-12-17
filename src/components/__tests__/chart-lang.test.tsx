@@ -120,5 +120,15 @@ describe('Chart language', () => {
         test('follow the deprecated lang prop', () => {
             expect(() => renderChart(<Chart data={noData} lang="ru" />)).toThrow('Нет данных');
         });
+
+        test('are in English when neither the language nor the fallback language has them', () => {
+            expect(() =>
+                renderChart(
+                    <LangProvider lang="fr" fallbackLang="pt">
+                        <Chart data={noData} />
+                    </LangProvider>,
+                ),
+            ).toThrow('No data');
+        });
     });
 });

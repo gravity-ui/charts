@@ -6,8 +6,11 @@ import {renderToString} from 'react-dom/server';
 import {i18n} from '../errors';
 import type {ErrorsTranslate} from '../errors';
 
-/** Returns the translate function of validation messages that a chart gets in `lang`. */
-export function getErrorsTranslate(lang: string): ErrorsTranslate {
+/**
+ * Returns the translate function of validation messages that a chart gets in `lang`, with
+ * `fallbackLang` (`'en'` by default).
+ */
+export function getErrorsTranslate(lang: string, fallbackLang?: string): ErrorsTranslate {
     let translate: ErrorsTranslate | undefined;
     function CaptureTranslate() {
         translate = i18n.useTranslation().t;
@@ -15,7 +18,7 @@ export function getErrorsTranslate(lang: string): ErrorsTranslate {
     }
 
     renderToString(
-        <LangProvider lang={lang}>
+        <LangProvider lang={lang} fallbackLang={fallbackLang}>
             <CaptureTranslate />
         </LangProvider>,
     );

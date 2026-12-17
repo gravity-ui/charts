@@ -32,7 +32,8 @@ export function chartDataError(
 
 /**
  * Translates the message of an error created by `chartDataError` with `t`, keeping its code, key
- * and parameters. Any other error is returned unchanged.
+ * and parameters. When neither the language of `t` nor its fallback language has the message, the
+ * original message is kept. Any other error is returned unchanged.
  */
 export function translateChartError(error: unknown, t: ErrorsTranslate): unknown {
     if (!isCustomError(error) || error.messageKey === undefined) {
@@ -40,11 +41,13 @@ export function translateChartError(error: unknown, t: ErrorsTranslate): unknown
     }
 
     const {code, messageKey, messageParams} = error;
+    // Only `chartDataError` sets a message key, so it is a key of this keyset.
+    const translated = t(messageKey as ErrorKey, messageParams);
 
     return new ChartError({
         code,
-        // Only `chartDataError` sets a message key, so it is a key of this keyset.
-        message: t(messageKey as ErrorKey, messageParams),
+        // `t` returns the key itself when no language has the text.
+        message: translated === messageKey ? error.message : translated,
         messageKey,
         messageParams,
         // Keeps the stack of the validator that threw the error.

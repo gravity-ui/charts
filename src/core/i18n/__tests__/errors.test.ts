@@ -37,6 +37,24 @@ describe('core/i18n/errors', () => {
         });
     });
 
+    test('translateChartError keeps the original message when neither language has the text', () => {
+        const error = chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-y-axis-index', {
+            index: 2,
+            seriesName: 'Revenue',
+        });
+
+        const translated = translateChartError(error, getErrorsTranslate('fr', 'pt'));
+
+        expect(translated).toBeInstanceOf(ChartError);
+        expect(translated).toMatchObject({
+            code: CHART_ERROR_CODE.INVALID_DATA,
+            message: 'Y axis index "2" does not refer to an existing axis (series: "Revenue")',
+            messageKey: 'label_invalid-y-axis-index',
+            messageParams: {index: 2, seriesName: 'Revenue'},
+            stack: error.stack,
+        });
+    });
+
     test.each([
         new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,

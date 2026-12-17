@@ -6,7 +6,7 @@ The chart takes the language of these texts from `@gravity-ui/uikit`, the same w
 
 {% note info %}
 
-Error messages for invalid chart data follow the same language, but only some of them have a Russian translation; the rest are in English. They are not part of `Keysets` and `PartialKeysets` and cannot be overridden.
+Error messages for invalid chart data follow the same language, but only some of them have a Russian translation; the rest are in English. They are not part of `Keysets` and `PartialKeysets` and cannot be overridden. A message missing in both the chosen and the fallback language is shown in English.
 
 {% endnote %}
 
