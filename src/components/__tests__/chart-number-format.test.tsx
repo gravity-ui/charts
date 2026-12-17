@@ -3,11 +3,11 @@
  */
 import React from 'react';
 
-import {screen} from '@testing-library/react';
+import {screen, within} from '@testing-library/react';
 
 import {FORMAT_UNITS_BYTES} from '../../libs/format-number/presets';
-import type {ChartData, ChartYAxis} from '../../types';
-import {Chart} from '../index';
+import type {ChartData, ChartTooltipRendererArgs, ChartYAxis, LineSeries} from '../../types';
+import {Chart, ChartTooltipContent} from '../index';
 
 import {renderChart} from './utils';
 
@@ -220,6 +220,63 @@ const dataLabelsCases: DataLabelsCase[] = [
     },
 ];
 
+// Two lines hovered at the first X value: neither the header nor the values match axis labels.
+function getTooltipData(args: {
+    chart?: ChartData['chart'];
+    tooltip?: ChartData['tooltip'];
+    seriesTooltip?: LineSeries['tooltip'];
+}): ChartData {
+    const {chart, tooltip, seriesTooltip} = args;
+
+    return {
+        series: {
+            data: [
+                {
+                    type: 'line',
+                    name: 'A',
+                    tooltip: seriesTooltip,
+                    data: [
+                        {x: 0.123, y: 1234.5},
+                        {x: 1, y: 0},
+                    ],
+                },
+                {
+                    type: 'line',
+                    name: 'B',
+                    data: [
+                        {x: 0.123, y: 0.25},
+                        {x: 1, y: 0},
+                    ],
+                },
+            ],
+        },
+        // A linear X axis gives the header a built-in number format.
+        xAxis: {type: 'linear'},
+        legend: {enabled: false},
+        tooltip: {valueFormat: {type: 'number'}, totals: {enabled: true}, ...tooltip},
+        defaultState: {hoveredPosition: {x: 0, y: '50%'}},
+        chart,
+    };
+}
+
+const EN_TOOLTIP = {header: '0.123', values: ['1,234.5', '0.25'], total: '1,234.75'};
+const RU_TOOLTIP = {header: '0,123', values: ['1 234,5', '0,25'], total: '1 234,75'};
+
+async function expectTooltip(expected: typeof EN_TOOLTIP, absent: typeof EN_TOOLTIP) {
+    const rows = within(await screen.findByRole('table'));
+
+    for (const value of expected.values) {
+        expect(rows.getByText(value)).toBeDefined();
+    }
+    for (const value of absent.values) {
+        expect(rows.queryByText(value)).toBeNull();
+    }
+    expect(screen.getByText(expected.header)).toBeDefined();
+    expect(screen.queryByText(absent.header)).toBeNull();
+    expect(screen.getByText(expected.total)).toBeDefined();
+    expect(screen.queryByText(absent.total)).toBeNull();
+}
+
 describe('Chart number format', () => {
     beforeEach(() => {
         // Axis ticks are laid out only when text has a measurable size.
@@ -422,6 +479,125 @@ describe('Chart number format', () => {
 
             expect(await screen.findAllByText(EN_LABEL)).toHaveLength(1);
             expect(await screen.findAllByText(RU_LABEL)).toHaveLength(1);
+        });
+    });
+
+    describe('tooltip', () => {
+        const hasPointerEvent = typeof window.PointerEvent !== 'undefined';
+
+        // jsdom has no PointerEvent: the default hover state dispatches one after showing the tooltip.
+        beforeAll(() => {
+            if (!hasPointerEvent) {
+                Object.defineProperty(window, 'PointerEvent', {
+                    value: MouseEvent,
+                    configurable: true,
+                    writable: true,
+                });
+            }
+        });
+
+        afterAll(() => {
+            if (!hasPointerEvent) {
+                Reflect.deleteProperty(window, 'PointerEvent');
+            }
+        });
+
+        test.each([
+            {
+                name: 'Russian by default',
+                chart: undefined,
+                expected: RU_TOOLTIP,
+                absent: EN_TOOLTIP,
+            },
+            {
+                name: 'the chart language',
+                chart: {numberFormat: {lang: 'en'}},
+                expected: EN_TOOLTIP,
+                absent: RU_TOOLTIP,
+            },
+        ])(
+            'formats the tooltip header, values and totals in $name',
+            async ({chart, expected, absent}) => {
+                const data = getTooltipData({chart});
+                const config = JSON.stringify(data);
+                renderChart(<Chart data={data} />);
+
+                await expectTooltip(expected, absent);
+                expect(JSON.stringify(data)).toBe(config);
+            },
+        );
+
+        test('keeps the language of the series tooltip format over the chart language', async () => {
+            renderChart(
+                <Chart
+                    data={getTooltipData({
+                        chart: {numberFormat: {lang: 'en'}},
+                        seriesTooltip: {valueFormat: {type: 'number', lang: 'ru'}},
+                    })}
+                />,
+            );
+
+            const rows = within(await screen.findByRole('table'));
+            expect(rows.getByText('1 234,5')).toBeDefined();
+            expect(rows.queryByText('1,234.5')).toBeNull();
+            // The other series, the header and the totals follow the chart.
+            expect(rows.getByText(EN_TOOLTIP.values[1])).toBeDefined();
+            expect(screen.getByText(EN_TOOLTIP.header)).toBeDefined();
+            expect(screen.getByText(EN_TOOLTIP.total)).toBeDefined();
+        });
+
+        test('formats a custom tooltip spreading its args into ChartTooltipContent like the default one', async () => {
+            const renderer = jest.fn((args: ChartTooltipRendererArgs) => (
+                <ChartTooltipContent
+                    {...args}
+                    valueFormat={{type: 'number'}}
+                    totals={{enabled: true}}
+                />
+            ));
+            renderChart(
+                <Chart
+                    data={getTooltipData({
+                        chart: {numberFormat: {lang: 'en'}},
+                        tooltip: {renderer},
+                    })}
+                />,
+            );
+
+            await expectTooltip(EN_TOOLTIP, RU_TOOLTIP);
+            expect(renderer).toHaveBeenCalledWith(
+                expect.objectContaining({numberFormat: {lang: 'en'}}),
+            );
+        });
+
+        test('passes the chart number format to pointermove handlers and the totals callback', async () => {
+            const pointermove = jest.fn();
+            const aggregation = jest.fn(() => 1234.75);
+            const data = getTooltipData({
+                chart: {numberFormat: {lang: 'en'}, events: {pointermove}},
+                tooltip: {totals: {enabled: true, aggregation}},
+            });
+            renderChart(<Chart data={data} />);
+
+            expect(await screen.findByText(EN_TOOLTIP.total)).toBeDefined();
+            expect(aggregation).toHaveBeenCalledWith(
+                expect.objectContaining({numberFormat: {lang: 'en'}}),
+            );
+            const payloads = pointermove.mock.calls.map(([payload]) => payload).filter(Boolean);
+            expect(payloads.length).toBeGreaterThan(0);
+            for (const payload of payloads) {
+                expect(payload).toEqual(expect.objectContaining({numberFormat: {lang: 'en'}}));
+            }
+            expect(data.chart?.numberFormat).toEqual({lang: 'en'});
+        });
+
+        test('formats the tooltips of two charts in their own languages', async () => {
+            renderChart(<Chart data={getTooltipData({chart: {numberFormat: {lang: 'en'}}})} />);
+            renderChart(<Chart data={getTooltipData({})} />);
+
+            expect(await screen.findAllByText(EN_TOOLTIP.total)).toHaveLength(1);
+            expect(await screen.findAllByText(RU_TOOLTIP.total)).toHaveLength(1);
+            expect(screen.getAllByText(EN_TOOLTIP.header)).toHaveLength(1);
+            expect(screen.getAllByText(RU_TOOLTIP.header)).toHaveLength(1);
         });
     });
 });

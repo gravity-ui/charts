@@ -9,10 +9,11 @@ import parse from 'html-react-parser';
 import {i18n} from '~core/i18n/tooltip';
 import type {PluginTooltipRowCell} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
-import {getFormattedValue} from '~core/utils/format';
+import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
 import {usePrevious} from '../../../hooks';
 import type {
+    ChartNumberFormat,
     ChartTooltip,
     ChartXAxis,
     ChartYAxis,
@@ -60,6 +61,7 @@ interface Props {
     yAxis?: ChartYAxis;
     yAxes?: ChartYAxis[];
     hoveredValues?: HoveredValue[];
+    numberFormat?: ChartNumberFormat;
     qa?: string;
 }
 
@@ -75,6 +77,7 @@ export const DefaultTooltipContent = ({
     yAxis,
     yAxes,
     hoveredValues: preparedHoveredValues,
+    numberFormat,
     qa,
 }: Props) => {
     const {t} = i18n.useTranslation();
@@ -88,6 +91,7 @@ export const DefaultTooltipContent = ({
         xAxis,
         yAxes: resolvedYAxes,
         headerFormat,
+        numberFormat,
     });
     const hoveredValues =
         preparedHoveredValues ?? getHoveredValues({hovered, xAxis, yAxes: resolvedYAxes});
@@ -161,10 +165,12 @@ export const DefaultTooltipContent = ({
                 const active = closest && hovered.length > 1;
                 // All rows from the same chunk share the same stripe state for visual grouping.
                 const striped = (chunkIndex + 1) % 2 === 0;
-                const rowValueFormat =
+                const rowValueFormat = resolveValueFormatLang(
                     (get(seriesItem, 'data.tooltip.valueFormat') as ValueFormat | undefined) ??
-                    (get(series, 'tooltip.valueFormat') as ValueFormat | undefined) ??
-                    valueFormat;
+                        (get(series, 'tooltip.valueFormat') as ValueFormat | undefined) ??
+                        valueFormat,
+                    numberFormat,
+                );
 
                 const plugin = series?.type ? getSeriesPlugin(series.type) : undefined;
                 const valueFormatContext =
@@ -211,6 +217,7 @@ export const DefaultTooltipContent = ({
                                       item: seriesItem,
                                       value,
                                       format: rowValueFormat,
+                                      chartNumberFormat: numberFormat,
                                   })
                                 : getFormattedValue({
                                       value,
@@ -240,13 +247,15 @@ export const DefaultTooltipContent = ({
                             return null;
                         }
 
+                        const ownCellFormat = resolveValueFormatLang(cell.format, numberFormat);
                         const cellFormat =
-                            cell.id === 'value' ? (cell.format ?? rowValueFormat) : cell.format;
+                            cell.id === 'value' ? (ownCellFormat ?? rowValueFormat) : ownCellFormat;
                         const cellFormattedValue = cell.formatValue
                             ? cell.formatValue({
                                   item: seriesItem,
                                   value: cellValue,
                                   format: cellFormat,
+                                  chartNumberFormat: numberFormat,
                               })
                             : getFormattedValue({
                                   value: cellValue,
@@ -307,11 +316,13 @@ export const DefaultTooltipContent = ({
                             xAxis,
                             yAxis,
                             yAxes: resolvedYAxes,
+                            numberFormat,
                         })}
                         label={totals.label}
                         style={{marginRight: scrollBarWidth}}
                         values={hoveredValues}
                         valueFormat={totals.valueFormat ?? valueFormat}
+                        numberFormat={numberFormat}
                     />
                 </React.Fragment>
             )}

@@ -11,7 +11,7 @@ import {calculateNumericProperty} from '~core/utils/math';
 import {getSvgScreenPoint} from '~core/utils/svg-screen-point';
 
 import type {PreparedXAxis, PreparedYAxis} from '../../hooks';
-import type {ChartTooltipRendererArgs, ChartYAxis} from '../../types';
+import type {ChartNumberFormat, ChartTooltipRendererArgs, ChartYAxis} from '../../types';
 
 type Props = {
     boundsHeight: number;
@@ -28,6 +28,8 @@ type Props = {
     yAxis: PreparedYAxis[];
     xScale?: ChartScale;
     yScale?: (ChartScale | undefined)[];
+    /** The chart's number format, passed to `pointermove` handlers. */
+    numberFormat?: ChartNumberFormat;
 };
 
 export function useDefaultState(props: Props) {
@@ -46,6 +48,7 @@ export function useDefaultState(props: Props) {
         yAxis,
         xScale,
         yScale,
+        numberFormat,
     } = props;
 
     const appliedRef = React.useRef(false);
@@ -122,6 +125,7 @@ export function useDefaultState(props: Props) {
                     hoveredPlotBands: plotBands,
                     hoveredPlotLines: plotLines,
                     hoveredPlotShapes: plotShapes,
+                    numberFormat,
                 } satisfies ChartTooltipRendererArgs,
                 syntheticEvent,
             );
@@ -134,6 +138,7 @@ export function useDefaultState(props: Props) {
         defaultState,
         dispatcher,
         layerIndexes,
+        numberFormat,
         shapesBySeriesType,
         shapesReady,
         svgRef,

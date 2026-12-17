@@ -261,3 +261,39 @@ it('reuses prepared values for totals after sorting instead of resolving plugin 
     expect(formatter).toHaveBeenCalledWith({value: 11});
     expect(hovered.map((item) => item.data.y)).toEqual([10, 1]);
 });
+
+it.each([
+    {name: 'in the given chart language', numberFormat: {lang: 'en'}, value: '1,234.5'},
+    {name: 'as before without a chart number format', numberFormat: undefined, value: '1 234,5'},
+])('formats numbers $name', ({numberFormat, value}) => {
+    render(
+        <ThemeProvider theme="light">
+            <ChartTooltipContent
+                hovered={[makeChunk('Primary', 1234.5, 0)]}
+                yAxis={{type: 'linear'}}
+                valueFormat={{type: 'number'}}
+                numberFormat={numberFormat}
+            />
+        </ThemeProvider>,
+    );
+    expect(screen.getByText(value)).toBeTruthy();
+});
+
+it('passes the chart number format to a custom renderer reusing default content', () => {
+    const numberFormat = {lang: 'en'};
+    const renderer = jest.fn((args: ChartTooltipRendererArgs) => (
+        <ChartTooltipContent {...args} valueFormat={{type: 'number'}} />
+    ));
+    render(
+        <ThemeProvider theme="light">
+            <TooltipContent
+                hovered={[makeChunk('Primary', 1234.5, 0)]}
+                yAxes={[{type: 'linear'}]}
+                numberFormat={numberFormat}
+                renderer={renderer}
+            />
+        </ThemeProvider>,
+    );
+    expect(renderer).toHaveBeenCalledWith(expect.objectContaining({numberFormat}));
+    expect(screen.getByText('1,234.5')).toBeTruthy();
+});
