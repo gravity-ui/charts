@@ -44,6 +44,31 @@ tooltip: {
 }
 ```
 
+### Number language
+
+By default, numbers are formatted in Russian: `1234.5` is shown as `1 234,5`. To format the numbers of a chart in another language, set `chart.numberFormat.lang` to a BCP 47 language tag:
+
+```javascript
+chart: {
+  numberFormat: {lang: 'en'},
+}
+// 1234.5 → "1,234.5"
+```
+
+The language sets the decimal and thousands separators and the language of [localized postfixes](#localized-postfixes). It applies to every number format of the chart without its own `lang`, including the built-in formats of axis tick labels, tooltip totals, and the continuous legend. Dates and the built-in texts of the chart do not follow it; see [Localization](./localization.md).
+
+To format some values in another language, set `lang` in their number format. The language of a number is taken from the first of:
+
+1. `lang` of the number format that applies to the value, such as `tooltip.valueFormat` or `yAxis.labels.numberFormat`;
+2. `chart.numberFormat.lang`;
+3. `'ru'`.
+
+{% note info %}
+
+A custom tooltip `renderer` receives the chart's number format in the `numberFormat` argument. Pass it to `ChartTooltipContent` to format numbers like the default tooltip; `<ChartTooltipContent {...args} />` already does. `getFormattedValue` does not know the chart's language: set `lang` in the format you pass to it.
+
+{% endnote %}
+
 ### Custom unit scales
 
 For scaled values like bytes, SI prefixes, or time units, use the declarative `units` option instead of writing a custom formatter. The scale entry with the largest `factor` such that `|value| / factor >= 1` wins automatically.
@@ -131,7 +156,7 @@ units: {scale: [{factor: 1000, postfix: 'K'}], delimiter: ''}
 
 #### Localized postfixes
 
-Any `postfix` can be either a plain string or a `{lang: string}` dictionary. The lookup falls back to `en`, then to an empty string if neither is present. Resolution uses the `lang` option on `FormatNumberOptions`, which defaults to `'ru'`.
+Any `postfix` can be either a plain string or a `{lang: string}` dictionary. The lookup falls back to `en`, then to an empty string if neither is present. The dictionary is resolved in the [number language](#number-language).
 
 ```javascript
 tooltip: {
