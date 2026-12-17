@@ -12,10 +12,28 @@ export type ErrorsTranslate = ReturnType<(typeof i18n)['useTranslation']>['t'];
 /** Key of a validation message in the `ChartsErrors` keyset. */
 export type ErrorKey = Parameters<typeof i18n>[0];
 
+const PARAM_REGEXP = /{{(.*?)}}/g;
+
 /**
- * Creates a validation error whose message comes from the `ChartsErrors` keyset. The message is in
- * the global uikit language; the key and the parameters let the chart translate it into its own
- * language with `translateChartError`.
+ * Replaces the `{{name}}` placeholders of `text` that have a value in `params`, as `@gravity-ui/i18n`
+ * does: any other placeholder is left as is.
+ */
+function replaceParams(text: string, params?: Record<string, unknown>) {
+    if (!params) {
+        return text;
+    }
+
+    return text.replace(PARAM_REGEXP, (placeholder, name: string) =>
+        name && Object.prototype.hasOwnProperty.call(params, name)
+            ? String(params[name])
+            : placeholder,
+    );
+}
+
+/**
+ * Creates a validation error with a message of the `ChartsErrors` keyset. The message is the English
+ * text with the parameters substituted, independent of any language setting; the key and the
+ * parameters let the chart translate it into its own language with `translateChartError`.
  */
 export function chartDataError(
     code: ChartError['code'],
@@ -24,7 +42,7 @@ export function chartDataError(
 ): ChartError {
     return new ChartError({
         code,
-        message: i18n(key, params),
+        message: replaceParams(en[key], params),
         messageKey: key,
         messageParams: params,
     });
@@ -33,7 +51,7 @@ export function chartDataError(
 /**
  * Translates the message of an error created by `chartDataError` with `t`, keeping its code, key
  * and parameters. When neither the language of `t` nor its fallback language has the message, the
- * original message is kept. Any other error is returned unchanged.
+ * original English message is kept. Any other error is returned unchanged.
  */
 export function translateChartError(error: unknown, t: ErrorsTranslate): unknown {
     if (!isCustomError(error) || error.messageKey === undefined) {
