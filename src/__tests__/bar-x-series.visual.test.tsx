@@ -529,13 +529,13 @@ test.describe('Bar-x series', () => {
             await expect(component.locator('svg')).toHaveScreenshot();
         });
 
-        test('hides only overlapping SVG labels with different font sizes', async ({mount}) => {
+        test('filters overlapping SVG labels of different sizes', async ({mount}) => {
             const bars = (fontSize: string, values: number[]): BarXSeries => ({
                 type: 'bar-x',
                 name: fontSize,
                 grouping: false,
                 data: values.map((y, x) => ({x, y})),
-                dataLabels: {enabled: true, allowOverlap: false, style: {fontSize}},
+                dataLabels: {enabled: true, style: {fontSize}},
             });
             const data: ChartData = {
                 legend: {enabled: false},
@@ -543,10 +543,17 @@ test.describe('Bar-x series', () => {
                 yAxis: [{visible: false, min: 0, max: 100}],
                 series: {data: [bars('12px', [80, 80]), bars('40px', [50, 70])]},
             };
-            const component = await mount(<ChartTestStory data={data} styles={{height: 200}} />);
+            const styles = {height: 200, fontSize: '16px'};
+            const component = await mount(<ChartTestStory data={data} styles={styles} />);
             const labels = component.locator('.gcharts-bar-x__label');
 
             await expect(labels).toHaveCount(3);
+            expect(await getOverlappingLabelPairs(labels)).toHaveLength(0);
+
+            await component.locator('svg').evaluate((svg) => svg.setAttribute('font-size', '32px'));
+            data.series.data = [bars('1em', [80, 80]), bars('1.5em', [60, 70])];
+            await component.update(<ChartTestStory data={data} styles={styles} />);
+            await expect(labels).toHaveCount(2);
             expect(await getOverlappingLabelPairs(labels)).toHaveLength(0);
         });
 

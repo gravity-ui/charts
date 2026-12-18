@@ -111,6 +111,7 @@ function ChartInnerComponent(
         clipPathId,
         dispatcher,
         htmlLayout,
+        svgRef,
         plotNode: plotRef.current,
         rangeSliderState,
         updateRangeSliderState,

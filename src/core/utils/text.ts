@@ -404,9 +404,13 @@ let measureCanvas: HTMLCanvasElement | null = null;
 function getCanvasTextSize({
     style,
     decodeEntities = true,
+    chartElement,
+    seriesType,
 }: {
     style?: BaseTextStyle;
     decodeEntities?: boolean;
+    chartElement?: SVGSVGElement | null;
+    seriesType?: string;
 }) {
     const canvas = measureCanvas || (measureCanvas = document.createElement('canvas'));
     const context = canvas.getContext('2d');
@@ -414,7 +418,7 @@ function getCanvasTextSize({
         throw new Error("Couldn't get canvas context");
     }
 
-    const element = document.getElementsByClassName(b())[0] ?? document.body;
+    const element = chartElement ?? document.getElementsByClassName(b())[0] ?? document.body;
     const computedStyle = window.getComputedStyle(element, null);
     const defaultFontFamily = computedStyle.getPropertyValue('font-family');
     const defaultFontSize = computedStyle.getPropertyValue('font-size');
@@ -428,11 +432,35 @@ function getCanvasTextSize({
         return value;
     };
 
+    let measuredFontSize: string | undefined;
+
+    if (chartElement && seriesType && style?.fontSize && !style.fontSize.endsWith('px')) {
+        const probe = select(chartElement).append('g');
+
+        try {
+            const node = probe
+                .attr('class', b('content'))
+                .append('g')
+                .attr('class', block(seriesType)('labels'))
+                .append('text')
+                .style('display', 'none')
+                .style('font-size', style.fontSize)
+                .node();
+            if (node) {
+                measuredFontSize = window.getComputedStyle(node).fontSize;
+            }
+        } finally {
+            probe.remove();
+        }
+    }
+
     return (str: string): TextMeasurement => {
         const fontWeight = style?.fontWeight
             ? resolveCSSVar(String(style.fontWeight))
             : defaultFontWeight;
-        const fontSize = style?.fontSize ? resolveCSSVar(style.fontSize) : defaultFontSize;
+        const fontSize = style?.fontSize
+            ? (measuredFontSize ?? resolveCSSVar(style.fontSize))
+            : defaultFontSize;
         context.font = `${fontWeight} ${fontSize} ${defaultFontFamily}`;
         const textMetric = context.measureText(decodeEntities ? unescapeHtml(str) : str);
 
@@ -452,7 +480,7 @@ function getCanvasTextSize({
     };
 }
 
-export function getTextSizeFn(args: {style?: BaseTextStyle; decodeEntities?: boolean}) {
+export function getTextSizeFn(args: Parameters<typeof getCanvasTextSize>[0]) {
     const measure = getCanvasTextSize(args);
     return async (text: string) => {
         await document.fonts.ready;
@@ -494,7 +522,7 @@ export function createLayoutLabelMeasurer(style: BaseTextStyle, html: boolean) {
 }
 
 /** Cache text measurements by style and content for one preparation pass. */
-export function createLabelMeasurer() {
+export function createLabelMeasurer(chartElement?: SVGSVGElement | null, seriesType?: string) {
     const caches = {
         svg: new Map<BaseTextStyle, Map<string, Promise<TextMeasurement>>>(),
         html: new Map<BaseTextStyle, Map<string, Promise<TextMeasurement>>>(),
@@ -520,7 +548,12 @@ export function createLabelMeasurer() {
             } else {
                 let measure = svgMeasurers.get(style);
                 if (!measure) {
-                    measure = getTextSizeFn({style, decodeEntities: false});
+                    measure = getTextSizeFn({
+                        style,
+                        decodeEntities: false,
+                        chartElement,
+                        seriesType,
+                    });
                     svgMeasurers.set(style, measure);
                 }
                 size = measure(decodeHtmlEntities(content));

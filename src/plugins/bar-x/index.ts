@@ -69,6 +69,7 @@ async function prepareShapeData(
         boundsWidth,
         split,
         isRangeSlider,
+        getLabelMeasurer: args.getLabelMeasurer,
     });
 
     const svgLabels = await prepareStackLabels({
