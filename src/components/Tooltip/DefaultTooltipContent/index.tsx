@@ -181,7 +181,8 @@ export const DefaultTooltipContent = ({
                 const rowValueFormat = resolveValueFormatLang(
                     (get(seriesItem, 'data.tooltip.valueFormat') as ValueFormat | undefined) ??
                         (get(series, 'tooltip.valueFormat') as ValueFormat | undefined) ??
-                        valueFormat,
+                        valueFormat ??
+                        (get(series, 'defaultTooltipValueFormat') as ValueFormat | undefined),
                     numberFormat,
                 );
 

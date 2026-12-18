@@ -2,18 +2,15 @@ import {scaleOrdinal} from 'd3-scale';
 
 import type {PreparedLegend} from '~core/series/types';
 
-import type {ChartNumberFormat, XRangeSeries} from '../../../types';
+import type {ValueFormat, XRangeSeries} from '../../../types';
 import {xRangePlugin} from '../index';
 
-async function getTooltipRange(args: {
-    chartNumberFormat?: ChartNumberFormat;
-    tooltip?: XRangeSeries['tooltip'];
-}) {
+async function prepareTooltipRange(tooltip?: XRangeSeries['tooltip']) {
     const raw: XRangeSeries = {
         type: 'x-range',
         name: 'Series',
         data: [{x0: 1234.56, x1: 2469.12, y: 0}],
-        tooltip: args.tooltip,
+        tooltip,
     };
     const config = JSON.stringify(raw);
     const [series] = await xRangePlugin.series.prepare({
@@ -22,7 +19,6 @@ async function getTooltipRange(args: {
         colors: [],
         legend: {enabled: false} as PreparedLegend,
         xAxis: {type: 'linear'},
-        chartNumberFormat: args.chartNumberFormat,
     });
     expect(JSON.stringify(raw)).toBe(config);
 
@@ -30,30 +26,50 @@ async function getTooltipRange(args: {
     const cell = Array.isArray(rows)
         ? rows[0].cells.find((item) => item.id === 'value')
         : undefined;
-    if (typeof cell?.source !== 'function') {
-        throw new Error('The x-range value cell has no source function');
+    const formatValue = cell?.formatValue;
+    if (typeof cell?.source !== 'function' || !formatValue) {
+        throw new Error('The x-range value cell has no source and formatValue functions');
     }
 
-    return cell.source({item: {data: raw.data[0], series}});
+    const item = {data: raw.data[0], series};
+    const value = cell.source({item});
+
+    return {
+        series,
+        value,
+        format: (format: ValueFormat) => formatValue({item, value, format}),
+    };
+}
+
+// Russian digit groups are separated with no-break spaces.
+function normalizeSpaces(text: unknown) {
+    return String(text).replace(/\s/g, ' ');
 }
 
 describe('x-range tooltip range', () => {
-    test.each([
-        {name: 'Russian by default', chartNumberFormat: undefined, range: '1 234,56 — 2 469,12'},
-        {name: 'the chart language', chartNumberFormat: {lang: 'en'}, range: '1,234.56 — 2,469.12'},
-    ])('formats the default number format in $name', async ({chartNumberFormat, range}) => {
-        const value = await getTooltipRange({chartNumberFormat});
+    test('keeps the format inferred from the X axis apart from the series format', async () => {
+        const {series} = await prepareTooltipRange();
 
-        // Russian digit groups are separated with no-break spaces.
-        expect(String(value).replace(/\s/g, ' ')).toBe(range);
+        expect(series.tooltip?.valueFormat).toBeUndefined();
+        expect(series.defaultTooltipValueFormat).toEqual({type: 'number'});
     });
 
-    test('keeps the language of the series value format over the chart language', async () => {
-        const value = await getTooltipRange({
-            chartNumberFormat: {lang: 'en'},
-            tooltip: {valueFormat: {type: 'number', lang: 'ru'}},
-        });
+    test('formats both ends with the format the tooltip resolves', async () => {
+        const {format} = await prepareTooltipRange();
 
-        expect(String(value).replace(/\s/g, ' ')).toBe('1 234,56 — 2 469,12');
+        expect(format({type: 'number', lang: 'en'})).toBe('1,234.56 — 2,469.12');
+    });
+
+    test.each<{name: string; tooltip?: XRangeSeries['tooltip']; value: string}>([
+        {name: 'the inferred format', tooltip: undefined, value: '1 234,56 — 2 469,12'},
+        {
+            name: 'the series format',
+            tooltip: {valueFormat: {type: 'number', precision: 1}},
+            value: '1 234,6 — 2 469,1',
+        },
+    ])('gives custom row renderers the range in $name', async ({tooltip, value}) => {
+        const prepared = await prepareTooltipRange(tooltip);
+
+        expect(normalizeSpaces(prepared.value)).toBe(value);
     });
 });

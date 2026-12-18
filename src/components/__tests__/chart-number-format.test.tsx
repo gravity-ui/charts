@@ -140,8 +140,9 @@ function getTooltipData(args: {
     chart?: ChartData['chart'];
     tooltip?: ChartData['tooltip'];
     seriesTooltip?: LineSeries['tooltip'];
+    yAxis?: ChartYAxis[];
 }): ChartData {
-    const {chart, tooltip, seriesTooltip} = args;
+    const {chart, tooltip, seriesTooltip, yAxis} = args;
 
     return {
         series: {
@@ -167,6 +168,7 @@ function getTooltipData(args: {
         },
         // A linear X axis gives the header a built-in number format.
         xAxis: {type: 'linear'},
+        yAxis,
         legend: {enabled: false},
         tooltip: {valueFormat: {type: 'number'}, totals: {enabled: true}, ...tooltip},
         defaultState: {hoveredPosition: {x: 0, y: '50%'}},
@@ -424,6 +426,41 @@ describe('Chart number format', () => {
             expect(rows.getByText(EN_TOOLTIP.values[1])).toBeDefined();
             expect(screen.getByText(EN_TOOLTIP.header)).toBeDefined();
             expect(screen.getByText(EN_TOOLTIP.total)).toBeDefined();
+        });
+
+        test.each<{
+            name: string;
+            yAxis: ChartYAxis[];
+            tooltip: ChartData['tooltip'];
+            seriesTooltip?: LineSeries['tooltip'];
+            value: string;
+        }>([
+            {
+                name: 'the chart-level format over the one inferred from the axis',
+                yAxis: [{type: 'linear'}],
+                tooltip: {valueFormat: {type: 'number', lang: 'ru', precision: 3}},
+                value: '1 234,500',
+            },
+            {
+                name: 'the series format over the chart-level one',
+                yAxis: [{type: 'linear'}],
+                tooltip: {valueFormat: {type: 'number', lang: 'ru', precision: 3}},
+                seriesTooltip: {valueFormat: {type: 'number', precision: 1}},
+                value: '1,234.5',
+            },
+            {
+                name: 'the format inferred from the axis without the other two',
+                yAxis: [{type: 'datetime'}],
+                tooltip: {valueFormat: undefined},
+                value: '01.01.70',
+            },
+        ])('formats a tooltip value with $name', async ({yAxis, tooltip, seriesTooltip, value}) => {
+            renderChart(
+                <Chart data={getTooltipData({chart: EN_CHART, tooltip, seriesTooltip, yAxis})} />,
+            );
+
+            const [row] = within(await screen.findByRole('table')).getAllByRole('row');
+            expect(within(row).getByText(value)).toBeDefined();
         });
 
         test('formats a custom tooltip spreading its args into ChartTooltipContent like the default one', async () => {

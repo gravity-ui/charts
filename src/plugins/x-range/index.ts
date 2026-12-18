@@ -9,6 +9,7 @@ import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
+import type {ValueFormat} from '../../types';
 import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
 import {xRangeDefaults} from './defaults';
@@ -59,6 +60,12 @@ function renderShapes({
 
 function getXRangeWidth(data: XRangeSeriesData) {
     return Math.abs(Number(data.x1) - Number(data.x0));
+}
+
+function formatXRange(data: XRangeSeriesData, format: ValueFormat | undefined) {
+    const x0 = getFormattedValue({value: data.x0, format}) ?? data.x0;
+    const x1 = getFormattedValue({value: data.x1, format}) ?? data.x1;
+    return `${x0} — ${x1}`;
 }
 
 export const xRangePlugin = defineSeriesPlugin<{
@@ -134,13 +141,18 @@ export const xRangePlugin = defineSeriesPlugin<{
                     {id: 'name', source: 'name', align: 'start'},
                     {
                         id: 'value',
+                        // The `value` of custom row renderers: the range in the series format.
+                        // The tooltip renders it with the resolved format through `formatValue`.
                         source: ({item}) => {
                             const {data, series} = item;
-                            const format = series.tooltip?.valueFormat;
-                            const x0 = getFormattedValue({value: data.x0, format}) ?? data.x0;
-                            const x1 = getFormattedValue({value: data.x1, format}) ?? data.x1;
-                            return `${x0} — ${x1}`;
+                            // Unprepared series of the public `ChartTooltipContent` have none.
+                            const defaultFormat =
+                                'defaultTooltipValueFormat' in series
+                                    ? series.defaultTooltipValueFormat
+                                    : undefined;
+                            return formatXRange(data, series.tooltip?.valueFormat ?? defaultFormat);
                         },
+                        formatValue: ({item, format}) => formatXRange(item.data, format),
                         align: 'end',
                     },
                 ],

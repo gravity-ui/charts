@@ -213,6 +213,7 @@ export interface ChartTooltip<T = MeaningfulAny> {
      *
      * Lowest-priority fallback for value cells: overridden by `series.tooltip.valueFormat`,
      * and then by `rows[].cells[].format` for default cell rendering.
+     * Takes precedence over the default format inferred from the axis type.
      */
     valueFormat?: ValueFormat;
     /**

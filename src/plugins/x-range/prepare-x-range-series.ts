@@ -5,7 +5,7 @@ import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import {getUniqId, resolveValueFormatLang} from '~core/utils';
+import {getUniqId} from '~core/utils';
 
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
@@ -15,7 +15,7 @@ import type {XRangePluginOptions} from './types';
 export function prepareXRangeSeries(
     args: PrepareSeriesArgs<XRangeSeries, XRangePluginOptions>,
 ): PreparedXRangeSeries[] {
-    const {colorScale, series: seriesList, seriesOptions, legend, xAxis, chartNumberFormat} = args;
+    const {colorScale, series: seriesList, seriesOptions, legend, xAxis} = args;
 
     return seriesList.map<PreparedXRangeSeries>((series) => {
         const name = series.name || '';
@@ -50,14 +50,8 @@ export function prepareXRangeSeries(
                 seriesOptions?.['x-range']?.borderDashStyle ??
                 DASH_STYLE.Solid,
             cursor: get(series, 'cursor', null),
-            tooltip: {
-                ...series.tooltip,
-                // The tooltip value cell formats the range with it directly; a series format
-                // arrives resolved, the plugin's default does not.
-                valueFormat:
-                    series.tooltip?.valueFormat ??
-                    resolveValueFormatLang(getDefaultValueFormat({axis: xAxis}), chartNumberFormat),
-            },
+            tooltip: {...series.tooltip},
+            defaultTooltipValueFormat: getDefaultValueFormat({axis: xAxis}),
             dataLabels: {
                 enabled: get(series, 'dataLabels.enabled', false),
                 style: Object.assign({}, DEFAULT_DATALABELS_STYLE, series.dataLabels?.style),

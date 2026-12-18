@@ -66,10 +66,8 @@ export function prepareWaterfallSeries(
             symbol: prepareLegendSymbol(series),
         },
         cursor: get(series, 'cursor', null),
-        tooltip: {
-            ...series.tooltip,
-            valueFormat: series.tooltip?.valueFormat ?? getDefaultValueFormat({axis: yAxis?.[0]}),
-        },
+        tooltip: {...series.tooltip},
+        defaultTooltipValueFormat: getDefaultValueFormat({axis: yAxis?.[0]}),
         custom: series.custom,
     };
 

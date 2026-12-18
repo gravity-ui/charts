@@ -83,12 +83,8 @@ export function prepareAreaRangeSeries(
             lineWidth: get(series, 'lineWidth', defaultLineWidth),
             marker: {states: {normal: marker, hover: hoverMarker}},
             cursor: get(series, 'cursor', null),
-            tooltip: {
-                ...series.tooltip,
-                valueFormat:
-                    series.tooltip?.valueFormat ??
-                    getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
-            },
+            tooltip: {...series.tooltip},
+            defaultTooltipValueFormat: getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
             dataLabels: {
                 enabled: get(series, 'dataLabels.enabled', false),
                 style: Object.assign({}, DEFAULT_DATALABELS_STYLE, series.dataLabels?.style),

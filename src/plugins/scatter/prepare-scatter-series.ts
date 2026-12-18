@@ -132,11 +132,8 @@ export function prepareScatterSeries(
             marker,
             cursor: get(s, 'cursor', null),
             yAxis: yAxisIndex,
-            tooltip: {
-                ...s.tooltip,
-                valueFormat:
-                    s.tooltip?.valueFormat ?? getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
-            },
+            tooltip: {...s.tooltip},
+            defaultTooltipValueFormat: getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
             rangeSlider: Object.assign({}, seriesRangeSliderOptionsDefaults, s.rangeSlider),
             custom: s.custom,
         };
