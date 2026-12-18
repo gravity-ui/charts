@@ -121,7 +121,8 @@ export const DefaultTooltipContent = ({
         );
     };
 
-    // The same rule for default rendering and for `formattedValue` of custom row renderers.
+    // A value cell's own format wins over the row format. Custom row renderers apply this rule only
+    // to plugin rows; user `rows` keep the row format there.
     const getTooltipRowCellFormat = ({
         cell,
         rowValueFormat,
@@ -219,9 +220,10 @@ export const DefaultTooltipContent = ({
                                 cell: rowCells.find((c) => c.id === 'color'),
                                 tooltipDataChunk: seriesItem,
                             }) ?? undefined;
-                        const valueCellFormat = valueCell
-                            ? getTooltipRowCellFormat({cell: valueCell, rowValueFormat})
-                            : rowValueFormat;
+                        const valueCellFormat =
+                            valueCell && !rows
+                                ? getTooltipRowCellFormat({cell: valueCell, rowValueFormat})
+                                : rowValueFormat;
                         const result = rowRenderer({
                             id: key,
                             name,
