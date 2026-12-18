@@ -2,9 +2,10 @@ import isEqual from 'es-toolkit/compat/isEqual';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import {chartDataError} from '~core/i18n/errors';
+import {resolveValueFormatLang} from '~core/utils/format';
 
 import {CHART_ERROR_CODE} from '../libs';
-import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../types';
+import type {AreaSeries, BarXSeries, BarYSeries, ChartNumberFormat, ChartSeries} from '../types';
 
 import type {PointStackLabelsOptions, StackLabelsOptions} from './stack-labels-types';
 
@@ -57,6 +58,7 @@ function optsIntoStackLabels(point: StackLabelPoint) {
 export function resolveStackLabelsOptions(
     defaults: StackLabelsOptions | undefined,
     series: Pick<BarXSeries | BarYSeries | AreaSeries, 'stacking' | 'stackLabels' | 'data'>,
+    chartNumberFormat: ChartNumberFormat | undefined,
 ) {
     if (!series.stacking) {
         return undefined;
@@ -72,7 +74,7 @@ export function resolveStackLabelsOptions(
         aggregation: overrides?.aggregation ?? defaults?.aggregation ?? 'sum',
         enabled: true,
         mode: overrides?.mode ?? defaults?.mode ?? 'perSign',
-        format: overrides?.format ?? defaults?.format,
+        format: resolveValueFormatLang(overrides?.format ?? defaults?.format, chartNumberFormat),
         style: {...DEFAULT_DATALABELS_STYLE, ...defaults?.style, ...overrides?.style},
         padding: overrides?.padding ?? defaults?.padding ?? 5,
         allowOverlap: overrides?.allowOverlap ?? defaults?.allowOverlap ?? false,
@@ -89,8 +91,9 @@ export function validateStackLabelsOptions(args: {
     series: BarXSeries | BarYSeries | AreaSeries;
     allSeries: readonly ChartSeries[];
     options?: StackLabelsOptions;
+    chartNumberFormat?: ChartNumberFormat;
 }) {
-    const {series, allSeries, options} = args;
+    const {series, allSeries, options, chartNumberFormat} = args;
     // Collection validation runs once per plugin, including initially hidden series.
     if (allSeries.find((item) => item.type === series.type) !== series) {
         return;
@@ -109,7 +112,7 @@ export function validateStackLabelsOptions(args: {
         validateStackLabelsMode(stacked.stackLabels?.mode);
         stacked.data.forEach(validatePointStackLabels);
 
-        const resolved = resolveStackLabelsOptions(options, stacked)?.options;
+        const resolved = resolveStackLabelsOptions(options, stacked, chartNumberFormat)?.options;
         if (!resolved) {
             continue;
         }

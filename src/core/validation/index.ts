@@ -122,6 +122,7 @@ export function validateData<TItem extends ChartInteractionItem>(
             seriesOptions: data.series.options,
             xAxis: data.xAxis,
             yAxis: data.yAxis,
+            chartNumberFormat: data.chart?.formats?.number,
         });
     });
 }

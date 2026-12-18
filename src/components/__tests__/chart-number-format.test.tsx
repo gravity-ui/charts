@@ -301,7 +301,7 @@ describe('Chart number format', () => {
             expect(screen.queryAllByText(EN_LABEL)).toHaveLength(0);
         });
 
-        test('formats stack labels from the series options in the chart language', async () => {
+        test('formats stack labels in the chart language, inherited or explicit', async () => {
             renderChart(
                 <Chart
                     data={{
@@ -313,10 +313,12 @@ describe('Chart number format', () => {
                                     stacking: 'normal',
                                     data: [{x: 0, y: 1000}],
                                 },
+                                // The same stack label format as the one A inherits.
                                 {
                                     type: 'bar-x',
                                     name: 'B',
                                     stacking: 'normal',
+                                    stackLabels: {format: {type: 'number', lang: 'en'}},
                                     data: [{x: 0, y: 234.56}],
                                 },
                             ],

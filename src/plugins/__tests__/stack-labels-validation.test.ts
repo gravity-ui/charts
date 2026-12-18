@@ -47,6 +47,23 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         expect(JSON.stringify(data)).toBe(original);
     });
 
+    test('compares number formats in the language they are rendered in', () => {
+        const {series, data} = config({format: {type: 'number'}});
+        data.chart = {formats: {number: {lang: 'en'}}};
+        series[1].stackLabels = {format: {type: 'number', lang: 'en'}};
+        expect(() => validateData(data)).not.toThrow();
+
+        for (const format of [
+            {type: 'number', lang: 'ru'},
+            {type: 'number', lang: 'en', precision: 2},
+        ] as const) {
+            series[1].stackLabels = {format};
+            expect(() => validateData(data)).toThrow(
+                expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+            );
+        }
+    });
+
     test('validates series-only settings, including initially hidden series', () => {
         const {series, data} = config({enabled: false});
         series[0].stackLabels = {enabled: true, style: {fontColor: 'red'}};

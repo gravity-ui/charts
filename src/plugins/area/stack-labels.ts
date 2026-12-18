@@ -93,6 +93,7 @@ export function getAreaStackLabelAnchors(
         const resolved = resolveStackLabelsOptions(
             args.seriesOptions.area?.stackLabels,
             item.series,
+            args.chartNumberFormat,
         );
         if (!resolved) {
             continue;

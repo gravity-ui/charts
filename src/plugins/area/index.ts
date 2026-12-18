@@ -53,13 +53,14 @@ export const areaPlugin = defineSeriesPlugin<{
     type: 'area',
     series: {
         optionsDefaults: areaDefaults,
-        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis, chartNumberFormat}) => {
             validateAreaInterpolation(series, allSeries);
             validateOpacity(seriesOptions?.area?.opacity, 'series.options.area.opacity');
             validateStackLabelsOptions({
                 series,
                 allSeries,
                 options: seriesOptions?.area?.stackLabels,
+                chartNumberFormat,
             });
             validateAxisPlotValues({series, xAxis, yAxis});
             validateSeriesColor({color: series.color, seriesName: series.name});

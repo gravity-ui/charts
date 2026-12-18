@@ -131,8 +131,8 @@ export interface PrepareShapeDataArgs<
     allSeries?: readonly PreparedSeries[];
     /**
      * The chart's number format, for formats read only at shape time, such as stack labels from
-     * `seriesOptions`: apply it at the formatting call with `resolveValueFormatLang`. Formats of
-     * prepared series are already resolved.
+     * `seriesOptions`: resolve them with `resolveValueFormatLang`. Formats of prepared series are
+     * already resolved.
      */
     chartNumberFormat?: ChartNumberFormat;
 }
@@ -201,6 +201,8 @@ export interface ValidateSeriesArgs<T = PluginSeries, TOptions = object> {
     seriesOptions?: TOptions;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
+    /** The chart's number format, to compare number formats with the language they render in. */
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 /** Plugin-owned pipeline types. Only raw data, prepared data and geometry are mandatory. */
