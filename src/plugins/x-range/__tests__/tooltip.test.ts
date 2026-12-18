@@ -2,10 +2,13 @@ import {scaleOrdinal} from 'd3-scale';
 
 import type {PreparedLegend} from '~core/series/types';
 
-import type {ValueFormat, XRangeSeries} from '../../../types';
+import type {ChartNumberFormat, ValueFormat, XRangeSeries} from '../../../types';
 import {xRangePlugin} from '../index';
 
-async function prepareTooltipRange(tooltip?: XRangeSeries['tooltip']) {
+async function prepareTooltipRange(
+    tooltip?: XRangeSeries['tooltip'],
+    chartNumberFormat?: ChartNumberFormat,
+) {
     const raw: XRangeSeries = {
         type: 'x-range',
         name: 'Series',
@@ -19,6 +22,7 @@ async function prepareTooltipRange(tooltip?: XRangeSeries['tooltip']) {
         colors: [],
         legend: {enabled: false} as PreparedLegend,
         xAxis: {type: 'linear'},
+        chartNumberFormat,
     });
     expect(JSON.stringify(raw)).toBe(config);
 
@@ -71,5 +75,11 @@ describe('x-range tooltip range', () => {
         const prepared = await prepareTooltipRange(tooltip);
 
         expect(normalizeSpaces(prepared.value)).toBe(value);
+    });
+
+    test('gives custom row renderers the range in the chart language', async () => {
+        const prepared = await prepareTooltipRange(undefined, {lang: 'en'});
+
+        expect(prepared.value).toBe('1,234.56 — 2,469.12');
     });
 });
