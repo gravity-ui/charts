@@ -5,6 +5,15 @@ import type {AreaSeriesData} from './area/public-types';
 import type {BarXSeriesData} from './bar-x/public-types';
 import type {BarYSeriesData} from './bar-y/public-types';
 
+export interface PointStackLabelsOptions {
+    /**
+     * Inherits the series setting. Set `false` on all participating points to hide a total.
+     * A point with `false` still contributes to the total of an enabled series.
+     * Set `true` to include this point when stack labels are disabled for its series.
+     */
+    enabled?: boolean;
+}
+
 export interface StackLabelsAggregationArgs<T = MeaningfulAny> {
     /**
      * Original participating points from visible series in the same stack, value axis and category or X.
