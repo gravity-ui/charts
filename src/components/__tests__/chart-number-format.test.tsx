@@ -19,7 +19,7 @@ import {Chart, ChartTooltipContent} from '../index';
 
 import {renderChart, timeout} from './utils';
 
-const EN_CHART: ChartOptions = {numberFormat: {lang: 'en'}};
+const EN_CHART: ChartOptions = {formats: {number: {lang: 'en'}}};
 
 type Lang = 'ru' | 'en';
 
@@ -482,11 +482,11 @@ describe('Chart number format', () => {
 
             await expectTooltip(EN_TOOLTIP, RU_TOOLTIP);
             expect(renderer).toHaveBeenCalledWith(
-                expect.objectContaining({numberFormat: {lang: 'en'}}),
+                expect.objectContaining({formats: {number: {lang: 'en'}}}),
             );
         });
 
-        test('passes the chart number format to pointermove handlers and the totals callback', async () => {
+        test('passes the chart formats to pointermove handlers and the totals callback', async () => {
             const pointermove = jest.fn();
             const aggregation = jest.fn(() => 1234.75);
             renderChart(
@@ -500,12 +500,12 @@ describe('Chart number format', () => {
 
             expect(await screen.findByText(EN_TOOLTIP.total)).toBeDefined();
             expect(aggregation).toHaveBeenCalledWith(
-                expect.objectContaining({numberFormat: {lang: 'en'}}),
+                expect.objectContaining({formats: {number: {lang: 'en'}}}),
             );
             const payloads = pointermove.mock.calls.map(([payload]) => payload).filter(Boolean);
             expect(payloads.length).toBeGreaterThan(0);
             for (const payload of payloads) {
-                expect(payload).toEqual(expect.objectContaining({numberFormat: {lang: 'en'}}));
+                expect(payload).toEqual(expect.objectContaining({formats: {number: {lang: 'en'}}}));
             }
         });
 

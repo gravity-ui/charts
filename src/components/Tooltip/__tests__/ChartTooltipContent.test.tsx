@@ -263,16 +263,16 @@ it('reuses prepared values for totals after sorting instead of resolving plugin 
 });
 
 it.each([
-    {name: 'in the given chart language', numberFormat: {lang: 'en'}, value: '1,234.5'},
-    {name: 'as before without a chart number format', numberFormat: undefined, value: '1 234,5'},
-])('formats numbers $name', ({numberFormat, value}) => {
+    {name: 'in the given chart language', formats: {number: {lang: 'en'}}, value: '1,234.5'},
+    {name: 'as before without chart formats', formats: undefined, value: '1 234,5'},
+])('formats numbers $name', ({formats, value}) => {
     render(
         <ThemeProvider theme="light">
             <ChartTooltipContent
                 hovered={[makeChunk('Primary', 1234.5, 0)]}
                 yAxis={{type: 'linear'}}
                 valueFormat={{type: 'number'}}
-                numberFormat={numberFormat}
+                formats={formats}
             />
         </ThemeProvider>,
     );
@@ -293,7 +293,7 @@ it('formats both ends of unprepared x-range and area-range chunks in the given c
     ];
     render(
         <ThemeProvider theme="light">
-            <ChartTooltipContent hovered={hovered} numberFormat={{lang: 'en'}} />
+            <ChartTooltipContent hovered={hovered} formats={{number: {lang: 'en'}}} />
         </ThemeProvider>,
     );
     expect(screen.getAllByText('1,234.5 — 2,345.5')).toHaveLength(2);

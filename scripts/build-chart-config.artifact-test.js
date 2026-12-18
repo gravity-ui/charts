@@ -786,17 +786,23 @@ describe('chart config artifacts', () => {
         expect(declaration).not.toContain('BuiltInInteractionItem');
     });
 
-    test('chart number format sets the default language of numbers', () => {
+    test('chart formats set the default language of numbers', () => {
         const usage = `
-            const numberFormat: ChartNumberFormat = {lang: 'en'};
-            const options: ChartOptions = {numberFormat};
-            const config: ChartConfig = {series: {data: []}, chart: {numberFormat: {lang: 'ru'}}};
-            const empty: ChartOptions = {numberFormat: {}};
+            const number: ChartNumberFormat = {lang: 'en'};
+            const formats: ChartFormats = {number};
+            const options: ChartOptions = {formats};
+            const config: ChartConfig = {series: {data: []}, chart: {formats: {number: {lang: 'ru'}}}};
+            const empty: ChartOptions = {formats: {}};
+            const emptyNumber: ChartOptions = {formats: {number: {}}};
             // @ts-expect-error The language is a BCP 47 tag string.
             const numericLang: ChartNumberFormat = {lang: 1};
             // @ts-expect-error Format options belong to value formats, not to the chart defaults.
             const precision: ChartNumberFormat = {precision: 2};
-            void [options, config, empty, numericLang, precision];
+            // @ts-expect-error Only documented value kinds have chart-wide defaults.
+            const date: ChartFormats = {date: {}};
+            // @ts-expect-error The number defaults live in chart.formats.number.
+            const legacy: ChartOptions = {numberFormat: {lang: 'en'}};
+            void [options, config, empty, emptyNumber, numericLang, precision, date, legacy];
         `;
         expect(() =>
             validateDeclaration(
@@ -804,21 +810,36 @@ describe('chart config artifacts', () => {
                 declaration + usage,
             ),
         ).not.toThrow();
-        expect(
-            schema.definitions['ChartOptions<ChartInteractionItem>'].properties.numberFormat,
-        ).toMatchObject({$ref: '#/definitions/ChartNumberFormat'});
+        const chartOptions = schema.definitions['ChartOptions<ChartInteractionItem>'];
+        expect(chartOptions.properties.formats).toMatchObject({$ref: '#/definitions/ChartFormats'});
+        expect(chartOptions.properties).not.toHaveProperty('numberFormat');
+        expect(schema.definitions.ChartFormats).toMatchObject({
+            type: 'object',
+            properties: {number: {$ref: '#/definitions/ChartNumberFormat'}},
+            additionalProperties: false,
+        });
         expect(schema.definitions.ChartNumberFormat).toMatchObject({
             type: 'object',
             properties: {lang: {type: 'string', default: 'ru'}},
             additionalProperties: false,
         });
         const validate = createSchemaValidator().compile(schema);
-        for (const numberFormat of [{}, {lang: 'en'}, {lang: 'ru'}]) {
-            expect(validate({series: {data: []}, chart: {numberFormat}})).toBe(true);
+        for (const formats of [{}, {number: {}}, {number: {lang: 'en'}}, {number: {lang: 'ru'}}]) {
+            expect(validate({series: {data: []}, chart: {formats}})).toBe(true);
         }
-        for (const numberFormat of [{lang: 1}, {lang: null}, {precision: 2}, 'en', null]) {
-            expect(validate({series: {data: []}, chart: {numberFormat}})).toBe(false);
+        for (const formats of [
+            {number: {lang: 1}},
+            {number: {lang: null}},
+            {number: {precision: 2}},
+            {number: 'en'},
+            {number: null},
+            {date: {}},
+            'en',
+            null,
+        ]) {
+            expect(validate({series: {data: []}, chart: {formats}})).toBe(false);
         }
+        expect(validate({series: {data: []}, chart: {numberFormat: {lang: 'en'}}})).toBe(false);
     });
 
     test('standalone declarations support automatic legend width and size limits', () => {

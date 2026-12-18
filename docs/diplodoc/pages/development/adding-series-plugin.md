@@ -157,7 +157,7 @@ Layer preparation and rendering receive options with the nested defaults merged 
 
 Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
 
-`series.prepare` receives each series with `dataLabels.format` and `tooltip.valueFormat` already resolved, so that number formats without their own `lang` follow `chart.numberFormat.lang`. Resolve the plugin's own extra number formats in `series.prepare` with `resolveValueFormatLang` and its `chartNumberFormat` argument; `prepareData` receives the same argument only for formats read at shape time, such as stack labels from `seriesOptions`.
+`series.prepare` receives each series with `dataLabels.format` and `tooltip.valueFormat` already resolved, so that number formats without their own `lang` follow `chart.formats.number.lang`. Resolve the plugin's own extra number formats in `series.prepare` with `resolveValueFormatLang` and its `chartNumberFormat` argument; `prepareData` receives the same argument only for formats read at shape time, such as stack labels from `seriesOptions`.
 
 - Add `markers`, `annotations`, `htmlLabels`, and `getHoverMarkers` to each shape or to a shared `SeriesShapeGroup`. Lower layers receive these label layouts in `otherLayers`. Draw layer-wide `svgLabels` in `labelsPlot`.
 - Tooltip and nearest-point hooks receive the entries from `renderData` or the group's `shapes` array. Declare `shapeGroup` in the type map if your renderer receives a group. Tooltip preparation returns chunks with prepared series. If the series is part of the public config, display hooks also accept the public chunks passed to `ChartTooltipContent`.

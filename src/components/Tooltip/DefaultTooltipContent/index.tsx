@@ -13,7 +13,7 @@ import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
 import {usePrevious} from '../../../hooks';
 import type {
-    ChartNumberFormat,
+    ChartFormats,
     ChartTooltip,
     ChartXAxis,
     ChartYAxis,
@@ -61,7 +61,7 @@ interface Props {
     yAxis?: ChartYAxis;
     yAxes?: ChartYAxis[];
     hoveredValues?: HoveredValue[];
-    numberFormat?: ChartNumberFormat;
+    formats?: ChartFormats;
     qa?: string;
 }
 
@@ -77,9 +77,10 @@ export const DefaultTooltipContent = ({
     yAxis,
     yAxes,
     hoveredValues: preparedHoveredValues,
-    numberFormat,
+    formats,
     qa,
 }: Props) => {
+    const numberFormat = formats?.number;
     const {t} = i18n.useTranslation();
     const [visibleRows, setVisibleRows] = React.useState<number | undefined>();
     const [maxContentRowsHeight, setMaxContentRowsHeight] = React.useState<number | undefined>();
@@ -330,7 +331,7 @@ export const DefaultTooltipContent = ({
                             xAxis,
                             yAxis,
                             yAxes: resolvedYAxes,
-                            numberFormat,
+                            formats,
                         })}
                         label={totals.label}
                         style={{marginRight: scrollBarWidth}}

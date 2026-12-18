@@ -1,11 +1,11 @@
-import type {ChartBrush, ChartMargin, ChartNumberFormat, ChartZoom, DeepRequired} from '../types';
+import type {ChartBrush, ChartFormats, ChartMargin, ChartZoom, DeepRequired} from '../types';
 
 export type PreparedZoom = DeepRequired<Omit<ChartZoom, 'enabled' | 'brush'>> &
     DeepRequired<{brush: ChartBrush}>;
 
 export type PreparedChart = {
     margin: ChartMargin;
-    /** The chart's number format settings, a copy of `chart.numberFormat`. */
-    numberFormat: ChartNumberFormat;
+    /** The chart's formatting defaults, a copy of `chart.formats`. */
+    formats: Required<ChartFormats>;
     zoom: PreparedZoom | null;
 };

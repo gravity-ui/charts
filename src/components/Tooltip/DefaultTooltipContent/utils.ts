@@ -5,6 +5,7 @@ import {getDefaultTooltipValue} from '~core/tooltip/utils';
 import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
 import type {
+    ChartFormats,
     ChartNumberFormat,
     ChartTooltip,
     ChartTooltipTotalsAggregationValue,
@@ -110,9 +111,9 @@ export function getPreparedAggregation(args: {
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis;
     yAxes?: ChartYAxis[];
-    numberFormat?: ChartNumberFormat;
+    formats?: ChartFormats;
 }): ChartTooltipTotalsBuiltInAggregation | (() => ChartTooltipTotalsAggregationValue) {
-    const {hovered, totals, xAxis, yAxis, yAxes, numberFormat} = args;
+    const {hovered, totals, xAxis, yAxis, yAxes, formats} = args;
 
     const aggregation = totals?.aggregation;
 
@@ -121,7 +122,7 @@ export function getPreparedAggregation(args: {
     }
 
     if (typeof aggregation === 'function') {
-        return () => aggregation({hovered, xAxis, yAxis, yAxes, numberFormat});
+        return () => aggregation({hovered, xAxis, yAxis, yAxes, formats});
     }
 
     return 'sum';

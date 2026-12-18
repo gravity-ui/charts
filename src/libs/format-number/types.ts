@@ -8,7 +8,7 @@ export interface FormatOptions {
     showRankDelimiter?: boolean;
     /**
      * BCP 47 language tag used for locale-aware formatting (e.g. `'en'`, `'ru'`).
-     * When omitted, the chart's `chart.numberFormat.lang` is used, then `'ru'`.
+     * When omitted, the chart's `chart.formats.number.lang` is used, then `'ru'`.
      * `getFormattedValue` is not bound to a chart and uses `'ru'`.
      */
     lang?: string;
@@ -20,7 +20,7 @@ export interface FormatOptions {
  * Plain string or a per-language dictionary of strings.
  * When a dictionary is used, the lookup chain is:
  * current `lang` → `en` → empty string.
- * The current `lang` is the format's `lang`, then the chart's `chart.numberFormat.lang`, then `'ru'`.
+ * The current `lang` is the format's `lang`, then the chart's `chart.formats.number.lang`, then `'ru'`.
  */
 export type FormatI18nString = string | Partial<Record<string, string>>;
 

@@ -31,25 +31,38 @@ describe('validation/validateData', () => {
         }
     });
 
-    test('validates the chart number format and its language', () => {
+    test('validates the chart formats and the number language', () => {
         const data: ChartData = {
             series: {data: [{type: 'pie', data: [{name: 'Series', value: 1}]}]},
         };
-        for (const numberFormat of [undefined, {}, {lang: 'en'}, {lang: 'ru'}, {lang: 'xx'}]) {
-            expect(() => validateData({...data, chart: {numberFormat}})).not.toThrow();
+        for (const formats of [
+            undefined,
+            {},
+            {number: {}},
+            {number: {lang: 'en'}},
+            {number: {lang: 'ru'}},
+            {number: {lang: 'xx'}},
+        ]) {
+            expect(() => validateData({...data, chart: {formats}})).not.toThrow();
         }
-        for (const [numberFormat, message] of [
-            ['en', 'chart.numberFormat must be an object'],
-            [null, 'chart.numberFormat must be an object'],
-            [['en'], 'chart.numberFormat must be an object'],
-            [{lang: 1}, 'chart.numberFormat.lang must be a string'],
-            [{lang: null}, 'chart.numberFormat.lang must be a string'],
-            [{lang: ''}, 'chart.numberFormat.lang must be a valid BCP 47 language tag'],
-            [{lang: 'en_US'}, 'chart.numberFormat.lang must be a valid BCP 47 language tag'],
+        for (const [formats, message] of [
+            ['en', 'chart.formats must be an object'],
+            [null, 'chart.formats must be an object'],
+            [['en'], 'chart.formats must be an object'],
+            [{number: 'en'}, 'chart.formats.number must be an object'],
+            [{number: null}, 'chart.formats.number must be an object'],
+            [{number: ['en']}, 'chart.formats.number must be an object'],
+            [{number: {lang: 1}}, 'chart.formats.number.lang must be a string'],
+            [{number: {lang: null}}, 'chart.formats.number.lang must be a string'],
+            [{number: {lang: ''}}, 'chart.formats.number.lang must be a valid BCP 47 language tag'],
+            [
+                {number: {lang: 'en_US'}},
+                'chart.formats.number.lang must be a valid BCP 47 language tag',
+            ],
         ] as const) {
-            expect(() =>
-                validateData({...data, chart: {numberFormat}} as unknown as ChartData),
-            ).toThrow(expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA, message}));
+            expect(() => validateData({...data, chart: {formats}} as unknown as ChartData)).toThrow(
+                expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA, message}),
+            );
         }
     });
 

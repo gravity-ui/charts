@@ -9,7 +9,7 @@ import {getSvgScreenPoint} from '~core/utils/svg-screen-point';
 
 import type {PreparedTooltip, PreparedXAxis, PreparedYAxis} from '../../hooks';
 import {useTooltip} from '../../hooks';
-import type {ChartNumberFormat, ChartTooltip, TooltipDataChunk} from '../../types';
+import type {ChartFormats, ChartTooltip, TooltipDataChunk} from '../../types';
 import {block} from '../../utils';
 
 import {TooltipContent} from './ChartTooltipContent';
@@ -28,7 +28,7 @@ interface TooltipProps {
     yAxis: PreparedYAxis[];
     tooltipPinned: boolean;
     onOutsideClick?: () => void;
-    numberFormat?: ChartNumberFormat;
+    formats?: ChartFormats;
 }
 
 export const Tooltip = (props: TooltipProps) => {
@@ -42,7 +42,7 @@ export const Tooltip = (props: TooltipProps) => {
         dispatcher,
         tooltipPinned,
         onOutsideClick,
-        numberFormat,
+        formats,
     } = props;
     const {
         hovered,
@@ -109,7 +109,7 @@ export const Tooltip = (props: TooltipProps) => {
                     valueFormat={tooltip.valueFormat}
                     headerFormat={headerFormat}
                     xAxis={xAxis}
-                    numberFormat={numberFormat}
+                    formats={formats}
                     qa={tooltip.qa}
                 />
             </div>

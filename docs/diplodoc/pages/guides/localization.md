@@ -12,7 +12,7 @@ Error messages for invalid chart data follow the same language, but only some of
 
 {% note info %}
 
-Number formatting does not follow this language. Decimal and thousands separators and localized postfixes use `chart.numberFormat.lang`, which defaults to `'ru'`; `lang` of a number format takes precedence for its values. See [Number language](./value-formatting.md#number-language).
+Number formatting does not follow this language. Decimal and thousands separators and localized postfixes use `chart.formats.number.lang`, which defaults to `'ru'`; `lang` of a number format takes precedence for its values. See [Number language](./value-formatting.md#number-language).
 
 {% endnote %}
 

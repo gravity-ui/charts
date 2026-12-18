@@ -799,16 +799,16 @@ describe('DefaultTooltipContent — default color cell rendering', () => {
 });
 
 describe('DefaultTooltipContent — chart number format', () => {
-    const numberFormat = {lang: 'en'};
+    const formats = {number: {lang: 'en'}};
     const cluster: TooltipDataChunkScatter = {
         data: {x: 1, y: 1, cluster: {size: 1234, points: []}},
         series: {type: 'scatter', id: 'cluster', name: 'Cluster'},
     };
 
     test.each([
-        {name: 'the chart language', numberFormat, range: '1,234.5 — 2,345.5'},
-        {name: 'Russian without it', numberFormat: undefined, range: '1\u00a0234,5 — 2\u00a0345,5'},
-    ])('formats the area-range range in $name', ({numberFormat: chartNumberFormat, range}) => {
+        {name: 'the chart language', formats, range: '1,234.5 — 2,345.5'},
+        {name: 'Russian without it', formats: undefined, range: '1\u00a0234,5 — 2\u00a0345,5'},
+    ])('formats the area-range range in $name', ({formats: chartFormats, range}) => {
         const {container} = renderTooltip(
             <DefaultTooltipContent
                 hovered={[
@@ -818,7 +818,7 @@ describe('DefaultTooltipContent — chart number format', () => {
                     },
                 ]}
                 valueFormat={{type: 'number'}}
-                numberFormat={chartNumberFormat}
+                formats={chartFormats}
                 yAxis={{type: 'linear'}}
             />,
         );
@@ -827,13 +827,13 @@ describe('DefaultTooltipContent — chart number format', () => {
     });
 
     test.each([
-        {name: 'the chart language', numberFormat, count: '1,234'},
-        {name: 'Russian without it', numberFormat: undefined, count: '1 234'},
-    ])('formats the scatter cluster count in $name', ({numberFormat: chartNumberFormat, count}) => {
+        {name: 'the chart language', formats, count: '1,234'},
+        {name: 'Russian without it', formats: undefined, count: '1 234'},
+    ])('formats the scatter cluster count in $name', ({formats: chartFormats, count}) => {
         renderTooltip(
             <DefaultTooltipContent
                 hovered={[cluster]}
-                numberFormat={chartNumberFormat}
+                formats={chartFormats}
                 yAxis={{type: 'linear'}}
             />,
         );
@@ -848,7 +848,7 @@ describe('DefaultTooltipContent — chart number format', () => {
                 hovered={[cluster]}
                 rowRenderer={rowRenderer}
                 valueFormat={{type: 'number', precision: 2}}
-                numberFormat={numberFormat}
+                formats={formats}
                 yAxis={{type: 'linear'}}
             />,
         );
@@ -887,7 +887,7 @@ describe('DefaultTooltipContent — chart number format', () => {
                     },
                 ]}
                 valueFormat={{type: 'number'}}
-                numberFormat={numberFormat}
+                formats={formats}
                 yAxis={{type: 'linear'}}
             />,
         );
@@ -905,7 +905,7 @@ describe('DefaultTooltipContent — chart number format', () => {
             <DefaultTooltipContent
                 hovered={hovered}
                 totals={{enabled: true, label: 'Total'}}
-                numberFormat={numberFormat}
+                formats={formats}
                 yAxis={{type: 'linear'}}
             />,
         );
@@ -916,13 +916,13 @@ describe('DefaultTooltipContent — chart number format', () => {
                 <DefaultTooltipContent
                     hovered={hovered}
                     totals={{enabled: true, label: 'Total', aggregation}}
-                    numberFormat={numberFormat}
+                    formats={formats}
                     yAxis={{type: 'linear'}}
                 />
             </ThemeProvider>,
         );
         expect(container.textContent).toContain('Total4,321.5');
-        expect(aggregation).toHaveBeenCalledWith(expect.objectContaining({numberFormat}));
+        expect(aggregation).toHaveBeenCalledWith(expect.objectContaining({formats}));
     });
 
     test('formats the header with its built-in number format in the chart language', () => {
@@ -930,7 +930,7 @@ describe('DefaultTooltipContent — chart number format', () => {
             <DefaultTooltipContent
                 hovered={[{data: {x: 1234.5, y: 1}, series: {type: 'line', id: 'l', name: 'L'}}]}
                 headerFormat={{type: 'number'}}
-                numberFormat={numberFormat}
+                formats={formats}
                 xAxis={{type: 'linear'}}
                 yAxis={{type: 'linear'}}
             />,

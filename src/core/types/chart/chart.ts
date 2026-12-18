@@ -24,6 +24,15 @@ export interface ChartNumberFormat {
     lang?: string;
 }
 
+/**
+ * Chart-wide formatting defaults, by value kind.
+ * An option set in the format that applies to a value overrides them.
+ */
+export interface ChartFormats {
+    /** Number formatting defaults. */
+    number?: ChartNumberFormat;
+}
+
 export interface ChartOptions<TItem extends ChartInteractionItem = ChartInteractionItem> {
     margin?: Partial<ChartMargin>;
     events?: {
@@ -44,10 +53,10 @@ export interface ChartOptions<TItem extends ChartInteractionItem = ChartInteract
         pointermove?: (data: ChartTooltipRendererArgs | undefined, event: PointerEvent) => void;
     };
     /**
-     * Default number formatting options of this chart.
-     * An option set in the number format that applies to a value takes precedence.
+     * Chart-wide formatting defaults.
+     * An option set in the format that applies to a value overrides them.
      */
-    numberFormat?: ChartNumberFormat;
+    formats?: ChartFormats;
     /**
      * Configuration options for chart zooming functionality.
      */

@@ -289,7 +289,7 @@ export function useChartInnerProps(props: Props) {
                     colors,
                     xAxis: normalizedXAxis,
                     yAxis: normalizedYAxis,
-                    chartNumberFormat: preparedChart.numberFormat,
+                    chartNumberFormat: preparedChart.formats.number,
                 });
             } else {
                 allPreparedSeries = prevStateValue.current?.allPreparedSeries ?? [];
@@ -462,7 +462,7 @@ export function useChartInnerProps(props: Props) {
                 isOutsideBounds: createIsOutsideBounds({boundsWidth, boundsHeight}),
                 zoomState: effectiveZoomState,
                 getGradientReference,
-                chartNumberFormat: preparedChart.numberFormat,
+                chartNumberFormat: preparedChart.formats.number,
             });
 
             const boundsOffsetTop = getBoundsOffsetTop({

@@ -44,7 +44,7 @@ export async function getAxes(props: UseAxesProps) {
         width,
         seriesData,
         yAxis,
-        chartNumberFormat: preparedChart.numberFormat,
+        chartNumberFormat: preparedChart.formats.number,
     });
     const axesWidth = getWidthOccupiedByYAxis({preparedAxis: estimatedPreparedYAxis});
     const estimatedBoundsWidth =
@@ -60,7 +60,7 @@ export async function getAxes(props: UseAxesProps) {
         boundsWidth: estimatedBoundsWidth,
         seriesData,
         labelBounds: {leftOverflow: axisOffsets.left, rightOverflow: axisOffsets.right},
-        chartNumberFormat: preparedChart.numberFormat,
+        chartNumberFormat: preparedChart.formats.number,
     });
 
     let estimatedBoundsHeight = boundsHeight ?? height;
@@ -88,7 +88,7 @@ export async function getAxes(props: UseAxesProps) {
         width,
         seriesData,
         yAxis,
-        chartNumberFormat: preparedChart.numberFormat,
+        chartNumberFormat: preparedChart.formats.number,
     });
 
     return {xAxis: preparedXAxis, yAxis: preparedYAxis};

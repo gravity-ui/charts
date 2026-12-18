@@ -41,6 +41,7 @@
     "ChartAxisType",
     "ChartBrush",
     "ChartConfig",
+    "ChartFormats",
     "ChartLegend",
     "ChartNumberFormat",
     "ChartOptions",
@@ -378,6 +379,7 @@
       "xAxis",
       "yAxis"
     ],
+    "ChartFormats": ["number"],
     "ChartLegend": [
       "align",
       "colorScale",
@@ -399,7 +401,7 @@
       "width"
     ],
     "ChartNumberFormat": ["lang"],
-    "ChartOptions<ChartInteractionItem>": ["events", "margin", "numberFormat", "zoom"],
+    "ChartOptions<ChartInteractionItem>": ["events", "formats", "margin", "zoom"],
     "ChartPointAnnotation": ["label", "popup"],
     "ChartSeriesOptions<JsonValue>": [
       "area",

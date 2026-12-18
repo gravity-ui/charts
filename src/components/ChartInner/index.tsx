@@ -117,7 +117,7 @@ function ChartInnerComponent(
         updateZoomState,
         zoomState,
     });
-    const chartNumberFormat = preparedChart?.numberFormat;
+    const chartFormats = preparedChart?.formats;
     const getHeaderFormat = React.useMemo(
         () =>
             !preparedTooltip.enabled || preparedTooltip.headerFormat
@@ -183,7 +183,7 @@ function ChartInnerComponent(
         xScale,
         yScale,
         tooltipThrottle: preparedTooltip.throttle,
-        numberFormat: chartNumberFormat,
+        formats: chartFormats,
     });
     React.useImperativeHandle(
         forwardedRef,
@@ -264,7 +264,7 @@ function ChartInnerComponent(
         yAxis,
         xScale,
         yScale,
-        numberFormat: chartNumberFormat,
+        formats: chartFormats,
     });
     const clickHandler = data.chart?.events?.click;
     const pointerMoveHandler = data.chart?.events?.pointermove;
@@ -572,7 +572,7 @@ function ChartInnerComponent(
                     onReady={handleLegendReady}
                     onError={handlePreparationError}
                     htmlLayout={htmlLayout}
-                    numberFormat={chartNumberFormat}
+                    numberFormat={chartFormats?.number}
                 />
             )}
         </React.Fragment>
@@ -635,7 +635,7 @@ function ChartInnerComponent(
                     yAxis={yAxis}
                     onOutsideClick={unpinTooltip}
                     tooltipPinned={tooltipPinned}
-                    numberFormat={chartNumberFormat}
+                    formats={chartFormats}
                 />
             )}
         </div>

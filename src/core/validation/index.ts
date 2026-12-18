@@ -95,8 +95,9 @@ export function validateData<TItem extends ChartInteractionItem>(
         });
     }
 
-    validateObject(data.chart?.numberFormat, 'chart.numberFormat');
-    validateLocale(data.chart?.numberFormat?.lang, 'chart.numberFormat.lang');
+    validateObject(data.chart?.formats, 'chart.formats');
+    validateObject(data.chart?.formats?.number, 'chart.formats.number');
+    validateLocale(data.chart?.formats?.number?.lang, 'chart.formats.number.lang');
 
     validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
     validateTooltip({tooltip: data.tooltip});

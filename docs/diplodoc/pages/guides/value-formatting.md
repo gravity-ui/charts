@@ -46,11 +46,13 @@ tooltip: {
 
 ### Number language
 
-By default, numbers are formatted in Russian: `1234.5` is shown as `1 234,5`. To format the numbers of a chart in another language, set `chart.numberFormat.lang` to a BCP 47 language tag:
+By default, numbers are formatted in Russian: `1234.5` is shown as `1 234,5`. To format the numbers of a chart in another language, set `chart.formats.number.lang` to a BCP 47 language tag:
 
 ```javascript
 chart: {
-  numberFormat: {lang: 'en'},
+  formats: {
+    number: {lang: 'en'},
+  },
 }
 // 1234.5 → "1,234.5"
 ```
@@ -60,12 +62,12 @@ The language sets the decimal and thousands separators and the language of [loca
 To format some values in another language, set `lang` in their number format. The language of a number is taken from the first of:
 
 1. `lang` of the number format that applies to the value, such as `tooltip.valueFormat` or `yAxis.labels.numberFormat`;
-2. `chart.numberFormat.lang`;
+2. `chart.formats.number.lang`;
 3. `'ru'`.
 
 {% note info %}
 
-A custom tooltip `renderer` receives the chart's number format in the `numberFormat` argument. Pass it to `ChartTooltipContent` to format numbers like the default tooltip; `<ChartTooltipContent {...args} />` already does. `getFormattedValue` does not know the chart's language: set `lang` in the format you pass to it.
+A custom tooltip `renderer` receives the chart's formatting defaults in the `formats` argument. Pass it to `ChartTooltipContent` to format numbers like the default tooltip; `<ChartTooltipContent {...args} />` already does. `getFormattedValue` does not know the chart's language: set `lang` in the format you pass to it.
 
 {% endnote %}
 
