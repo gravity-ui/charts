@@ -32,7 +32,7 @@ export interface ChartTooltipContentProps {
     yAxes?: ChartYAxis[];
     /**
      * Chart-level formatting defaults: they apply to the formats of the tooltip that do not set
-     * the option themselves. The tooltip renderer args carry the chart's `chart.formats`.
+     * the option themselves. The tooltip renderer args carry the chart's `formats`.
      */
     formats?: ChartFormats;
     qa?: string;

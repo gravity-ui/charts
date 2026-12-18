@@ -43,24 +43,21 @@ describe('validation/validateData', () => {
             {number: {lang: 'ru'}},
             {number: {lang: 'xx'}},
         ]) {
-            expect(() => validateData({...data, chart: {formats}})).not.toThrow();
+            expect(() => validateData({...data, formats})).not.toThrow();
         }
         for (const [formats, message] of [
-            ['en', 'chart.formats must be an object'],
-            [null, 'chart.formats must be an object'],
-            [['en'], 'chart.formats must be an object'],
-            [{number: 'en'}, 'chart.formats.number must be an object'],
-            [{number: null}, 'chart.formats.number must be an object'],
-            [{number: ['en']}, 'chart.formats.number must be an object'],
-            [{number: {lang: 1}}, 'chart.formats.number.lang must be a string'],
-            [{number: {lang: null}}, 'chart.formats.number.lang must be a string'],
-            [{number: {lang: ''}}, 'chart.formats.number.lang must be a valid BCP 47 language tag'],
-            [
-                {number: {lang: 'en_US'}},
-                'chart.formats.number.lang must be a valid BCP 47 language tag',
-            ],
+            ['en', 'formats must be an object'],
+            [null, 'formats must be an object'],
+            [['en'], 'formats must be an object'],
+            [{number: 'en'}, 'formats.number must be an object'],
+            [{number: null}, 'formats.number must be an object'],
+            [{number: ['en']}, 'formats.number must be an object'],
+            [{number: {lang: 1}}, 'formats.number.lang must be a string'],
+            [{number: {lang: null}}, 'formats.number.lang must be a string'],
+            [{number: {lang: ''}}, 'formats.number.lang must be a valid BCP 47 language tag'],
+            [{number: {lang: 'en_US'}}, 'formats.number.lang must be a valid BCP 47 language tag'],
         ] as const) {
-            expect(() => validateData({...data, chart: {formats}} as unknown as ChartData)).toThrow(
+            expect(() => validateData({...data, formats} as unknown as ChartData)).toThrow(
                 expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA, message}),
             );
         }

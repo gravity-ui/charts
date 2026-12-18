@@ -24,10 +24,11 @@ const getMarginRight = (args: {chart: ChartData['chart']}) => {
 
 export const getPreparedChart = (args: {
     chart: ChartData['chart'];
+    formats: ChartData['formats'];
     seriesData: ChartSeries[];
     preparedTitle?: PreparedTitle;
 }): PreparedChart => {
-    const {chart, preparedTitle, seriesData} = args;
+    const {chart, formats, preparedTitle, seriesData} = args;
     const marginTop = getMarginTop({chart, preparedTitle});
     const marginBottom = get(chart, 'margin.bottom', 0);
     const marginLeft = get(chart, 'margin.left', 0);
@@ -41,7 +42,7 @@ export const getPreparedChart = (args: {
             bottom: marginBottom,
             left: marginLeft,
         },
-        formats: {number: {lang: chart?.formats?.number?.lang}},
+        formats: {number: {lang: formats?.number?.lang}},
         zoom,
     };
 };

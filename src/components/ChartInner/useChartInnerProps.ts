@@ -260,6 +260,7 @@ export function useChartInnerProps(props: Props) {
             });
             const preparedChart = getPreparedChart({
                 chart: data.chart,
+                formats: data.formats,
                 seriesData: data.series.data,
                 preparedTitle,
             });

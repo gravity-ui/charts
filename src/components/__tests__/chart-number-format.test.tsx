@@ -9,7 +9,7 @@ import * as axisGenerators from '../../core/utils/axis-generators/bottom';
 import {FORMAT_UNITS_BYTES} from '../../libs/format-number/presets';
 import type {
     ChartData,
-    ChartOptions,
+    ChartFormats,
     ChartSeries,
     ChartTooltipRendererArgs,
     ChartYAxis,
@@ -20,7 +20,7 @@ import type {ChartRef} from '../index';
 
 import {renderChart} from './utils';
 
-const EN_CHART: ChartOptions = {formats: {number: {lang: 'en'}}};
+const EN_FORMATS: ChartFormats = {number: {lang: 'en'}};
 
 type Lang = 'ru' | 'en';
 
@@ -28,20 +28,16 @@ interface LangCase {
     name: string;
     lang: Lang;
     other: Lang;
-    chart?: ChartOptions;
+    formats?: ChartFormats;
 }
 
 const LANG_CASES: LangCase[] = [
-    {name: 'Russian by default', lang: 'ru', other: 'en', chart: undefined},
-    {name: 'the chart language', lang: 'en', other: 'ru', chart: EN_CHART},
+    {name: 'Russian by default', lang: 'ru', other: 'en', formats: undefined},
+    {name: 'the chart language', lang: 'en', other: 'ru', formats: EN_FORMATS},
 ];
 
-function getData(args: {
-    chart?: ChartData['chart'];
-    yAxis?: ChartYAxis[];
-    yMax?: number;
-}): ChartData {
-    const {chart, yAxis, yMax = 3_000_000} = args;
+function getData(args: {formats?: ChartFormats; yAxis?: ChartYAxis[]; yMax?: number}): ChartData {
+    const {formats, yAxis, yMax = 3_000_000} = args;
 
     return {
         series: {
@@ -57,7 +53,7 @@ function getData(args: {
             ],
         },
         yAxis,
-        chart,
+        formats,
     };
 }
 
@@ -139,11 +135,12 @@ const dataLabelsCases: DataLabelsCase[] = [
 // Two lines hovered at the first X value: neither the header nor the values match axis labels.
 function getTooltipData(args: {
     chart?: ChartData['chart'];
+    formats?: ChartFormats;
     tooltip?: ChartData['tooltip'];
     seriesTooltip?: LineSeries['tooltip'];
     yAxis?: ChartYAxis[];
 }): ChartData {
-    const {chart, tooltip, seriesTooltip, yAxis} = args;
+    const {chart, formats, tooltip, seriesTooltip, yAxis} = args;
 
     return {
         series: {
@@ -174,6 +171,7 @@ function getTooltipData(args: {
         tooltip: {valueFormat: {type: 'number'}, totals: {enabled: true}, ...tooltip},
         defaultState: {hoveredPosition: {x: 0, y: '50%'}},
         chart,
+        formats,
     };
 }
 
@@ -221,8 +219,8 @@ describe('Chart number format', () => {
         en: ['0.5', '1,000K'],
     };
 
-    test.each(LANG_CASES)('formats axis tick labels in $name', async ({lang, other, chart}) => {
-        renderChart(<Chart data={getData({chart})} />);
+    test.each(LANG_CASES)('formats axis tick labels in $name', async ({lang, other, formats}) => {
+        renderChart(<Chart data={getData({formats})} />);
 
         const [first, ...rest] = AXIS_TICK_LABELS[lang];
         expect(await screen.findByText(first)).toBeDefined();
@@ -238,7 +236,7 @@ describe('Chart number format', () => {
         renderChart(
             <Chart
                 data={getData({
-                    chart: EN_CHART,
+                    formats: EN_FORMATS,
                     yAxis: [{labels: {numberFormat: {lang: 'ru'}}}],
                 })}
             />,
@@ -254,11 +252,11 @@ describe('Chart number format', () => {
 
     test.each(LANG_CASES)(
         'resolves localized axis postfixes in $name',
-        async ({lang, other, chart}) => {
+        async ({lang, other, formats}) => {
             renderChart(
                 <Chart
                     data={getData({
-                        chart,
+                        formats,
                         yAxis: [
                             {labels: {numberFormat: {units: FORMAT_UNITS_BYTES, precision: 1}}},
                         ],
@@ -278,7 +276,7 @@ describe('Chart number format', () => {
             async ({getLabelsData, labels = {en: EN_LABEL, ru: RU_LABEL}}) => {
                 const data: ChartData = {
                     ...getLabelsData({enabled: true, format: {type: 'number'}}),
-                    chart: EN_CHART,
+                    formats: EN_FORMATS,
                 };
                 const config = JSON.stringify(data);
                 renderChart(<Chart data={data} />);
@@ -296,7 +294,7 @@ describe('Chart number format', () => {
                 enabled: true,
                 format: {type: 'number', lang: 'ru'},
             };
-            renderChart(<Chart data={{...getLabelsData(dataLabels), chart: EN_CHART}} />);
+            renderChart(<Chart data={{...getLabelsData(dataLabels), formats: EN_FORMATS}} />);
 
             expect((await screen.findAllByText(RU_LABEL)).length).toBeGreaterThan(0);
             expect(screen.queryAllByText(EN_LABEL)).toHaveLength(0);
@@ -327,7 +325,7 @@ describe('Chart number format', () => {
                                 'bar-x': {stackLabels: {enabled: true, format: {type: 'number'}}},
                             },
                         },
-                        chart: EN_CHART,
+                        formats: EN_FORMATS,
                     }}
                 />,
             );
@@ -357,7 +355,7 @@ describe('Chart number format', () => {
                                 },
                             ],
                         },
-                        chart: EN_CHART,
+                        formats: EN_FORMATS,
                     }}
                 />,
             );
@@ -370,7 +368,7 @@ describe('Chart number format', () => {
             const [{getLabelsData}] = dataLabelsCases;
             // Both charts share one format object.
             const dataLabels: NumberDataLabels = {enabled: true, format: {type: 'number'}};
-            renderChart(<Chart data={{...getLabelsData(dataLabels), chart: EN_CHART}} />);
+            renderChart(<Chart data={{...getLabelsData(dataLabels), formats: EN_FORMATS}} />);
             renderChart(<Chart data={getLabelsData(dataLabels)} />);
 
             expect(await screen.findAllByText(EN_LABEL)).toHaveLength(1);
@@ -402,8 +400,8 @@ describe('Chart number format', () => {
 
         test.each(LANG_CASES)(
             'formats the tooltip header, values and totals in $name',
-            async ({lang, other, chart}) => {
-                const data = getTooltipData({chart});
+            async ({lang, other, formats}) => {
+                const data = getTooltipData({formats});
                 const config = JSON.stringify(data);
                 renderChart(<Chart data={data} />);
 
@@ -416,7 +414,7 @@ describe('Chart number format', () => {
             renderChart(
                 <Chart
                     data={getTooltipData({
-                        chart: EN_CHART,
+                        formats: EN_FORMATS,
                         seriesTooltip: {valueFormat: {type: 'number', lang: 'ru'}},
                     })}
                 />,
@@ -459,7 +457,9 @@ describe('Chart number format', () => {
             },
         ])('formats a tooltip value with $name', async ({yAxis, tooltip, seriesTooltip, value}) => {
             renderChart(
-                <Chart data={getTooltipData({chart: EN_CHART, tooltip, seriesTooltip, yAxis})} />,
+                <Chart
+                    data={getTooltipData({formats: EN_FORMATS, tooltip, seriesTooltip, yAxis})}
+                />,
             );
 
             const [row] = within(await screen.findByRole('table')).getAllByRole('row');
@@ -477,7 +477,7 @@ describe('Chart number format', () => {
             renderChart(
                 <Chart
                     data={getTooltipData({
-                        chart: EN_CHART,
+                        formats: EN_FORMATS,
                         tooltip: {renderer},
                     })}
                 />,
@@ -495,7 +495,8 @@ describe('Chart number format', () => {
             renderChart(
                 <Chart
                     data={getTooltipData({
-                        chart: {...EN_CHART, events: {pointermove}},
+                        chart: {events: {pointermove}},
+                        formats: EN_FORMATS,
                         tooltip: {totals: {enabled: true, aggregation}},
                     })}
                 />,
@@ -513,7 +514,7 @@ describe('Chart number format', () => {
         });
 
         test('formats the tooltips of two charts in their own languages', async () => {
-            renderChart(<Chart data={getTooltipData({chart: EN_CHART})} />);
+            renderChart(<Chart data={getTooltipData({formats: EN_FORMATS})} />);
             renderChart(<Chart data={getTooltipData({})} />);
 
             expect(await screen.findAllByText(EN_TOOLTIP.total)).toHaveLength(1);
@@ -535,7 +536,7 @@ describe('Chart number format', () => {
 
         test.each(LANG_CASES)(
             'formats the ticks in $name and renders them once',
-            async ({lang, other, chart}) => {
+            async ({lang, other, formats}) => {
                 const axisBottom = jest.spyOn(axisGenerators, 'axisBottom');
                 // The legend axis is the only one with a transparent domain line.
                 const getLegendAxisCalls = () =>
@@ -563,7 +564,7 @@ describe('Chart number format', () => {
                                 type: 'continuous',
                                 colorScale: {colors: ['red', 'blue']},
                             },
-                            chart,
+                            formats,
                         }}
                     />,
                 );

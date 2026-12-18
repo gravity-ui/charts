@@ -49,7 +49,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
 
     test('compares number formats in the language they are rendered in', () => {
         const {series, data} = config({format: {type: 'number'}});
-        data.chart = {formats: {number: {lang: 'en'}}};
+        data.formats = {number: {lang: 'en'}};
         series[1].stackLabels = {format: {type: 'number', lang: 'en'}};
         expect(() => validateData(data)).not.toThrow();
 

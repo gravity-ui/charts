@@ -10,12 +10,12 @@ export function checkNumberFormatUnitV1(): ChartDataV1[] {
         },
         {
             // @ts-expect-error The v1 unit is accepted only in axis label formats.
-            chart: {formats: {number: {unit: 'k'}}},
+            formats: {number: {unit: 'k'}},
             series: {data: []},
         },
         {
             // @ts-expect-error The chart number format has no number format options.
-            chart: {formats: {number: {lang: 'en', precision: 2}}},
+            formats: {number: {lang: 'en', precision: 2}},
             series: {data: []},
         },
     ];

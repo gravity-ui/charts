@@ -371,6 +371,7 @@
       "chart",
       "colors",
       "defaultState",
+      "formats",
       "legend",
       "series",
       "split",
@@ -401,7 +402,7 @@
       "width"
     ],
     "ChartNumberFormat": ["lang"],
-    "ChartOptions<ChartInteractionItem>": ["events", "formats", "margin", "zoom"],
+    "ChartOptions<ChartInteractionItem>": ["events", "margin", "zoom"],
     "ChartPointAnnotation": ["label", "popup"],
     "ChartSeriesOptions<JsonValue>": [
       "area",

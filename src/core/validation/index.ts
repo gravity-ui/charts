@@ -95,9 +95,9 @@ export function validateData<TItem extends ChartInteractionItem>(
         });
     }
 
-    validateObject(data.chart?.formats, 'chart.formats');
-    validateObject(data.chart?.formats?.number, 'chart.formats.number');
-    validateLocale(data.chart?.formats?.number?.lang, 'chart.formats.number.lang');
+    validateObject(data.formats, 'formats');
+    validateObject(data.formats?.number, 'formats.number');
+    validateLocale(data.formats?.number?.lang, 'formats.number.lang');
 
     validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
     validateTooltip({tooltip: data.tooltip});
@@ -122,7 +122,7 @@ export function validateData<TItem extends ChartInteractionItem>(
             seriesOptions: data.series.options,
             xAxis: data.xAxis,
             yAxis: data.yAxis,
-            chartNumberFormat: data.chart?.formats?.number,
+            chartNumberFormat: data.formats?.number,
         });
     });
 }

@@ -19,7 +19,7 @@ import type {RendererElement} from '../renderer';
 
 import type {AxisPlotBand, AxisPlotLine, AxisPlotShape, ChartXAxis, ChartYAxis} from './axis';
 import type {ValueFormat} from './base';
-import type {ChartFormats} from './chart';
+import type {ChartFormats} from './formats';
 
 export type {
     TooltipDataChunkArea,
@@ -74,7 +74,7 @@ export interface ChartTooltipRendererArgs<T = MeaningfulAny> {
     /** Formatting settings for tooltip header row (includes computed default). */
     headerFormat?: ValueFormat;
     /**
-     * The chart's formatting defaults, `chart.formats`.
+     * The chart's formatting defaults, `formats`.
      * Pass them to `ChartTooltipContent` to format values like the default tooltip:
      * spreading these args into `ChartTooltipContent` does it.
      */

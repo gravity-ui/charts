@@ -5,7 +5,7 @@ export type PreparedZoom = DeepRequired<Omit<ChartZoom, 'enabled' | 'brush'>> &
 
 export type PreparedChart = {
     margin: ChartMargin;
-    /** The chart's formatting defaults, a copy of `chart.formats`. */
+    /** The chart's formatting defaults, a copy of the root `formats`. */
     formats: Required<ChartFormats>;
     zoom: PreparedZoom | null;
 };
