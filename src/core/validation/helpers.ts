@@ -37,7 +37,7 @@ export function validateString(value: unknown, path: string) {
     }
 }
 
-function validateLocale(value: unknown, path: string) {
+export function validateLocale(value: unknown, path: string) {
     if (value === undefined) return;
     if (typeof value !== 'string') invalid(`${path} must be a string`);
     try {

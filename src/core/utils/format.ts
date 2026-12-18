@@ -5,7 +5,7 @@ import capitalize from 'es-toolkit/compat/capitalize';
 
 import {formatNumber, getDefaultNumberUnits} from '../../libs';
 import type {FormatNumberOptions} from '../../libs/format-number/types';
-import type {CustomFormatContext, ValueFormat} from '../../types';
+import type {ChartNumberFormat, CustomFormatContext, MeaningfulAny, ValueFormat} from '../../types';
 import type {PreparedAxis} from '../axes/types';
 import {DEFAULT_DATE_FORMAT} from '../constants';
 
@@ -113,6 +113,40 @@ export function getFormattedValue<
     }
 
     return String(value);
+}
+
+/**
+ * Returns number format options with the chart's language filled in when they have no `lang`.
+ * Without options, returns `{lang}` of the chart, so that a default number format uses it too.
+ */
+export function resolveNumberFormatLang(
+    options: FormatNumberOptions | undefined,
+    chartNumberFormat: ChartNumberFormat | undefined,
+): FormatNumberOptions | undefined {
+    const lang = chartNumberFormat?.lang;
+
+    if (lang === undefined || options?.lang !== undefined) {
+        return options;
+    }
+
+    return {...options, lang};
+}
+
+/**
+ * Returns a value format with the chart's language filled in when it is a number format without `lang`.
+ * An absent format and formats of other types are returned as is.
+ */
+export function resolveValueFormatLang<T extends ValueFormat<MeaningfulAny> | undefined>(
+    format: T,
+    chartNumberFormat: ChartNumberFormat | undefined,
+): T {
+    const lang = chartNumberFormat?.lang;
+
+    if (format?.type !== 'number' || format.lang !== undefined || lang === undefined) {
+        return format;
+    }
+
+    return {...format, lang};
 }
 
 export function formatAxisTickLabel(args: {axis: PreparedAxis; value: AxisDomain; step?: number}) {

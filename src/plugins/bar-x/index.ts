@@ -120,7 +120,7 @@ export const barXPlugin = defineSeriesPlugin<{
     type: 'bar-x',
     series: {
         optionsDefaults: barXDefaults,
-        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis, chartNumberFormat}) => {
             validateBarLabelPlacement(series.dataLabels);
             validateBarPadding(series.barPadding);
             validateBarMaxWidth(series.barMaxWidth);
@@ -133,6 +133,7 @@ export const barXPlugin = defineSeriesPlugin<{
                 series,
                 allSeries,
                 options: seriesOptions?.['bar-x']?.stackLabels,
+                chartNumberFormat,
             });
             validateAxisPlotValues({series, xAxis, yAxis});
             validateXYSeries({series, xAxis, yAxis});

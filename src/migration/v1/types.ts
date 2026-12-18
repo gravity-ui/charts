@@ -18,20 +18,20 @@ type WithV1Options<T> = T extends (...args: never[]) => unknown
       ? {
             [K in keyof T]: K extends 'custom'
                 ? T[K]
-                : K extends 'numberFormat'
-                  ? FormatNumberOptionsV1 | undefined
-                  : K extends 'ticks'
-                    ? T[K] & {pixelInterval?: number}
-                    : K extends 'dataLabels'
-                      ? T extends {type: 'bar-x' | 'bar-y'}
-                          ? WithV1Options<T[K]> & {inside?: boolean}
-                          : WithV1Options<T[K]>
-                      : WithV1Options<T[K]>;
+                : K extends 'ticks'
+                  ? T[K] & {pixelInterval?: number}
+                  : K extends 'dataLabels'
+                    ? T extends {type: 'bar-x' | 'bar-y'}
+                        ? WithV1Options<T[K]> & {inside?: boolean}
+                        : WithV1Options<T[K]>
+                    : WithV1Options<T[K]>;
         } & (T extends {type: 'number'} ? Pick<FormatNumberOptionsV1, 'unit'> : unknown)
       : T;
 
 interface LegacyAxisOptions {
     maxPadding?: number;
+    // The adapter migrates `numberFormat.unit` only in axis labels.
+    labels?: {numberFormat?: FormatNumberOptionsV1};
 }
 
 /** Input accepted by the v1 adapter, including aliases removed in v2. */

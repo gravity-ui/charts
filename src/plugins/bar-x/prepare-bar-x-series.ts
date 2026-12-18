@@ -91,12 +91,8 @@ export function prepareBarXSeries(
                 series.borderColor ??
                 seriesOptions?.['bar-x']?.borderColor ??
                 'var(--gcharts-shape-border-color)',
-            tooltip: {
-                ...series.tooltip,
-                valueFormat:
-                    series.tooltip?.valueFormat ??
-                    getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
-            },
+            tooltip: {...series.tooltip},
+            defaultTooltipValueFormat: getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
             rangeSlider: Object.assign({}, seriesRangeSliderOptionsDefaults, series.rangeSlider),
             custom: series.custom,
         };

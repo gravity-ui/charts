@@ -157,6 +157,8 @@ Layer preparation and rendering receive options with the nested defaults merged 
 
 Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
 
+`series.prepare` receives each series with `dataLabels.format` and `tooltip.valueFormat` already resolved, so that number formats without their own `lang` follow `formats.number.lang`. Resolve the plugin's own extra number formats in `series.prepare` with `resolveValueFormatLang` and its `chartNumberFormat` argument; `prepareData` receives the same argument only for formats read at shape time, such as stack labels from `seriesOptions`.
+
 - Add `markers`, `annotations`, `htmlLabels`, and `getHoverMarkers` to each shape or to a shared `SeriesShapeGroup`. Lower layers receive these label layouts in `otherLayers`. Draw layer-wide `svgLabels` in `labelsPlot`.
 - Tooltip and nearest-point hooks receive the entries from `renderData` or the group's `shapes` array. Declare `shapeGroup` in the type map if your renderer receives a group. Tooltip preparation returns chunks with prepared series. If the series is part of the public config, display hooks also accept the public chunks passed to `ChartTooltipContent`.
 - **Interaction:** independently implement `prepareNearestData` for chart queries and `getTargetElements` for painted SVG targets. Return original points; use `getClosestItem` for composite selections. Include permanent markers and exclude hover markers and labels.
@@ -165,7 +167,7 @@ Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline 
 - **Zoom:** declare supported directions in `zoom`. Use `zoom.filterData` for custom filtering. When selection depends on peer series, `zoom.filterData` receives them in `seriesGroup` before viewport filtering, with their current legend visibility.
 - **Color scales:** provide `colorScale.getValue` to extract a raw point's value for the continuous color domain. Core converts the value to a number; the ordinal `colorScale` passed to `series.prepare` supplies series colors separately.
 
-`tooltip.prepareData` returns either selected `{chunks}` or `{xLookupPoints}` for core X-column selection. Preserve formatter fields in every lookup point. Mark at most one chunk `closest`; when `measureDistance` is true, measure distance to drawn geometry for that chunk and every lookup point. Define `rows`, optional `getValue`, `header`, and `getValueFormatContext` for content and formatting.
+`tooltip.prepareData` returns either selected `{chunks}` or `{xLookupPoints}` for core X-column selection. Preserve formatter fields in every lookup point. Mark at most one chunk `closest`; when `measureDistance` is true, measure distance to drawn geometry for that chunk and every lookup point. Define `rows`, optional `getValue`, `header`, and `getValueFormatContext` for content and formatting. Keep the user's `tooltip.valueFormat` as is in `series.prepare`, and put a value format inferred from the axis type into the prepared `defaultTooltipValueFormat`: the tooltip falls back to it only when no `tooltip.valueFormat` applies, the chart-level one included.
 
 Return only points that can participate in the tooltip. When a point has no value to display, omit it from `chunks` or `xLookupPoints` so hover and click use the same candidates.
 

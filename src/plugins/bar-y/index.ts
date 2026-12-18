@@ -65,6 +65,7 @@ async function prepareShapeData(
                   boundsWidth,
                   seriesOptions,
                   yAxis,
+                  chartNumberFormat: args.chartNumberFormat,
               }),
     });
 
@@ -106,7 +107,7 @@ export const barYPlugin = defineSeriesPlugin<{
     type: 'bar-y',
     series: {
         optionsDefaults: barYDefaults,
-        validate: ({series, allSeries, seriesOptions, xAxis, yAxis}) => {
+        validate: ({series, allSeries, seriesOptions, xAxis, yAxis, chartNumberFormat}) => {
             validateBarLabelPlacement(series.dataLabels);
             validateBarPadding(series.barPadding);
             validateBarMaxWidth(series.barMaxWidth);
@@ -119,6 +120,7 @@ export const barYPlugin = defineSeriesPlugin<{
                 series,
                 allSeries,
                 options: seriesOptions?.['bar-y']?.stackLabels,
+                chartNumberFormat,
             });
             validateAxisPlotValues({series, xAxis, yAxis});
             validateXYSeries({series, xAxis, yAxis});

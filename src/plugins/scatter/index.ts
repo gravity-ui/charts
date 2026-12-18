@@ -7,7 +7,6 @@ import type {
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipXValue, getTooltipYValue} from '~core/tooltip/utils';
 import {calculateNumericProperty} from '~core/utils';
-import {getFormattedValue} from '~core/utils/format';
 import {validateAxisPlotValues, validateXYSeries} from '~core/validation/helpers';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
@@ -204,11 +203,7 @@ export const scatterPlugin = defineSeriesPlugin<{
                                   id: 'value',
                                   source: 'data.cluster.size',
                                   align: 'end',
-                                  formatValue: ({value}) =>
-                                      getFormattedValue({
-                                          value: value as number,
-                                          format: {type: 'number', precision: 0},
-                                      }),
+                                  format: {type: 'number', precision: 0},
                               }
                             : {id: 'value', source: 'data.y', align: 'end'},
                     ],

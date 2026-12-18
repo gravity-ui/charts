@@ -3,6 +3,7 @@ import React from 'react';
 import isNil from 'es-toolkit/compat/isNil';
 
 import type {
+    ChartFormats,
     ChartTooltip,
     ChartTooltipRendererArgs,
     ChartXAxis,
@@ -29,6 +30,11 @@ export interface ChartTooltipContentProps {
     yAxis?: ChartYAxis;
     /** All Y axes. Takes precedence over yAxis when resolving series values. */
     yAxes?: ChartYAxis[];
+    /**
+     * Chart-level formatting defaults: they apply to the formats of the tooltip that do not set
+     * the option themselves. The tooltip renderer args carry the chart's `formats`.
+     */
+    formats?: ChartFormats;
     qa?: string;
 }
 
@@ -54,6 +60,7 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
         valueFormat,
         headerFormat,
         totals,
+        formats,
         pinned,
         qa,
     } = props;
@@ -72,6 +79,7 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
         xAxis,
         yAxis: firstYAxis,
         yAxes,
+        formats,
     }) as React.ReactElement | null | undefined;
 
     return isNil(customTooltip) ? (
@@ -87,6 +95,7 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
             yAxis={firstYAxis}
             yAxes={yAxes}
             hoveredValues={hoveredValues}
+            formats={formats}
             qa={qa}
         />
     ) : (

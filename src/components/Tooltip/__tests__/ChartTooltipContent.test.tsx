@@ -261,3 +261,40 @@ it('reuses prepared values for totals after sorting instead of resolving plugin 
     expect(formatter).toHaveBeenCalledWith({value: 11});
     expect(hovered.map((item) => item.data.y)).toEqual([10, 1]);
 });
+
+it.each([
+    {name: 'in the given chart language', formats: {number: {lang: 'en'}}, value: '1,234.5'},
+    {name: 'as before without chart formats', formats: undefined, value: '1 234,5'},
+])('formats numbers $name', ({formats, value}) => {
+    render(
+        <ThemeProvider theme="light">
+            <ChartTooltipContent
+                hovered={[makeChunk('Primary', 1234.5, 0)]}
+                yAxis={{type: 'linear'}}
+                valueFormat={{type: 'number'}}
+                formats={formats}
+            />
+        </ThemeProvider>,
+    );
+    expect(screen.getByText(value)).toBeTruthy();
+});
+
+it('formats both ends of unprepared x-range and area-range chunks in the given chart language', () => {
+    const tooltip = {valueFormat: {type: 'number' as const}};
+    const hovered: TooltipDataChunk[] = [
+        {
+            data: {x0: 1234.5, x1: 2345.5, y: 0},
+            series: {type: 'x-range', name: 'Interval', data: [], tooltip},
+        },
+        {
+            data: {x: 0, y0: 1234.5, y1: 2345.5},
+            series: {type: 'area-range', id: 'range', name: 'Range', tooltip},
+        },
+    ];
+    render(
+        <ThemeProvider theme="light">
+            <ChartTooltipContent hovered={hovered} formats={{number: {lang: 'en'}}} />
+        </ThemeProvider>,
+    );
+    expect(screen.getAllByText('1,234.5 — 2,345.5')).toHaveLength(2);
+});

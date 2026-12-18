@@ -17,7 +17,11 @@ export function getBarXStackLabelAnchors(
     const optionsBySeries = new Map(
         [...new Set(data.map((item) => item.series))].map((series) => [
             series,
-            resolveStackLabelsOptions(args.seriesOptions['bar-x']?.stackLabels, series),
+            resolveStackLabelsOptions(
+                args.seriesOptions['bar-x']?.stackLabels,
+                series,
+                args.chartNumberFormat,
+            ),
         ]),
     );
     const stacks = group(

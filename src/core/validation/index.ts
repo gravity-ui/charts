@@ -8,6 +8,7 @@ import {chartDataError} from '../i18n/errors';
 import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
+import {validateLocale, validateObject} from './helpers';
 import {validateAxes} from './validate-axes';
 
 type GetTypeOfResult = ReturnType<typeof getTypeOf>;
@@ -94,6 +95,10 @@ export function validateData<TItem extends ChartInteractionItem>(
         });
     }
 
+    validateObject(data.formats, 'formats');
+    validateObject(data.formats?.number, 'formats.number');
+    validateLocale(data.formats?.number?.lang, 'formats.number.lang');
+
     validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
     validateTooltip({tooltip: data.tooltip});
 
@@ -117,6 +122,7 @@ export function validateData<TItem extends ChartInteractionItem>(
             seriesOptions: data.series.options,
             xAxis: data.xAxis,
             yAxis: data.yAxis,
+            chartNumberFormat: data.formats?.number,
         });
     });
 }

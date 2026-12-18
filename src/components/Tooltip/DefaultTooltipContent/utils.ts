@@ -2,9 +2,11 @@ import type {TooltipTranslate} from '~core/i18n/tooltip';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipHeader, getTooltipYAxis} from '~core/tooltip/header';
 import {getDefaultTooltipValue} from '~core/tooltip/utils';
-import {getFormattedValue} from '~core/utils/format';
+import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
 import type {
+    ChartFormats,
+    ChartNumberFormat,
     ChartTooltip,
     ChartTooltipTotalsAggregationValue,
     ChartTooltipTotalsBuiltInAggregation,
@@ -32,11 +34,13 @@ export const getMeasureValue = ({
     xAxis,
     yAxes,
     headerFormat,
+    numberFormat,
 }: {
     data: TooltipDataChunk[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
     headerFormat?: ChartTooltip['headerFormat'];
+    numberFormat?: ChartNumberFormat;
 }) => {
     const selected = getTooltipHeader(data);
     if (!selected) {
@@ -50,7 +54,10 @@ export const getMeasureValue = ({
         ((value === null || value === undefined) &&
             (axis?.type === 'category' || headerFormat?.type !== 'custom'))
             ? undefined
-            : getFormattedValue({value, format: headerFormat});
+            : getFormattedValue({
+                  value,
+                  format: resolveValueFormatLang(headerFormat, numberFormat),
+              });
     return {value, formattedValue};
 };
 
@@ -104,8 +111,9 @@ export function getPreparedAggregation(args: {
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis;
     yAxes?: ChartYAxis[];
+    formats?: ChartFormats;
 }): ChartTooltipTotalsBuiltInAggregation | (() => ChartTooltipTotalsAggregationValue) {
-    const {hovered, totals, xAxis, yAxis, yAxes} = args;
+    const {hovered, totals, xAxis, yAxis, yAxes, formats} = args;
 
     const aggregation = totals?.aggregation;
 
@@ -114,7 +122,7 @@ export function getPreparedAggregation(args: {
     }
 
     if (typeof aggregation === 'function') {
-        return () => aggregation({hovered, xAxis, yAxis, yAxes});
+        return () => aggregation({hovered, xAxis, yAxis, yAxes, formats});
     }
 
     return 'sum';

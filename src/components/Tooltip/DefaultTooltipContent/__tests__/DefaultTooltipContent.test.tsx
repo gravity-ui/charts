@@ -797,3 +797,145 @@ describe('DefaultTooltipContent — default color cell rendering', () => {
         expect(html).toContain(getTooltipColorSymbol({color: '#ff0000'}));
     });
 });
+
+describe('DefaultTooltipContent — chart number format', () => {
+    const formats = {number: {lang: 'en'}};
+    const cluster: TooltipDataChunkScatter = {
+        data: {x: 1, y: 1, cluster: {size: 1234, points: []}},
+        series: {type: 'scatter', id: 'cluster', name: 'Cluster'},
+    };
+
+    test.each([
+        {name: 'the chart language', formats, range: '1,234.5 — 2,345.5'},
+        {name: 'Russian without it', formats: undefined, range: '1\u00a0234,5 — 2\u00a0345,5'},
+    ])('formats the area-range range in $name', ({formats: chartFormats, range}) => {
+        const {container} = renderTooltip(
+            <DefaultTooltipContent
+                hovered={[
+                    {
+                        data: {x: 1, y0: 1234.5, y1: 2345.5},
+                        series: {type: 'area-range', id: 'range', name: 'Range'},
+                    },
+                ]}
+                valueFormat={{type: 'number'}}
+                formats={chartFormats}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+
+        expect(container.textContent).toContain(range);
+    });
+
+    test.each([
+        {name: 'the chart language', formats, count: '1,234'},
+        {name: 'Russian without it', formats: undefined, count: '1 234'},
+    ])('formats the scatter cluster count in $name', ({formats: chartFormats, count}) => {
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[cluster]}
+                formats={chartFormats}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+
+        expect(screen.getByText(count)).toBeDefined();
+    });
+
+    test('passes the scatter cluster count to rowRenderer as an integer in the chart language', () => {
+        const rowRenderer = jest.fn(({id}: ChartTooltipRowRendererArgs) => <tr key={id} />);
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[cluster]}
+                rowRenderer={rowRenderer}
+                valueFormat={{type: 'number', precision: 2}}
+                formats={formats}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+
+        expect(rowRenderer).toHaveBeenCalledWith(
+            expect.objectContaining({value: 1234, formattedValue: '1,234'}),
+        );
+    });
+
+    test('keeps the language of the point and cell formats over the chart language', () => {
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[
+                    {
+                        data: {
+                            name: 'Point',
+                            value: 1234.5,
+                            tooltip: {valueFormat: {type: 'number', lang: 'ru'}},
+                        },
+                        series: {type: 'funnel', id: 'funnel', name: 'Funnel'},
+                    },
+                    makeLineChunk('Line', 1234.5),
+                ]}
+                rows={[
+                    {
+                        cells: [
+                            {id: 'name', source: 'name'},
+                            {id: 'value', source: 'data.value'},
+                            {
+                                id: 'own',
+                                source: 'data.y',
+                                format: {type: 'number', lang: 'ru'},
+                            },
+                            {id: 'chart', source: 'data.y', format: {type: 'number'}},
+                        ],
+                    },
+                ]}
+                valueFormat={{type: 'number'}}
+                formats={formats}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+
+        expect(screen.getAllByRole('row').map((row) => row.textContent)).toEqual([
+            'Point1\u00a0234,5',
+            'Line1\u00a0234,51,234.5',
+        ]);
+    });
+
+    test('formats the totals in the chart language and passes it to custom aggregation', () => {
+        const hovered = [makeLineChunk('First', 1000), makeLineChunk('Second', 234.5)];
+        const aggregation = jest.fn((_args: ChartTooltipTotalsAggregationArgs) => 4321.5);
+        const {container, rerender} = renderTooltip(
+            <DefaultTooltipContent
+                hovered={hovered}
+                totals={{enabled: true, label: 'Total'}}
+                formats={formats}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+        expect(container.textContent).toContain('Total1,234.5');
+
+        rerender(
+            <ThemeProvider theme="light">
+                <DefaultTooltipContent
+                    hovered={hovered}
+                    totals={{enabled: true, label: 'Total', aggregation}}
+                    formats={formats}
+                    yAxis={{type: 'linear'}}
+                />
+            </ThemeProvider>,
+        );
+        expect(container.textContent).toContain('Total4,321.5');
+        expect(aggregation).toHaveBeenCalledWith(expect.objectContaining({formats}));
+    });
+
+    test('formats the header with its built-in number format in the chart language', () => {
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[{data: {x: 1234.5, y: 1}, series: {type: 'line', id: 'l', name: 'L'}}]}
+                headerFormat={{type: 'number'}}
+                formats={formats}
+                xAxis={{type: 'linear'}}
+                yAxis={{type: 'linear'}}
+            />,
+        );
+
+        expect(screen.getByText('1,234.5')).toBeDefined();
+    });
+});

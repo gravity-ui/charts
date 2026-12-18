@@ -9,10 +9,11 @@ import parse from 'html-react-parser';
 import {i18n} from '~core/i18n/tooltip';
 import type {PluginTooltipRowCell} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
-import {getFormattedValue} from '~core/utils/format';
+import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
 import {usePrevious} from '../../../hooks';
 import type {
+    ChartFormats,
     ChartTooltip,
     ChartXAxis,
     ChartYAxis,
@@ -60,6 +61,7 @@ interface Props {
     yAxis?: ChartYAxis;
     yAxes?: ChartYAxis[];
     hoveredValues?: HoveredValue[];
+    formats?: ChartFormats;
     qa?: string;
 }
 
@@ -75,8 +77,10 @@ export const DefaultTooltipContent = ({
     yAxis,
     yAxes,
     hoveredValues: preparedHoveredValues,
+    formats,
     qa,
 }: Props) => {
+    const numberFormat = formats?.number;
     const {t} = i18n.useTranslation();
     const [visibleRows, setVisibleRows] = React.useState<number | undefined>();
     const [maxContentRowsHeight, setMaxContentRowsHeight] = React.useState<number | undefined>();
@@ -88,6 +92,7 @@ export const DefaultTooltipContent = ({
         xAxis,
         yAxes: resolvedYAxes,
         headerFormat,
+        numberFormat,
     });
     const hoveredValues =
         preparedHoveredValues ?? getHoveredValues({hovered, xAxis, yAxes: resolvedYAxes});
@@ -115,6 +120,19 @@ export const DefaultTooltipContent = ({
             get(tooltipDataChunk, getSourcePath('data.' + cell.source)) ??
             get(tooltipDataChunk, getSourcePath('series.' + cell.source))
         );
+    };
+
+    // A value cell's own format wins over the row format. Custom row renderers apply this rule only
+    // to plugin rows; user `rows` keep the row format there.
+    const getTooltipRowCellFormat = ({
+        cell,
+        rowValueFormat,
+    }: {
+        cell: Pick<TooltipRowCellItem, 'id' | 'format'>;
+        rowValueFormat: ValueFormat | undefined;
+    }) => {
+        const cellFormat = resolveValueFormatLang(cell.format, numberFormat);
+        return cell.id === 'value' ? (cellFormat ?? rowValueFormat) : cellFormat;
     };
 
     const formattedHeadValue = measureValue?.formattedValue;
@@ -161,10 +179,13 @@ export const DefaultTooltipContent = ({
                 const active = closest && hovered.length > 1;
                 // All rows from the same chunk share the same stripe state for visual grouping.
                 const striped = (chunkIndex + 1) % 2 === 0;
-                const rowValueFormat =
+                const rowValueFormat = resolveValueFormatLang(
                     (get(seriesItem, 'data.tooltip.valueFormat') as ValueFormat | undefined) ??
-                    (get(series, 'tooltip.valueFormat') as ValueFormat | undefined) ??
-                    valueFormat;
+                        (get(series, 'tooltip.valueFormat') as ValueFormat | undefined) ??
+                        valueFormat ??
+                        (get(series, 'defaultTooltipValueFormat') as ValueFormat | undefined),
+                    numberFormat,
+                );
 
                 const plugin = series?.type ? getSeriesPlugin(series.type) : undefined;
                 const valueFormatContext =
@@ -201,6 +222,10 @@ export const DefaultTooltipContent = ({
                                 cell: rowCells.find((c) => c.id === 'color'),
                                 tooltipDataChunk: seriesItem,
                             }) ?? undefined;
+                        const valueCellFormat =
+                            valueCell && !rows
+                                ? getTooltipRowCellFormat({cell: valueCell, rowValueFormat})
+                                : rowValueFormat;
                         const result = rowRenderer({
                             id: key,
                             name,
@@ -210,11 +235,11 @@ export const DefaultTooltipContent = ({
                                 ? valueCell.formatValue({
                                       item: seriesItem,
                                       value,
-                                      format: rowValueFormat,
+                                      format: valueCellFormat,
                                   })
                                 : getFormattedValue({
                                       value,
-                                      format: rowValueFormat,
+                                      format: valueCellFormat,
                                       context: valueFormatContext,
                                   }),
                             striped,
@@ -240,8 +265,7 @@ export const DefaultTooltipContent = ({
                             return null;
                         }
 
-                        const cellFormat =
-                            cell.id === 'value' ? (cell.format ?? rowValueFormat) : cell.format;
+                        const cellFormat = getTooltipRowCellFormat({cell, rowValueFormat});
                         const cellFormattedValue = cell.formatValue
                             ? cell.formatValue({
                                   item: seriesItem,
@@ -307,11 +331,13 @@ export const DefaultTooltipContent = ({
                             xAxis,
                             yAxis,
                             yAxes: resolvedYAxes,
+                            formats,
                         })}
                         label={totals.label}
                         style={{marginRight: scrollBarWidth}}
                         values={hoveredValues}
                         valueFormat={totals.valueFormat ?? valueFormat}
+                        numberFormat={numberFormat}
                     />
                 </React.Fragment>
             )}

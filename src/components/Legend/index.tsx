@@ -11,10 +11,11 @@ import {i18n} from '~core/i18n/legend';
 import type {LegendTranslate} from '~core/i18n/legend';
 import {createGradientRect, getContinuesColorFn, getTextSizeFn, getUniqId} from '~core/utils';
 import {axisBottom} from '~core/utils/axis-generators';
+import {resolveNumberFormatLang} from '~core/utils/format';
 
 import type {LegendItem, OnLegendItemClick, PreparedLegend, PreparedSeries} from '../../hooks';
 import {compactNumberUnits, formatNumber} from '../../libs';
-import type {LegendConfig} from '../../types';
+import type {ChartNumberFormat, LegendConfig} from '../../types';
 import {block} from '../../utils';
 
 import {bindLegendNavigation} from './keyboard-navigation';
@@ -37,6 +38,7 @@ interface Props {
     onUpdate?: () => void;
     onReady?: (ready: boolean) => void;
     onError?: (error: unknown) => void;
+    numberFormat?: ChartNumberFormat;
 }
 
 const getLegendPosition = (args: {
@@ -175,6 +177,7 @@ export const Legend = (props: Props) => {
         onUpdate,
         onReady,
         onError,
+        numberFormat,
     } = props;
     const {t} = i18n.useTranslation();
     const ref = React.useRef<SVGGElement>(null);
@@ -484,6 +487,10 @@ export const Legend = (props: Props) => {
                 });
 
                 // ticks
+                const ticksNumberFormat = resolveNumberFormatLang(
+                    {units: compactNumberUnits},
+                    numberFormat,
+                );
                 const scale = scaleLinear(domain, [
                     0,
                     legend.resolvedWidth,
@@ -501,8 +508,7 @@ export const Legend = (props: Props) => {
                         labelsLineHeight: legend.ticks.labelsLineHeight,
                         maxTickCount: 4,
                         tickColor: '#fff',
-                        labelFormat: (value: number) =>
-                            formatNumber(value, {units: compactNumberUnits}),
+                        labelFormat: (value: number) => formatNumber(value, ticksNumberFormat),
                         labelsStyle: legend.ticks.style,
                     },
                 });
@@ -551,6 +557,7 @@ export const Legend = (props: Props) => {
         tooltipController,
         pageCount,
         t,
+        numberFormat,
     ]);
 
     React.useEffect(
