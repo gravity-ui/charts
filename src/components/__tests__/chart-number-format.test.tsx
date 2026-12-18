@@ -3,7 +3,7 @@
  */
 import React from 'react';
 
-import {screen, within} from '@testing-library/react';
+import {act, screen, waitFor, within} from '@testing-library/react';
 
 import * as axisGenerators from '../../core/utils/axis-generators/bottom';
 import {FORMAT_UNITS_BYTES} from '../../libs/format-number/presets';
@@ -16,8 +16,9 @@ import type {
     LineSeries,
 } from '../../types';
 import {Chart, ChartTooltipContent} from '../index';
+import type {ChartRef} from '../index';
 
-import {renderChart, timeout} from './utils';
+import {renderChart} from './utils';
 
 const EN_CHART: ChartOptions = {formats: {number: {lang: 'en'}}};
 
@@ -540,8 +541,10 @@ describe('Chart number format', () => {
                 const getLegendAxisCalls = () =>
                     axisBottom.mock.calls.filter(([args]) => args.domain.color === 'transparent')
                         .length;
+                const ref = React.createRef<ChartRef>();
                 renderChart(
                     <Chart
+                        ref={ref}
                         data={{
                             series: {
                                 data: [
@@ -569,9 +572,15 @@ describe('Chart number format', () => {
                 expect(await legend.findByText(TICKS[lang])).toBeDefined();
                 expect(legend.queryByText(TICKS[other])).toBeNull();
 
-                const legendAxisCalls = getLegendAxisCalls();
-                await timeout(100);
-                expect(getLegendAxisCalls()).toBe(legendAxisCalls);
+                // A reflow at the same size completes once the chart, legend included, is ready.
+                let ready = false;
+                act(() => {
+                    ref.current?.reflow({immediate: true}).then(() => {
+                        ready = true;
+                    });
+                });
+                await waitFor(() => expect(ready).toBe(true));
+                expect(getLegendAxisCalls()).toBe(1);
             },
         );
     });
