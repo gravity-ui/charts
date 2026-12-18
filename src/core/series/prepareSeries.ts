@@ -22,8 +22,6 @@ interface SeriesNumberFormats {
 /**
  * Returns the series with the chart's language filled into its `dataLabels.format` and
  * `tooltip.valueFormat` when they are number formats without `lang`.
- * Returns the same series when there is nothing to fill, otherwise a shallow copy in which only the
- * changed `dataLabels` and `tooltip` objects are copied; never mutates the series.
  */
 export function resolveSeriesNumberFormats<T extends SeriesNumberFormats>(
     series: T,

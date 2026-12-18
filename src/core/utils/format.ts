@@ -118,7 +118,6 @@ export function getFormattedValue<
 /**
  * Returns number format options with the chart's language filled in when they have no `lang`.
  * Without options, returns `{lang}` of the chart, so that a default number format uses it too.
- * Returns the same object when there is nothing to fill, otherwise a shallow copy; never mutates the options.
  */
 export function resolveNumberFormatLang(
     options: FormatNumberOptions | undefined,
@@ -136,7 +135,6 @@ export function resolveNumberFormatLang(
 /**
  * Returns a value format with the chart's language filled in when it is a number format without `lang`.
  * An absent format and formats of other types are returned as is.
- * Returns the same object when there is nothing to fill, otherwise a shallow copy; never mutates the format.
  */
 export function resolveValueFormatLang<T extends ValueFormat<MeaningfulAny> | undefined>(
     format: T,
