@@ -14,6 +14,7 @@ import {getActiveLegendItems, getAllLegendItems} from '~core/series/utils';
 import type {ShapesBySeriesType} from '~core/shapes/types';
 import {createIsOutsideBounds} from '~core/shapes/utils';
 import {
+    createLabelMeasurer,
     getEffectiveXRange,
     getOnlyVisibleSeries,
     getSortedSeriesData,
@@ -56,6 +57,7 @@ interface Props extends Omit<ChartInnerProps, 'chartApi'> {
     clipPathId: string;
     dispatcher: Dispatch<object>;
     htmlLayout: HTMLElement | null;
+    svgRef?: React.RefObject<SVGSVGElement | null>;
     plotNode: SVGGElement | null;
     updateRangeSliderState: (nextState?: RangeSliderState) => void;
     updateZoomState: (nextZoomState: Partial<ZoomState>) => void;
@@ -136,6 +138,7 @@ export function useChartInnerProps(props: Props) {
         dispatcher,
         height,
         htmlLayout,
+        svgRef,
         plotNode,
         rangeSliderState,
         width,
@@ -459,6 +462,7 @@ export function useChartInnerProps(props: Props) {
                 htmlLayout,
                 clipPathId,
                 isOutsideBounds: createIsOutsideBounds({boundsWidth, boundsHeight}),
+                getLabelMeasurer: (seriesType) => createLabelMeasurer(svgRef?.current, seriesType),
                 zoomState: effectiveZoomState,
                 getGradientReference,
             });
@@ -527,7 +531,7 @@ export function useChartInnerProps(props: Props) {
             controller.abort();
             currentRunRef.current++;
         };
-    }, [preparation, reportPreparationError]);
+    }, [preparation, reportPreparationError, svgRef]);
 
     // additional start
 

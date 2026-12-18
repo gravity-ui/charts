@@ -6,6 +6,7 @@ import get from 'es-toolkit/compat/get';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
+import type {PrepareShapeDataArgs} from '~core/series/plugin';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
 import {getBarBandContentSize, getBarLayout, getBarWidthBySeries} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isPointDataLabelEnabled} from '~core/utils';
@@ -138,6 +139,7 @@ export const prepareBarXData = async (args: {
     boundsWidth: number;
     split: PreparedSplit;
     isRangeSlider?: boolean;
+    getLabelMeasurer?: PrepareShapeDataArgs['getLabelMeasurer'];
 }): Promise<PreparedBarXData[]> => {
     const {
         series,
@@ -493,7 +495,7 @@ export const prepareBarXData = async (args: {
     }
 
     const xMax = Math.max(...xScale.range());
-    const measureLabel = createLabelMeasurer();
+    let measureLabel: ReturnType<typeof createLabelMeasurer> | undefined;
 
     for (let i = 0; i < result.length; i++) {
         const barData = result[i];
@@ -509,6 +511,7 @@ export const prepareBarXData = async (args: {
             (!isBarOutsideBounds || isZeroValue) &&
             isPointDataLabelEnabled({data: barData.data, series: barData.series})
         ) {
+            measureLabel ??= args.getLabelMeasurer?.(barData.series.type) ?? createLabelMeasurer();
             const currentPlot = split.plots[yAxis[barData.series.yAxis].plotIndex];
             const {svgLabel, htmlLabel} = await getLabelData(
                 barData,

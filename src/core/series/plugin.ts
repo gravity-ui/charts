@@ -22,6 +22,7 @@ import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
 import type {GradientGeometry} from '../utils/gradient-reference';
 import type {NearestCandidate, PrepareNearestDataArgs} from '../utils/nearest-point';
+import type {createLabelMeasurer} from '../utils/text';
 import type {GetTooltipDataFn} from '../utils/tooltip-helpers';
 import type {FilterSeriesDataArgs, SeriesDataSelection} from '../zoom/filter-data';
 import type {ZoomState} from '../zoom/types';
@@ -115,6 +116,7 @@ export interface PrepareShapeDataArgs<
     split?: PreparedSplit;
     isOutsideBounds?: (x: number, y: number) => boolean;
     isRangeSlider?: boolean;
+    getLabelMeasurer?: (seriesType: string) => ReturnType<typeof createLabelMeasurer>;
     /** Label layouts from layers prepared above this one, used for collision checks. */
     otherLayers?: ShapeLabels[];
     /**

@@ -6,6 +6,7 @@ import type {Dispatch} from 'd3-dispatch';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {getSeriesLayers} from '~core/series/layers';
+import type {PrepareShapeDataArgs} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
@@ -35,6 +36,7 @@ interface Args {
     yAxis: PreparedYAxis[];
     dispatcher?: Dispatch<object>;
     isOutsideBounds?: (x: number, y: number) => boolean;
+    getLabelMeasurer?: PrepareShapeDataArgs['getLabelMeasurer'];
     isRangeSlider?: boolean;
     xScale?: ChartScale;
     yScale?: (ChartScale | undefined)[];
@@ -170,6 +172,7 @@ export async function getShapes(args: Args) {
         dispatcher,
         htmlLayout,
         isOutsideBounds = IS_OUTSIDE_BOUNDS,
+        getLabelMeasurer,
         isRangeSlider,
         series,
         seriesOptions,
@@ -234,6 +237,7 @@ export async function getShapes(args: Args) {
             split,
             isOutsideBounds,
             isRangeSlider,
+            getLabelMeasurer,
             otherLayers: layers,
             allSeries: visibleSeries,
         });
