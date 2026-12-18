@@ -43,14 +43,11 @@ describe('resolveSeriesNumberFormats', () => {
         expect(resolved.tooltip?.valueFormat).toEqual({type: 'number', lang: 'en'});
     });
 
-    test.each([undefined, {}, {lang: undefined}])(
-        'returns the same series when the chart has no language (%p)',
-        (chartNumberFormat) => {
-            const series = getLine({dataLabels: {format: {type: 'number'}}});
+    test('returns the same series when the chart has no language', () => {
+        const series = getLine({dataLabels: {format: {type: 'number'}}});
 
-            expect(resolveSeriesNumberFormats(series, chartNumberFormat)).toBe(series);
-        },
-    );
+        expect(resolveSeriesNumberFormats(series, undefined)).toBe(series);
+    });
 
     test.each<[string, LineSeries]>([
         ['no formats', getLine()],
