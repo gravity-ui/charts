@@ -57,9 +57,9 @@ chart: {
 // 1234.5 → "1,234.5"
 ```
 
-The language sets the decimal and thousands separators and the language of [localized postfixes](#localized-postfixes). It applies to every number format of the chart without its own `lang`, including the built-in formats of axis tick labels, tooltip totals, and the continuous legend. Dates and the built-in texts of the chart do not follow it; see [Localization](./localization.md).
+The language sets the decimal and thousands separators and the language of [localized postfixes](#localized-postfixes), also in the built-in number formats of axis tick labels, tooltip totals, and the continuous legend. Dates and the built-in texts of the chart do not follow it; see [Localization](./localization.md).
 
-To format some values in another language, set `lang` in their number format. The language of a number is taken from the first of:
+The language of a number is taken from the first of:
 
 1. `lang` of the number format that applies to the value, such as `tooltip.valueFormat` or `yAxis.labels.numberFormat`;
 2. `chart.formats.number.lang`;
