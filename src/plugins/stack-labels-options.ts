@@ -4,7 +4,7 @@ import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import {chartDataError} from '~core/i18n/errors';
 import {resolveValueFormatLang} from '~core/utils/format';
 
-import {CHART_ERROR_CODE} from '../libs';
+import {CHART_ERROR_CODE, DEFAULT_LANG} from '../libs';
 import type {AreaSeries, BarXSeries, BarYSeries, ChartNumberFormat, ChartSeries} from '../types';
 
 import type {PointStackLabelsOptions, StackLabelsOptions} from './stack-labels-types';
@@ -101,6 +101,8 @@ export function validateStackLabelsOptions(args: {
 
     validateStackLabelsAggregation(options?.aggregation);
     validateStackLabelsMode(options?.mode);
+    // Formats without `lang` render in the chart language, else in format-number's default.
+    const renderedNumberFormat = {lang: chartNumberFormat?.lang ?? DEFAULT_LANG};
     const stacks = new Map<string, {name: string; options: StackLabelsOptions}>();
     for (const item of allSeries) {
         if (item.type !== series.type) {
@@ -112,7 +114,7 @@ export function validateStackLabelsOptions(args: {
         validateStackLabelsMode(stacked.stackLabels?.mode);
         stacked.data.forEach(validatePointStackLabels);
 
-        const resolved = resolveStackLabelsOptions(options, stacked, chartNumberFormat)?.options;
+        const resolved = resolveStackLabelsOptions(options, stacked, renderedNumberFormat)?.options;
         if (!resolved) {
             continue;
         }

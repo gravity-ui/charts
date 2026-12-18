@@ -47,22 +47,28 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         expect(JSON.stringify(data)).toBe(original);
     });
 
-    test('compares number formats in the language they are rendered in', () => {
-        const {series, data} = config({format: {type: 'number'}});
-        data.formats = {number: {lang: 'en'}};
-        series[1].stackLabels = {format: {type: 'number', lang: 'en'}};
-        expect(() => validateData(data)).not.toThrow();
+    test.each<{name: string; formats?: ChartData['formats']; lang: string; other: string}>([
+        {name: 'the default language', formats: undefined, lang: 'ru', other: 'en'},
+        {name: 'the chart language', formats: {number: {lang: 'en'}}, lang: 'en', other: 'ru'},
+    ])(
+        'compares number formats in the language they are rendered in: $name',
+        ({formats, lang, other}) => {
+            const {series, data} = config({format: {type: 'number'}});
+            data.formats = formats;
+            series[1].stackLabels = {format: {type: 'number', lang}};
+            expect(() => validateData(data)).not.toThrow();
 
-        for (const format of [
-            {type: 'number', lang: 'ru'},
-            {type: 'number', lang: 'en', precision: 2},
-        ] as const) {
-            series[1].stackLabels = {format};
-            expect(() => validateData(data)).toThrow(
-                expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
-            );
-        }
-    });
+            for (const format of [
+                {type: 'number', lang: other},
+                {type: 'number', lang, precision: 2},
+            ] as const) {
+                series[1].stackLabels = {format};
+                expect(() => validateData(data)).toThrow(
+                    expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+                );
+            }
+        },
+    );
 
     test('validates series-only settings, including initially hidden series', () => {
         const {series, data} = config({enabled: false});
