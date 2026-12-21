@@ -2,7 +2,7 @@
 import React from 'react';
 
 import {ThemeProvider} from '@gravity-ui/uikit';
-import {render} from '@testing-library/react';
+import {render, screen} from '@testing-library/react';
 
 import type {
     ChartTooltipRowRendererArgs,
@@ -81,4 +81,38 @@ it('keeps interval row values separate from the total duration', () => {
     );
     expect(rowRenderer.mock.calls.map(([args]) => args.value)).toEqual(['0 — 10', '4 — 6']);
     expect(totalFormatter).toHaveBeenCalledWith({value: 12});
+});
+
+it('gives a chart-level custom value format the interval once', () => {
+    const formatter = jest.fn(({value}) => `[${value}]`);
+    render(
+        <ThemeProvider theme="light">
+            <DefaultTooltipContent
+                hovered={[makeChunk({x0: 10, x1: 20, y: 0})]}
+                valueFormat={{type: 'custom', formatter}}
+            />
+        </ThemeProvider>,
+    );
+    expect(formatter.mock.calls).toEqual([[{value: '10 — 20'}]]);
+    expect(screen.getByText('[10 — 20]')).toBeTruthy();
+});
+
+it('gives a series custom value format each end and then the interval', () => {
+    const formatter = jest.fn(({value}) => `[${value}]`);
+    const chunk: TooltipDataChunkXRange = {
+        data: {x0: 10, x1: 20, y: 0},
+        series: {
+            type: 'x-range',
+            name: 'Interval',
+            data: [],
+            tooltip: {valueFormat: {type: 'custom', formatter}},
+        },
+    };
+    render(
+        <ThemeProvider theme="light">
+            <DefaultTooltipContent hovered={[chunk]} />
+        </ThemeProvider>,
+    );
+    expect(formatter.mock.calls.map(([args]) => args.value)).toEqual([10, 20, '[10] — [20]']);
+    expect(screen.getByText('[[10] — [20]]')).toBeTruthy();
 });

@@ -152,7 +152,12 @@ export const xRangePlugin = defineSeriesPlugin<{
                                     : undefined;
                             return formatXRange(data, series.tooltip?.valueFormat ?? defaultFormat);
                         },
-                        formatValue: ({item, format}) => formatXRange(item.data, format),
+                        // Number and date formats format each end. A custom formatter gets
+                        // the range from `source` once, as custom formats of other series do.
+                        formatValue: ({item, value, format}) =>
+                            format?.type === 'custom'
+                                ? getFormattedValue({value: String(value), format})
+                                : formatXRange(item.data, format),
                         align: 'end',
                     },
                 ],
