@@ -346,6 +346,20 @@ describe('DefaultTooltipContent — plugin aggregate values', () => {
         expect(aggregation).toHaveBeenCalledWith(expect.objectContaining({valueFormat}));
     });
 
+    test('leaves valueFormat out of custom aggregation args without a chart-level one', () => {
+        const aggregation = jest.fn((_args: ChartTooltipTotalsAggregationArgs) => 30);
+
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[makeLineChunk('First', 10), makeLineChunk('Second', 20)]}
+                totals={{enabled: true, aggregation, valueFormat: {type: 'number', precision: 1}}}
+            />,
+        );
+
+        expect(aggregation).toHaveBeenCalled();
+        expect(aggregation.mock.calls[0][0]).not.toHaveProperty('valueFormat');
+    });
+
     test.each([7, 0, undefined])('passes Sankey link value %s to the row renderer', (value) => {
         const chunk: TooltipDataChunkSankey = {
             series: {type: 'sankey', name: 'Flow', data: []},

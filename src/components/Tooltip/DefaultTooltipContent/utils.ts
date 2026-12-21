@@ -124,7 +124,16 @@ export function getPreparedAggregation(args: {
     }
 
     if (typeof aggregation === 'function') {
-        return () => aggregation({hovered, xAxis, yAxis, yAxes, valueFormat, formats});
+        // No `valueFormat` key without a value, as in the renderer args.
+        return () =>
+            aggregation({
+                hovered,
+                xAxis,
+                yAxis,
+                yAxes,
+                ...(valueFormat === undefined ? {} : {valueFormat}),
+                formats,
+            });
     }
 
     return 'sum';

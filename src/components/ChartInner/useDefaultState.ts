@@ -127,7 +127,7 @@ export function useDefaultState(props: Props) {
                     hoveredPlotLines: plotLines,
                     hoveredPlotShapes: plotShapes,
                     formats,
-                    valueFormat,
+                    ...(valueFormat === undefined ? {} : {valueFormat}),
                 } satisfies ChartTooltipRendererArgs,
                 syntheticEvent,
             );

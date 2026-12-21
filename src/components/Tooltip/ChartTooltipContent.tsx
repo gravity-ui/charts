@@ -75,7 +75,8 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
     const firstYAxis = yAxis ?? yAxes?.[0];
     const customTooltip = renderer?.({
         headerFormat,
-        valueFormat,
+        // No key without a value: spread args must not unset a `valueFormat` prop set before them.
+        ...(valueFormat === undefined ? {} : {valueFormat}),
         hovered,
         hoveredPlotBands,
         hoveredPlotLines,

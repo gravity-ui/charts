@@ -542,6 +542,30 @@ describe('Chart number format', () => {
             }
         });
 
+        test('leaves valueFormat out of the renderer args and pointermove payloads of a chart without one', async () => {
+            // A value format set before the spread args stays in effect.
+            const renderer = jest.fn((args: ChartTooltipRendererArgs) => (
+                <ChartTooltipContent valueFormat={{type: 'number', precision: 3}} {...args} />
+            ));
+            const pointermove = jest.fn();
+            renderChart(
+                <Chart
+                    data={getTooltipData({
+                        chart: {events: {pointermove}},
+                        tooltip: {valueFormat: undefined, renderer},
+                    })}
+                />,
+            );
+
+            const [row] = within(await screen.findByRole('table')).getAllByRole('row');
+            expect(within(row).getByText('1 234,500')).toBeDefined();
+            const payloads = pointermove.mock.calls.map(([payload]) => payload).filter(Boolean);
+            expect(payloads).toHaveLength(2);
+            for (const args of [...renderer.mock.calls.map(([arg]) => arg), ...payloads]) {
+                expect(args).not.toHaveProperty('valueFormat');
+            }
+        });
+
         test('formats the tooltips of two charts in their own languages', async () => {
             renderChart(<Chart data={getTooltipData({formats: EN_FORMATS})} />);
             renderChart(<Chart data={getTooltipData({})} />);

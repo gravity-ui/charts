@@ -131,7 +131,7 @@ export function useChartInnerHandlers(props: Props) {
                     hoveredPlotLines: plotLines,
                     hoveredPlotBands: plotBands,
                     formats,
-                    valueFormat,
+                    ...(valueFormat === undefined ? {} : {valueFormat}),
                 } satisfies ChartTooltipRendererArgs,
                 event,
             );
@@ -272,7 +272,7 @@ export function useChartInnerHandlers(props: Props) {
                     hoveredPlotLines: plotLines,
                     hoveredPlotShapes: plotShapes,
                     formats,
-                    valueFormat,
+                    ...(valueFormat === undefined ? {} : {valueFormat}),
                 } satisfies ChartTooltipRendererArgs,
                 event,
             );
