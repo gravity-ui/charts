@@ -13,10 +13,12 @@ import type {PreparedTooltip} from '../../../hooks/types';
 import {useTooltip} from '../../../hooks/useTooltip';
 import type {
     ChartTooltipRendererArgs,
+    ChartTooltipRowRendererArgs,
     ChartYAxis,
     TooltipDataChunk,
     TooltipDataChunkLine,
     WaterfallSeries,
+    XRangeSeries,
 } from '../../../types';
 import {ChartTooltipContent, TooltipContent} from '../ChartTooltipContent';
 
@@ -297,4 +299,53 @@ it('formats both ends of unprepared x-range and area-range chunks in the given c
         </ThemeProvider>,
     );
     expect(screen.getAllByText('1,234.5 — 2,345.5')).toHaveLength(2);
+});
+
+it('gives row renderers the value of an unprepared x-range chunk in the given chart language', () => {
+    const series: XRangeSeries = {
+        type: 'x-range',
+        name: 'Interval',
+        data: [],
+        tooltip: {valueFormat: {type: 'number'}},
+    };
+    const rowRenderer = jest.fn(({id}: ChartTooltipRowRendererArgs) => <tr key={id} />);
+    render(
+        <ThemeProvider theme="light">
+            <ChartTooltipContent
+                hovered={[{data: {x0: 1234.5, x1: 2345.5, y: 0}, series}]}
+                formats={{number: {lang: 'en'}}}
+                rowRenderer={rowRenderer}
+            />
+        </ThemeProvider>,
+    );
+    expect(rowRenderer).toHaveBeenCalledWith(
+        expect.objectContaining({value: '1,234.5 — 2,345.5', formattedValue: '1,234.5 — 2,345.5'}),
+    );
+    expect(series.tooltip).toEqual({valueFormat: {type: 'number'}});
+});
+
+it('keeps the chunks when their series formats need no chart language', () => {
+    const hovered: TooltipDataChunk[] = [
+        makeChunk('Primary', 1, 0),
+        {
+            data: {x0: 1, x1: 2, y: 0},
+            series: {
+                type: 'x-range',
+                name: 'Interval',
+                data: [],
+                tooltip: {valueFormat: {type: 'number', lang: 'en'}},
+            },
+        },
+    ];
+    const renderer = jest.fn((_args: ChartTooltipRendererArgs) => null);
+    render(
+        <ThemeProvider theme="light">
+            <ChartTooltipContent
+                hovered={hovered}
+                formats={{number: {lang: 'en'}}}
+                renderer={renderer}
+            />
+        </ThemeProvider>,
+    );
+    expect(renderer.mock.calls[0][0].hovered).toBe(hovered);
 });
