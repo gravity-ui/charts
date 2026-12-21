@@ -417,7 +417,7 @@ export async function placeLineDataLabels(args: {
     segments: PlacementSegment[];
     series: PreparedLineSeries;
 }): Promise<{htmlLabels: HtmlItem[]; svgLabels: LabelData[]}> {
-    const {bounds, isOutsideBounds, obstacles, points, segments, series} = args;
+    const {bounds, isOutsideBounds, obstacles, points, segments, series, measureLabel} = args;
     const htmlLabels: HtmlItem[] = [];
     const svgLabels: LabelData[] = [];
 
@@ -425,7 +425,6 @@ export async function placeLineDataLabels(args: {
     const positions = getPlacementPositions(series.dataLabels.placement);
     const needChecks = needsPlacementChecks(series);
 
-    const {measureLabel} = args;
     const normal = series.marker.states.normal;
     const markerBounds =
         series.dataLabels.anchor === 'marker-edge'

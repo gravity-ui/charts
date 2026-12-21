@@ -402,8 +402,21 @@ interface TextMeasurement {
     inkBounds?: {x: number; width: number};
 }
 
-// Preserve the existing fallback for text outside the series label layout.
-function getDefaultFont(style?: BaseTextStyle) {
+interface TextSizeOptions {
+    style?: BaseTextStyle;
+    decodeEntities?: boolean;
+    resolveFont?: FontResolver;
+    scope?: SvgTextScope;
+}
+
+function createCanvasFontGetter({style, resolveFont, scope}: TextSizeOptions) {
+    if (resolveFont) {
+        const {fontWeight, fontSize, fontFamily} = resolveFont(style, scope);
+        const font = `${fontWeight} ${fontSize} ${fontFamily}`;
+        return () => font;
+    }
+
+    // Consumers outside the SVG label layout still read CSS variables at measurement time.
     const element = document.getElementsByClassName(b())[0] ?? document.body;
     const computedStyle = window.getComputedStyle(element, null);
     const defaultFontFamily = computedStyle.getPropertyValue('font-family');
@@ -418,35 +431,27 @@ function getDefaultFont(style?: BaseTextStyle) {
         return value;
     };
 
-    return {
-        fontFamily: defaultFontFamily,
-        fontWeight: style?.fontWeight ? resolveCSSVar(String(style.fontWeight)) : defaultFontWeight,
-        fontSize: style?.fontSize ? resolveCSSVar(style.fontSize) : defaultFontSize,
+    return () => {
+        const fontWeight = style?.fontWeight
+            ? resolveCSSVar(String(style.fontWeight))
+            : defaultFontWeight;
+        const fontSize = style?.fontSize ? resolveCSSVar(style.fontSize) : defaultFontSize;
+        return `${fontWeight} ${fontSize} ${defaultFontFamily}`;
     };
 }
 
-interface TextSizeOptions {
-    style?: BaseTextStyle;
-    decodeEntities?: boolean;
-    resolveFont?: FontResolver;
-    scope?: SvgTextScope;
-}
-
 let measureCanvas: HTMLCanvasElement | null = null;
-function getCanvasTextSize({style, decodeEntities = true, resolveFont, scope}: TextSizeOptions) {
+function getCanvasTextSize(options: TextSizeOptions) {
+    const {decodeEntities = true} = options;
     const canvas = measureCanvas || (measureCanvas = document.createElement('canvas'));
     const context = canvas.getContext('2d');
     if (!context) {
         throw new Error("Couldn't get canvas context");
     }
 
-    const {fontWeight, fontSize, fontFamily} = resolveFont
-        ? resolveFont(style, scope)
-        : getDefaultFont(style);
-    const canvasFont = `${fontWeight} ${fontSize} ${fontFamily}`;
-
+    const getFont = createCanvasFontGetter(options);
     return (str: string): TextMeasurement => {
-        context.font = canvasFont;
+        context.font = getFont();
         const textMetric = context.measureText(decodeEntities ? unescapeHtml(str) : str);
 
         // we calculate hanging based on an approximate algorithm from chromium
@@ -466,7 +471,7 @@ function getCanvasTextSize({style, decodeEntities = true, resolveFont, scope}: T
 }
 
 export function getTextSizeFn(args: TextSizeOptions) {
-    let measure: ReturnType<typeof getCanvasTextSize> | undefined;
+    let measure = args.resolveFont ? undefined : getCanvasTextSize(args);
     return async (text: string) => {
         measure ??= getCanvasTextSize(args);
         await document.fonts.ready;

@@ -10,14 +10,18 @@ interface ResolvedFont {
 }
 
 export interface SvgTextScope {
-    groups?: string[];
+    /** SVG ancestor classes, outermost first. A null entry represents a plain <g>. */
+    groups?: readonly (string | null)[];
     textClass?: string;
 }
 
 export type FontResolver = (style?: BaseTextStyle, scope?: SvgTextScope) => ResolvedFont;
 
 /** Cache computed font properties for one layout pass. The real text may not be mounted yet. */
-export function createFontResolver(root: SVGElement, parentGroups: string[] = []): FontResolver {
+export function createFontResolver(
+    root: SVGElement,
+    parentGroups: readonly string[] = [],
+): FontResolver {
     const fonts = new Map<string, ResolvedFont>();
 
     return (style, {groups = [], textClass = ''} = {}) => {
@@ -34,7 +38,7 @@ export function createFontResolver(root: SVGElement, parentGroups: string[] = []
         let probe: SVGElement = text;
         for (const className of [...parentGroups, ...groups].reverse()) {
             const group = doc.createElementNS(SVG_NS, 'g');
-            group.setAttribute('class', className);
+            if (className !== null) group.setAttribute('class', className);
             group.appendChild(probe);
             probe = group;
         }
@@ -52,15 +56,15 @@ export function createFontResolver(root: SVGElement, parentGroups: string[] = []
 }
 
 /** Mirror the label group in SeriesShapes and the text classes in renderDataLabels. */
-export function getSeriesFontResolver(
+export function createSeriesLabelFontResolver(
     resolveFont: FontResolver | undefined,
-    type: string,
+    seriesType: string,
 ): FontResolver | undefined {
     if (!resolveFont) return undefined;
-    const series = block(type);
-    return (style, {groups = [], textClass = series('label')} = {}) =>
+    const seriesClass = block(seriesType);
+    return (style, {groups = [], textClass = seriesClass('label')} = {}) =>
         resolveFont(style, {
-            groups: [series('labels'), ...groups],
+            groups: [seriesClass('labels'), ...groups],
             textClass: getSeriesLabelClassName(textClass),
         });
 }

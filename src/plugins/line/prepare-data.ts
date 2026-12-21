@@ -58,7 +58,7 @@ function buildSegmentGetter(
 
 // getShapes shares one visible series list across layers for a single preparation.
 // Line can place preceding layers' labels again, so reuse sizes only within that pass.
-const labelMeasurers = new WeakMap<
+const labelMeasurersByPass = new WeakMap<
     readonly PreparedSeries[],
     ReturnType<typeof createLabelMeasurer>
 >();
@@ -310,10 +310,10 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
             }
         }
 
-        let measureLabel = allSeries && labelMeasurers.get(allSeries);
+        let measureLabel = allSeries && labelMeasurersByPass.get(allSeries);
         if (!measureLabel) {
             measureLabel = createLabelMeasurer(args.resolveFont);
-            if (allSeries) labelMeasurers.set(allSeries, measureLabel);
+            if (allSeries) labelMeasurersByPass.set(allSeries, measureLabel);
         }
         const pendingOwn = new Set(labeled.map((d) => d.series.id));
         for (const {points, series: s} of toPlace) {

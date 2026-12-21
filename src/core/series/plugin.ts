@@ -122,6 +122,7 @@ export interface PrepareShapeDataArgs<
     /** Y scales are split-local: add plots[yAxis[index].plotIndex].top once for main-plot coordinates. */
     split?: PreparedSplit;
     isOutsideBounds?: (x: number, y: number) => boolean;
+    /** Resolves SVG fonts in this layer's label group, including any nested groups supplied by the plugin. */
     resolveFont?: FontResolver;
     isRangeSlider?: boolean;
     /** Label layouts from layers prepared above this one, used for collision checks. */

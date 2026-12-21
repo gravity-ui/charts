@@ -11,7 +11,7 @@ import type {PreparedSeries, PreparedSeriesOptions} from '../series/types';
 import type {ChartMargin} from '../types';
 import {getOnlyVisibleSeries} from '../utils';
 import {getTicksCountByPixelInterval, shouldSyncAxisWithPrimary} from '../utils/axis/common';
-import {getSeriesFontResolver} from '../utils/font';
+import {createSeriesLabelFontResolver} from '../utils/font';
 import type {FontResolver} from '../utils/font';
 import {calculateNumericProperty} from '../utils/math';
 
@@ -364,7 +364,7 @@ export function applyAxisPadding(
     for (const [type, items] of group(measuredSeries, (s) => s.type)) {
         const contribution = getSeriesPlugin(type).measureBounds?.({
             ...args,
-            resolveFont: getSeriesFontResolver(args.resolveFont, type),
+            resolveFont: createSeriesLabelFontResolver(args.resolveFont, type),
             series: items,
             expandableAxes,
         });

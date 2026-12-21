@@ -13,7 +13,7 @@ import type {ShapeLabels, ShapesBySeriesType} from '~core/shapes/types';
 import {getClipPathIdByBounds} from '~core/shapes/utils';
 import type {ChartNumberFormat} from '~core/types';
 import {getOnlyVisibleSeries} from '~core/utils';
-import {getSeriesFontResolver} from '~core/utils/font';
+import {createSeriesLabelFontResolver} from '~core/utils/font';
 import type {FontResolver} from '~core/utils/font';
 import {hasGradient} from '~core/utils/gradient';
 import {captureGradient} from '~core/utils/gradient-reference';
@@ -229,7 +229,7 @@ export async function getShapes(args: Args) {
         const plugin = getSeriesPlugin(seriesType);
 
         const {renderData, svgLabels, gradientGeometry} = await plugin.layers.prepareData({
-            resolveFont: getSeriesFontResolver(args.resolveFont, seriesType),
+            resolveFont: createSeriesLabelFontResolver(args.resolveFont, seriesType),
             series: chartSeries,
             boundsWidth,
             boundsHeight,

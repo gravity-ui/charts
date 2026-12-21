@@ -147,7 +147,11 @@ export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]>
                 const {style} = dataLabels;
                 const getTextSize = dataLabels.html
                     ? undefined
-                    : getTextSizeFn({style, resolveFont: args.resolveFont});
+                    : getTextSizeFn({
+                          style,
+                          resolveFont: args.resolveFont,
+                          scope: {groups: [null]},
+                      });
                 data.labels = await Promise.all(
                     categories.map(async (category, index) => {
                         const text = getFormattedValue({

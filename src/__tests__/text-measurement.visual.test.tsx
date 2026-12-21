@@ -14,7 +14,7 @@ const frame = {
     yAxis: [{visible: false, min: 0, max: 100}],
 };
 
-function stacked(fontSize: string): ChartData {
+function getStackedBarData(fontSize: string): ChartData {
     const bars = [50, 20].map(
         (y): BarXSeries => ({
             type: 'bar-x',
@@ -37,7 +37,7 @@ test('segment and total labels use the font of their own chart', async ({mount, 
             .large .gcharts-stack-labels__label { --size: 1em }
         `,
     });
-    const data = stacked('var(--size)');
+    const data = getStackedBarData('var(--size)');
     const styles = {height: 200, fontSize: '32px'};
     const component = await mount(
         <div>
@@ -125,4 +125,46 @@ test('Line remeasures labels after resizing with unchanged data and no legend', 
         })
         .toBeCloseTo(250, 0);
     expect((await getLocatorBoundingBox(label)).width).toBeGreaterThan(before.width * 1.9);
+});
+
+test('Pie and Radar inherit the font size of the nested SVG group', async ({mount, page}) => {
+    await page.addStyleTag({
+        content: '.gcharts-pie__labels > g, .gcharts-radar__labels > g { font-size: 24px }',
+    });
+    const data = (type: 'pie' | 'radar', fontSize: string): ChartData => {
+        const dataLabels = {enabled: true, style: {fontSize}};
+        const points = ['A', 'B', 'C'].map((name, i) => ({name, value: i + 1}));
+        const categories = points.map(({name}) => ({key: name}));
+        return {
+            legend: {enabled: false},
+            series: {
+                data: [
+                    type === 'pie'
+                        ? {type, data: points, dataLabels}
+                        : {type, data: points, categories, dataLabels},
+                ],
+            },
+        };
+    };
+    const component = await mount(
+        <div>
+            <ChartTestStory data={data('pie', '24px')} />
+            <ChartTestStory data={data('pie', '1em')} />
+            <ChartTestStory data={data('radar', '24px')} />
+            <ChartTestStory data={data('radar', '1em')} />
+        </div>,
+    );
+    for (const type of ['pie', 'radar']) {
+        const groups = component.locator(`.gcharts-${type}__labels`);
+        await expect(groups.locator('text')).toHaveCount(6);
+        const [pixels, relative] = await groups.evaluateAll((elements) =>
+            elements.map((group) =>
+                Array.from(group.querySelectorAll('text'), (label) => {
+                    const {x, y} = label.getBBox();
+                    return {x, y};
+                }),
+            ),
+        );
+        expect(relative).toEqual(pixels);
+    }
 });

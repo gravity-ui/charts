@@ -168,6 +168,7 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
 
         const getTextSize = getTextSizeFn({
             resolveFont: args.resolveFont,
+            scope: {groups: [null]},
             style: dataLabelsStyle,
         });
         const acc: Record<string, Partial<PieLabelData>> = {};
