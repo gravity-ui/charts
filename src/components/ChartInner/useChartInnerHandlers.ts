@@ -14,7 +14,13 @@ import {throttle} from '~core/utils/throttle';
 
 import type {PreparedXAxis, PreparedYAxis} from '../../hooks';
 import type {useHoverResetKey} from '../../hooks/useHoverResetKey';
-import type {ChartTooltipRendererArgs, ChartYAxis, PointPosition} from '../../types';
+import type {
+    ChartFormats,
+    ChartTooltip,
+    ChartTooltipRendererArgs,
+    ChartYAxis,
+    PointPosition,
+} from '../../types';
 
 import type {useChartInnerState} from './useChartInnerState';
 
@@ -40,6 +46,8 @@ interface Props {
     xScale?: ChartScale;
     yScale?: (ChartScale | undefined)[];
     tooltipThrottle: number;
+    formats?: ChartFormats;
+    valueFormat?: ChartTooltip['valueFormat'];
 }
 
 export function useChartInnerHandlers(props: Props) {
@@ -63,6 +71,8 @@ export function useChartInnerHandlers(props: Props) {
         yScale,
         tooltipThrottle,
         resetKey,
+        formats,
+        valueFormat,
     } = props;
 
     // Strict on purpose, unlike `createIsOutsideBounds`: these are pointer
@@ -120,6 +130,8 @@ export function useChartInnerHandlers(props: Props) {
                     yAxis: yAxis[0] as ChartYAxis,
                     hoveredPlotLines: plotLines,
                     hoveredPlotBands: plotBands,
+                    formats,
+                    ...(valueFormat === undefined ? {} : {valueFormat}),
                 } satisfies ChartTooltipRendererArgs,
                 event,
             );
@@ -138,6 +150,8 @@ export function useChartInnerHandlers(props: Props) {
             yAxis,
             xScale,
             yScale,
+            formats,
+            valueFormat,
         ],
     );
 
@@ -257,6 +271,8 @@ export function useChartInnerHandlers(props: Props) {
                     hoveredPlotBands: plotBands,
                     hoveredPlotLines: plotLines,
                     hoveredPlotShapes: plotShapes,
+                    formats,
+                    ...(valueFormat === undefined ? {} : {valueFormat}),
                 } satisfies ChartTooltipRendererArgs,
                 event,
             );

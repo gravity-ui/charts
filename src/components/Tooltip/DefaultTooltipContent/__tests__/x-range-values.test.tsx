@@ -2,8 +2,9 @@
 import React from 'react';
 
 import {ThemeProvider} from '@gravity-ui/uikit';
-import {render} from '@testing-library/react';
+import {render, screen} from '@testing-library/react';
 
+import * as formatNumberModule from '../../../../libs/format-number';
 import type {
     ChartTooltipRowRendererArgs,
     TooltipDataChunkXRange,
@@ -15,6 +16,10 @@ import {getBuiltInAggregatedValue, getHoveredValues, getPreparedHovered} from '.
 function makeChunk(data: XRangeSeriesData, name = 'Interval'): TooltipDataChunkXRange {
     return {data, series: {type: 'x-range', name, data: []}};
 }
+
+afterEach(() => {
+    jest.restoreAllMocks();
+});
 
 it.each([
     [{x0: 5, x1: 15, y: 100}, 10],
@@ -81,4 +86,81 @@ it('keeps interval row values separate from the total duration', () => {
     );
     expect(rowRenderer.mock.calls.map(([args]) => args.value)).toEqual(['0 — 10', '4 — 6']);
     expect(totalFormatter).toHaveBeenCalledWith({value: 12});
+});
+
+it('gives a chart-level custom value format the interval once', () => {
+    const formatter = jest.fn(({value}) => `[${value}]`);
+    render(
+        <ThemeProvider theme="light">
+            <DefaultTooltipContent
+                hovered={[makeChunk({x0: 10, x1: 20, y: 0})]}
+                valueFormat={{type: 'custom', formatter}}
+            />
+        </ThemeProvider>,
+    );
+    expect(formatter.mock.calls).toEqual([[{value: '10 — 20'}]]);
+    expect(screen.getByText('[10 — 20]')).toBeTruthy();
+});
+
+it('gives a series custom value format each end and then the interval', () => {
+    const formatter = jest.fn(({value}) => `[${value}]`);
+    const chunk: TooltipDataChunkXRange = {
+        data: {x0: 10, x1: 20, y: 0},
+        series: {
+            type: 'x-range',
+            name: 'Interval',
+            data: [],
+            tooltip: {valueFormat: {type: 'custom', formatter}},
+        },
+    };
+    render(
+        <ThemeProvider theme="light">
+            <DefaultTooltipContent hovered={[chunk]} />
+        </ThemeProvider>,
+    );
+    expect(formatter.mock.calls.map(([args]) => args.value)).toEqual([10, 20, '[10] — [20]']);
+    expect(screen.getByText('[[10] — [20]]')).toBeTruthy();
+});
+
+it.each([
+    {name: 'its cells', rowRenderer: undefined},
+    {
+        name: 'a custom row renderer',
+        rowRenderer: ({id, formattedValue}: ChartTooltipRowRendererArgs) => (
+            <tr key={id}>
+                <td>{formattedValue}</td>
+            </tr>
+        ),
+    },
+])('formats a number range once for $name', ({rowRenderer}) => {
+    const formatNumber = jest.spyOn(formatNumberModule, 'formatNumber');
+    const chunk: TooltipDataChunkXRange = {
+        data: {x0: 1234.5, x1: 2345.5, y: 0},
+        series: {
+            type: 'x-range',
+            name: 'Interval',
+            data: [],
+            tooltip: {valueFormat: {type: 'number'}},
+        },
+    };
+    render(
+        <ThemeProvider theme="light">
+            <DefaultTooltipContent hovered={[chunk]} rowRenderer={rowRenderer} />
+        </ThemeProvider>,
+    );
+    // One call for each end, made by the value cell `source`.
+    expect(formatNumber).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('1 234,5 — 2 345,5')).toBeTruthy();
+});
+
+it('formats both ends with a chart-level value format the source did not use', () => {
+    render(
+        <ThemeProvider theme="light">
+            <DefaultTooltipContent
+                hovered={[makeChunk({x0: 1234.5, x1: 2345.5, y: 0})]}
+                valueFormat={{type: 'number', precision: 2}}
+            />
+        </ThemeProvider>,
+    );
+    expect(screen.getByText('1 234,50 — 2 345,50')).toBeTruthy();
 });

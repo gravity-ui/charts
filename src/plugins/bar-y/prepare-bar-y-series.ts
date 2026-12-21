@@ -100,12 +100,8 @@ export function prepareBarYSeries(args: PrepareSeriesArgs<BarYSeries, BarYPlugin
                 series.borderColor ??
                 seriesOptions?.['bar-y']?.borderColor ??
                 'var(--gcharts-shape-border-color)',
-            tooltip: {
-                ...series.tooltip,
-                valueFormat:
-                    series.tooltip?.valueFormat ??
-                    getDefaultValueFormat({axis: xAxis ?? undefined}),
-            },
+            tooltip: {...series.tooltip},
+            defaultTooltipValueFormat: getDefaultValueFormat({axis: xAxis ?? undefined}),
             custom: series.custom,
         };
     });

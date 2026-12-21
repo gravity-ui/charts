@@ -9,6 +9,7 @@ import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {filterPoints} from '~core/zoom/filter-data';
 
+import type {ValueFormat} from '../../types';
 import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
 import {xRangeDefaults} from './defaults';
@@ -59,6 +60,20 @@ function renderShapes({
 
 function getXRangeWidth(data: XRangeSeriesData) {
     return Math.abs(Number(data.x1) - Number(data.x0));
+}
+
+function formatXRange(data: XRangeSeriesData, format: ValueFormat | undefined) {
+    const x0 = getFormattedValue({value: data.x0, format}) ?? data.x0;
+    const x1 = getFormattedValue({value: data.x1, format}) ?? data.x1;
+    return `${x0} — ${x1}`;
+}
+
+// The format the value cell `source` gives the range in.
+function getSourceValueFormat(series: XRangeSeries | PreparedXRangeSeries) {
+    // Unprepared series of the public `ChartTooltipContent` have no inferred format.
+    const defaultFormat =
+        'defaultTooltipValueFormat' in series ? series.defaultTooltipValueFormat : undefined;
+    return series.tooltip?.valueFormat ?? defaultFormat;
 }
 
 export const xRangePlugin = defineSeriesPlugin<{
@@ -134,12 +149,21 @@ export const xRangePlugin = defineSeriesPlugin<{
                     {id: 'name', source: 'name', align: 'start'},
                     {
                         id: 'value',
-                        source: ({item}) => {
-                            const {data, series} = item;
-                            const format = series.tooltip?.valueFormat;
-                            const x0 = getFormattedValue({value: data.x0, format}) ?? data.x0;
-                            const x1 = getFormattedValue({value: data.x1, format}) ?? data.x1;
-                            return `${x0} — ${x1}`;
+                        // The `value` of custom row renderers: the range in the series format.
+                        // The tooltip renders it with the resolved format through `formatValue`.
+                        source: ({item}) =>
+                            formatXRange(item.data, getSourceValueFormat(item.series)),
+                        // Number and date formats format each end, unless `value` already has
+                        // the range in this very format. A custom formatter gets the range from
+                        // `source` once, as custom formats of other series do.
+                        formatValue: ({item, value, format}) => {
+                            if (format?.type === 'custom') {
+                                return getFormattedValue({value: String(value), format});
+                            }
+
+                            return format === getSourceValueFormat(item.series)
+                                ? String(value)
+                                : formatXRange(item.data, format);
                         },
                         align: 'end',
                     },

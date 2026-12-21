@@ -23,6 +23,7 @@ import type {
     PathLegendSymbolOptions,
     RectLegendSymbolOptions,
     SymbolLegendSymbolOptions,
+    ValueFormat,
 } from '../../types';
 import type {DashStyle, SymbolType} from '../constants';
 
@@ -193,6 +194,12 @@ export type BasePreparedSeries<TTooltip = BaseSeries['tooltip']> = {
     };
     cursor: string | null;
     tooltip: TTooltip;
+    /**
+     * The tooltip value format the plugin infers from the axis type, such as a number format on a
+     * linear axis. `tooltip.valueFormat` keeps only the user's format; this one is the lowest
+     * fallback, below the chart-level `tooltip.valueFormat`.
+     */
+    defaultTooltipValueFormat?: ValueFormat;
     custom: MeaningfulAny;
 };
 

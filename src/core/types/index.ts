@@ -1,5 +1,6 @@
 import type {ChartXAxis, ChartYAxis} from './chart/axis';
 import type {ChartOptions} from './chart/chart';
+import type {ChartFormats} from './chart/formats';
 import type {ChartInteractionItem} from './chart/interaction';
 import type {ChartLegend} from './chart/legend';
 import type {ChartSeries, ChartSeriesOptions} from './chart/series';
@@ -13,6 +14,7 @@ export * from './chart/annotation';
 export * from './chart/axis';
 export * from './chart/base';
 export * from './chart/chart';
+export * from './chart/formats';
 export * from './chart/interaction';
 export * from './chart/legend';
 export type {
@@ -117,6 +119,11 @@ export interface ChartData<
             y: number | string;
         };
     };
+    /**
+     * Chart-wide formatting defaults.
+     * An option set in the format that applies to a value overrides them.
+     */
+    formats?: ChartFormats;
     /**
      * The legend displays a labeled box for each data element in the chart.
      * It shows a distinctive symbol paired with a name for every series.

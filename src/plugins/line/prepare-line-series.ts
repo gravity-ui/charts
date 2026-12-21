@@ -179,12 +179,8 @@ export function prepareLineSeries(args: PrepareSeriesArgs<LineSeries, LinePlugin
             cursor: get(series, 'cursor', null),
             yAxis: yAxisIndex,
             gradient,
-            tooltip: {
-                ...series.tooltip,
-                valueFormat:
-                    series.tooltip?.valueFormat ??
-                    getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
-            },
+            tooltip: {...series.tooltip},
+            defaultTooltipValueFormat: getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
             rangeSlider: {
                 ...seriesRangeSliderOptionsDefaults,
                 ...series.rangeSlider,

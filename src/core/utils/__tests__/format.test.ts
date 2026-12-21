@@ -1,5 +1,7 @@
+import {FORMAT_UNITS_BYTES} from '../../../libs/format-number/presets';
+import type {FormatNumberOptions} from '../../../libs/format-number/types';
 import type {CustomFormatContext, ValueFormat} from '../../../types';
-import {getFormattedValue} from '../format';
+import {getFormattedValue, resolveNumberFormatLang, resolveValueFormatLang} from '../format';
 
 describe('getFormattedValue', () => {
     describe('without format', () => {
@@ -161,5 +163,95 @@ describe('getFormattedValue', () => {
                 }),
             ).toBe('n/a');
         });
+    });
+});
+
+describe('resolveValueFormatLang', () => {
+    test('fills the chart language into a number format without lang', () => {
+        const format: ValueFormat = {type: 'number', precision: 1};
+        const resolved = resolveValueFormatLang(format, {lang: 'en'});
+
+        expect(resolved).toEqual({type: 'number', precision: 1, lang: 'en'});
+        expect(resolved).not.toBe(format);
+        expect(getFormattedValue({value: 1234.5, format: resolved})).toBe('1,234.5');
+    });
+
+    test('keeps the lang of the format over the chart language', () => {
+        const format: ValueFormat = {type: 'number', lang: 'ru'};
+
+        expect(resolveValueFormatLang(format, {lang: 'en'})).toBe(format);
+    });
+
+    test('treats an undefined lang of the format as absent', () => {
+        const format: ValueFormat = {type: 'number', lang: undefined};
+
+        expect(resolveValueFormatLang(format, {lang: 'en'})).toEqual({type: 'number', lang: 'en'});
+    });
+
+    test.each([undefined, {}, {lang: undefined}])(
+        'returns the same format when the chart has no language (%p)',
+        (chartNumberFormat) => {
+            const format: ValueFormat = {type: 'number'};
+
+            expect(resolveValueFormatLang(format, chartNumberFormat)).toBe(format);
+        },
+    );
+
+    test('keeps an absent format absent', () => {
+        expect(resolveValueFormatLang(undefined, {lang: 'en'})).toBeUndefined();
+    });
+
+    test.each<ValueFormat>([
+        {type: 'date', format: 'YYYY'},
+        {type: 'custom', formatter: ({value}) => String(value)},
+    ])('returns a $type format as is', (format) => {
+        expect(resolveValueFormatLang(format, {lang: 'en'})).toBe(format);
+    });
+
+    test('keeps the units object and does not mutate the format', () => {
+        const format: ValueFormat = Object.freeze({type: 'number', units: FORMAT_UNITS_BYTES});
+        const resolved = resolveValueFormatLang(format, {lang: 'en'});
+
+        expect(format).toEqual({type: 'number', units: FORMAT_UNITS_BYTES});
+        expect(resolved?.type === 'number' && resolved.units).toBe(FORMAT_UNITS_BYTES);
+        expect(getFormattedValue({value: 1536, format})).toBe('1,5 КБ');
+        expect(getFormattedValue({value: 1536, format: resolved})).toBe('1.5 KB');
+    });
+});
+
+describe('resolveNumberFormatLang', () => {
+    test('creates options with the chart language when there are none', () => {
+        expect(resolveNumberFormatLang(undefined, {lang: 'en'})).toEqual({lang: 'en'});
+    });
+
+    test('keeps absent options absent when the chart has no language', () => {
+        expect(resolveNumberFormatLang(undefined, {})).toBeUndefined();
+        expect(resolveNumberFormatLang(undefined, undefined)).toBeUndefined();
+    });
+
+    test('fills the chart language into options without lang', () => {
+        const options: FormatNumberOptions = Object.freeze({precision: 2, lang: undefined});
+        const resolved = resolveNumberFormatLang(options, {lang: 'en'});
+
+        expect(resolved).toEqual({precision: 2, lang: 'en'});
+        expect(options).toEqual({precision: 2, lang: undefined});
+    });
+
+    test('keeps the lang of the options over the chart language', () => {
+        const options: FormatNumberOptions = {lang: 'ru'};
+
+        expect(resolveNumberFormatLang(options, {lang: 'en'})).toBe(options);
+    });
+
+    test('returns the same options when the chart has no language', () => {
+        const options: FormatNumberOptions = {precision: 2};
+
+        expect(resolveNumberFormatLang(options, {lang: undefined})).toBe(options);
+    });
+
+    test('keeps the units object', () => {
+        const options: FormatNumberOptions = {units: FORMAT_UNITS_BYTES};
+
+        expect(resolveNumberFormatLang(options, {lang: 'en'})?.units).toBe(FORMAT_UNITS_BYTES);
     });
 });

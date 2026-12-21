@@ -2,6 +2,7 @@ import {group} from 'd3-array';
 
 import type {PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
+import type {ChartNumberFormat} from '~core/types';
 import {getDataCategoryValue, isBandScale} from '~core/utils';
 
 import {getStackLabelGroups, getStackLabelValue} from '../stack-labels';
@@ -17,18 +18,24 @@ export function getBarYStackLabelAnchors(
         boundsWidth,
         seriesOptions,
         yAxis,
+        chartNumberFormat,
     }: {
         xScale: ChartScale;
         boundsWidth: number;
         seriesOptions: BarYPluginOptions;
         yAxis?: PreparedYAxis[];
+        chartNumberFormat?: ChartNumberFormat;
     },
 ) {
     const anchors: StackLabelAnchor[] = [];
     const optionsBySeries = new Map(
         [...new Set(data.map((item) => item.series))].map((series) => [
             series,
-            resolveStackLabelsOptions(seriesOptions['bar-y']?.stackLabels, series),
+            resolveStackLabelsOptions(
+                seriesOptions['bar-y']?.stackLabels,
+                series,
+                chartNumberFormat,
+            ),
         ]),
     );
     const [rangeStart, rangeEnd] = xScale.range();

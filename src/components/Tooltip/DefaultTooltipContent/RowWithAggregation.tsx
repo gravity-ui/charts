@@ -1,9 +1,10 @@
 import React from 'react';
 
 import {i18n} from '~core/i18n/tooltip';
-import {getFormattedValue} from '~core/utils/format';
+import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
 import type {
+    ChartNumberFormat,
     ChartTooltipTotalsAggregationValue,
     ChartTooltipTotalsBuiltInAggregation,
     ValueFormat,
@@ -21,8 +22,9 @@ export function RowWithAggregation(props: {
     label?: string;
     style?: React.CSSProperties;
     valueFormat?: ValueFormat;
+    numberFormat?: ChartNumberFormat;
 }) {
-    const {aggregation, label, style, valueFormat, values} = props;
+    const {aggregation, label, numberFormat, style, valueFormat, values} = props;
     const {t} = i18n.useTranslation();
     let resultLabel = label;
 
@@ -38,7 +40,7 @@ export function RowWithAggregation(props: {
         typeof resultValue === 'number'
             ? getFormattedValue({
                   value: resultValue,
-                  format: valueFormat || {type: 'number'},
+                  format: resolveValueFormatLang(valueFormat || {type: 'number'}, numberFormat),
               })
             : resultValue;
 

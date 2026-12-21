@@ -2,7 +2,11 @@ import React from 'react';
 
 import isNil from 'es-toolkit/compat/isNil';
 
+import {resolveSeriesNumberFormats} from '~core/series/prepareSeries';
+
 import type {
+    ChartFormats,
+    ChartNumberFormat,
     ChartTooltip,
     ChartTooltipRendererArgs,
     ChartXAxis,
@@ -29,6 +33,11 @@ export interface ChartTooltipContentProps {
     yAxis?: ChartYAxis;
     /** All Y axes. Takes precedence over yAxis when resolving series values. */
     yAxes?: ChartYAxis[];
+    /**
+     * Chart-level formatting defaults: they apply to the formats of the tooltip that do not set
+     * the option themselves. The tooltip renderer args carry the chart's `formats`.
+     */
+    formats?: ChartFormats;
     qa?: string;
 }
 
@@ -54,6 +63,7 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
         valueFormat,
         headerFormat,
         totals,
+        formats,
         pinned,
         qa,
     } = props;
@@ -65,6 +75,8 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
     const firstYAxis = yAxis ?? yAxes?.[0];
     const customTooltip = renderer?.({
         headerFormat,
+        // No key without a value: spread args must not unset a `valueFormat` prop set before them.
+        ...(valueFormat === undefined ? {} : {valueFormat}),
         hovered,
         hoveredPlotBands,
         hoveredPlotLines,
@@ -72,6 +84,7 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
         xAxis,
         yAxis: firstYAxis,
         yAxes,
+        formats,
     }) as React.ReactElement | null | undefined;
 
     return isNil(customTooltip) ? (
@@ -87,6 +100,7 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
             yAxis={firstYAxis}
             yAxes={yAxes}
             hoveredValues={hoveredValues}
+            formats={formats}
             qa={qa}
         />
     ) : (
@@ -96,12 +110,44 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
 
 TooltipContent.displayName = 'TooltipContent';
 
-export const ChartTooltipContent = React.memo((props: ChartTooltipContentProps) => (
-    <TooltipContent
-        {...props}
-        yAxes={props.yAxes ?? (props.yAxis ? [props.yAxis] : undefined)}
-        hoveredValues={undefined}
-    />
-));
+function resolveChunkNumberFormats<T extends TooltipDataChunk>(
+    chunk: T,
+    numberFormat: ChartNumberFormat | undefined,
+): T {
+    const series = resolveSeriesNumberFormats(chunk.series, numberFormat);
+    return series === chunk.series ? chunk : {...chunk, series};
+}
+
+// Fills the chart's language into the series formats of the chunks, as chart preparation does.
+// Chunks with nothing to fill, such as those of a chart, keep their identity.
+function resolveHoveredNumberFormats(
+    hovered: TooltipDataChunk[] | undefined,
+    numberFormat: ChartNumberFormat | undefined,
+) {
+    if (!hovered) {
+        return hovered;
+    }
+
+    const resolved = hovered.map((chunk) => resolveChunkNumberFormats(chunk, numberFormat));
+    return resolved.some((chunk, index) => chunk !== hovered[index]) ? resolved : hovered;
+}
+
+export const ChartTooltipContent = React.memo((props: ChartTooltipContentProps) => {
+    const numberFormat = props.formats?.number;
+    // Chunks built outside a chart carry raw series: a plugin cell `source` formats with them.
+    const hovered = React.useMemo(
+        () => resolveHoveredNumberFormats(props.hovered, numberFormat),
+        [props.hovered, numberFormat],
+    );
+
+    return (
+        <TooltipContent
+            {...props}
+            hovered={hovered}
+            yAxes={props.yAxes ?? (props.yAxis ? [props.yAxis] : undefined)}
+            hoveredValues={undefined}
+        />
+    );
+});
 
 ChartTooltipContent.displayName = 'ChartTooltipContent';

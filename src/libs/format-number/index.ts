@@ -10,7 +10,7 @@ import type {
 export const MAX_NUMBER_FORMAT_PRECISION = 20;
 
 /** Language used when format options have no `lang`. */
-const DEFAULT_LANG = 'ru';
+export const DEFAULT_LANG = 'ru';
 
 function getUnitRate(value: number, exponent: number, unitCount: number) {
     let resultUnitRate = 1;

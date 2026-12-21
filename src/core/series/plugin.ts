@@ -4,6 +4,7 @@ import type {ScaleOrdinal} from 'd3-scale';
 import type {
     ChartInteractionItem,
     ChartInteractionSeries,
+    ChartNumberFormat,
     ChartSeries,
     ChartXAxis,
     ChartYAxis,
@@ -92,6 +93,12 @@ export interface PrepareSeriesArgs<T = PluginSeries, TOptions = object> {
     colors: string[];
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis[];
+    /**
+     * The chart's number format. The `dataLabels.format` and `tooltip.valueFormat` of each series
+     * arrive already resolved with it; resolve the plugin's own extra number formats here with
+     * `resolveValueFormatLang`.
+     */
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 export interface PrepareShapeDataArgs<
@@ -122,6 +129,12 @@ export interface PrepareShapeDataArgs<
      * accessing plugin-specific data. Every layer receives the same list in preparation order.
      */
     allSeries?: readonly PreparedSeries[];
+    /**
+     * The chart's number format, for formats read only at shape time, such as stack labels from
+     * `seriesOptions`: resolve them with `resolveValueFormatLang`. Formats of prepared series are
+     * already resolved.
+     */
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 export type LayerRenderData<TShape extends object = object> =
@@ -188,6 +201,8 @@ export interface ValidateSeriesArgs<T = PluginSeries, TOptions = object> {
     seriesOptions?: TOptions;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
+    /** The chart's number format, to compare number formats with the language they render in. */
+    chartNumberFormat?: ChartNumberFormat;
 }
 
 /** Plugin-owned pipeline types. Only raw data, prepared data and geometry are mandatory. */
@@ -406,7 +421,10 @@ export interface PluginTooltipRowCell<TTooltipChunk = TooltipDataChunk> extends 
     'source'
 > {
     source: string | ((args: {item: TTooltipChunk}) => unknown);
-    /** Formats a plugin cell once using the resolved value format; not part of public tooltip.rows. */
+    /**
+     * Formats a plugin cell once using the resolved value format; not part of public tooltip.rows.
+     * `format` already carries the chart's language.
+     */
     formatValue?: (args: {item: TTooltipChunk; value: unknown; format?: ValueFormat}) => string;
 }
 

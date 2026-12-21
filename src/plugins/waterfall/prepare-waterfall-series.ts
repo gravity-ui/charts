@@ -5,7 +5,7 @@ import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import {getUniqId} from '~core/utils';
+import {getUniqId, resolveValueFormatLang} from '~core/utils';
 import {withSourcePoint} from '~core/utils/source-point';
 
 import {resolveBarLabelPlacement} from '../bar-label-placement';
@@ -40,7 +40,7 @@ export function prepareWaterfallPoints(series: WaterfallSeries): PreparedWaterfa
 export function prepareWaterfallSeries(
     args: PrepareSeriesArgs<WaterfallSeries, WaterfallPluginOptions>,
 ): PreparedWaterfallSeries[] {
-    const {colorScale, series: seriesList, legend, colors, yAxis} = args;
+    const {colorScale, series: seriesList, legend, colors, yAxis, chartNumberFormat} = args;
     const [, negativeColor, positiveColor] = colors;
     const series = seriesList[0];
 
@@ -66,10 +66,8 @@ export function prepareWaterfallSeries(
             symbol: prepareLegendSymbol(series),
         },
         cursor: get(series, 'cursor', null),
-        tooltip: {
-            ...series.tooltip,
-            valueFormat: series.tooltip?.valueFormat ?? getDefaultValueFormat({axis: yAxis?.[0]}),
-        },
+        tooltip: {...series.tooltip},
+        defaultTooltipValueFormat: getDefaultValueFormat({axis: yAxis?.[0]}),
         custom: series.custom,
     };
 
@@ -104,7 +102,9 @@ export function prepareWaterfallSeries(
                 ? {
                       ...common.dataLabels,
                       enabled: options.dataLabels.enabled ?? common.dataLabels.enabled,
-                      format: options.dataLabels.format ?? common.dataLabels.format,
+                      format:
+                          resolveValueFormatLang(options.dataLabels.format, chartNumberFormat) ??
+                          common.dataLabels.format,
                   }
                 : common.dataLabels,
             data,

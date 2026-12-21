@@ -116,12 +116,8 @@ export function prepareAreaSeries(args: PrepareSeriesArgs<AreaSeries, AreaPlugin
             marker: prepareMarker(series, seriesOptions),
             cursor: get(series, 'cursor', null),
             yAxis: yAxisIndex,
-            tooltip: {
-                ...series.tooltip,
-                valueFormat:
-                    series.tooltip?.valueFormat ??
-                    getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
-            },
+            tooltip: {...series.tooltip},
+            defaultTooltipValueFormat: getDefaultValueFormat({axis: yAxis?.[yAxisIndex]}),
             rangeSlider: Object.assign({}, seriesRangeSliderOptionsDefaults, series.rangeSlider),
             nullMode: series.nullMode,
             interpolation: series.interpolation,

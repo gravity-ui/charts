@@ -1,7 +1,12 @@
 import get from 'es-toolkit/compat/get';
 
 import {getTickValues} from '../../components/AxisY/utils';
-import type {BaseTextStyle, ChartAxisTitleRotation, ChartYAxis} from '../../types';
+import type {
+    BaseTextStyle,
+    ChartAxisTitleRotation,
+    ChartNumberFormat,
+    ChartYAxis,
+} from '../../types';
 import {
     DASH_STYLE,
     DEFAULT_AXIS_LABEL_FONT_SIZE,
@@ -27,6 +32,7 @@ import {
     getMinSpaceBetween,
     getTextSizeFn,
     isAxisRelatedSeries,
+    resolveNumberFormatLang,
     shouldSyncAxisWithPrimary,
     wrapText,
 } from '../utils';
@@ -98,6 +104,7 @@ export const getPreparedYAxis = ({
     width,
     seriesData,
     yAxis,
+    chartNumberFormat,
 }: {
     domainValues?: AxisDomainValue[][];
     height: number;
@@ -105,6 +112,7 @@ export const getPreparedYAxis = ({
     width: number;
     seriesData: PreparedSeries[];
     yAxis: ChartYAxis[] | undefined;
+    chartNumberFormat?: ChartNumberFormat;
 }): Promise<PreparedYAxis[]> => {
     const axisByPlot: ChartYAxis[][] = [];
     const axisItems = yAxis || [{} as ChartYAxis];
@@ -201,7 +209,10 @@ export const getPreparedYAxis = ({
                         : 0,
                     padding: labelsEnabled ? get(axisItem, 'labels.padding', 4) : 0,
                     dateFormat: get(axisItem, 'labels.dateFormat'),
-                    numberFormat: get(axisItem, 'labels.numberFormat'),
+                    numberFormat: resolveNumberFormatLang(
+                        axisItem.labels?.numberFormat,
+                        chartNumberFormat,
+                    ),
                     style: labelsStyle,
                     rotation: labelsHtml ? 0 : get(axisItem, 'labels.rotation', 0),
                     width: 0,

@@ -1,6 +1,6 @@
 import get from 'es-toolkit/compat/get';
 
-import type {BaseTextStyle, ChartAxisLabels, ChartXAxis} from '../../types';
+import type {BaseTextStyle, ChartAxisLabels, ChartNumberFormat, ChartXAxis} from '../../types';
 import {
     DASH_STYLE,
     DEFAULT_AXIS_LABEL_FONT_SIZE,
@@ -26,6 +26,7 @@ import {
     getMinSpaceBetween,
     getTextSizeFn,
     isAxisRelatedSeries,
+    resolveNumberFormatLang,
     wrapText,
 } from '../utils';
 import {getSvgLabelCandidate, getVisibleLabelIndexes} from '../utils/axis/label-collision';
@@ -183,12 +184,14 @@ export const getPreparedXAxis = async ({
     width,
     boundsWidth,
     labelBounds,
+    chartNumberFormat,
 }: {
     xAxis?: ChartXAxis;
     seriesData: PreparedSeries[];
     width: number;
     boundsWidth: number;
     labelBounds?: XAxisLabelBounds;
+    chartNumberFormat?: ChartNumberFormat;
 }): Promise<PreparedXAxis | null> => {
     const hasAxisRelatedSeries = seriesData.some(isAxisRelatedSeries);
     if (!hasAxisRelatedSeries) {
@@ -240,7 +243,7 @@ export const getPreparedXAxis = async ({
             padding: get(xAxis, 'labels.padding', axisLabelsDefaults.padding),
             dateFormat: get(xAxis, 'labels.dateFormat'),
             dateTimeLabelFormats: get(xAxis, 'labels.dateTimeLabelFormats'),
-            numberFormat: get(xAxis, 'labels.numberFormat'),
+            numberFormat: resolveNumberFormatLang(xAxis?.labels?.numberFormat, chartNumberFormat),
             rotation: get(xAxis, 'labels.rotation', 0),
             style: labelsStyle,
             width: 0,
