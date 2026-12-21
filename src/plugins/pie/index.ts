@@ -23,6 +23,7 @@ import type {PiePluginOptions, PieTooltipChunk, PreparedPieData} from './types';
 import './styles.scss';
 
 async function prepareShapeData({
+    resolveFont,
     series,
     boundsWidth,
     boundsHeight,
@@ -30,6 +31,7 @@ async function prepareShapeData({
     PrepareShapeDataResult<PreparedPieData[]>
 > {
     const data = await preparePieData({
+        resolveFont,
         series,
         boundsWidth,
         boundsHeight,

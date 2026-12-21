@@ -3,6 +3,7 @@ import {scaleLinear} from 'd3-scale';
 import {curveLinearClosed, line} from 'd3-shape';
 
 import {getLabelsSize, getTextSizeFn} from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 
 import type {HtmlItem} from '../../types';
@@ -10,11 +11,12 @@ import type {HtmlItem} from '../../types';
 import type {PreparedRadarSeries} from './prepared-series';
 import type {PreparedRadarData, RadarGridData, RadarMarkerData} from './types';
 
-type Args = {
+interface Args {
+    resolveFont?: FontResolver;
     series: PreparedRadarSeries[];
     boundsWidth: number;
     boundsHeight: number;
-};
+}
 
 export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]> {
     const {series: preparedSeries, boundsWidth, boundsHeight} = args;
@@ -143,7 +145,9 @@ export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]>
             // Create labels if enabled
             if (dataLabels.enabled) {
                 const {style} = dataLabels;
-                const shouldUseHtml = dataLabels.html;
+                const getTextSize = dataLabels.html
+                    ? undefined
+                    : getTextSizeFn({style, resolveFont: args.resolveFont});
                 data.labels = await Promise.all(
                     categories.map(async (category, index) => {
                         const text = getFormattedValue({
@@ -159,20 +163,20 @@ export async function prepareRadarData(args: Args): Promise<PreparedRadarData[]>
 
                         let labelWidth = 0;
                         let labelHeight = 0;
-                        if (shouldUseHtml) {
-                            const labelSize = await getLabelsSize({labels: [text], style});
-                            labelWidth = labelSize.maxWidth;
-                            labelHeight = labelSize.maxHeight;
-                            x = x < center[0] ? x - labelWidth : x;
-                            y = y - labelHeight;
-                        } else {
-                            const labelSize = await getTextSizeFn({style})(text);
+                        if (getTextSize) {
+                            const labelSize = await getTextSize(text);
                             labelWidth = labelSize.width;
                             labelHeight = labelSize.height;
                             y =
                                 y < center[1]
                                     ? y - labelHeight + labelSize.hangingOffset
                                     : y + labelSize.hangingOffset;
+                        } else {
+                            const labelSize = await getLabelsSize({labels: [text], style});
+                            labelWidth = labelSize.maxWidth;
+                            labelHeight = labelSize.maxHeight;
+                            x = x < center[0] ? x - labelWidth : x;
+                            y = y - labelHeight;
                         }
 
                         x = Math.max(-boundsWidth / 2, x);

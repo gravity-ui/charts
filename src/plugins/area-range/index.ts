@@ -127,6 +127,7 @@ export const areaRangePlugin = defineSeriesPlugin<{
             }
 
             const data = await prepareAreaRangeData({
+                resolveFont: args.resolveFont,
                 series,
                 xAxis,
                 xScale,

@@ -8,6 +8,7 @@ import {getNormalizedSelection, isOneDimensionalSelection} from '~core/brush/uti
 import {getRangeSliderOffsetTop, getRangeSliderSelection} from '~core/range-slider/utils';
 import type {ChartScale} from '~core/scales/types';
 import {isBandScale} from '~core/utils';
+import {createFontResolver} from '~core/utils/font';
 
 import {useAsyncState} from '../../components/ChartInner/utils';
 import {getShapes} from '../useShapes';
@@ -37,13 +38,16 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         gradientReference,
         onError,
     } = props;
+    const shapesRef = React.useRef<SVGGElement>(null);
     const renderControllerRef = React.useRef<AbortController>();
     const prepare = React.useCallback(async () => {
         renderControllerRef.current?.abort();
         const controller = new AbortController();
         renderControllerRef.current = controller;
+        const resolveFont = shapesRef.current ? createFontResolver(shapesRef.current) : undefined;
         const {preparedXAxis, preparedYAxis, series, xScale, yScale} =
             await prepareRangeSliderScales({
+                resolveFont,
                 activeLegendItems,
                 boundsHeight: preparedRangeSlider.height,
                 boundsWidth,
@@ -58,6 +62,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
                 yAxis,
             });
         const {shapes, rendering} = await getShapes({
+            resolveFont,
             signal: controller.signal,
             gradientReference,
             boundsHeight: preparedRangeSlider.height,
@@ -188,6 +193,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         preparedYAxis,
         selection,
         shapes,
+        shapesRef,
         isReady: isReady && renderingReady,
         width: boundsWidth,
     };

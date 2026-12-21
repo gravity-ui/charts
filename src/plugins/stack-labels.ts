@@ -11,6 +11,7 @@ import {
     getLabelRect,
     getLayerLabelRects,
 } from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 import {sumDecimals} from '~core/utils/math';
 import {getSourcePoint} from '~core/utils/source-point';
@@ -107,6 +108,9 @@ interface StackLabelCandidate extends LabelRect {
     allowOverlap: boolean;
 }
 
+const stackLabelGroup = 'gcharts-stack-labels';
+const stackLabelClass = 'gcharts-stack-labels__label';
+
 interface StackLabelMeasurementContext {
     style: BaseTextStyle;
     measure: ReturnType<typeof getTextSizeFn>;
@@ -114,6 +118,7 @@ interface StackLabelMeasurementContext {
 }
 
 export async function prepareStackLabels(args: {
+    resolveFont?: FontResolver;
     anchors: StackLabelAnchor[];
     options?: StackLabelsOptions;
     boundsWidth: number;
@@ -138,7 +143,15 @@ export async function prepareStackLabels(args: {
             );
             let context = contextsByStyle.get(key);
             if (!context) {
-                context = {style, measure: getTextSizeFn({style}), measurements: new Map()};
+                context = {
+                    style,
+                    measure: getTextSizeFn({
+                        style,
+                        resolveFont: args.resolveFont,
+                        scope: {groups: [stackLabelGroup], textClass: stackLabelClass},
+                    }),
+                    measurements: new Map(),
+                };
                 contextsByStyle.set(key, context);
             }
             return [options, context] as const;
@@ -239,11 +252,11 @@ export async function prepareStackLabels(args: {
 export function renderStackLabels(plot: SVGGElement, labels: SvgLabel[] = []) {
     if (!labels.length) return;
     // Limit renderDataLabels' container clearing to the stack labels.
-    const container = select(plot).append('g').attr('class', 'gcharts-stack-labels');
+    const container = select(plot).append('g').attr('class', stackLabelGroup);
     const selection = renderDataLabels({
         container,
         data: labels,
-        className: 'gcharts-stack-labels__label',
+        className: stackLabelClass,
     });
     // WebKit resets the baseline on nested tspans unless it is set explicitly.
     selection.selectAll('tspan').style('dominant-baseline', 'hanging');

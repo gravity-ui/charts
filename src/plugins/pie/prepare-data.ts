@@ -12,6 +12,7 @@ import {
     isPointDataLabelEnabled,
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {merge} from '~core/utils/merge';
 
 import type {HtmlItem, PointPosition} from '../../types';
@@ -32,6 +33,7 @@ import {getCurveFactory, getInscribedAngle, pieGenerator} from './utils';
 const FULL_CIRCLE = Math.PI * 2;
 
 type Args = {
+    resolveFont?: FontResolver;
     series: PreparedPieSeries[];
     boundsWidth: number;
     boundsHeight: number;
@@ -164,7 +166,10 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
             return {};
         }
 
-        const getTextSize = getTextSizeFn({style: dataLabelsStyle});
+        const getTextSize = getTextSizeFn({
+            resolveFont: args.resolveFont,
+            style: dataLabelsStyle,
+        });
         const acc: Record<string, Partial<PieLabelData>> = {};
         for (let i = 0; i < series.length; i++) {
             const d = series[i];

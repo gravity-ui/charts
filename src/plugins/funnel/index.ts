@@ -18,6 +18,7 @@ import {renderFunnel} from './renderer';
 import type {FunnelPluginOptions, FunnelTooltipChunk, PreparedFunnelData} from './types';
 
 async function prepareShapeData({
+    resolveFont,
     series,
     boundsWidth,
     boundsHeight,
@@ -25,6 +26,7 @@ async function prepareShapeData({
     PrepareShapeDataResult<PreparedFunnelData[]>
 > {
     const data = await prepareFunnelData({
+        resolveFont,
         series,
         boundsWidth,
         boundsHeight,

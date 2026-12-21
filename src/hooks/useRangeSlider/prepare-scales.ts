@@ -1,5 +1,6 @@
 import type {PreparedSplit} from '~core/layout/split-types';
 import {getOnlyVisibleSeries} from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 
 import {getAxes} from '../useAxis';
 import {createScalesAfterFonts} from '../useAxisScales';
@@ -12,6 +13,7 @@ export const EMPTY_PREPARED_SPLIT: PreparedSplit = {
 type AxisArgs = Parameters<typeof getAxes>[0];
 
 interface Args extends AxisArgs {
+    resolveFont?: FontResolver;
     activeLegendItems: string[];
     boundsHeight: number;
     boundsWidth: number;
@@ -27,6 +29,7 @@ export async function prepareRangeSliderScales(args: Args) {
     );
     const {xAxis, yAxis} = await getAxes(args);
     const scales = await createScalesAfterFonts({
+        resolveFont: args.resolveFont,
         boundsHeight,
         boundsWidth,
         isRangeSlider: true,

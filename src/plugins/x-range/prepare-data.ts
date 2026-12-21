@@ -13,6 +13,7 @@ import {
     isPointDataLabelEnabled,
 } from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 
 import type {HtmlItem, LabelData} from '../../types';
@@ -22,6 +23,7 @@ import type {PreparedXRangeSeries} from './prepared-series';
 import type {PreparedXRangeData, XRangePluginOptions} from './types';
 
 interface PrepareXRangeDataArgs {
+    resolveFont?: FontResolver;
     options: XRangePluginOptions['x-range'];
     series: PreparedXRangeSeries[];
     xAxis: PreparedXAxis;
@@ -174,11 +176,14 @@ export async function prepareXRangeData(
             };
             item.htmlLabels.push(htmlItem);
         } else {
-            if (!textSizeFnCache.has(dataLabels.style)) {
-                textSizeFnCache.set(dataLabels.style, getTextSizeFn({style: dataLabels.style}));
+            let getTextSize = textSizeFnCache.get(dataLabels.style);
+            if (!getTextSize) {
+                getTextSize = getTextSizeFn({
+                    style: dataLabels.style,
+                    resolveFont: args.resolveFont,
+                });
+                textSizeFnCache.set(dataLabels.style, getTextSize);
             }
-            const getTextSize =
-                textSizeFnCache.get(dataLabels.style) ?? getTextSizeFn({style: dataLabels.style});
             const availableWidth = Math.max(0, visibleWidth - 2 * dataLabels.padding);
             const text = await getTextWithElipsis({
                 text: content,

@@ -20,6 +20,7 @@ import {renderRadar} from './renderer';
 import type {PreparedRadarData, RadarPluginOptions, RadarTooltipChunk} from './types';
 
 async function prepareShapeData({
+    resolveFont,
     series,
     boundsWidth,
     boundsHeight,
@@ -27,6 +28,7 @@ async function prepareShapeData({
     PrepareShapeDataResult<PreparedRadarData[]>
 > {
     const data = await prepareRadarData({
+        resolveFont,
         series,
         boundsWidth,
         boundsHeight,

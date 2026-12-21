@@ -13,6 +13,7 @@ import {
     preparePointDataLabels,
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getGradientBBox, setGradientPointFills} from '~core/utils/gradient';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
 import {getPositiveShare} from '~core/utils/percentage';
@@ -97,6 +98,7 @@ function getXValues(
 
 export const projectAreaData = (args: {
     series: PreparedAreaSeries[];
+    resolveFont?: FontResolver;
     seriesOptions?: AreaPluginOptions;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
@@ -444,6 +446,7 @@ export async function prepareAreaData(
         item.getHoverMarkers = buildHoverMarkerGetter(points, s, isOutsideBounds);
         if (!isRangeSlider && shouldPrepareSeriesDataLabels(s)) {
             const labels = await preparePointDataLabels({
+                resolveFont: args.resolveFont,
                 series: s,
                 points,
                 xMax,

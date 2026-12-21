@@ -22,6 +22,7 @@ import {renderTreemap} from './renderer';
 import type {PreparedTreemapData, TreemapPluginOptions, TreemapTooltipChunk} from './types';
 
 async function prepareShapeData({
+    resolveFont,
     series,
     boundsWidth,
     boundsHeight,
@@ -29,6 +30,7 @@ async function prepareShapeData({
     PrepareShapeDataResult<PreparedTreemapData[]>
 > {
     const data = await prepareTreemapData({
+        resolveFont,
         series: series[0],
         width: boundsWidth,
         height: boundsHeight,

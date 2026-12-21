@@ -1,6 +1,7 @@
 import type {HtmlItem, LabelData} from '../../types';
 import type {BaseTextStyle, CustomFormatContext, ValueFormat} from '../types/chart/base';
 
+import type {FontResolver} from './font';
 import {getFormattedValue} from './format';
 import {getLabelsSize, getTextSizeFn} from './text';
 
@@ -81,7 +82,9 @@ export async function preparePointDataLabels<
     getAnchorYOffset,
     getFormatContext,
     getLabelText,
+    resolveFont,
 }: {
+    resolveFont?: FontResolver;
     series: PointLabelSeries<TContext>;
     points: P[];
     xMax: number;
@@ -94,7 +97,7 @@ export async function preparePointDataLabels<
     const svgLabels: LabelData[] = [];
     const htmlLabels: HtmlItem[] = [];
 
-    const getTextSize = getTextSizeFn({style: series.dataLabels.style});
+    const getTextSize = getTextSizeFn({style: series.dataLabels.style, resolveFont});
 
     for (let i = 0; i < points.length; i++) {
         const point = points[i];

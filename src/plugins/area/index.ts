@@ -119,6 +119,7 @@ export const areaPlugin = defineSeriesPlugin<{
 
             const data = await prepareAreaData(
                 getAreaProjectionArgs({
+                    resolveFont: args.resolveFont,
                     series,
                     seriesOptions,
                     xAxis,

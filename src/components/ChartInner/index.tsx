@@ -50,7 +50,6 @@ function ChartInnerComponent(
 ) {
     const {width, height, data, onReady, onCommitted, chartApi} = props;
     const readyRef = React.useRef(false);
-    const svgRef = React.useRef<SVGSVGElement | null>(null);
     const resetZoomButtonRef = React.useRef<HTMLButtonElement | null>(null);
     const [htmlLayout, setHtmlLayout] = React.useState<HTMLDivElement | null>(null);
     const plotRef = React.useRef<SVGGElement | null>(null);
@@ -99,6 +98,7 @@ function ChartInnerComponent(
         shapesBySeriesType,
         shapesReady,
         shapesCurrent,
+        svgRef,
         xAxis,
         xScale,
         yAxis,

@@ -41,6 +41,7 @@ async function prepareShapeData(
     const intervals = getWaterfallIntervals(series);
 
     const data = await prepareWaterfallData({
+        resolveFont: args.resolveFont,
         series,
         intervals,
         seriesOptions,

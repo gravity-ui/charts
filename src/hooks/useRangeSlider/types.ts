@@ -42,6 +42,7 @@ export interface PreparedRangeSliderProps extends Omit<PreparedRangeSlider, 'ena
     offsetTop: number;
     preparedXAxis: PreparedXAxis | null;
     preparedYAxis: PreparedYAxis[] | null;
+    shapesRef: React.Ref<SVGGElement>;
     shapes: React.ReactElement[];
     width: number;
     onBrushEnd?: UseBrushProps['onBrushEnd'];

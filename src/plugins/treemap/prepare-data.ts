@@ -12,6 +12,7 @@ import type {HierarchyRectangularNode} from 'd3-hierarchy';
 
 import {LayoutAlgorithm} from '~core/constants';
 import {getLabelsSize, getTextSizeFn, getTextWithElipsis} from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 
 import type {HtmlItem} from '../../types';
@@ -25,6 +26,7 @@ const DEFAULT_PADDING = 1;
 type LabelItem = HtmlItem | TreemapLabelData;
 
 async function getLabels(args: {
+    resolveFont?: FontResolver;
     data: HierarchyRectangularNode<TreemapSeriesData>[];
     options: PreparedTreemapSeries['dataLabels'];
 }) {
@@ -33,7 +35,10 @@ async function getLabels(args: {
         options: {html, padding, align, style},
     } = args;
 
-    const getTextSize = getTextSizeFn({style});
+    const getTextSize = getTextSizeFn({
+        resolveFont: args.resolveFont,
+        style,
+    });
     const acc: LabelItem[] = [];
 
     for (let index = 0; index < data.length; index++) {
@@ -133,6 +138,7 @@ async function getLabels(args: {
 }
 
 export async function prepareTreemapData(args: {
+    resolveFont?: FontResolver;
     series: PreparedTreemapSeries;
     width: number;
     height: number;
@@ -219,7 +225,11 @@ export async function prepareTreemapData(args: {
 
     if (series.dataLabels?.enabled) {
         const {html, style: dataLabelsStyle} = series.dataLabels;
-        const labels = await getLabels({data: leaves, options: series.dataLabels});
+        const labels = await getLabels({
+            resolveFont: args.resolveFont,
+            data: leaves,
+            options: series.dataLabels,
+        });
 
         if (html) {
             const htmlItems = labels.map(
