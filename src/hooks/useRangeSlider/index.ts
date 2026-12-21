@@ -18,6 +18,7 @@ import type {PreparedRangeSliderProps, UseRangeSliderProps} from './types';
 
 export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderProps {
     const {
+        svgContainer,
         activeLegendItems,
         boundsWidth,
         boundsOffsetLeft,
@@ -38,13 +39,12 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         gradientReference,
         onError,
     } = props;
-    const shapesRef = React.useRef<SVGGElement>(null);
     const renderControllerRef = React.useRef<AbortController>();
     const prepare = React.useCallback(async () => {
         renderControllerRef.current?.abort();
         const controller = new AbortController();
         renderControllerRef.current = controller;
-        const resolveFont = shapesRef.current ? createFontResolver(shapesRef.current) : undefined;
+        const resolveFont = createFontResolver({svg: svgContainer});
         const {preparedXAxis, preparedYAxis, series, xScale, yScale} =
             await prepareRangeSliderScales({
                 resolveFont,
@@ -81,6 +81,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         });
         return {preparedXAxis, preparedYAxis, xScale, shapes, rendering};
     }, [
+        svgContainer,
         preparedRangeSlider.height,
         height,
         preparedChart,
@@ -193,7 +194,6 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         preparedYAxis,
         selection,
         shapes,
-        shapesRef,
         isReady: isReady && renderingReady,
         width: boundsWidth,
     };

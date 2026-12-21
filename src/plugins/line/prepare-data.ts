@@ -312,9 +312,12 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
 
         let measureLabel = allSeries && labelMeasurersByPass.get(allSeries);
         if (!measureLabel) {
-            measureLabel = createLabelMeasurer(args.resolveFont);
-            if (allSeries) labelMeasurersByPass.set(allSeries, measureLabel);
+            measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
+            if (allSeries) {
+                labelMeasurersByPass.set(allSeries, measureLabel);
+            }
         }
+
         const pendingOwn = new Set(labeled.map((d) => d.series.id));
         for (const {points, series: s} of toPlace) {
             if (pendingOwn.size === 0) {

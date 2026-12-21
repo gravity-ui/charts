@@ -1,5 +1,4 @@
 import type {BaseTextStyle} from '../../types';
-import {block, getSeriesLabelClassName} from '../../utils/cn';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -9,62 +8,36 @@ interface ResolvedFont {
     fontWeight: string;
 }
 
-export interface SvgTextScope {
-    /** SVG ancestor classes, outermost first. A null entry represents a plain <g>. */
-    groups?: readonly (string | null)[];
-    textClass?: string;
-}
+export type FontResolver = (style?: BaseTextStyle) => ResolvedFont;
 
-export type FontResolver = (style?: BaseTextStyle, scope?: SvgTextScope) => ResolvedFont;
+/** Resolve relative sizes and CSS variables once per font during a chart layout pass. */
+export function createFontResolver({svg}: {svg: SVGSVGElement | null}): FontResolver | undefined {
+    if (!svg) {
+        return undefined;
+    }
 
-/** Cache computed font properties for one layout pass. The real text may not be mounted yet. */
-export function createFontResolver(
-    root: SVGElement,
-    parentGroups: readonly string[] = [],
-): FontResolver {
     const fonts = new Map<string, ResolvedFont>();
 
-    return (style, {groups = [], textClass = ''} = {}) => {
-        const key = JSON.stringify([groups, textClass, style?.fontSize, style?.fontWeight]);
+    return (style) => {
+        const key = JSON.stringify([style?.fontSize, style?.fontWeight]);
         const cached = fonts.get(key);
-        if (cached) return cached;
+        if (cached) {
+            return cached;
+        }
 
-        const doc = root.ownerDocument;
-        const text = doc.createElementNS(SVG_NS, 'text');
-        text.setAttribute('class', textClass);
+        const text = svg.ownerDocument.createElementNS(SVG_NS, 'text');
         text.style.fontSize = style?.fontSize ?? '';
         text.style.fontWeight = String(style?.fontWeight ?? '');
+        text.style.visibility = 'hidden';
+        svg.appendChild(text);
 
-        let probe: SVGElement = text;
-        for (const className of [...parentGroups, ...groups].reverse()) {
-            const group = doc.createElementNS(SVG_NS, 'g');
-            if (className !== null) group.setAttribute('class', className);
-            group.appendChild(probe);
-            probe = group;
-        }
-        probe.style.visibility = 'hidden';
-        root.appendChild(probe);
         try {
             const {fontFamily, fontSize, fontWeight} = window.getComputedStyle(text);
             const font = {fontFamily, fontSize, fontWeight};
             fonts.set(key, font);
             return font;
         } finally {
-            probe.remove();
+            text.remove();
         }
     };
-}
-
-/** Mirror the label group in SeriesShapes and the text classes in renderDataLabels. */
-export function createSeriesLabelFontResolver(
-    resolveFont: FontResolver | undefined,
-    seriesType: string,
-): FontResolver | undefined {
-    if (!resolveFont) return undefined;
-    const seriesClass = block(seriesType);
-    return (style, {groups = [], textClass = seriesClass('label')} = {}) =>
-        resolveFont(style, {
-            groups: [seriesClass('labels'), ...groups],
-            textClass: getSeriesLabelClassName(textClass),
-        });
 }

@@ -108,9 +108,6 @@ interface StackLabelCandidate extends LabelRect {
     allowOverlap: boolean;
 }
 
-const stackLabelGroup = 'gcharts-stack-labels';
-const stackLabelClass = 'gcharts-stack-labels__label';
-
 interface StackLabelMeasurementContext {
     style: BaseTextStyle;
     measure: ReturnType<typeof getTextSizeFn>;
@@ -145,11 +142,7 @@ export async function prepareStackLabels(args: {
             if (!context) {
                 context = {
                     style,
-                    measure: getTextSizeFn({
-                        style,
-                        resolveFont: args.resolveFont,
-                        scope: {groups: [stackLabelGroup], textClass: stackLabelClass},
-                    }),
+                    measure: getTextSizeFn({style, resolveFont: args.resolveFont}),
                     measurements: new Map(),
                 };
                 contextsByStyle.set(key, context);
@@ -252,11 +245,11 @@ export async function prepareStackLabels(args: {
 export function renderStackLabels(plot: SVGGElement, labels: SvgLabel[] = []) {
     if (!labels.length) return;
     // Limit renderDataLabels' container clearing to the stack labels.
-    const container = select(plot).append('g').attr('class', stackLabelGroup);
+    const container = select(plot).append('g').attr('class', 'gcharts-stack-labels');
     const selection = renderDataLabels({
         container,
         data: labels,
-        className: stackLabelClass,
+        className: 'gcharts-stack-labels__label',
     });
     // WebKit resets the baseline on nested tspans unless it is set explicitly.
     selection.selectAll('tspan').style('dominant-baseline', 'hanging');

@@ -356,11 +356,11 @@ export function measureBarYBounds(
             let entry = measurements.get(dataLabels);
             if (!entry) {
                 entry = {
-                    measurer: createLayoutLabelMeasurer(
-                        dataLabels.style,
-                        dataLabels.html,
-                        args.resolveFont,
-                    ),
+                    measurer: createLayoutLabelMeasurer({
+                        style: dataLabels.style,
+                        html: dataLabels.html,
+                        resolveFont: args.resolveFont,
+                    }),
                     labels: new Map(),
                 };
                 measurements.set(dataLabels, entry);
@@ -413,7 +413,7 @@ export async function prepareBarYData(
     const htmlLabels: BarYShapesArgs['htmlLabels'] = [];
 
     const measurements = labelsByScale.get(args.xScale);
-    const measureLabel = createLabelMeasurer(args.resolveFont);
+    const measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
     for (let i = 0; i < result.length; i++) {
         const {shape: prepared, valueAxisDirection, isStackEnd} = result[i];
 

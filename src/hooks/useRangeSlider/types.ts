@@ -10,6 +10,7 @@ import type {GradientLayoutReference} from '../useShapes/types';
 export type {RangeSliderState};
 
 export interface RangeSliderProps {
+    svgContainer: SVGSVGElement | null;
     onReady?: () => void;
     onError?: (error: unknown) => void;
     gradientReference?: GradientLayoutReference;
@@ -42,7 +43,6 @@ export interface PreparedRangeSliderProps extends Omit<PreparedRangeSlider, 'ena
     offsetTop: number;
     preparedXAxis: PreparedXAxis | null;
     preparedYAxis: PreparedYAxis[] | null;
-    shapesRef: React.Ref<SVGGElement>;
     shapes: React.ReactElement[];
     width: number;
     onBrushEnd?: UseBrushProps['onBrushEnd'];

@@ -136,7 +136,7 @@ export async function prepareAreaRangeData(
     const {xScale, yAxis, yScale, split, isOutsideBounds, isRangeSlider} = args;
     const boundsWidth = Math.max(...xScale.range());
     const result = projectAreaRangeData(args);
-    const measureLabel = createLabelMeasurer(args.resolveFont);
+    const measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
     for (const prepared of result) {
         const item = prepared.series;
         const seriesYAxis = yAxis[item.yAxis];

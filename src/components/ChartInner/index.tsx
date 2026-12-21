@@ -541,6 +541,7 @@ function ChartInnerComponent(
                 debouncedRangeSliderData.series &&
                 preparedSeriesOptions && (
                     <RangeSlider
+                        svgContainer={svgRef.current}
                         gradientReference={debouncedRangeSliderData.gradientReference}
                         activeLegendItems={activeLegendItems ?? []}
                         boundsOffsetLeft={debouncedRangeSliderData.boundsOffsetLeft}

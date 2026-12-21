@@ -27,7 +27,6 @@ function RangeSliderComponent(props: RangeSliderProps) {
         preparedYAxis,
         selection,
         shapes,
-        shapesRef,
         width,
     } = useRangeSlider({...props, clipPathId});
     const ref = React.useRef<SVGGElement | null>(null);
@@ -77,9 +76,7 @@ function RangeSliderComponent(props: RangeSliderProps) {
                 d={getFramedPath({height, strokeWidth: 1, width})}
                 fill="var(--g-color-line-generic)"
             />
-            <g ref={shapesRef} className={b('shapes')}>
-                {shapes}
-            </g>
+            <g className={b('shapes')}>{shapes}</g>
             <rect
                 height={height}
                 className={b('clickable-overlay')}

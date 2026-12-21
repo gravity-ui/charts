@@ -495,7 +495,7 @@ export const prepareBarXData = async (args: {
     }
 
     const xMax = Math.max(...xScale.range());
-    const measureLabel = createLabelMeasurer(args.resolveFont);
+    const measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
 
     for (let i = 0; i < result.length; i++) {
         const barData = result[i];

@@ -42,7 +42,6 @@ import type {
 import type {PreparedChart, PreparedTitle} from '../../hooks/types';
 import type {GradientLayoutReference} from '../../hooks/useShapes/types';
 import type {ChartAxisType, ChartData, LegendConfig} from '../../types';
-import {block} from '../../utils/cn';
 import {getInitialRangeSliderState} from '../utils';
 
 import type {GradientReferenceCacheEntry} from './gradientReferenceCache';
@@ -255,9 +254,7 @@ export function useChartInnerProps(props: Props) {
                 previousChartData.current && isDataEqual(previousChartData.current, data)
             );
 
-            const resolveFont = svgRef.current
-                ? createFontResolver(svgRef.current, [block('chart')('content')])
-                : undefined;
+            const resolveFont = createFontResolver({svg: svgRef.current});
             const preparedTitle = await getPreparedTitle({
                 title: data.title,
                 chartWidth: width,

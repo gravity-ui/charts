@@ -1,9 +1,11 @@
 import type {BaseType, Selection, ValueFn} from 'd3-selection';
 
-import {getSeriesLabelClassName} from '../../utils/cn';
+import {block} from '../../utils/cn';
 import type {BaseTextStyle} from '../types/chart/base';
 
 import './data-labels.scss';
+
+const dataLabelClassName = block('series-label')();
 
 interface RenderableLabelData {
     text: string;
@@ -29,9 +31,9 @@ export function renderDataLabels<T extends RenderableLabelData, Datum>(args: {
     const {container, data, className} = args;
     const labelClass: string | ValueFn<SVGTextElement, T, string> =
         typeof className === 'string'
-            ? getSeriesLabelClassName(className)
+            ? `${dataLabelClassName} ${className}`
             : function (label, index, group) {
-                  return getSeriesLabelClassName(className.call(this, label, index, group));
+                  return `${dataLabelClassName} ${className.call(this, label, index, group)}`;
               };
 
     container.selectAll('*').remove();

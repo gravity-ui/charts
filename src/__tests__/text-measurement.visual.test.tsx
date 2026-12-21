@@ -33,8 +33,7 @@ test('segment and total labels use the font of their own chart', async ({mount, 
     await page.addStyleTag({
         content: `
             .small { --size: 12px }
-            .large .gcharts-bar-x__labels { --size: 75% }
-            .large .gcharts-stack-labels__label { --size: 1em }
+            .large { --size: 75% }
         `,
     });
     const data = getStackedBarData('var(--size)');
@@ -125,46 +124,4 @@ test('Line remeasures labels after resizing with unchanged data and no legend', 
         })
         .toBeCloseTo(250, 0);
     expect((await getLocatorBoundingBox(label)).width).toBeGreaterThan(before.width * 1.9);
-});
-
-test('Pie and Radar inherit the font size of the nested SVG group', async ({mount, page}) => {
-    await page.addStyleTag({
-        content: '.gcharts-pie__labels > g, .gcharts-radar__labels > g { font-size: 24px }',
-    });
-    const data = (type: 'pie' | 'radar', fontSize: string): ChartData => {
-        const dataLabels = {enabled: true, style: {fontSize}};
-        const points = ['A', 'B', 'C'].map((name, i) => ({name, value: i + 1}));
-        const categories = points.map(({name}) => ({key: name}));
-        return {
-            legend: {enabled: false},
-            series: {
-                data: [
-                    type === 'pie'
-                        ? {type, data: points, dataLabels}
-                        : {type, data: points, categories, dataLabels},
-                ],
-            },
-        };
-    };
-    const component = await mount(
-        <div>
-            <ChartTestStory data={data('pie', '24px')} />
-            <ChartTestStory data={data('pie', '1em')} />
-            <ChartTestStory data={data('radar', '24px')} />
-            <ChartTestStory data={data('radar', '1em')} />
-        </div>,
-    );
-    for (const type of ['pie', 'radar']) {
-        const groups = component.locator(`.gcharts-${type}__labels`);
-        await expect(groups.locator('text')).toHaveCount(6);
-        const [pixels, relative] = await groups.evaluateAll((elements) =>
-            elements.map((group) =>
-                Array.from(group.querySelectorAll('text'), (label) => {
-                    const {x, y} = label.getBBox();
-                    return {x, y};
-                }),
-            ),
-        );
-        expect(relative).toEqual(pixels);
-    }
 });

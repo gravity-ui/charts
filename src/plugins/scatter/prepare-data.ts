@@ -18,7 +18,6 @@ import type {FontResolver} from '~core/utils/font';
 import {getSourcePoint} from '~core/utils/source-point';
 
 import type {HtmlItem} from '../../types';
-import {block} from '../../utils/cn';
 
 import {clusterSeriesData, prepareClusterMarkerSeries} from './cluster';
 import {getScatterMarkerBounds} from './marker-bounds';
@@ -96,6 +95,7 @@ export async function prepareScatterData(args: {
     isRangeSlider?: boolean;
 }): Promise<PreparedScatterShapeData> {
     const {
+        resolveFont,
         series,
         xAxis,
         xScale,
@@ -222,7 +222,6 @@ export async function prepareScatterData(args: {
     const allSvgLabels: ScatterSvgLabelData[] = [];
     const allHtmlLabels: HtmlItem[] = [];
     const labelBounds: LabelRect[] = [];
-    const resolveFont = args.resolveFont;
     const textSizes = new Map<string, ReturnType<typeof getTextSizeFn>>();
     for (const item of scatterData) {
         const {data, series: itemSeries} = item.point;
@@ -233,11 +232,7 @@ export async function prepareScatterData(args: {
         const text = getFormattedValue({value: data.cluster.size, format});
         let getTextSize = textSizes.get(itemSeries.id);
         if (!getTextSize) {
-            getTextSize = getTextSizeFn({
-                style,
-                resolveFont,
-                scope: {textClass: block('scatter')('cluster-label')},
-            });
+            getTextSize = getTextSizeFn({style, resolveFont});
             textSizes.set(itemSeries.id, getTextSize);
         }
         const size = await getTextSize(text);

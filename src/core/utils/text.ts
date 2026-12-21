@@ -5,7 +5,7 @@ import type {BaseTextStyle, MeaningfulAny} from '../../types';
 import {block} from '../../utils/cn';
 import type {CSSProperties} from '../types/css';
 
-import type {FontResolver, SvgTextScope} from './font';
+import type {FontResolver} from './font';
 
 const b = block('chart');
 
@@ -406,12 +406,11 @@ interface TextSizeOptions {
     style?: BaseTextStyle;
     decodeEntities?: boolean;
     resolveFont?: FontResolver;
-    scope?: SvgTextScope;
 }
 
-function createCanvasFontGetter({style, resolveFont, scope}: TextSizeOptions) {
+function createCanvasFontGetter({style, resolveFont}: TextSizeOptions) {
     if (resolveFont) {
-        const {fontWeight, fontSize, fontFamily} = resolveFont(style, scope);
+        const {fontWeight, fontSize, fontFamily} = resolveFont(style);
         const font = `${fontWeight} ${fontSize} ${fontFamily}`;
         return () => font;
     }
@@ -476,19 +475,27 @@ export function getTextSizeFn(args: TextSizeOptions) {
         measure ??= getCanvasTextSize(args);
         await document.fonts.ready;
         const size = measure(text);
+
         // The first glyph can trigger a web font download after the initial ready check.
-        if (!args.resolveFont || document.fonts.status !== 'loading') return size;
-        await document.fonts.ready;
-        return measure(text);
+        if (args.resolveFont && document.fonts.status === 'loading') {
+            await document.fonts.ready;
+            return measure(text);
+        }
+
+        return size;
     };
 }
 
 /** Reuse one measuring element and one measurement per distinct label during a layout pass. */
-export function createLayoutLabelMeasurer(
-    style: BaseTextStyle,
-    html: boolean,
-    resolveFont?: FontResolver,
-) {
+export function createLayoutLabelMeasurer({
+    style,
+    html,
+    resolveFont,
+}: {
+    style: BaseTextStyle;
+    html: boolean;
+    resolveFont?: FontResolver;
+}) {
     const sizes = new Map<string, TextMeasurement>();
     const container = html ? createHiddenLabelContainer() : undefined;
     const label = container ? appendHtmlLabel(container, style) : undefined;
@@ -523,7 +530,7 @@ export function createLayoutLabelMeasurer(
 }
 
 /** Cache text measurements by style and content for one preparation pass. */
-export function createLabelMeasurer(resolveFont?: FontResolver) {
+export function createLabelMeasurer({resolveFont}: {resolveFont?: FontResolver} = {}) {
     const caches = {
         svg: new Map<BaseTextStyle, Map<string, Promise<TextMeasurement>>>(),
         html: new Map<BaseTextStyle, Map<string, Promise<TextMeasurement>>>(),
