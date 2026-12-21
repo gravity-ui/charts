@@ -331,6 +331,7 @@ export const DefaultTooltipContent = ({
                             xAxis,
                             yAxis,
                             yAxes: resolvedYAxes,
+                            valueFormat,
                             formats,
                         })}
                         label={totals.label}

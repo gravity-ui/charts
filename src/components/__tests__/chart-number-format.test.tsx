@@ -11,6 +11,7 @@ import type {
     ChartData,
     ChartFormats,
     ChartSeries,
+    ChartTooltip,
     ChartTooltipRendererArgs,
     ChartYAxis,
     LineSeries,
@@ -467,12 +468,9 @@ describe('Chart number format', () => {
         });
 
         test('formats a custom tooltip spreading its args into ChartTooltipContent like the default one', async () => {
+            // Totals are not among the renderer args.
             const renderer = jest.fn((args: ChartTooltipRendererArgs) => (
-                <ChartTooltipContent
-                    {...args}
-                    valueFormat={{type: 'number'}}
-                    totals={{enabled: true}}
-                />
+                <ChartTooltipContent {...args} totals={{enabled: true}} />
             ));
             renderChart(
                 <Chart
@@ -485,8 +483,35 @@ describe('Chart number format', () => {
 
             await expectTooltip(EN_TOOLTIP, RU_TOOLTIP);
             expect(renderer).toHaveBeenCalledWith(
-                expect.objectContaining({formats: {number: {lang: 'en'}}}),
+                expect.objectContaining({
+                    formats: {number: {lang: 'en'}},
+                    valueFormat: {type: 'number'},
+                }),
             );
+        });
+
+        test('applies the chart-level value format to a custom tooltip spreading its args', async () => {
+            const getPrecisionData = (renderer?: ChartTooltip['renderer']) =>
+                getTooltipData({
+                    formats: EN_FORMATS,
+                    yAxis: [{type: 'linear'}],
+                    tooltip: {valueFormat: {type: 'number', lang: 'ru', precision: 3}, renderer},
+                });
+            renderChart(<Chart data={getPrecisionData()} />);
+            renderChart(
+                <Chart
+                    data={getPrecisionData((args) => (
+                        <ChartTooltipContent {...args} />
+                    ))}
+                />,
+            );
+
+            // The default tooltip and the custom one show the same value.
+            await waitFor(() => expect(screen.getAllByRole('table')).toHaveLength(2));
+            for (const table of screen.getAllByRole('table')) {
+                const [row] = within(table).getAllByRole('row');
+                expect(within(row).getByText('1 234,500')).toBeDefined();
+            }
         });
 
         test('passes the chart formats to pointermove handlers and the totals callback', async () => {

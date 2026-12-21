@@ -111,9 +111,11 @@ export function getPreparedAggregation(args: {
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis;
     yAxes?: ChartYAxis[];
+    /** The chart-level `tooltip.valueFormat`, not `totals.valueFormat`. */
+    valueFormat?: ChartTooltip['valueFormat'];
     formats?: ChartFormats;
 }): ChartTooltipTotalsBuiltInAggregation | (() => ChartTooltipTotalsAggregationValue) {
-    const {hovered, totals, xAxis, yAxis, yAxes, formats} = args;
+    const {hovered, totals, xAxis, yAxis, yAxes, valueFormat, formats} = args;
 
     const aggregation = totals?.aggregation;
 
@@ -122,7 +124,7 @@ export function getPreparedAggregation(args: {
     }
 
     if (typeof aggregation === 'function') {
-        return () => aggregation({hovered, xAxis, yAxis, yAxes, formats});
+        return () => aggregation({hovered, xAxis, yAxis, yAxes, valueFormat, formats});
     }
 
     return 'sum';

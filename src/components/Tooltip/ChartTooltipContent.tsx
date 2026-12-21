@@ -75,6 +75,7 @@ export const TooltipContent = React.memo((props: TooltipContentProps) => {
     const firstYAxis = yAxis ?? yAxes?.[0];
     const customTooltip = renderer?.({
         headerFormat,
+        valueFormat,
         hovered,
         hoveredPlotBands,
         hoveredPlotLines,

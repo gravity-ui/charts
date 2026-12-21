@@ -74,6 +74,11 @@ export interface ChartTooltipRendererArgs<T = MeaningfulAny> {
     /** Formatting settings for tooltip header row (includes computed default). */
     headerFormat?: ValueFormat;
     /**
+     * The chart-level `tooltip.valueFormat`. Spreading these args into `ChartTooltipContent`
+     * passes it.
+     */
+    valueFormat?: ValueFormat;
+    /**
      * The chart's formatting defaults, `formats`.
      * Pass them to `ChartTooltipContent` to format values like the default tooltip:
      * spreading these args into `ChartTooltipContent` does it.

@@ -331,6 +331,21 @@ describe('DefaultTooltipContent — plugin aggregate values', () => {
         expect(args.yAxis).toBe(yAxis);
     });
 
+    test('passes the chart-level value format, not the totals one, to custom aggregation', () => {
+        const valueFormat: ChartTooltip['valueFormat'] = {type: 'number', precision: 3};
+        const aggregation = jest.fn((_args: ChartTooltipTotalsAggregationArgs) => 30);
+
+        renderTooltip(
+            <DefaultTooltipContent
+                hovered={[makeLineChunk('First', 10), makeLineChunk('Second', 20)]}
+                valueFormat={valueFormat}
+                totals={{enabled: true, aggregation, valueFormat: {type: 'number', precision: 1}}}
+            />,
+        );
+
+        expect(aggregation).toHaveBeenCalledWith(expect.objectContaining({valueFormat}));
+    });
+
     test.each([7, 0, undefined])('passes Sankey link value %s to the row renderer', (value) => {
         const chunk: TooltipDataChunkSankey = {
             series: {type: 'sankey', name: 'Flow', data: []},
