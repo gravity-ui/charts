@@ -514,7 +514,7 @@ describe('Chart number format', () => {
             }
         });
 
-        test('passes the chart formats to pointermove handlers and the totals callback', async () => {
+        test('passes the chart formats and the tooltip value format to pointermove handlers and the totals callback', async () => {
             const pointermove = jest.fn();
             const aggregation = jest.fn(() => 1234.75);
             renderChart(
@@ -527,14 +527,18 @@ describe('Chart number format', () => {
                 />,
             );
 
+            // The chart-level tooltip.valueFormat as configured, without the chart language.
+            const expectedArgs = expect.objectContaining({
+                formats: {number: {lang: 'en'}},
+                valueFormat: {type: 'number'},
+            });
             expect(await screen.findByText(EN_TOOLTIP.total)).toBeDefined();
-            expect(aggregation).toHaveBeenCalledWith(
-                expect.objectContaining({formats: {number: {lang: 'en'}}}),
-            );
+            expect(aggregation).toHaveBeenCalledWith(expectedArgs);
             const payloads = pointermove.mock.calls.map(([payload]) => payload).filter(Boolean);
-            expect(payloads.length).toBeGreaterThan(0);
+            // One payload from the chart's pointer handler, one from the default hover state.
+            expect(payloads).toHaveLength(2);
             for (const payload of payloads) {
-                expect(payload).toEqual(expect.objectContaining({formats: {number: {lang: 'en'}}}));
+                expect(payload).toEqual(expectedArgs);
             }
         });
 

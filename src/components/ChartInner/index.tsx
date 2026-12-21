@@ -184,6 +184,7 @@ function ChartInnerComponent(
         yScale,
         tooltipThrottle: preparedTooltip.throttle,
         formats: chartFormats,
+        valueFormat: preparedTooltip.valueFormat,
     });
     React.useImperativeHandle(
         forwardedRef,
@@ -265,6 +266,7 @@ function ChartInnerComponent(
         xScale,
         yScale,
         formats: chartFormats,
+        valueFormat: preparedTooltip.valueFormat,
     });
     const clickHandler = data.chart?.events?.click;
     const pointerMoveHandler = data.chart?.events?.pointermove;
