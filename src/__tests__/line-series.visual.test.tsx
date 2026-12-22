@@ -1447,6 +1447,31 @@ test.describe('Line series', () => {
     });
 
     test.describe('Per-point dataLabels.enabled', () => {
+        for (const placement of [undefined, 'auto'] as const) {
+            test(`only the enabled point shows a label with ${placement ?? 'default'} placement`, async ({
+                mount,
+            }) => {
+                const chartData: ChartData = {
+                    series: {
+                        data: [
+                            {
+                                type: 'line',
+                                name: 'Sales',
+                                dataLabels: {enabled: false, placement},
+                                data: [
+                                    {x: 0, y: 5},
+                                    {x: 1, y: 3, dataLabels: {enabled: true}},
+                                    {x: 2, y: 1},
+                                ],
+                            },
+                        ],
+                    },
+                };
+                const component = await mount(<ChartTestStory data={chartData} />);
+                await expect(component.locator('.gcharts-line__label')).toHaveText(['3']);
+            });
+        }
+
         test('hidden point in one series omits only that label', async ({mount}) => {
             const chartData: ChartData = {
                 series: {
