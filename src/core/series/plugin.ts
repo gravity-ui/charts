@@ -2,7 +2,6 @@ import type {Dispatch} from 'd3-dispatch';
 import type {ScaleOrdinal} from 'd3-scale';
 
 import type {
-    BasicInactiveState,
     ChartInteractionItem,
     ChartInteractionSeries,
     ChartNumberFormat,
@@ -307,9 +306,6 @@ export interface SeriesPluginLayers<
      * Does not control the separate marker, annotation, and HTML-label layers.
      */
     getClipMode?(args: GetClipModeArgs): SeriesClipMode;
-
-    /** Apply the series inactive state to permanent markers in the shared marker layer. */
-    getMarkerInactiveState?(options: PluginOptions<TTypes>): BasicInactiveState | undefined;
 
     /**
      * Prepares a visible render layer after scales/padding. Called again for layout/data changes and

@@ -107,7 +107,6 @@ export const areaRangePlugin = defineSeriesPlugin<{
         getValue: getAreaRangeWidth,
     },
     layers: {
-        getMarkerInactiveState: (options) => options['area-range']?.states?.inactive,
         prepareData: async (
             args: PrepareShapeDataArgs<PreparedAreaRangeSeries, AreaRangePluginOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaRangeData[]>> => {

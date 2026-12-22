@@ -27,6 +27,8 @@ export interface ShapeLabels {
 }
 
 export interface MarkerItem {
+    /** Mounted wrapper of a permanent marker in the separate marker layer. */
+    element?: SVGGElement;
     cx: number;
     cy: number;
     radius: number;
@@ -44,7 +46,7 @@ export interface MarkerItem {
 
 export interface HoveredShapeData {
     data: unknown;
-    series?: {id?: string; type?: string};
+    series?: {id?: string};
     x?: number;
     y1?: number;
 }

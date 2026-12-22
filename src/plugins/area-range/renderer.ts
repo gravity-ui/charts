@@ -157,6 +157,7 @@ export function renderAreaRange(
             return setActiveState<PreparedAreaRangeData>({
                 element: list[index],
                 state: inactiveOptions,
+                markers: item.markers,
                 active: Boolean(
                     !inactiveOptions?.enabled ||
                     !selectedSeriesIds.length ||

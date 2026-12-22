@@ -28,7 +28,7 @@ export function getHaloVisibility(d: PieArcDatum<SegmentData>) {
 }
 
 export function renderPie(
-    containers: {
+    elements: {
         plot: SVGGElement;
         labelsPlot: SVGGElement;
     },
@@ -38,9 +38,9 @@ export function renderPie(
     registerCompletion?: (completion: Promise<void>) => void,
     signal?: AbortSignal,
 ): () => void {
-    const svgElement = select(containers.plot);
+    const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
-    const labelsSvgElement = select(containers.labelsPlot);
+    const labelsSvgElement = select(elements.labelsPlot);
     labelsSvgElement.selectAll('*').remove();
     const segmentSelector = `.${b('segment')}`;
     const connectorSelector = `.${b('connector')}`;

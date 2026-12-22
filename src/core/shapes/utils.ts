@@ -9,6 +9,8 @@ import type {ChartScale} from '../scales/types';
 import type {BasicInactiveState} from '../types';
 import {getDataCategoryValue} from '../utils';
 
+import type {MarkerItem} from './types';
+
 const ONE_POINT_DOMAIN_DATA_CAPACITY = 3;
 
 export function getXValue(args: {
@@ -201,19 +203,38 @@ export function shapeKey(d: unknown) {
     return (d as {id?: string | number}).id || -1;
 }
 
+export function createSeriesOpacityResolver(
+    hovered: readonly {series: {id: string}}[] | undefined,
+    inactiveOpacity: number | undefined,
+) {
+    const hoveredIds = new Set(hovered?.map((d) => d.series.id));
+    return (seriesId: string, normalOpacity: number | null = null) =>
+        hoveredIds.size > 0 && !hoveredIds.has(seriesId)
+            ? (inactiveOpacity ?? null)
+            : normalOpacity;
+}
+
 export function setActiveState<T extends {active?: boolean}>(args: {
     element: BaseType;
     datum: T;
     state: BasicInactiveState | undefined;
     active: boolean;
     normalOpacity?: number | null;
+    markers?: readonly MarkerItem[];
 }) {
-    const {element, datum, state, active, normalOpacity} = args;
+    const {element, datum, state, active, normalOpacity = null, markers} = args;
 
     if (datum.active !== active) {
         datum.active = active;
-        const opacity = active ? normalOpacity : state?.opacity;
-        select<BaseType, T>(element).attr('opacity', opacity ?? null);
+        const inactiveOpacity = state?.opacity ?? null;
+        select<BaseType, T>(element).attr('opacity', active ? normalOpacity : inactiveOpacity);
+
+        if (markers?.length) {
+            const markerOpacity = active ? null : inactiveOpacity;
+            for (const marker of markers) {
+                if (marker.element) select(marker.element).attr('opacity', markerOpacity);
+            }
+        }
     }
 
     return datum;

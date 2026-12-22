@@ -170,6 +170,7 @@ export function renderArea(
             return setActiveState<PreparedAreaData>({
                 element: list[index],
                 state: inactiveOptions,
+                markers: d.markers,
                 active: Boolean(
                     !inactiveEnabled ||
                     !selectedSeriesIds.length ||

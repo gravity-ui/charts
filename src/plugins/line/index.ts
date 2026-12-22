@@ -114,7 +114,6 @@ export const linePlugin = defineSeriesPlugin<{
         getValue: (d) => d.y,
     },
     layers: {
-        getMarkerInactiveState: (options) => options.line?.states?.inactive,
         getKey: ({seriesKey}) => seriesKey,
         getClipMode: ({isRangeSlider, yAxis, zoomState}) => {
             if (isRangeSlider) return 'bounds';

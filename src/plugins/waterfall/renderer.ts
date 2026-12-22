@@ -6,6 +6,7 @@ import get from 'es-toolkit/compat/get';
 
 import {DASH_STYLE} from '~core/constants';
 import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSeriesOpacityResolver} from '~core/shapes/utils';
 import {filterOverlappingLabels, getLineDashArray} from '~core/utils';
 
 import type {LabelData} from '../../types';
@@ -94,14 +95,9 @@ export function renderWaterfall(
         }
 
         if (inactiveOptions?.enabled) {
-            const hoveredSeries = new Set(data?.map((d) => d.series.id));
-            const isInactive = (id: string) => hoveredSeries.size > 0 && !hoveredSeries.has(id);
-            rectSelection.attr('opacity', (d) =>
-                isInactive(d.series.id) ? (inactiveOptions.opacity ?? null) : d.opacity,
-            );
-            labelSelection.attr('opacity', (d) =>
-                isInactive(d.series.id) ? (inactiveOptions.opacity ?? null) : null,
-            );
+            const resolveOpacity = createSeriesOpacityResolver(data, inactiveOptions.opacity);
+            rectSelection.attr('opacity', (d) => resolveOpacity(d.series.id, d.opacity));
+            labelSelection.attr('opacity', (d) => resolveOpacity(d.series.id));
         }
     }
 

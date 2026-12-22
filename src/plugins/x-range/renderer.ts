@@ -4,7 +4,7 @@ import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
 import {renderDataLabels} from '~core/shapes/data-labels';
-import {getRectPath} from '~core/shapes/utils';
+import {createSeriesOpacityResolver, getRectPath} from '~core/shapes/utils';
 import {getLineDashArray} from '~core/utils';
 
 import {block} from '../../utils';
@@ -92,17 +92,12 @@ export function renderXRange(
         }
 
         if (inactiveOptions?.enabled) {
-            const hoveredSeries = new Set(data?.map((d) => d.series.id));
-            const isInactive = (id: string) => hoveredSeries.size > 0 && !hoveredSeries.has(id);
+            const resolveOpacity = createSeriesOpacityResolver(data, inactiveOptions.opacity);
             const getOpacity = (d: PreparedXRangeData) =>
-                isInactive(d.series.id)
-                    ? (inactiveOptions.opacity ?? null)
-                    : (d.data.opacity ?? d.series.opacity);
+                resolveOpacity(d.series.id, d.data.opacity ?? d.series.opacity);
             segmentSelection.attr('opacity', getOpacity);
             borderSelection.attr('opacity', getOpacity);
-            labelSelection.attr('opacity', (d) =>
-                isInactive(d.series.id) ? (inactiveOptions.opacity ?? null) : null,
-            );
+            labelSelection.attr('opacity', (d) => resolveOpacity(d.series.id));
         }
     }
 

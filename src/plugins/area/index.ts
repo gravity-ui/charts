@@ -97,7 +97,6 @@ export const areaPlugin = defineSeriesPlugin<{
         getValue: (d) => d.y,
     },
     layers: {
-        getMarkerInactiveState: (options) => options.area?.states?.inactive,
         prepareData: async function (
             args: PrepareShapeDataArgs<PreparedAreaSeries, AreaPluginOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaData[]>> {
