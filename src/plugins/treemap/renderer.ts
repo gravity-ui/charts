@@ -1,8 +1,6 @@
 import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
-import type {HierarchyRectangularNode} from 'd3-hierarchy';
 import {select} from 'd3-selection';
-import type {BaseType} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
 import {renderDataLabels} from '~core/shapes/data-labels';
@@ -10,7 +8,7 @@ import {renderDataLabels} from '~core/shapes/data-labels';
 import {block} from '../../utils';
 
 import type {TooltipDataChunkTreemap, TreemapSeriesData} from './public-types';
-import type {PreparedTreemapData, TreemapLabelData, TreemapPluginOptions} from './types';
+import type {PreparedTreemapData, TreemapPluginOptions} from './types';
 
 const b = block('treemap');
 
@@ -25,7 +23,7 @@ export function renderTreemap(
 ): () => void {
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
-    const {labelData, leaves, colors, series} = preparedData;
+    const {labelData, htmlLabels, leaves, colors, series} = preparedData;
     const leaf = svgElement
         .selectAll('g')
         .data(leaves)
@@ -49,48 +47,46 @@ export function renderTreemap(
     const hoverOptions = get(seriesOptions, 'treemap.states.hover');
     const inactiveOptions = get(seriesOptions, 'treemap.states.inactive');
 
-    function handleShapeHover(data?: TooltipDataChunkTreemap[]) {
-        const hoverEnabled = hoverOptions?.enabled;
-        const inactiveEnabled = inactiveOptions?.enabled;
-        const hoveredData = data?.[0]?.data;
-        rectSelection.datum((d, index, list) => {
-            const currentRect = select<BaseType, HierarchyRectangularNode<TreemapSeriesData>>(
-                list[index],
-            );
-            const hovered = hoveredData === d.data;
-            const inactive = Boolean(inactiveEnabled && hoveredData && !hovered);
-            currentRect
-                .attr('fill', () => {
-                    const initialColor = colors.get(d) ?? null;
-                    if (hoverEnabled && hovered && initialColor) {
-                        return (
-                            color(initialColor)?.brighter(hoverOptions?.brightness).toString() ||
-                            initialColor
-                        );
-                    }
-                    return initialColor;
-                })
-                .attr('opacity', () => {
-                    if (inactive) {
-                        return (d.data.opacity ?? 1) * (inactiveOptions?.opacity ?? 1);
-                    }
-                    return d.data.opacity ?? null;
-                });
+    function updateLabelOpacity(hoveredData?: TreemapSeriesData) {
+        const getOpacity = (nodeData: TreemapSeriesData) =>
+            hoveredData && hoveredData !== nodeData ? (inactiveOptions?.opacity ?? null) : null;
 
-            return d;
-        });
-        labelSelection.datum((d, index, list) => {
-            const currentLabel = select<BaseType, TreemapLabelData>(list[index]);
-            const hovered = hoveredData === d.nodeData;
-            const inactive = Boolean(inactiveEnabled && hoveredData && !hovered);
-            currentLabel.attr('opacity', () => {
-                if (inactive) {
-                    return inactiveOptions?.opacity ?? null;
+        labelSelection.attr('opacity', (d) => getOpacity(d.nodeData));
+        for (const {elementRef, nodeData, style} of htmlLabels) {
+            if (elementRef.current) {
+                elementRef.current.style.opacity = String(
+                    getOpacity(nodeData) ?? style?.opacity ?? '',
+                );
+            }
+        }
+    }
+
+    // React can reuse the same portal elements when the chart data changes.
+    if (htmlLabels.length) updateLabelOpacity();
+
+    function handleShapeHover(data?: TooltipDataChunkTreemap[]) {
+        const hoveredData = data?.[0]?.data;
+        if (hoverOptions?.enabled) {
+            rectSelection.attr('fill', (d) => {
+                const initialColor = colors.get(d) ?? null;
+                if (hoveredData === d.data && initialColor) {
+                    return (
+                        color(initialColor)?.brighter(hoverOptions.brightness).toString() ||
+                        initialColor
+                    );
                 }
-                return null;
+                return initialColor;
             });
-            return d;
-        });
+        }
+
+        if (inactiveOptions?.enabled) {
+            rectSelection.attr('opacity', (d) =>
+                hoveredData && hoveredData !== d.data
+                    ? (d.data.opacity ?? 1) * (inactiveOptions.opacity ?? 1)
+                    : (d.data.opacity ?? null),
+            );
+            updateLabelOpacity(hoveredData);
+        }
     }
 
     dispatcher?.on(eventName, handleShapeHover);

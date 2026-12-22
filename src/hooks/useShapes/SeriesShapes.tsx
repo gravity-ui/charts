@@ -126,6 +126,8 @@ export const SeriesShapes = ({
                 preparedData={preparedData}
                 dispatcher={dispatcher}
                 namespace={namespace}
+                seriesType={plugin.type}
+                inactive={plugin.layers.getMarkerInactiveState?.(seriesOptions)}
                 elementRef={markerRef}
             />
             <g

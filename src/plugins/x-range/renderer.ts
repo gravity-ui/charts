@@ -44,7 +44,7 @@ export function renderXRange(
         .attr('opacity', (d) => d.data.opacity ?? d.series.opacity)
         .attr('cursor', (d) => d.series.cursor);
 
-    svgElement
+    const borderSelection = svgElement
         .selectAll(`path.${b('segment-border')}`)
         .data(preparedData.filter((d) => d.series.borderWidth > 0))
         .join('path')
@@ -68,7 +68,7 @@ export function renderXRange(
         .attr('pointer-events', 'none');
 
     const svgLabels = preparedData.flatMap((d) => d.svgLabels);
-    renderDataLabels({
+    const labelSelection = renderDataLabels({
         container: select(elements.labelsPlot),
         data: svgLabels,
         className: b('label'),
@@ -92,13 +92,17 @@ export function renderXRange(
         }
 
         if (inactiveOptions?.enabled) {
-            const hoveredSeries = data?.map((d) => d.series.id);
-            segmentSelection.attr('opacity', (d) => {
-                if (hoveredSeries?.length && !hoveredSeries.includes(d.series.id)) {
-                    return inactiveOptions.opacity || null;
-                }
-                return d.data.opacity ?? d.series.opacity ?? null;
-            });
+            const hoveredSeries = new Set(data?.map((d) => d.series.id));
+            const isInactive = (id: string) => hoveredSeries.size > 0 && !hoveredSeries.has(id);
+            const getOpacity = (d: PreparedXRangeData) =>
+                isInactive(d.series.id)
+                    ? (inactiveOptions.opacity ?? null)
+                    : (d.data.opacity ?? d.series.opacity);
+            segmentSelection.attr('opacity', getOpacity);
+            borderSelection.attr('opacity', getOpacity);
+            labelSelection.attr('opacity', (d) =>
+                isInactive(d.series.id) ? (inactiveOptions.opacity ?? null) : null,
+            );
         }
     }
 

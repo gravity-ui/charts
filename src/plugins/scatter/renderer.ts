@@ -46,7 +46,7 @@ export function renderScatter(
         .attr('opacity', (d) => d.point.opacity)
         .attr('cursor', (d) => d.point.series.cursor);
 
-    renderDataLabels({
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: preparedData.svgLabels,
         className: (label) => (label.cluster ? clusterLabelClassName : pointLabelClassName),
@@ -81,19 +81,28 @@ export function renderScatter(
                 elementSelection.raise();
             }
 
-            if (d.point.series.marker.states.normal.enabled) {
+            if (inactiveEnabled) {
                 const isActive = Boolean(
-                    !inactiveEnabled || !selectedSeriesId || selectedSeriesId === d.point.series.id,
+                    !selectedSeriesId || selectedSeriesId === d.point.series.id,
                 );
                 setActiveState<MarkerData>({
                     element: list[index],
                     state: inactiveOptions,
+                    normalOpacity: d.point.opacity,
                     active: isActive,
                     datum: d,
                 });
             }
             return d;
         });
+
+        if (inactiveEnabled) {
+            labels.attr('opacity', (d) =>
+                selectedSeriesId && selectedSeriesId !== d.series.id
+                    ? (inactiveOptions.opacity ?? null)
+                    : null,
+            );
+        }
     }
 
     dispatcher?.on('hover-shape.scatter', handleShapeHover);

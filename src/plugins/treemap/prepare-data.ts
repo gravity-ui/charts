@@ -15,15 +15,11 @@ import {getLabelsSize, getTextSizeFn, getTextWithElipsis} from '~core/utils';
 import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 
-import type {HtmlItem} from '../../types';
-
 import type {PreparedTreemapSeries} from './prepared-series';
 import type {TreemapSeriesData} from './public-types';
-import type {PreparedTreemapData, TreemapLabelData} from './types';
+import type {PreparedTreemapData, TreemapHtmlLabel, TreemapLabelData} from './types';
 
 const DEFAULT_PADDING = 1;
-
-type LabelItem = HtmlItem | TreemapLabelData;
 
 async function getLabels(args: {
     resolveFont?: FontResolver;
@@ -39,7 +35,8 @@ async function getLabels(args: {
         resolveFont: args.resolveFont,
         style,
     });
-    const acc: LabelItem[] = [];
+    const htmlLabels: TreemapHtmlLabel[] = [];
+    const labelData: TreemapLabelData[] = [];
 
     for (let index = 0; index < data.length; index++) {
         const d = data[index];
@@ -108,33 +105,41 @@ async function getLabels(args: {
                 continue;
             }
 
-            const item: LabelItem = html
-                ? {
-                      content: label,
-                      x,
-                      y,
-                      size: {width: labelWidth, height: labelHeight},
-                  }
-                : {
-                      text: await getTextWithElipsis({
-                          text: label,
-                          getTextWidth: (s) => getTextSize(s).then((value) => value.width),
-                          maxWidth: labelWidth,
-                      }),
-                      x,
-                      y,
-                      textAnchor: 'start',
-                      style,
-                      nodeData: d.data,
-                  };
-
-            acc.push(item);
+            if (html) {
+                htmlLabels.push({
+                    content: label,
+                    x,
+                    y,
+                    size: {width: labelWidth, height: labelHeight},
+                    style: {
+                        ...style,
+                        maxWidth: `${labelWidth}px`,
+                        maxHeight: `${labelHeight}px`,
+                        overflow: 'hidden',
+                    },
+                    nodeData: d.data,
+                    elementRef: {current: null},
+                });
+            } else {
+                labelData.push({
+                    text: await getTextWithElipsis({
+                        text: label,
+                        getTextWidth: (s) => getTextSize(s).then((value) => value.width),
+                        maxWidth: labelWidth,
+                    }),
+                    x,
+                    y,
+                    textAnchor: 'start',
+                    style,
+                    nodeData: d.data,
+                });
+            }
             prevLabelsHeight += labelHeight;
             availableSpaceHeight = Math.max(0, availableSpaceHeight - labelHeight);
         }
     }
 
-    return acc;
+    return {htmlLabels, labelData};
 }
 
 export async function prepareTreemapData(args: {
@@ -220,35 +225,13 @@ export async function prepareTreemapData(args: {
             d.data.color || series.levels?.find((l) => l.index === d.depth)?.color || series.color,
         ]),
     );
-    let labelData: TreemapLabelData[] = [];
-    const htmlLabels: HtmlItem[] = [];
-
-    if (series.dataLabels?.enabled) {
-        const {html, style: dataLabelsStyle} = series.dataLabels;
-        const labels = await getLabels({
-            resolveFont: args.resolveFont,
-            data: leaves,
-            options: series.dataLabels,
-        });
-
-        if (html) {
-            const htmlItems = labels.map(
-                (l) =>
-                    ({
-                        style: {
-                            ...dataLabelsStyle,
-                            maxWidth: (l as HtmlItem).size.width,
-                            maxHeight: (l as HtmlItem).size.height,
-                            overflow: 'hidden',
-                        },
-                        ...l,
-                    }) as HtmlItem,
-            );
-            htmlLabels.push(...htmlItems);
-        } else {
-            labelData = labels as TreemapLabelData[];
-        }
-    }
+    const {htmlLabels, labelData} = series.dataLabels?.enabled
+        ? await getLabels({
+              resolveFont: args.resolveFont,
+              data: leaves,
+              options: series.dataLabels,
+          })
+        : {htmlLabels: [], labelData: []};
 
     return {
         labelData,

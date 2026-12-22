@@ -140,6 +140,7 @@ export function renderLine(
             return setActiveState<PreparedLineData>({
                 element: list[index],
                 state: inactiveOptions,
+                normalOpacity: d.opacity,
                 active: Boolean(
                     !inactiveEnabled ||
                     !selectedSeriesIds.length ||

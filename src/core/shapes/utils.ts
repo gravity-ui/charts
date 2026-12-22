@@ -206,14 +206,14 @@ export function setActiveState<T extends {active?: boolean}>(args: {
     datum: T;
     state: BasicInactiveState | undefined;
     active: boolean;
+    normalOpacity?: number | null;
 }) {
-    const {element, datum, state, active} = args;
-    const elementSelection = select<BaseType, T>(element);
+    const {element, datum, state, active, normalOpacity} = args;
 
     if (datum.active !== active) {
         datum.active = active;
-        const opacity = datum.active ? null : state?.opacity;
-        elementSelection.attr('opacity', opacity || null);
+        const opacity = active ? normalOpacity : state?.opacity;
+        select<BaseType, T>(element).attr('opacity', opacity ?? null);
     }
 
     return datum;

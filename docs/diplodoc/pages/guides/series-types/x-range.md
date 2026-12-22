@@ -29,6 +29,8 @@ series: {
 
 Use `borderRadius`, `borderWidth`, `borderColor`, and `borderDashStyle` for bar borders. Set `opacity` on a series or point to control transparency.
 
+When you enable `series.options['x-range'].states.inactive`, its `opacity` now applies to the fill, border, and SVG label together. Set it to `0` to hide inactive intervals. When the pointer leaves, each interval returns to its point or series opacity.
+
 ## Data labels
 
 Set `dataLabels.enabled: true` to show text inside intervals. Provide a `label` on each point, for example a task name; the series name is not used as a fallback.

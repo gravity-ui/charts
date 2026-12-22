@@ -2,7 +2,9 @@ import React from 'react';
 
 import {Portal} from '@gravity-ui/uikit';
 
-import type {HtmlItem, ShapeDataWithHtmlItems} from '../../types';
+import type {HtmlLabel} from '~core/shapes/types';
+
+import type {ShapeDataWithHtmlItems} from '../../types';
 import {block} from '../../utils';
 
 const b = block('chart');
@@ -15,9 +17,9 @@ type Props = {
 export const HtmlLayer = (props: Props) => {
     const {htmlLayout, preparedData} = props;
 
-    const items = React.useMemo(() => {
+    const items = React.useMemo<HtmlLabel[]>(() => {
         if (Array.isArray(preparedData)) {
-            return preparedData.reduce<HtmlItem[]>((result, d) => {
+            return preparedData.reduce<HtmlLabel[]>((result, d) => {
                 result.push(...d.htmlElements);
                 return result;
             }, []);
@@ -46,6 +48,7 @@ export const HtmlLayer = (props: Props) => {
                     <div
                         className={b('html-layer-item', {plot: scope === 'plot'})}
                         key={index}
+                        ref={item.elementRef}
                         dangerouslySetInnerHTML={{__html: item.content}}
                         style={style}
                     />

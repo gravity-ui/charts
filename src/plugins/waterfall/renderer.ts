@@ -80,48 +80,28 @@ export function renderWaterfall(
     }
 
     function handleShapeHover(data?: PreparedWaterfallData[]) {
-        const hoverEnabled = hoverOptions?.enabled;
-        const inactiveEnabled = inactiveOptions?.enabled;
-
-        if (!data) {
-            if (hoverEnabled) {
-                rectSelection.attr('fill', (d) => getWaterfallPointColor(d.data, d.series));
-            }
-
-            if (inactiveEnabled) {
-                rectSelection.attr('opacity', null);
-                labelSelection.attr('opacity', null);
-            }
-
-            return;
-        }
-
-        if (hoverEnabled) {
-            const hoveredValues = data.map((d) => d.data.x);
+        if (hoverOptions?.enabled) {
+            const hoveredValues = new Set(data?.map((d) => d.data.x));
             rectSelection.attr('fill', (d) => {
                 const fillColor = getWaterfallPointColor(d.data, d.series);
-
-                if (hoveredValues.includes(d.data.x)) {
-                    const brightness = hoverOptions?.brightness;
-                    return color(fillColor)?.brighter(brightness).toString() || fillColor;
+                if (hoveredValues.has(d.data.x)) {
+                    return (
+                        color(fillColor)?.brighter(hoverOptions.brightness).toString() || fillColor
+                    );
                 }
-
                 return fillColor;
             });
         }
 
-        if (inactiveEnabled) {
-            const hoveredSeries = data.map((d) => d.series.id);
-            rectSelection.attr('opacity', (d) => {
-                return hoveredSeries.includes(d.series.id)
-                    ? null
-                    : inactiveOptions?.opacity || null;
-            });
-            labelSelection.attr('opacity', (d) => {
-                return hoveredSeries.includes(d.series.id)
-                    ? null
-                    : inactiveOptions?.opacity || null;
-            });
+        if (inactiveOptions?.enabled) {
+            const hoveredSeries = new Set(data?.map((d) => d.series.id));
+            const isInactive = (id: string) => hoveredSeries.size > 0 && !hoveredSeries.has(id);
+            rectSelection.attr('opacity', (d) =>
+                isInactive(d.series.id) ? (inactiveOptions.opacity ?? null) : d.opacity,
+            );
+            labelSelection.attr('opacity', (d) =>
+                isInactive(d.series.id) ? (inactiveOptions.opacity ?? null) : null,
+            );
         }
     }
 

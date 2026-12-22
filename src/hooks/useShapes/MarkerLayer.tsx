@@ -1,19 +1,29 @@
 import React from 'react';
 
 import type {Dispatch} from 'd3-dispatch';
-import {select} from 'd3-selection';
+import {select, selectAll} from 'd3-selection';
 
 import {renderHoverMarkers, renderMarkers} from '~core/shapes/marker';
 import type {HoveredShapeData, MarkerItem, SeriesShapeData} from '~core/shapes/types';
+import type {BasicInactiveState} from '~core/types';
 
 interface Props {
     preparedData: SeriesShapeData[];
     dispatcher?: Dispatch<object>;
     namespace: string;
+    seriesType: string;
+    inactive?: BasicInactiveState;
     elementRef?: React.RefObject<SVGGElement>;
 }
 
-export const MarkerLayer = ({preparedData, dispatcher, namespace, elementRef}: Props) => {
+export const MarkerLayer = ({
+    preparedData,
+    dispatcher,
+    namespace,
+    elementRef,
+    seriesType,
+    inactive,
+}: Props) => {
     const ref = React.useRef<SVGGElement>(null);
     const hoverRef = React.useRef<SVGGElement>(null);
 
@@ -26,7 +36,16 @@ export const MarkerLayer = ({preparedData, dispatcher, namespace, elementRef}: P
             preparedData.flatMap((d) => d.markers),
         );
         const markersByData = new Map<unknown, {marker: MarkerItem; element: SVGGElement}[]>();
+        const markersBySeries = new Map<string, {elements: SVGGElement[]; inactive: boolean}>();
         normalMarkers.each(function (marker) {
+            if (inactive?.enabled) {
+                const group = markersBySeries.get(marker.series.id);
+                if (group) {
+                    group.elements.push(this);
+                } else {
+                    markersBySeries.set(marker.series.id, {elements: [this], inactive: false});
+                }
+            }
             const entries = markersByData.get(marker.data) ?? [];
             entries.push({marker, element: this});
             markersByData.set(marker.data, entries);
@@ -38,6 +57,20 @@ export const MarkerLayer = ({preparedData, dispatcher, namespace, elementRef}: P
                 select(element).attr('visibility', null);
             }
             hidden = [];
+            if (inactive?.enabled && markersBySeries.size) {
+                const selected = new Set(
+                    data?.filter((d) => d.series?.type === seriesType).map((d) => d.series?.id),
+                );
+                for (const [id, group] of markersBySeries) {
+                    const isInactive = selected.size > 0 && !selected.has(id);
+                    if (isInactive === group.inactive) continue;
+                    group.inactive = isInactive;
+                    selectAll(group.elements).attr(
+                        'opacity',
+                        isInactive ? (inactive.opacity ?? null) : null,
+                    );
+                }
+            }
             const items = preparedData.flatMap((d) => d.getHoverMarkers(data ?? []));
             for (const item of items) {
                 // One raw point can back several series or boundary markers.
@@ -61,7 +94,7 @@ export const MarkerLayer = ({preparedData, dispatcher, namespace, elementRef}: P
         return () => {
             dispatcher?.on(`hover-shape.${namespace}`, null);
         };
-    }, [preparedData, dispatcher, namespace]);
+    }, [preparedData, dispatcher, namespace, seriesType, inactive]);
 
     return (
         <g ref={elementRef}>

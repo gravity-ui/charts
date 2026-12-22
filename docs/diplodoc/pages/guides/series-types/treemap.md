@@ -26,6 +26,8 @@ Tiles use the series color by default. Set `color` on leaf nodes or use `levels[
 
 Labels show leaf names by default. A `name` array supplies multiple lines. Use `dataLabels.align`, `padding`, and `style` for placement, or set `enabled: false` to hide labels. Text is shortened or omitted when a tile has insufficient space.
 
+With `series.options.treemap.states.inactive.enabled` set to `true`, SVG and HTML labels use the inactive opacity. Set `states.inactive.opacity` to `0` to hide both the inactive tiles and their labels.
+
 ## API reference
 
 [TreemapSeries](../../api/Series/Treemap/interfaces/TreemapSeries.md) · [ChartSeriesOptions](../../api/Series/General/interfaces/ChartSeriesOptions.md)

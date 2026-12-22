@@ -145,10 +145,11 @@ describe('renderLine gradient', () => {
 describe('renderLine labels', () => {
     afterEach(() => document.body.replaceChildren());
 
-    test('preserves inactive styling and cleans up the hover listener', () => {
+    test.each([0, 0.2])('restores line and label opacity after inactive opacity %s', (opacity) => {
         const plot = createPlot();
         const labelsPlot = createPlot();
         const data = createPreparedData([]);
+        data.opacity = 0.4;
         data.svgLabels = [
             {
                 active: true,
@@ -167,18 +168,21 @@ describe('renderLine labels', () => {
             {plot, labelsPlot, getCurveFactory: () => curveLinear},
             [data],
             getPreparedOptions({
-                line: {states: {inactive: {enabled: true, opacity: 0.2}}},
+                line: {states: {inactive: {enabled: true, opacity}}},
             }),
             dispatcher,
         );
         const label = labelsPlot.querySelector('text');
         const otherSeries = [{series: {type: 'line', id: 'other'}}];
         dispatcher.call('hover-shape', undefined, otherSeries);
-        expect(label?.getAttribute('opacity')).toBe('0.2');
+        const line = plot.querySelector('path');
+        expect(line?.getAttribute('opacity')).toBe(String(opacity));
+        expect(label?.getAttribute('opacity')).toBe(String(opacity));
         dispatcher.call('hover-shape', undefined, [{series: data.series}]);
         expect(label?.getAttribute('opacity')).toBeNull();
         dispatcher.call('hover-shape', undefined, otherSeries);
         dispatcher.call('hover-shape', undefined, []);
+        expect(line?.getAttribute('opacity')).toBe('0.4');
         expect(label?.getAttribute('opacity')).toBeNull();
         cleanup();
         dispatcher.call('hover-shape', undefined, otherSeries);

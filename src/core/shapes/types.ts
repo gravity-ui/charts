@@ -16,6 +16,11 @@ export interface LabelRect {
     size: {width: number; height: number};
 }
 
+/** Optional handle for plugins that update a portal label during interaction. */
+export interface HtmlLabel extends HtmlItem {
+    elementRef?: {current: HTMLDivElement | null};
+}
+
 export interface ShapeLabels {
     svgLabels?: SvgLabel[];
     htmlLabels: HtmlItem[];
@@ -39,13 +44,13 @@ export interface MarkerItem {
 
 export interface HoveredShapeData {
     data: unknown;
-    series?: {id?: string};
+    series?: {id?: string; type?: string};
     x?: number;
     y1?: number;
 }
 
 export interface SeriesShapeData {
-    htmlLabels: HtmlItem[];
+    htmlLabels: HtmlLabel[];
     markers: MarkerItem[];
     annotations: AnnotationAnchor[];
     getHoverMarkers(hoveredData: HoveredShapeData[]): MarkerItem[];

@@ -45,7 +45,7 @@ test.describe('Pie series', () => {
                     radius: 60,
                     dataLabels: {enabled: true},
                     data: [
-                        {name: `Pie ${index + 1} A`, value: 1},
+                        {name: `Pie ${index + 1} A`, value: 1, opacity: 0.4},
                         {name: `Pie ${index + 1} B`, value: 1},
                     ],
                 })),
@@ -69,6 +69,11 @@ test.describe('Pie series', () => {
                 labelGroups.nth(hoveredIndex).locator('.gcharts-pie__label').first(),
             ).toHaveCSS('opacity', '1');
 
+            const inactiveSegment = pies
+                .nth(1 - hoveredIndex)
+                .locator('.gcharts-pie__segment')
+                .first();
+            await expect(inactiveSegment).toHaveCSS('opacity', '0.25');
             const inactiveGroup = labelGroups.nth(1 - hoveredIndex);
             for (const selector of ['.gcharts-pie__label', '.gcharts-pie__connector']) {
                 const elements = inactiveGroup.locator(selector);
@@ -79,6 +84,7 @@ test.describe('Pie series', () => {
             }
 
             await page.mouse.move(0, 0);
+            await expect(inactiveSegment).toHaveCSS('opacity', '0.4');
             for (const element of await labelGroups
                 .locator('.gcharts-pie__label, .gcharts-pie__connector')
                 .all()) {
