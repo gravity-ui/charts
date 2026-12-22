@@ -167,11 +167,16 @@ test.describe('Marker fill colors', () => {
             await expect(hovered).toHaveCount(0);
 
             await component.update(<ChartTestStory data={createCartesianData(type, hoverColor)} />);
-            await moveToMarker();
+            // The update renders asynchronously and resets hover applied to the previous render.
+            await expect(async () => {
+                await moveOutside();
+                await moveToMarker();
+                await expect(hovered.and(component.locator(`[fill="${hoverColor}"]`))).toHaveCount(
+                    2 * boundaries,
+                    {timeout: 1000},
+                );
+            }).toPass();
             await expect(hovered).toHaveCount(2 * boundaries);
-            await expect(hovered.and(component.locator(`[fill="${hoverColor}"]`))).toHaveCount(
-                2 * boundaries,
-            );
             await expect(halo).toHaveCount(2 * boundaries);
             await moveOutside();
             await expect(hovered).toHaveCount(0);
