@@ -8,6 +8,7 @@ import type {PreparedSeries} from '~core/series/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import type {ShapeLabels} from '~core/shapes/types';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
+import {shouldPrepareSeriesDataLabels} from '~core/utils/data-labels';
 import type {FontResolver} from '~core/utils/font';
 import {getGradientBBox, setGradientPointFills} from '~core/utils/gradient';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
@@ -27,7 +28,7 @@ import type {LinePluginOptions, PointData, PreparedLineData} from './types';
 
 function isLabeledLineLayer(layer: ShapeLabels): boolean {
     const layerSeries = (layer as Partial<PreparedLineData>).series;
-    return layerSeries?.type === 'line' && layerSeries.dataLabels.enabled;
+    return layerSeries?.type === 'line' && shouldPrepareSeriesDataLabels(layerSeries);
 }
 
 function getLineCurveFactory(
@@ -244,7 +245,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
         item.getSegments = buildSegmentGetter(s, points, item.lineWidth, getCurveFactory);
     }
 
-    const labeled = isRangeSlider ? [] : acc.filter((d) => d.series.dataLabels.enabled);
+    const labeled = isRangeSlider ? [] : acc.filter((d) => shouldPrepareSeriesDataLabels(d.series));
 
     if (labeled.length > 0) {
         const needSegments = labeled.some((d) => needsPlacementChecks(d.series));
@@ -306,7 +307,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
                 obstacles = getObstacleRectsFromLayers(
                     (otherLayers ?? []).filter((l) => !isLabeledLineLayer(l)),
                 );
-                toPlace = seriesWithPoints.filter((d) => d.series.dataLabels.enabled);
+                toPlace = seriesWithPoints.filter((d) => shouldPrepareSeriesDataLabels(d.series));
             }
         }
 
