@@ -2,13 +2,8 @@ import type {CurveFactory} from 'd3-shape';
 import {curveLinear, line as lineGenerator} from 'd3-shape';
 
 import type {ShapeLabels} from '~core/shapes/types';
-import {
-    getFormattedValue,
-    getLabelsSize,
-    getLayerLabelRects,
-    getTextSizeFn,
-    isPointDataLabelEnabled,
-} from '~core/utils';
+import type {createLabelMeasurer} from '~core/utils';
+import {getFormattedValue, getLayerLabelRects, isPointDataLabelEnabled} from '~core/utils';
 import {evaluateCubicBezier} from '~core/utils/bezier';
 import {getSymbolBounds} from '~core/utils/symbol';
 import type {SymbolBounds} from '~core/utils/symbol';
@@ -401,57 +396,6 @@ export function getObstacleRectsFromLayers(layers: Partial<ShapeLabels>[]): Plac
     }));
 }
 
-interface LabelSize {
-    hangingOffset: number;
-    height: number;
-    width: number;
-}
-
-/**
- * Measured label sizes per series object. Every line layer places the labels of the
- * preceding series again to use them as obstacles, so without the cache each label
- * would be measured once per layer — noticeable for HTML labels, whose measurement
- * is a DOM layout. A series object lives for one render of one data set, so the cache
- * never goes stale.
- */
-const labelSizeCache = new WeakMap<PreparedLineSeries, Map<string, LabelSize>>();
-
-async function measureLabel(
-    series: PreparedLineSeries,
-    text: string,
-    getTextSize: ReturnType<typeof getTextSizeFn>,
-): Promise<LabelSize> {
-    let cache = labelSizeCache.get(series);
-    if (!cache) {
-        cache = new Map();
-        labelSizeCache.set(series, cache);
-    }
-    const cached = cache.get(text);
-    if (cached) {
-        return cached;
-    }
-
-    let size: LabelSize;
-    if (series.dataLabels.html) {
-        const labelSize = await getLabelsSize({
-            labels: [text],
-            style: series.dataLabels.style,
-            html: true,
-        });
-        size = {hangingOffset: 0, height: labelSize.maxHeight, width: labelSize.maxWidth};
-    } else {
-        const labelSize = await getTextSize(text);
-        size = {
-            hangingOffset: labelSize.hangingOffset,
-            height: labelSize.height,
-            width: labelSize.width,
-        };
-    }
-    cache.set(text, size);
-
-    return size;
-}
-
 /**
  * Places the labels of a line series: formats and measures each label, tries the
  * configured positions (each shifted into the plot bounds) and applies the
@@ -465,6 +409,7 @@ async function measureLabel(
  * "always above the point" behavior.
  */
 export async function placeLineDataLabels(args: {
+    measureLabel: ReturnType<typeof createLabelMeasurer>;
     bounds: PlacementBounds;
     isOutsideBounds: (x: number, y: number) => boolean;
     obstacles: PlacementRect[];
@@ -472,7 +417,7 @@ export async function placeLineDataLabels(args: {
     segments: PlacementSegment[];
     series: PreparedLineSeries;
 }): Promise<{htmlLabels: HtmlItem[]; svgLabels: LabelData[]}> {
-    const {bounds, isOutsideBounds, obstacles, points, segments, series} = args;
+    const {bounds, isOutsideBounds, obstacles, points, segments, series, measureLabel} = args;
     const htmlLabels: HtmlItem[] = [];
     const svgLabels: LabelData[] = [];
 
@@ -480,7 +425,6 @@ export async function placeLineDataLabels(args: {
     const positions = getPlacementPositions(series.dataLabels.placement);
     const needChecks = needsPlacementChecks(series);
 
-    const getTextSize = getTextSizeFn({style: series.dataLabels.style});
     const normal = series.marker.states.normal;
     const markerBounds =
         series.dataLabels.anchor === 'marker-edge'
@@ -509,7 +453,11 @@ export async function placeLineDataLabels(args: {
             ...series.dataLabels,
         });
 
-        const {hangingOffset, height, width} = await measureLabel(series, text, getTextSize);
+        const {hangingOffset, height, width} = await measureLabel(
+            text,
+            series.dataLabels.style,
+            series.dataLabels.html,
+        );
         const size = {height, width};
 
         let rect: PlacementRect | null = null;

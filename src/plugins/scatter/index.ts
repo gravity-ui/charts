@@ -51,6 +51,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareScatterData({
+        resolveFont: args.resolveFont,
         series,
         seriesOptions: args.seriesOptions,
         xAxis,

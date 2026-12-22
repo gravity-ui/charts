@@ -53,6 +53,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareLineData({
+        resolveFont: args.resolveFont,
         series,
         seriesOptions,
         xAxis,

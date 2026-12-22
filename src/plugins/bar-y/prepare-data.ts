@@ -14,6 +14,7 @@ import {
     isPointDataLabelEnabled,
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 import {getPositiveShare} from '~core/utils/percentage';
 import {hasOutsideOnlyPlacement, placeRectLabel} from '~core/utils/rect-label-placement';
@@ -29,6 +30,7 @@ import type {BarYPluginOptions, BarYShapesArgs, PreparedBarYData} from './types'
 import {getBarYRect} from './utils';
 
 interface PrepareBarYDataArgs {
+    resolveFont?: FontResolver;
     series: PreparedBarYSeries[];
     seriesOptions: BarYPluginOptions;
     xAxis: PreparedXAxis;
@@ -354,7 +356,11 @@ export function measureBarYBounds(
             let entry = measurements.get(dataLabels);
             if (!entry) {
                 entry = {
-                    measurer: createLayoutLabelMeasurer(dataLabels.style, dataLabels.html),
+                    measurer: createLayoutLabelMeasurer({
+                        style: dataLabels.style,
+                        html: dataLabels.html,
+                        resolveFont: args.resolveFont,
+                    }),
                     labels: new Map(),
                 };
                 measurements.set(dataLabels, entry);
@@ -407,7 +413,7 @@ export async function prepareBarYData(
     const htmlLabels: BarYShapesArgs['htmlLabels'] = [];
 
     const measurements = labelsByScale.get(args.xScale);
-    const measureLabel = createLabelMeasurer();
+    const measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
     for (let i = 0; i < result.length; i++) {
         const {shape: prepared, valueAxisDirection, isStackEnd} = result[i];
 

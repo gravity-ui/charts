@@ -46,6 +46,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareBarYData({
+        resolveFont: args.resolveFont,
         series,
         seriesOptions,
         boundsWidth,

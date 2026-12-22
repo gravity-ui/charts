@@ -27,6 +27,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareHeatmapData({
+        resolveFont: args.resolveFont,
         series: series[0],
         xAxis,
         xScale,

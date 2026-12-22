@@ -16,6 +16,7 @@ import {
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
+import type {FontResolver} from '~core/utils/font';
 
 import type {BaseTextStyle, HtmlItem} from '../../types';
 
@@ -23,6 +24,7 @@ import type {PreparedHeatmapSeries} from './prepared-series';
 import type {HeatmapItem, HeatmapLabel, PreparedHeatmapData} from './types';
 
 type PrepareHeatmapDataArgs = {
+    resolveFont?: FontResolver;
     series: PreparedHeatmapSeries;
     xAxis: PreparedXAxis;
     yAxis: PreparedYAxis;
@@ -31,6 +33,7 @@ type PrepareHeatmapDataArgs = {
 };
 
 export async function prepareHeatmapData({
+    resolveFont,
     series,
     xAxis,
     xScale,
@@ -117,7 +120,10 @@ export async function prepareHeatmapData({
                 }
             }
         } else {
-            const getTextSize = getTextSizeFn({style: series.dataLabels.style});
+            const getTextSize = getTextSizeFn({
+                resolveFont,
+                style: series.dataLabels.style,
+            });
             for (let i = 0; i < heatmapItems.length; i++) {
                 const item = heatmapItems[i];
                 if (!isPointDataLabelEnabled({data: item.data, series})) {

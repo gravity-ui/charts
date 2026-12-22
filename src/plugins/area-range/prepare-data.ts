@@ -3,6 +3,7 @@ import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {getXValue, getYValue} from '~core/shapes/utils';
 import {isPointDataLabelEnabled, shouldPrepareSeriesDataLabels} from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {createGradientColorResolver} from '~core/utils/gradient';
 import type {ProjectedGradientPoint} from '~core/utils/gradient-reference';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
@@ -40,6 +41,7 @@ function getBoundaryPoints(points: ProjectedGradientPoint[], boundary: 'y0' | 'y
 
 export function projectAreaRangeData(args: {
     series: PreparedAreaRangeSeries[];
+    resolveFont?: FontResolver;
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];
@@ -134,7 +136,7 @@ export async function prepareAreaRangeData(
     const {xScale, yAxis, yScale, split, isOutsideBounds, isRangeSlider} = args;
     const boundsWidth = Math.max(...xScale.range());
     const result = projectAreaRangeData(args);
-    const measureLabel = createLabelMeasurer();
+    const measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
     for (const prepared of result) {
         const item = prepared.series;
         const seriesYAxis = yAxis[item.yAxis];

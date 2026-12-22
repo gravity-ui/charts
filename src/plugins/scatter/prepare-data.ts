@@ -14,6 +14,7 @@ import {
     preparePointDataLabels,
     shouldPrepareSeriesDataLabels,
 } from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getSourcePoint} from '~core/utils/source-point';
 
 import type {HtmlItem} from '../../types';
@@ -80,6 +81,7 @@ function getFilteredCategoryScatterData(args: {
 }
 
 export async function prepareScatterData(args: {
+    resolveFont?: FontResolver;
     series: PreparedScatterSeries[];
     seriesOptions?: ScatterPluginOptions;
     xAxis: PreparedXAxis;
@@ -93,6 +95,7 @@ export async function prepareScatterData(args: {
     isRangeSlider?: boolean;
 }): Promise<PreparedScatterShapeData> {
     const {
+        resolveFont,
         series,
         xAxis,
         xScale,
@@ -229,7 +232,7 @@ export async function prepareScatterData(args: {
         const text = getFormattedValue({value: data.cluster.size, format});
         let getTextSize = textSizes.get(itemSeries.id);
         if (!getTextSize) {
-            getTextSize = getTextSizeFn({style});
+            getTextSize = getTextSizeFn({style, resolveFont});
             textSizes.set(itemSeries.id, getTextSize);
         }
         const size = await getTextSize(text);
@@ -272,6 +275,7 @@ export async function prepareScatterData(args: {
                 .map((m) => m.point);
 
             const {svgLabels, htmlLabels} = await preparePointDataLabels({
+                resolveFont,
                 getFormatContext: () => ({}),
                 series: s,
                 points: seriesPoints,

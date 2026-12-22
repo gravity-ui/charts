@@ -10,6 +10,7 @@ import {prepareAnnotation} from '~core/series/prepare-annotation';
 import {getBarBandContentSize, getBarLayout, getBarWidthBySeries} from '~core/shapes/bar-width';
 import {getDataCategoryValue, isPointDataLabelEnabled} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 import {getPositiveShare} from '~core/utils/percentage';
 import {hasOutsideOnlyPlacement, placeRectLabel} from '~core/utils/rect-label-placement';
@@ -128,6 +129,7 @@ type GroupedSeries = Map<
 >;
 
 export const prepareBarXData = async (args: {
+    resolveFont?: FontResolver;
     series: PreparedBarXSeries[];
     seriesOptions: BarXPluginOptions;
     xAxis: PreparedXAxis;
@@ -493,7 +495,7 @@ export const prepareBarXData = async (args: {
     }
 
     const xMax = Math.max(...xScale.range());
-    const measureLabel = createLabelMeasurer();
+    const measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
 
     for (let i = 0; i < result.length; i++) {
         const barData = result[i];

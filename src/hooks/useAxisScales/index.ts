@@ -8,6 +8,7 @@ import {createYScale} from '~core/scales/y-scale';
 import type {AxisDomainValue} from '~core/series/plugin';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getAxisHeight, getOnlyVisibleSeries} from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 
 import {getAutomaticTickValues} from '../../components/AxisY/utils';
 import type {
@@ -23,6 +24,7 @@ export {createXScale} from '~core/scales/x-scale';
 export {createYScale} from '~core/scales/y-scale';
 
 interface Args {
+    resolveFont?: FontResolver;
     yDomainValues?: AxisDomainValue[][];
     seriesOptions?: PreparedSeriesOptions;
     boundsWidth: number;
@@ -142,6 +144,7 @@ export const createScales = (args: Args) => {
             xAxis.rangeSlider?.enabled &&
             xAxis.rangeSlider.defaultRange?.size !== undefined;
         xGeometryAdjusted = applyAxisPadding({
+            resolveFont: args.resolveFont,
             domainValues: yDomainValues,
             ...scales,
             xScale: scales.xScale,

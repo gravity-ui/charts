@@ -59,6 +59,7 @@ async function prepareShapeData(
     }
 
     const data = await prepareBarXData({
+        resolveFont: args.resolveFont,
         series,
         seriesOptions,
         xAxis,

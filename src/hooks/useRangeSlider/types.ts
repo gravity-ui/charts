@@ -10,6 +10,7 @@ import type {GradientLayoutReference} from '../useShapes/types';
 export type {RangeSliderState};
 
 export interface RangeSliderProps {
+    svgContainer: SVGSVGElement | null;
     onReady?: () => void;
     onError?: (error: unknown) => void;
     gradientReference?: GradientLayoutReference;

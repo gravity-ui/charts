@@ -11,6 +11,7 @@ import {
     getLabelRect,
     getLayerLabelRects,
 } from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 import {sumDecimals} from '~core/utils/math';
 import {getSourcePoint} from '~core/utils/source-point';
@@ -114,6 +115,7 @@ interface StackLabelMeasurementContext {
 }
 
 export async function prepareStackLabels(args: {
+    resolveFont?: FontResolver;
     anchors: StackLabelAnchor[];
     options?: StackLabelsOptions;
     boundsWidth: number;
@@ -138,7 +140,11 @@ export async function prepareStackLabels(args: {
             );
             let context = contextsByStyle.get(key);
             if (!context) {
-                context = {style, measure: getTextSizeFn({style}), measurements: new Map()};
+                context = {
+                    style,
+                    measure: getTextSizeFn({style, resolveFont: args.resolveFont}),
+                    measurements: new Map(),
+                };
                 contextsByStyle.set(key, context);
             }
             return [options, context] as const;

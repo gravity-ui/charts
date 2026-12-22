@@ -21,6 +21,7 @@ import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
 import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../shapes/types';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
+import type {FontResolver} from '../utils/font';
 import type {GradientGeometry} from '../utils/gradient-reference';
 import type {NearestCandidate, PrepareNearestDataArgs} from '../utils/nearest-point';
 import type {GetTooltipDataFn} from '../utils/tooltip-helpers';
@@ -121,6 +122,8 @@ export interface PrepareShapeDataArgs<
     /** Y scales are split-local: add plots[yAxis[index].plotIndex].top once for main-plot coordinates. */
     split?: PreparedSplit;
     isOutsideBounds?: (x: number, y: number) => boolean;
+    /** Resolves label fonts in the current chart's SVG. */
+    resolveFont?: FontResolver;
     isRangeSlider?: boolean;
     /** Label layouts from layers prepared above this one, used for collision checks. */
     otherLayers?: ShapeLabels[];

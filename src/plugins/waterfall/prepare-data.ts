@@ -8,6 +8,7 @@ import {getBarWidth} from '~core/shapes/bar-width';
 import {PLOT_BOUNDS_PIXEL_TOLERANCE, getXValue, getYValue} from '~core/shapes/utils';
 import {isPointDataLabelEnabled} from '~core/utils';
 import {getBandSize} from '~core/utils/band-size';
+import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 import {placeRectLabel} from '~core/utils/rect-label-placement';
 import {createLabelMeasurer} from '~core/utils/text';
@@ -89,6 +90,7 @@ interface DataItem {
 }
 
 export const prepareWaterfallData = async (args: {
+    resolveFont?: FontResolver;
     series: PreparedWaterfallSeries[];
     intervals: ReadonlyMap<PreparedWaterfallSeriesData, WaterfallInterval>;
     seriesOptions: WaterfallPluginOptions;
@@ -117,7 +119,7 @@ export const prepareWaterfallData = async (args: {
     const plotBottom = Math.max(rangeStart, rangeEnd);
     const bounds = {x: 0, y: plotTop, width: boundsWidth, height: plotBottom - plotTop};
     const canPlaceLabels = bounds.width > 0 && bounds.height > 0;
-    const measureLabel = createLabelMeasurer();
+    const measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
     const reversedYAxis = rangeStart < rangeEnd;
     const options = seriesOptions.waterfall;
     const barMaxWidth = options?.barMaxWidth ?? waterfallDefaults.barMaxWidth;

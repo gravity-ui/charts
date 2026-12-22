@@ -8,11 +8,13 @@ import {
     getTextSizeFn,
     isPointDataLabelEnabled,
 } from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 
 import type {PreparedFunnelSeries} from './prepared-series';
 import type {PreparedFunnelData} from './types';
 
 type Args = {
+    resolveFont?: FontResolver;
     series: PreparedFunnelSeries[];
     boundsWidth: number;
     boundsHeight: number;
@@ -76,7 +78,10 @@ export async function prepareFunnelData(args: Args): Promise<PreparedFunnelData>
             base: itemBandSpace,
         }) ?? 0;
     const itemHeight = (boundsHeight - connectorHeight * (series.length - 1)) / series.length;
-    const getTextSize = getTextSizeFn({style: series[0].dataLabels.style});
+    const getTextSize = getTextSizeFn({
+        resolveFont: args.resolveFont,
+        style: series[0].dataLabels.style,
+    });
 
     const getSegmentY = (index: number) => index * (itemHeight + connectorHeight);
 

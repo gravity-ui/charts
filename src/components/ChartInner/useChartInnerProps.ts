@@ -21,6 +21,7 @@ import {
     isBandScale,
 } from '~core/utils';
 import {isDataEqual} from '~core/utils/equal';
+import {createFontResolver} from '~core/utils/font';
 import {hasGradient} from '~core/utils/gradient';
 
 import {getShapes, getVisibleSeries, useZoom} from '../../hooks';
@@ -146,6 +147,7 @@ export function useChartInnerProps(props: Props) {
         onRenderError,
     } = props;
 
+    const svgRef = React.useRef<SVGSVGElement | null>(null);
     const selectedLegendItemsRef = React.useRef<string[] | null>(null);
     const [legendSelectionVersion, updateLegendSelectionVersion] = React.useReducer(
         (version: number) => version + 1,
@@ -252,6 +254,7 @@ export function useChartInnerProps(props: Props) {
                 previousChartData.current && isDataEqual(previousChartData.current, data)
             );
 
+            const resolveFont = createFontResolver({svg: svgRef.current});
             const preparedTitle = await getPreparedTitle({
                 title: data.title,
                 chartWidth: width,
@@ -359,6 +362,7 @@ export function useChartInnerProps(props: Props) {
                 boundsWidth,
                 boundsHeight,
             } = await prepareAxisLayout({
+                resolveFont,
                 height,
                 preparedChart,
                 legendConfig,
@@ -414,6 +418,7 @@ export function useChartInnerProps(props: Props) {
                 ) {
                     const reference = Object.keys(effectiveZoomState).length
                         ? await prepareGradientReference({
+                              resolveFont,
                               height,
                               width,
                               preparedChart,
@@ -447,6 +452,7 @@ export function useChartInnerProps(props: Props) {
             };
 
             const {shapes, shapesBySeriesType, layerIndexes, rendering} = await getShapes({
+                resolveFont,
                 signal: controller.signal,
                 boundsWidth,
                 boundsHeight,
@@ -626,6 +632,7 @@ export function useChartInnerProps(props: Props) {
 
     return {
         ...chartState,
+        svgRef,
         activeLegendItems,
         preparedSeries,
         boundsOffsetLeft: chartState?.boundsOffsetLeft ?? 0,

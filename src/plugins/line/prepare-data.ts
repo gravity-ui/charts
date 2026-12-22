@@ -8,8 +8,10 @@ import type {PreparedSeries} from '~core/series/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import type {ShapeLabels} from '~core/shapes/types';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
+import type {FontResolver} from '~core/utils/font';
 import {getGradientBBox, setGradientPointFills} from '~core/utils/gradient';
 import {applyCapturedPointColors, prepareGradientCoords} from '~core/utils/gradient-reference';
+import {createLabelMeasurer} from '~core/utils/text';
 
 import type {PlacementRect, PlacementSegment} from './auto-placement';
 import {
@@ -54,7 +56,15 @@ function buildSegmentGetter(
     };
 }
 
+// getShapes shares one visible series list across layers for a single preparation.
+// Line can place preceding layers' labels again, so reuse sizes only within that pass.
+const labelMeasurersByPass = new WeakMap<
+    readonly PreparedSeries[],
+    ReturnType<typeof createLabelMeasurer>
+>();
+
 interface Args {
+    resolveFont?: FontResolver;
     series: PreparedLineSeries[];
     seriesOptions?: LinePluginOptions;
     xAxis: PreparedXAxis;
@@ -300,6 +310,14 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
             }
         }
 
+        let measureLabel = allSeries && labelMeasurersByPass.get(allSeries);
+        if (!measureLabel) {
+            measureLabel = createLabelMeasurer({resolveFont: args.resolveFont});
+            if (allSeries) {
+                labelMeasurersByPass.set(allSeries, measureLabel);
+            }
+        }
+
         const pendingOwn = new Set(labeled.map((d) => d.series.id));
         for (const {points, series: s} of toPlace) {
             if (pendingOwn.size === 0) {
@@ -312,6 +330,7 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
             const yAxisTop = split.plots[yAxis[s.yAxis].plotIndex]?.top || 0;
             const yBottom = yAxisTop + Math.max(...(seriesYScale.range() as number[]));
             const labels = await placeLineDataLabels({
+                measureLabel,
                 bounds: {xMax, yBottom, yTop: yAxisTop},
                 isOutsideBounds,
                 obstacles,

@@ -4,6 +4,7 @@ import {setXAxisLabelSettings} from '~core/axes/x-axis';
 import {getHorizontalAxisOffsets} from '~core/layout/chart-dimensions';
 import {getSplit} from '~core/layout/split';
 import {getChartDimensions, isAxisRelatedSeries} from '~core/utils';
+import type {FontResolver} from '~core/utils/font';
 
 import type {RangeSliderState, ZoomState} from '../../hooks';
 import {getAxes} from '../../hooks/useAxis';
@@ -15,6 +16,7 @@ import {recalculateYAxisLabelsWidth} from './utils';
 type AxisArgs = Parameters<typeof getAxes>[0];
 
 interface Args extends AxisArgs {
+    resolveFont?: FontResolver;
     split?: ChartData['split'];
     rangeSliderState?: RangeSliderState;
     zoomState?: Partial<ZoomState>;
@@ -42,6 +44,7 @@ export async function prepareAxisLayout(args: Args) {
         });
         const scales = args.preparedSeries.some(isAxisRelatedSeries)
             ? await createScalesAfterFonts({
+                  resolveFont: args.resolveFont,
                   yDomainValues: args.yDomainValues,
                   boundsWidth,
                   boundsHeight,
