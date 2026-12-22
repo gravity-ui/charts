@@ -152,13 +152,29 @@ export function getGradientMidColor(gradient: LinearGradient): string {
     return interpolateGradientColor(0.5, sortGradientStops(gradient.stops));
 }
 
+function parseGradientStopColor(value: string) {
+    const color = parseColor(value);
+    if (!color || color.opacity > 0) {
+        return color;
+    }
+
+    // d3 discards channels at zero alpha, but SVG interpolates them independently of opacity.
+    const trimmed = value.trim();
+    const opaque = trimmed.startsWith('#')
+        ? trimmed.slice(0, trimmed.length === 5 ? 4 : 7)
+        : trimmed.replace(/,[^,]+\)$/, ', 1)');
+
+    return parseColor(opaque)?.copy({opacity: 0}) ?? color;
+}
+
 /** Returns a copy of the gradient with every valid stop color brightened. */
 export function getBrighterGradient(gradient: LinearGradient, brightness?: number): LinearGradient {
     return {
         ...gradient,
         stops: gradient.stops.map((stop) => ({
             ...stop,
-            color: parseColor(stop.color)?.brighter(brightness).toString() ?? stop.color,
+            color:
+                parseGradientStopColor(stop.color)?.brighter(brightness).toString() ?? stop.color,
         })),
     };
 }
