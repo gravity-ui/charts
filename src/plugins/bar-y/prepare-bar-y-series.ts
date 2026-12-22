@@ -35,10 +35,6 @@ function prepareDataLabels(series: BarYSeries): PreparedBarYSeries['dataLabels']
     const html = get(series, 'dataLabels.html', false);
     const placement = resolveBarLabelPlacement(series.dataLabels?.placement);
     const inside = series.stacking === 'percent';
-    const padding =
-        enabled || placement !== undefined
-            ? (series.dataLabels?.padding ?? DEFAULT_LABEL_PADDING)
-            : 0;
     return {
         enabled,
         inside,
@@ -48,7 +44,7 @@ function prepareDataLabels(series: BarYSeries): PreparedBarYSeries['dataLabels']
         html,
         format: series.dataLabels?.format,
         allowOverlap: series.dataLabels?.allowOverlap ?? false,
-        padding,
+        padding: series.dataLabels?.padding ?? DEFAULT_LABEL_PADDING,
     };
 }
 
