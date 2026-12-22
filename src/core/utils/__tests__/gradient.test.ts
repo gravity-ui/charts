@@ -113,6 +113,23 @@ describe('gradient color helpers', () => {
         expect(source.stops[0].color).toBe('#400000');
     });
 
+    test.each([
+        ['rgba(77, 162, 241, 0)', 'rgba(86, 180, 255, 0)'],
+        ['hsla(210, 80%, 40%, 0.0)', 'rgba(23, 114, 204, 0)'],
+        ['#4DA2F100', 'rgba(86, 180, 255, 0)'],
+        ['#49e0', 'rgba(76, 170, 255, 0)'],
+    ])('brightens fully transparent stop %s without changing its opacity', (color, expected) => {
+        const source: LinearGradient = {
+            type: 'linear-gradient',
+            stops: [
+                {offset: 0, color: '#4da2f1'},
+                {offset: 1, color},
+            ],
+        };
+
+        expect(getBrighterGradient(source, 0.3).stops[1].color).toBe(expected);
+    });
+
     test.each([null, [], {}, {type: 'radial-gradient'}])(
         'does not identify malformed value %j as a linear gradient',
         (value) => {
