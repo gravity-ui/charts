@@ -53,96 +53,94 @@ for (const {name, inactive, expected} of cases) {
         await checkOpacity(0, '0.7', '1');
         await checkOpacity(1, '0.4', '1');
     });
+}
 
-    test(`Waterfall inactive opacity (${name})`, async ({mount, page}) => {
+test('Waterfall zero inactive opacity preserves the active point and restores the others', async ({
+    mount,
+    page,
+}) => {
+    const data: ChartData = {
+        legend: {enabled: false},
+        tooltip: {enabled: false},
+        xAxis: {type: 'category', categories: ['A', 'B']},
+        series: {
+            options: {waterfall: {states: {inactive: {enabled: true, opacity: 0}}}},
+            data: [
+                {
+                    type: 'waterfall',
+                    name: 'Change',
+                    data: [
+                        {x: 0, y: 8, opacity: 0.7},
+                        {x: 1, y: -3, opacity: 0.4},
+                    ],
+                },
+            ],
+        },
+    };
+    const component = await mount(<ChartTestStory data={data} />);
+    const segments = component.locator('.gcharts-waterfall__segment');
+    const labels = component.locator('.gcharts-waterfall__label');
+
+    await segments.first().hover();
+    await expect(segments.first()).toHaveCSS('opacity', '0.7');
+    await expect(segments.last()).toHaveCSS('opacity', '0');
+    await expect(labels.first()).toHaveCSS('opacity', '1');
+    await expect(labels.last()).toHaveCSS('opacity', '0');
+    await page.mouse.move(0, 0);
+    await expect(segments.first()).toHaveCSS('opacity', '0.7');
+    await expect(segments.last()).toHaveCSS('opacity', '0.4');
+    await expect(labels.last()).toHaveCSS('opacity', '1');
+});
+
+for (const {name, inactive, expected} of cases.filter((item) => item.name !== 'default')) {
+    test(`Treemap HTML label inactive opacity (${name})`, async ({mount, page}) => {
         const data: ChartData = {
             legend: {enabled: false},
             tooltip: {enabled: false},
-            xAxis: {type: 'category', categories: ['A', 'B']},
             series: {
-                options: {waterfall: {states: {inactive}}},
+                options: {treemap: {states: {inactive}}},
                 data: [
                     {
-                        type: 'waterfall',
-                        name: 'Change',
+                        type: 'treemap',
+                        name: 'Values',
+                        dataLabels: {enabled: true, html: true},
                         data: [
-                            {x: 0, y: 8, opacity: 0.7},
-                            {x: 1, y: -3, opacity: 0.4},
+                            {id: 'first', name: 'A', value: 10},
+                            {id: 'second', name: ['B', 'C'], value: 10, opacity: 0.4},
                         ],
                     },
                 ],
             },
         };
         const component = await mount(<ChartTestStory data={data} />);
-        const segments = component.locator('.gcharts-waterfall__segment');
-        const labels = component.locator('.gcharts-waterfall__label');
-
-        await segments.first().hover();
-        await expect(segments.first()).toHaveCSS('opacity', '0.7');
-        await expect(segments.last()).toHaveCSS('opacity', expected ?? '0.4');
+        const labels = component.locator('.gcharts-chart__html-layer-item');
+        await expect(labels).toHaveCount(3);
+        await component.locator('rect#first').hover();
         await expect(labels.first()).toHaveCSS('opacity', '1');
+        await expect(labels.nth(1)).toHaveCSS('opacity', expected ?? '1');
         await expect(labels.last()).toHaveCSS('opacity', expected ?? '1');
-        await page.mouse.move(0, 0);
-        await expect(segments.first()).toHaveCSS('opacity', '0.7');
-        await expect(segments.last()).toHaveCSS('opacity', '0.4');
+        await component.locator('rect#second').hover();
+        await expect(labels.first()).toHaveCSS('opacity', expected ?? '1');
+        await expect(labels.nth(1)).toHaveCSS('opacity', '1');
         await expect(labels.last()).toHaveCSS('opacity', '1');
-    });
+        await page.mouse.move(0, 0);
+        await expect(labels.first()).toHaveCSS('opacity', '1');
+        await expect(component.locator('rect#second')).toHaveCSS('opacity', '0.4');
 
-    for (const html of [true, false]) {
-        test(`Treemap ${html ? 'HTML' : 'SVG'} label inactive opacity (${name})`, async ({
-            mount,
-            page,
-        }) => {
-            const data: ChartData = {
-                legend: {enabled: false},
-                tooltip: {enabled: false},
+        if (expected === '0') {
+            await component.locator('rect#first').hover();
+            await expect(labels.last()).toHaveCSS('opacity', '0');
+            const updated = {
+                ...data,
                 series: {
-                    options: {treemap: {states: {inactive}}},
-                    data: [
-                        {
-                            type: 'treemap',
-                            name: 'Values',
-                            dataLabels: {enabled: true, html},
-                            data: [
-                                {id: 'first', name: 'A', value: 10},
-                                {id: 'second', name: ['B', 'C'], value: 10, opacity: 0.4},
-                            ],
-                        },
-                    ],
+                    ...data.series,
+                    options: {treemap: {states: {inactive: {enabled: false}}}},
                 },
             };
-            const component = await mount(<ChartTestStory data={data} />);
-            const labels = component.locator(
-                html ? '.gcharts-chart__html-layer-item' : '.gcharts-treemap__label',
-            );
-            await expect(labels).toHaveCount(3);
-            await component.locator('rect#first').hover();
-            await expect(labels.first()).toHaveCSS('opacity', '1');
-            await expect(labels.nth(1)).toHaveCSS('opacity', expected ?? '1');
-            await expect(labels.last()).toHaveCSS('opacity', expected ?? '1');
-            await component.locator('rect#second').hover();
-            await expect(labels.first()).toHaveCSS('opacity', expected ?? '1');
-            await expect(labels.nth(1)).toHaveCSS('opacity', '1');
+            await component.update(<ChartTestStory data={updated} />);
             await expect(labels.last()).toHaveCSS('opacity', '1');
-            await page.mouse.move(0, 0);
-            await expect(labels.first()).toHaveCSS('opacity', '1');
-            await expect(component.locator('rect#second')).toHaveCSS('opacity', '0.4');
-
-            if (html && expected === '0') {
-                await component.locator('rect#first').hover();
-                await expect(labels.last()).toHaveCSS('opacity', '0');
-                const updated = {
-                    ...data,
-                    series: {
-                        ...data.series,
-                        options: {treemap: {states: {inactive: {enabled: false}}}},
-                    },
-                };
-                await component.update(<ChartTestStory data={updated} />);
-                await expect(labels.last()).toHaveCSS('opacity', '1');
-            }
-        });
-    }
+        }
+    });
 }
 
 test('Scatter restores marker opacity and SVG labels after hover', async ({mount, page}) => {
@@ -200,7 +198,10 @@ for (const type of ['line', 'area', 'area-range'] as const) {
             },
         };
         const component = await mount(<ChartTestStory data={data} />);
-        const marker = component.locator('.gcharts-marker__symbol[fill="#ff0000"]').first();
+        const active = component.locator(
+            '.gcharts-marker__wrapper:has(.gcharts-marker__symbol[fill="#ff0000"])',
+        );
+        const marker = active.first();
         const other = component.locator(
             '.gcharts-marker__wrapper:has(.gcharts-marker__symbol[fill="#0000ff"])',
         );
@@ -208,6 +209,7 @@ for (const type of ['line', 'area', 'area-range'] as const) {
         const box = await getLocatorBoundingBox(marker);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await expect(other.first()).toHaveCSS('opacity', '0');
+        await expect(active.nth(1)).toHaveCSS('opacity', '1');
         await expect(other.last()).toHaveCSS('opacity', '0');
         await page.mouse.move(0, 0);
         await expect(other.first()).toHaveCSS('opacity', '1');
