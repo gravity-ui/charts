@@ -543,7 +543,7 @@ export const prepareBarXData = async (args: {
                 barData.svgLabels.push(svgLabel);
             }
             if (htmlLabel) {
-                barData.htmlLabels.push({...htmlLabel, opacityKey: barData.series.id});
+                barData.htmlLabels.push({...htmlLabel, hoverKey: barData.series.id});
             }
         }
     }

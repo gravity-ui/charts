@@ -168,7 +168,7 @@ export async function prepareXRangeData(
                 html: true,
             });
             item.htmlLabels.push({
-                opacityKey: item.series.id,
+                hoverKey: item.series.id,
                 content,
                 size: {width, height},
                 style: dataLabels.style,

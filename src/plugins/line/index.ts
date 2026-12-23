@@ -76,19 +76,12 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
-    opacityGroups,
     renderData,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<PreparedLineData[], LinePluginOptions>) {
-    return renderLine(
-        {plot, labelsPlot, opacityGroups, getCurveFactory},
-        renderData,
-        seriesOptions,
-        dispatcher,
-    );
+    return renderLine({...elements, getCurveFactory}, renderData, seriesOptions, dispatcher);
 }
 
 export const linePlugin = defineSeriesPlugin<{
@@ -120,7 +113,6 @@ export const linePlugin = defineSeriesPlugin<{
         getValue: (d) => d.y,
     },
     layers: {
-        getInactiveState: (options) => options.line?.states?.inactive,
         getKey: ({seriesKey}) => seriesKey,
         getClipMode: ({isRangeSlider, yAxis, zoomState}) => {
             if (isRangeSlider) {

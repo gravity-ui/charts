@@ -3,15 +3,17 @@ import React from 'react';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 
-import type {OpacityGroups} from '~core/shapes/hover-opacity';
+import {createSvgHoverUpdater} from '~core/shapes/hover-opacity';
 import {renderHoverMarkers, renderMarkers} from '~core/shapes/marker';
 import type {HoveredShapeData, MarkerItem, SeriesShapeData} from '~core/shapes/types';
+
+import type {SubscribeToHover} from './layer-hover';
 
 interface Props {
     preparedData: SeriesShapeData[];
     dispatcher?: Dispatch<object>;
     namespace: string;
-    opacityGroups: OpacityGroups | null;
+    subscribeToHover?: SubscribeToHover;
     elementRef?: React.RefObject<SVGGElement>;
 }
 
@@ -20,7 +22,7 @@ export const MarkerLayer = ({
     dispatcher,
     namespace,
     elementRef,
-    opacityGroups,
+    subscribeToHover,
 }: Props) => {
     const ref = React.useRef<SVGGElement>(null);
     const hoverRef = React.useRef<SVGGElement>(null);
@@ -35,7 +37,9 @@ export const MarkerLayer = ({
             select(ref.current),
             preparedData.flatMap((d) => d.markers),
         );
-        const unregister = opacityGroups?.registerSvg(normalMarkers, (marker) => marker.series.id);
+        const unsubscribe = subscribeToHover?.(
+            createSvgHoverUpdater(normalMarkers, (marker) => marker.series.id),
+        );
         const markersByData = new Map<unknown, {marker: MarkerItem; element: SVGGElement}[]>();
         normalMarkers.each(function (marker) {
             const entries = markersByData.get(marker.data) ?? [];
@@ -70,10 +74,10 @@ export const MarkerLayer = ({
         dispatcher?.on(`hover-shape.${namespace}`, handleHover);
 
         return () => {
-            unregister?.();
+            unsubscribe?.();
             dispatcher?.on(`hover-shape.${namespace}`, null);
         };
-    }, [preparedData, dispatcher, namespace, opacityGroups]);
+    }, [preparedData, dispatcher, namespace, subscribeToHover]);
 
     return (
         <g ref={elementRef}>

@@ -117,7 +117,7 @@ async function getLabels(args: {
                         maxHeight: `${labelHeight}px`,
                         overflow: 'hidden',
                     },
-                    opacityKey: d.data,
+                    hoverKey: d.data,
                 });
             } else {
                 labelData.push({
@@ -130,7 +130,7 @@ async function getLabels(args: {
                     y,
                     textAnchor: 'start',
                     style,
-                    opacityKey: d.data,
+                    hoverKey: d.data,
                 });
             }
             prevLabelsHeight += labelHeight;

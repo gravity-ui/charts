@@ -3,11 +3,13 @@ import type {Dispatch} from 'd3-dispatch';
 import type {BaseType} from 'd3-selection';
 import {select} from 'd3-selection';
 import {area as areaGenerator, line as lineGenerator} from 'd3-shape';
-import get from 'es-toolkit/compat/get';
 
 import type {RenderLayerElements} from '~core/series/plugin';
-import {renderSeriesLabels} from '~core/shapes/data-labels';
-import {createSeriesHoverState, setActiveState} from '~core/shapes/utils';
+import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
+import {setActiveState} from '~core/shapes/utils';
 import {filterOverlappingLabels} from '~core/utils';
 import {createGradientPaintResolver, getBrighterGradient} from '~core/utils/gradient';
 
@@ -26,10 +28,9 @@ export function renderAreaRange(
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {
-    const {opacityGroups} = elements;
+    const {hover: hoverOptions, inactive: inactiveOptions} =
+        seriesOptions['area-range']?.states ?? {};
     const plotSvgElement = select(elements.plot);
-    const hoverOptions = get(seriesOptions, 'area-range.states.hover');
-    const inactiveOptions = opacityGroups?.inactive;
     const bounds = new Map(
         preparedData.map((data) => [
             data,
@@ -118,20 +119,17 @@ export function renderAreaRange(
     if (!allowOverlapDataLabels) {
         dataLabels = filterOverlappingLabels(dataLabels);
     }
-    renderSeriesLabels({
-        opacityGroups,
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
-    function handleShapeHover(data?: TooltipDataChunkAreaRange[]) {
-        const selected = data?.filter((item) => item.series.type === 'area-range') ?? [];
-        const {isActive, isHovered, getOpacity} = createSeriesHoverState(selected, inactiveOptions);
-
+    function updateShapes(state: HoverState | null) {
         shapeSelection.datum((item, index, list) => {
             const elementSelection = select<BaseType, PreparedAreaRangeData>(list[index]);
-            const hovered = Boolean(hoverOptions?.enabled && isHovered(item.id));
+            const hovered = Boolean(hoverOptions?.enabled && state?.isHovered(item.id));
 
             if (item.hovered !== hovered) {
                 item.hovered = hovered;
@@ -158,13 +156,19 @@ export function renderAreaRange(
 
             return setActiveState<PreparedAreaRangeData>({
                 element: list[index],
-                state: inactiveOptions,
-                active: isActive(item.id),
+                state: state?.inactive,
+                active: state?.isActive(item.id) ?? true,
                 datum: item,
             });
         });
+    }
 
-        opacityGroups?.update(getOpacity);
+    function handleShapeHover(data?: TooltipDataChunkAreaRange[]) {
+        const selected = data?.filter((item) => item.series.type === 'area-range');
+        const state = resolveSeriesHoverState(selected, inactiveOptions);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.area-range', handleShapeHover);

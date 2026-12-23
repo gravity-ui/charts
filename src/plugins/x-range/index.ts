@@ -50,14 +50,12 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
-    opacityGroups,
     renderData,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<PreparedXRangeData[], XRangePluginOptions>) {
-    return renderXRange({plot, labelsPlot, opacityGroups}, renderData, seriesOptions, dispatcher);
+    return renderXRange(elements, renderData, seriesOptions, dispatcher);
 }
 
 function getXRangeWidth(data: XRangeSeriesData) {
@@ -114,7 +112,6 @@ export const xRangePlugin = defineSeriesPlugin<{
         getValue: getXRangeWidth,
     },
     layers: {
-        getInactiveState: (options) => options['x-range']?.states?.inactive,
         prepareData: prepareShapeData,
         render: renderShapes,
     },

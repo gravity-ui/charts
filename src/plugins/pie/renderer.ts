@@ -3,10 +3,12 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import type {BaseType} from 'd3-selection';
 import type {PieArcDatum} from 'd3-shape';
-import get from 'es-toolkit/compat/get';
 
 import type {RenderLayerElements} from '~core/series/plugin';
-import {renderSeriesLabels} from '~core/shapes/data-labels';
+import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
 import {setActiveState} from '~core/shapes/utils';
 import {setEllipsisForOverflowTexts} from '~core/utils';
 
@@ -31,7 +33,7 @@ export function renderPie(
     registerCompletion?: (completion: Promise<void>) => void,
     signal?: AbortSignal,
 ): () => void {
-    const {opacityGroups} = elements;
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions.pie?.states ?? {};
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
     const labelsSvgElement = select(elements.labelsPlot);
@@ -92,8 +94,7 @@ export function renderPie(
         .attr('cursor', (pieData) => pieData.series.cursor);
 
     // render Labels
-    renderSeriesLabels({
-        opacityGroups,
+    const labels = renderDataLabels({
         container: labelGroups,
         data: (pieData) => pieData.labels,
         className: b('label'),
@@ -115,7 +116,8 @@ export function renderPie(
         .attr('stroke-linecap', 'round')
         .style('fill', 'none');
 
-    opacityGroups?.registerLabels(connectors);
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
+    const updateConnectors = createSvgHoverUpdater(connectors, (connector) => connector.series.id);
 
     let cancelled = false;
     // Optional nodes delay export completion, while main paths remain immediately visible.
@@ -135,13 +137,8 @@ export function renderPie(
     registerCompletion?.(Promise.all(pending).then(() => undefined));
 
     const eventName = `hover-shape.pie`;
-    const hoverOptions = get(seriesOptions, 'pie.states.hover');
 
-    dispatcher?.on(eventName, (data?: TooltipDataChunk[]) => {
-        const selectedSeriesId = data?.find(
-            (item): item is TooltipDataChunkPie =>
-                item.series.type === 'pie' && Boolean(item.closest),
-        )?.series?.id;
+    function updateShapes(state: HoverState | null) {
         const hoverEnabled = hoverOptions?.enabled;
 
         shapesSelection.datum((_d, index, list) => {
@@ -153,7 +150,7 @@ export function renderPie(
             pieSelection
                 .selectAll<BaseType, PieArcDatum<SegmentData>>(segmentSelector)
                 .datum((d, i, segments) => {
-                    const hovered = Boolean(hoverEnabled && d.data.series.id === selectedSeriesId);
+                    const hovered = Boolean(hoverEnabled && state?.isHovered(d.data.series.id));
                     if (d.data.hovered !== hovered) {
                         d.data.hovered = hovered;
                         select(segments[i]).attr('fill', () => {
@@ -177,26 +174,30 @@ export function renderPie(
 
                     setActiveState<SegmentData>({
                         element: segments[i],
-                        state: opacityGroups?.inactive,
+                        state: state?.inactive,
                         normalOpacity: d.data.opacity,
-                        active: Boolean(
-                            !opacityGroups ||
-                            !selectedSeriesId ||
-                            selectedSeriesId === d.data.series.id,
-                        ),
+                        active: state?.isActive(d.data.series.id) ?? true,
                         datum: d.data,
                     });
 
                     return d;
                 });
         });
+    }
 
-        opacityGroups?.update((key) =>
-            selectedSeriesId && selectedSeriesId !== key
-                ? (opacityGroups.inactive.opacity ?? null)
-                : null,
+    function handleShapeHover(data?: TooltipDataChunk[]) {
+        const selected = data?.find(
+            (item): item is TooltipDataChunkPie =>
+                item.series.type === 'pie' && Boolean(item.closest),
         );
-    });
+        const state = resolveSeriesHoverState(selected, inactiveOptions);
+        updateShapes(state);
+        updateLabels(state);
+        updateConnectors(state);
+        elements.onHoverStateChange?.(state);
+    }
+
+    dispatcher?.on(eventName, handleShapeHover);
 
     return () => {
         cancelled = true;

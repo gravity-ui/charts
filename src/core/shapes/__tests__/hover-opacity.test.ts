@@ -1,52 +1,37 @@
-/** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
+import {createHoverUpdater} from '../hover-opacity';
+import {resolveSeriesHoverState} from '../hover-state';
 
-import {select} from 'd3-selection';
-
-import {createOpacityGroups} from '../hover-opacity';
-
-test('resolves once per key and skips unchanged opacity', () => {
-    const groups = createOpacityGroups({enabled: true});
+test('hovering a point keeps its entire series active', () => {
     const point = {};
-    const label = jest.fn();
-    const marker = jest.fn();
-    const other = jest.fn();
-    const resolve = jest.fn((key: unknown) => (key === point ? 0 : null));
-    groups.register(point, label);
-    groups.register(point, marker);
-    groups.register({}, other);
-    groups.update(resolve);
-    expect(resolve).toHaveBeenCalledTimes(2);
-    expect(label).toHaveBeenCalledWith(0);
-    expect(marker).toHaveBeenCalledWith(0);
-    expect(other).not.toHaveBeenCalled();
+    const state = resolveSeriesHoverState(
+        {series: {id: 'a'}, point},
+        {enabled: true, opacity: 0},
+        (item) => item.point,
+    );
 
-    groups.update(resolve);
-    expect(label).toHaveBeenCalledTimes(1);
-    expect(marker).toHaveBeenCalledTimes(1);
+    expect(state?.isHovered(point)).toBe(true);
+    expect(state?.isHovered('a')).toBe(false);
+    expect(state?.isActive('a')).toBe(true);
+    expect(state?.isActive('b')).toBe(false);
 });
 
-test('clearing SVG labels keeps the opacity of mounted markers', () => {
-    const groups = createOpacityGroups({enabled: true});
-    const plot = select(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
-    const series = {id: 'series'};
-    const label = plot.append('text').datum({series});
-    const marker = plot.append('g').datum({series});
-    const removeMarker = groups.registerSvg(marker, (d) => d.series.id);
-    groups.registerLabels(label);
-    groups.update(() => 0);
-    expect(label.attr('opacity')).toBe('0');
+test('updates grouped elements only when their opacity changes', () => {
+    const apply = jest.fn();
+    const update = createHoverUpdater<string>((add) => {
+        add('a', 'active');
+        add('b', 'label');
+        add('b', 'marker');
+    }, apply);
+    const state = resolveSeriesHoverState([{series: {id: 'a'}}], {enabled: true, opacity: 0});
 
-    groups.clearLabels();
-    const replacement = plot.append('text').datum({series});
-    groups.registerLabels(replacement);
-    expect(replacement.attr('opacity')).toBe('0');
-    groups.update(() => 0.3);
-    expect(marker.attr('opacity')).toBe('0.3');
-    expect(label.attr('opacity')).toBeNull();
+    update(state);
+    update(state);
+    update(null);
 
-    removeMarker();
-    groups.clearLabels();
-    const resolve = jest.fn(() => 0);
-    groups.update(resolve);
-    expect(resolve).not.toHaveBeenCalled();
+    expect(apply.mock.calls).toEqual([
+        ['label', 0],
+        ['marker', 0],
+        ['label', null],
+        ['marker', null],
+    ]);
 });

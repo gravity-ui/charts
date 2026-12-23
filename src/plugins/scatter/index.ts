@@ -71,17 +71,15 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
-    opacityGroups,
     renderData,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<[] | PreparedScatterShapeData, ScatterPluginOptions>) {
     if (Array.isArray(renderData)) {
         return undefined;
     }
-    return renderScatter({plot, labelsPlot, opacityGroups}, renderData, seriesOptions, dispatcher);
+    return renderScatter(elements, renderData, seriesOptions, dispatcher);
 }
 
 export const scatterPlugin = defineSeriesPlugin<{
@@ -169,7 +167,6 @@ export const scatterPlugin = defineSeriesPlugin<{
         getValue: (d) => d.y,
     },
     layers: {
-        getInactiveState: (options) => options.scatter?.states?.inactive,
         getClipMode: ({isRangeSlider}) => (isRangeSlider ? 'bounds' : false),
         prepareData: prepareShapeData,
         render: renderShapes,

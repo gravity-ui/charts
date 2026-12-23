@@ -42,23 +42,14 @@ async function prepareShapeData({
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
-    opacityGroups,
     renderData,
     seriesOptions,
     dispatcher,
     registerCompletion,
     signal,
+    ...elements
 }: RenderShapesArgs<PreparedPieData[], PiePluginOptions>) {
-    return renderPie(
-        {plot, labelsPlot, opacityGroups},
-        renderData,
-        seriesOptions,
-        dispatcher,
-        registerCompletion,
-        signal,
-    );
+    return renderPie(elements, renderData, seriesOptions, dispatcher, registerCompletion, signal);
 }
 
 export const piePlugin = defineSeriesPlugin<{
@@ -90,7 +81,6 @@ export const piePlugin = defineSeriesPlugin<{
         getValue: (d) => d.value,
     },
     layers: {
-        getInactiveState: (options) => options.pie?.states?.inactive,
         getClipMode: () => false,
         prepareData: prepareShapeData,
         render: renderShapes,

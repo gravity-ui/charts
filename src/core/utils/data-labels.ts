@@ -130,7 +130,7 @@ export async function preparePointDataLabels<
             const width = size.maxWidth;
             const height = size.maxHeight;
             htmlLabels.push({
-                opacityKey: series.id,
+                hoverKey: series.id,
                 x: Math.max(0, Math.min(xMax - width, point.x - width / 2)),
                 y: Math.max(yAxisTop, anchorY - series.dataLabels.padding - height),
                 content: text,

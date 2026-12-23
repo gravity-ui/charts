@@ -94,24 +94,15 @@ export const waterfallPlugin = defineSeriesPlugin<{
         getValue: (point) => (getWaterfallPointRole(point) === 'change' ? point.y : undefined),
     },
     layers: {
-        getInactiveState: (options) => options.waterfall?.states?.inactive,
         prepareData: prepareShapeData,
         render: function ({
-            plot,
-            labelsPlot,
-            opacityGroups,
             renderData,
             seriesOptions,
             dispatcher,
+            ...elements
         }: RenderShapesArgs<PreparedWaterfallData[], WaterfallPluginOptions>) {
             const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
-            return renderWaterfall(
-                {plot, labelsPlot, opacityGroups},
-                renderData,
-                seriesOptions,
-                allowOverlap,
-                dispatcher,
-            );
+            return renderWaterfall(elements, renderData, seriesOptions, allowOverlap, dispatcher);
         },
     },
     zoom: {

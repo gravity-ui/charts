@@ -5,7 +5,6 @@ import type {Dispatch} from 'd3-dispatch';
 import type {LayerRenderData} from '~core/series/plugin';
 import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeriesOptions} from '~core/series/types';
-import {createOpacityGroups} from '~core/shapes/hover-opacity';
 import type {SeriesShapeData, SvgLabel} from '~core/shapes/types';
 import {registerInteractionLayer} from '~core/utils/chart-interaction';
 
@@ -14,6 +13,7 @@ import {block} from '../../utils';
 import {AnnotationLayer} from './AnnotationLayer';
 import {HtmlLayer} from './HtmlLayer';
 import {MarkerLayer} from './MarkerLayer';
+import {createLayerHover} from './layer-hover';
 
 interface Props {
     boundsHeight: number;
@@ -55,15 +55,13 @@ export const SeriesShapes = ({
     const labelsRef = React.useRef<SVGGElement>(null);
     const markerRef = React.useRef<SVGGElement>(null);
 
-    const inactive =
-        dispatcher && !isRangeSlider ? plugin.layers.getInactiveState?.(seriesOptions) : undefined;
-    const {opacityGroups, annotations, htmlLayerData} = React.useMemo(
+    const {hover, annotations, htmlLayerData} = React.useMemo(
         () => ({
-            opacityGroups: inactive?.enabled ? createOpacityGroups(inactive) : null,
+            hover: dispatcher && !isRangeSlider ? createLayerHover() : undefined,
             annotations: preparedData.flatMap((d) => d.annotations),
             htmlLayerData: {htmlElements: preparedData.flatMap((d) => d.htmlLabels)},
         }),
-        [preparedData, inactive],
+        [preparedData, dispatcher, isRangeSlider],
     );
 
     React.useEffect(() => {
@@ -75,7 +73,7 @@ export const SeriesShapes = ({
         const plot = ref.current;
         const cleanup = plugin.layers.render({
             plot: ref.current,
-            opacityGroups,
+            onHoverStateChange: hover?.update,
             labelsPlot: labelsRef.current,
             renderData,
             svgLabels,
@@ -110,14 +108,14 @@ export const SeriesShapes = ({
             cancelled = true;
             unregister?.();
             cleanup?.();
-            opacityGroups?.clearLabels();
+            hover?.update(null);
         };
     }, [
         boundsHeight,
         boundsWidth,
         dispatcher,
         plugin,
-        opacityGroups,
+        hover,
         renderData,
         svgLabels,
         seriesOptions,
@@ -138,7 +136,7 @@ export const SeriesShapes = ({
                 preparedData={preparedData}
                 dispatcher={dispatcher}
                 namespace={namespace}
-                opacityGroups={opacityGroups}
+                subscribeToHover={hover?.subscribe}
                 elementRef={markerRef}
             />
             <g
@@ -154,7 +152,7 @@ export const SeriesShapes = ({
             <HtmlLayer
                 preparedData={htmlLayerData}
                 htmlLayout={htmlLayout}
-                opacityGroups={opacityGroups}
+                subscribeToHover={hover?.subscribe}
             />
         </React.Fragment>
     );

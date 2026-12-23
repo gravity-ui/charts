@@ -1,104 +1,68 @@
 import type {BaseType, Selection} from 'd3-selection';
 
-import type {BasicInactiveState} from '../types';
+import type {HoverHandler, HoverKey, HoverState} from './hover-state';
 
-/** Series ID or point identity. */
-export type OpacityKey = string | object;
-
-export type OpacityLabel = {series: {id: string}} | {opacityKey: OpacityKey};
-
-type ApplyOpacity = (opacity: number | null) => void;
-
-interface OpacityGroup {
-    opacity: number | null;
-    targets: Set<ApplyOpacity>;
+export function getInactiveOpacity(state: HoverState | null, key: HoverKey) {
+    return state && !state.isActive(key) ? (state.inactive?.opacity ?? null) : null;
 }
 
-/** Return null from the resolver to restore the normal opacity. */
-export function createOpacityGroups(inactive: BasicInactiveState) {
-    const groups = new Map<OpacityKey, OpacityGroup>();
-    const labelCleanups: (() => void)[] = [];
+interface HoverGroup<T> {
+    opacity: number | null;
+    items: T[];
+}
 
-    function register(key: OpacityKey, apply: ApplyOpacity) {
-        let group = groups.get(key);
-        if (!group) {
-            group = {opacity: null, targets: new Set()};
-            groups.set(key, group);
-        }
-        group.targets.add(apply);
-        if (group.opacity !== null) {
-            apply(group.opacity);
-        }
+export function createHoverUpdater<T>(
+    collect: (add: (key: HoverKey, item: T) => void) => void,
+    apply: (item: T, opacity: number | null) => void,
+): HoverHandler {
+    let groups: Map<HoverKey, HoverGroup<T>> | undefined;
 
-        return () => {
-            if (group.opacity !== null) {
-                apply(null);
+    return (state) => {
+        if (!groups) {
+            if (!state?.inactive) {
+                return;
             }
-            group.targets.delete(apply);
-            if (!group.targets.size) {
-                groups.delete(key);
-            }
-        };
-    }
 
-    function registerSvg<E extends SVGElement, D, P extends BaseType, PD>(
-        selection: Selection<E, D, P, PD>,
-        getKey: (datum: D) => OpacityKey,
-    ) {
-        const elementsByKey = new Map<OpacityKey, E[]>();
-        selection.each(function (datum) {
-            const key = getKey(datum);
-            const elements = elementsByKey.get(key);
-            if (elements) {
-                elements.push(this);
-            } else {
-                elementsByKey.set(key, [this]);
-            }
-        });
-        const cleanups = Array.from(elementsByKey, ([key, elements]) =>
-            register(key, (opacity) => {
-                for (const element of elements) {
-                    if (opacity === null) {
-                        element.removeAttribute('opacity');
-                    } else {
-                        element.setAttribute('opacity', String(opacity));
-                    }
+            const index = new Map<HoverKey, HoverGroup<T>>();
+            collect((key, item) => {
+                const group = index.get(key);
+                if (group) {
+                    group.items.push(item);
+                } else {
+                    index.set(key, {opacity: null, items: [item]});
                 }
-            }),
-        );
-        return () => cleanups.forEach((cleanup) => cleanup());
-    }
-
-    function registerLabels<E extends SVGElement, D extends OpacityLabel, P extends BaseType, PD>(
-        selection: Selection<E, D, P, PD>,
-    ) {
-        labelCleanups.push(
-            registerSvg(selection, (label) =>
-                'opacityKey' in label ? label.opacityKey : label.series.id,
-            ),
-        );
-    }
-
-    function clearLabels() {
-        for (const cleanup of labelCleanups) {
-            cleanup();
+            });
+            groups = index;
         }
-        labelCleanups.length = 0;
-    }
 
-    function update(resolve: (key: OpacityKey) => number | null) {
         for (const [key, group] of groups) {
-            const opacity = resolve(key);
+            const opacity = getInactiveOpacity(state, key);
             if (group.opacity !== opacity) {
                 group.opacity = opacity;
-                for (const apply of group.targets) {
-                    apply(opacity);
+                for (const item of group.items) {
+                    apply(item, opacity);
                 }
             }
         }
-    }
-
-    return {inactive, register, registerSvg, registerLabels, clearLabels, update};
+    };
 }
 
-export type OpacityGroups = ReturnType<typeof createOpacityGroups>;
+export function createSvgHoverUpdater<E extends SVGElement, D, P extends BaseType, PD>(
+    selection: Selection<E, D, P, PD>,
+    getKey: (datum: D) => HoverKey,
+) {
+    return createHoverUpdater<E>(
+        (add) => {
+            selection.each(function (datum) {
+                add(getKey(datum), this);
+            });
+        },
+        (element, opacity) => {
+            if (opacity === null) {
+                element.removeAttribute('opacity');
+            } else {
+                element.setAttribute('opacity', String(opacity));
+            }
+        },
+    );
+}

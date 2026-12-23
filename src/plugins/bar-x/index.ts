@@ -88,21 +88,14 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
-    opacityGroups,
     renderData,
     svgLabels,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<PreparedBarXData[], BarXPluginOptions>) {
-    const cleanup = renderBarX(
-        {plot, labelsPlot, opacityGroups},
-        renderData,
-        seriesOptions,
-        dispatcher,
-    );
-    renderStackLabels(labelsPlot, svgLabels);
+    const cleanup = renderBarX(elements, renderData, seriesOptions, dispatcher);
+    renderStackLabels(elements.labelsPlot, svgLabels);
     return cleanup;
 }
 
@@ -164,7 +157,6 @@ export const barXPlugin = defineSeriesPlugin<{
         getValue: (d) => d.y,
     },
     layers: {
-        getInactiveState: (options) => options['bar-x']?.states?.inactive,
         prepareData: prepareShapeData,
         render: renderShapes,
     },

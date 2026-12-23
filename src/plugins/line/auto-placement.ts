@@ -505,7 +505,7 @@ export async function placeLineDataLabels(args: {
 
         if (series.dataLabels.html) {
             htmlLabels.push({
-                opacityKey: series.id,
+                hoverKey: series.id,
                 content: text,
                 size,
                 style: series.dataLabels.style,

@@ -2,12 +2,13 @@ import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import {line as lineGenerator} from 'd3-shape';
-import get from 'es-toolkit/compat/get';
 
 import {DASH_STYLE} from '~core/constants';
 import type {RenderLayerElements} from '~core/series/plugin';
-import {renderSeriesLabels} from '~core/shapes/data-labels';
-import {createSeriesHoverState} from '~core/shapes/utils';
+import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater, getInactiveOpacity} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
 import {filterOverlappingLabels, getLineDashArray} from '~core/utils';
 
 import type {LabelData} from '../../types';
@@ -25,10 +26,9 @@ export function renderWaterfall(
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {
-    const {opacityGroups} = elements;
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions.waterfall?.states ?? {};
     const svgElement = select(elements.plot);
     const connectorSelector = `.${b('connector')}`;
-    const hoverOptions = get(seriesOptions, 'waterfall.states.hover');
     svgElement.selectAll('*').remove();
     const rectSelection = svgElement
         .selectAll('allRects')
@@ -48,12 +48,12 @@ export function renderWaterfall(
         dataLabels = filterOverlappingLabels(dataLabels);
     }
 
-    renderSeriesLabels({
-        opacityGroups,
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
     // Add the connector line between bars
     if (preparedData[0]?.series.connectors.enabled) {
@@ -79,12 +79,11 @@ export function renderWaterfall(
             .attr('stroke-dasharray', getLineDashArray(DASH_STYLE.Dash, 1));
     }
 
-    function handleShapeHover(data?: PreparedWaterfallData[]) {
+    function updateShapes(state: HoverState | null) {
         if (hoverOptions?.enabled) {
-            const hoveredValues = new Set(data?.map((d) => d.data.x));
             rectSelection.attr('fill', (d) => {
                 const fillColor = getWaterfallPointColor(d.data, d.series);
-                if (hoveredValues.has(d.data.x)) {
+                if (state?.isHovered(d.data.x)) {
                     return (
                         color(fillColor)?.brighter(hoverOptions.brightness).toString() || fillColor
                     );
@@ -93,14 +92,19 @@ export function renderWaterfall(
             });
         }
 
-        if (opacityGroups) {
-            const {getOpacity: resolveOpacity} = createSeriesHoverState(
-                data,
-                opacityGroups.inactive,
+        if (inactiveOptions?.enabled) {
+            rectSelection.attr(
+                'opacity',
+                (d) => getInactiveOpacity(state, d.series.id) ?? d.opacity,
             );
-            rectSelection.attr('opacity', (d) => resolveOpacity(d.series.id, d.opacity));
-            opacityGroups.update(resolveOpacity);
         }
+    }
+
+    function handleShapeHover(data?: PreparedWaterfallData[]) {
+        const state = resolveSeriesHoverState(data, inactiveOptions, (item) => item.data.x);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.waterfall', handleShapeHover);

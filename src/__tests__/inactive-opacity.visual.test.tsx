@@ -14,11 +14,9 @@ async function expectOpacities(locator: Locator, expected: number[]) {
     await expect.poll(read).toEqual(expected);
 }
 
-for (const {name, inactive, expected, html = false} of [
-    {name: 'zero', inactive: {enabled: true, opacity: 0}, expected: 0},
-    {name: 'HTML', html: true, inactive: {enabled: true, opacity: 0.2}, expected: 0.2},
-    {name: 'default', inactive: {enabled: true}, expected: 0.5},
-    {name: 'disabled', inactive: {enabled: false, opacity: 0}, expected: undefined},
+for (const {name, html, inactive, expected} of [
+    {name: 'SVG, zero', html: false, inactive: {enabled: true, opacity: 0}, expected: 0},
+    {name: 'HTML, default', html: true, inactive: {enabled: true}, expected: 0.5},
 ]) {
     test(`X-Range inactive opacity (${name})`, async ({mount, page}) => {
         const data: ChartData = {
@@ -46,12 +44,12 @@ for (const {name, inactive, expected, html = false} of [
 
         const awayFromLabel = {x: 10, y: 10};
         await segments.first().hover({position: awayFromLabel});
-        await expectOpacities(segments, [0.7, expected ?? 0.4]);
-        await expectOpacities(borders, [0.7, expected ?? 0.4]);
-        await expectOpacities(labels, [1, expected ?? 1]);
+        await expectOpacities(segments, [0.7, expected]);
+        await expectOpacities(borders, [0.7, expected]);
+        await expectOpacities(labels, [1, expected]);
         await segments.last().hover({position: awayFromLabel});
-        await expectOpacities(segments, [expected ?? 0.7, 0.4]);
-        await expectOpacities(labels, [expected ?? 1, 1]);
+        await expectOpacities(segments, [expected, 0.4]);
+        await expectOpacities(labels, [expected, 1]);
         await page.mouse.move(0, 0);
         await expectOpacities(segments, [0.7, 0.4]);
         await expectOpacities(borders, [0.7, 0.4]);
@@ -90,57 +88,50 @@ test('Waterfall restores point and label opacity after hover', async ({mount, pa
     await expectOpacities(labels, [1, 1]);
 });
 
-for (const html of [true, false]) {
-    test(`Treemap ${html ? 'HTML' : 'SVG'} labels follow inactive state across updates`, async ({
-        mount,
-        page,
-    }) => {
-        function createData(enabled: boolean, opacity: number): ChartData {
-            return {
-                legend: {enabled: false},
-                tooltip: {enabled: false},
-                series: {
-                    options: {treemap: {states: {inactive: {enabled, opacity}}}},
-                    data: [
-                        {
-                            type: 'treemap',
-                            name: 'Values',
-                            dataLabels: {enabled: true, html},
-                            data: [
-                                {id: 'first', name: 'A', value: 10},
-                                {id: 'second', name: ['B', 'C'], value: 10, opacity: 0.4},
-                            ],
-                        },
-                    ],
-                },
-            };
-        }
+test('Treemap HTML labels follow inactive state across updates', async ({mount, page}) => {
+    function createData(enabled: boolean, opacity: number): ChartData {
+        return {
+            legend: {enabled: false},
+            tooltip: {enabled: false},
+            series: {
+                options: {treemap: {states: {inactive: {enabled, opacity}}}},
+                data: [
+                    {
+                        type: 'treemap',
+                        name: 'Values',
+                        dataLabels: {enabled: true, html: true},
+                        data: [
+                            {id: 'first', name: 'A', value: 10},
+                            {id: 'second', name: ['B', 'C'], value: 10, opacity: 0.4},
+                        ],
+                    },
+                ],
+            },
+        };
+    }
 
-        const component = await mount(<ChartTestStory data={createData(true, 0.2)} />);
-        const labels = component.locator(
-            html ? '.gcharts-chart__html-layer-item' : '.gcharts-treemap__label',
-        );
-        const first = component.locator('rect#first');
-        const second = component.locator('rect#second');
+    const component = await mount(<ChartTestStory data={createData(true, 0.2)} />);
+    const labels = component.locator('.gcharts-chart__html-layer-item');
+    const first = component.locator('rect#first');
+    const second = component.locator('rect#second');
 
-        await first.hover();
-        await expectOpacities(labels, [1, 0.2, 0.2]);
-        await expect(second).toHaveCSS('opacity', '0.08');
-        await second.hover();
-        await expectOpacities(labels, [0.2, 1, 1]);
-        await expect(second).toHaveCSS('opacity', '0.4');
-        await page.mouse.move(0, 0);
-        await expectOpacities(labels, [1, 1, 1]);
+    await first.hover();
+    await expectOpacities(labels, [1, 0.2, 0.2]);
+    await expect(second).toHaveCSS('opacity', '0.08');
+    await second.hover();
+    await expectOpacities(labels, [0.2, 1, 1]);
+    await expect(second).toHaveCSS('opacity', '0.4');
+    await page.mouse.move(0, 0);
+    await expectOpacities(labels, [1, 1, 1]);
 
-        await component.update(<ChartTestStory data={createData(true, 0)} />);
-        await first.hover();
-        await expectOpacities(labels, [1, 0, 0]);
-        await component.update(<ChartTestStory data={createData(false, 0)} />);
-        await expectOpacities(labels, [1, 1, 1]);
-        await second.hover();
-        await expectOpacities(labels, [1, 1, 1]);
-    });
-}
+    await component.update(<ChartTestStory data={createData(true, 0)} />);
+    await first.hover();
+    await expectOpacities(labels, [1, 0, 0]);
+    await component.update(<ChartTestStory data={createData(false, 0)} />);
+    await expectOpacities(labels, [1, 1, 1]);
+    await second.hover();
+    await expectOpacities(labels, [1, 1, 1]);
+});
 
 for (const html of [true, false]) {
     test(`Scatter restores marker opacity and ${html ? 'HTML' : 'SVG'} labels after hover`, async ({

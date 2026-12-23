@@ -438,7 +438,7 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
                 if (shouldUseHtml && !isPieSvgLabel(label)) {
                     const htmlLabelX = data.center[0] + label.x;
                     htmlLabels.push({
-                        opacityKey: label.series.id,
+                        hoverKey: label.series.id,
                         x: Math.max(0, htmlLabelX),
                         y: Math.max(0, data.center[1] + label.y),
                         content: label.content,

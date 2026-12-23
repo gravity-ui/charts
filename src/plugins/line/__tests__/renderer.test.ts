@@ -5,7 +5,6 @@ import {curveLinear} from 'd3-shape';
 
 import {getPreparedOptions} from '~core/series/prepare-options';
 import type {PreparedSeriesOptions} from '~core/series/types';
-import {createOpacityGroups} from '~core/shapes/hover-opacity';
 import type {LinearGradient} from '~core/types';
 
 import type {PreparedLineSeries} from '../prepared-series';
@@ -72,7 +71,7 @@ describe('renderLine gradient', () => {
         ]);
 
         renderLine(
-            {plot, labelsPlot, opacityGroups: null, getCurveFactory: () => curveLinear},
+            {plot, labelsPlot, getCurveFactory: () => curveLinear},
             [data],
             {} as PreparedSeriesOptions,
         );
@@ -94,13 +93,13 @@ describe('renderLine gradient', () => {
         ]);
 
         renderLine(
-            {plot, labelsPlot, opacityGroups: null, getCurveFactory: () => curveLinear},
+            {plot, labelsPlot, getCurveFactory: () => curveLinear},
             [data],
             {} as PreparedSeriesOptions,
         );
         const firstStroke = plot.querySelector('path')?.getAttribute('stroke');
         renderLine(
-            {plot, labelsPlot, opacityGroups: null, getCurveFactory: () => curveLinear},
+            {plot, labelsPlot, getCurveFactory: () => curveLinear},
             [data],
             {} as PreparedSeriesOptions,
         );
@@ -121,22 +120,12 @@ describe('renderLine gradient', () => {
         ];
 
         renderLine(
-            {
-                plot: firstPlot,
-                labelsPlot: createPlot(),
-                opacityGroups: null,
-                getCurveFactory: () => curveLinear,
-            },
+            {plot: firstPlot, labelsPlot: createPlot(), getCurveFactory: () => curveLinear},
             [createPreparedData(points)],
             {} as PreparedSeriesOptions,
         );
         renderLine(
-            {
-                plot: secondPlot,
-                labelsPlot: createPlot(),
-                opacityGroups: null,
-                getCurveFactory: () => curveLinear,
-            },
+            {plot: secondPlot, labelsPlot: createPlot(), getCurveFactory: () => curveLinear},
             [createPreparedData(points)],
             {} as PreparedSeriesOptions,
         );
@@ -175,14 +164,9 @@ describe('renderLine labels', () => {
         const dispatcher = dispatch('hover-shape');
         // eslint-disable-next-line testing-library/render-result-naming-convention -- renderLine returns a cleanup function.
         const cleanup = renderLine(
-            {
-                plot,
-                labelsPlot,
-                opacityGroups: createOpacityGroups({enabled: true, opacity: 0.2}),
-                getCurveFactory: () => curveLinear,
-            },
+            {plot, labelsPlot, getCurveFactory: () => curveLinear},
             [data],
-            getPreparedOptions(),
+            getPreparedOptions({line: {states: {inactive: {enabled: true, opacity: 0.2}}}}),
             dispatcher,
         );
         const line = plot.querySelector('path');

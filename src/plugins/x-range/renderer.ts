@@ -1,11 +1,13 @@
 import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
-import get from 'es-toolkit/compat/get';
 
 import type {RenderLayerElements} from '~core/series/plugin';
-import {renderSeriesLabels} from '~core/shapes/data-labels';
-import {createSeriesHoverState, getRectPath} from '~core/shapes/utils';
+import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater, getInactiveOpacity} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
+import {getRectPath} from '~core/shapes/utils';
 import {getLineDashArray} from '~core/utils';
 
 import {block} from '../../utils';
@@ -21,7 +23,7 @@ export function renderXRange(
     seriesOptions: XRangePluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
-    const {opacityGroups} = elements;
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions['x-range']?.states ?? {};
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
 
@@ -67,21 +69,18 @@ export function renderXRange(
         .attr('pointer-events', 'none');
 
     const svgLabels = preparedData.flatMap((d) => d.svgLabels);
-    renderSeriesLabels({
-        opacityGroups,
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: svgLabels,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
-    const hoverOptions = get(seriesOptions, 'x-range.states.hover');
-
-    function handleShapeHover(data?: PreparedXRangeData[]) {
+    function updateShapes(state: HoverState | null) {
         if (hoverOptions?.enabled) {
-            const hoveredSet = new Set(data?.map((d) => d.data));
             segmentSelection.attr('fill', (d) => {
                 const fillColor = d.color;
-                if (hoveredSet.has(d.data)) {
+                if (state?.isHovered(d.data)) {
                     return (
                         color(fillColor)?.brighter(hoverOptions.brightness).toString() || fillColor
                     );
@@ -90,17 +89,19 @@ export function renderXRange(
             });
         }
 
-        if (opacityGroups) {
-            const {getOpacity: resolveOpacity} = createSeriesHoverState(
-                data,
-                opacityGroups.inactive,
-            );
+        if (inactiveOptions?.enabled) {
             const getOpacity = (d: PreparedXRangeData) =>
-                resolveOpacity(d.series.id, d.data.opacity ?? d.series.opacity);
+                getInactiveOpacity(state, d.series.id) ?? d.data.opacity ?? d.series.opacity;
             segmentSelection.attr('opacity', getOpacity);
             borderSelection.attr('opacity', getOpacity);
-            opacityGroups.update(resolveOpacity);
         }
+    }
+
+    function handleShapeHover(data?: PreparedXRangeData[]) {
+        const state = resolveSeriesHoverState(data, inactiveOptions, (item) => item.data);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.x-range', handleShapeHover);

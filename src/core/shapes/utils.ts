@@ -9,8 +9,6 @@ import type {ChartScale} from '../scales/types';
 import type {BasicInactiveState} from '../types';
 import {getDataCategoryValue} from '../utils';
 
-import type {OpacityKey} from './hover-opacity';
-
 const ONE_POINT_DOMAIN_DATA_CAPACITY = 3;
 
 export function getXValue(args: {
@@ -203,19 +201,6 @@ export function markHiddenPointsOutOfYRange<
 
 export function shapeKey(d: unknown) {
     return (d as {id?: string | number}).id || -1;
-}
-
-export function createSeriesHoverState(
-    hovered: readonly {series: {id: string}}[] | undefined,
-    inactive: BasicInactiveState | undefined,
-) {
-    const ids = new Set<OpacityKey>(hovered?.map((d) => d.series.id));
-    const isHovered = (key: OpacityKey) => ids.has(key);
-    const isActive = (key: OpacityKey) => !inactive?.enabled || !ids.size || isHovered(key);
-    const getOpacity = (key: OpacityKey, normalOpacity: number | null = null) =>
-        isActive(key) ? normalOpacity : (inactive?.opacity ?? null);
-
-    return {isHovered, isActive, getOpacity};
 }
 
 export function setActiveState<T extends {active?: boolean}>(args: {

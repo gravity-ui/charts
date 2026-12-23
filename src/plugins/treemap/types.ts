@@ -13,11 +13,11 @@ export interface TreemapLabelData {
     y: number;
     textAnchor: 'start';
     style: BaseTextStyle;
-    opacityKey: TreemapSeriesData;
+    hoverKey: TreemapSeriesData;
 }
 
 export interface TreemapHtmlLabel extends HtmlLabel {
-    opacityKey: TreemapSeriesData;
+    hoverKey: TreemapSeriesData;
 }
 
 export interface PreparedTreemapData extends SeriesShapeData {

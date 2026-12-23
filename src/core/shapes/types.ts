@@ -3,7 +3,7 @@ import type {SymbolType} from '../constants';
 import type {AnnotationAnchor} from '../series/types';
 import type {GradientBBox, GradientCoords} from '../utils/gradient';
 
-import type {OpacityKey} from './hover-opacity';
+import type {HoverKey} from './hover-state';
 
 /** SVG label data without a required series reference. */
 export type SvgLabel = Omit<LabelData, 'series'>;
@@ -19,7 +19,7 @@ export interface LabelRect {
 }
 
 export interface HtmlLabel extends HtmlItem {
-    opacityKey?: OpacityKey;
+    hoverKey?: HoverKey;
 }
 
 export interface ShapeLabels {

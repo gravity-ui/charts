@@ -251,7 +251,7 @@ export async function prepareAreaRangeData(
 
             if (html) {
                 prepared.htmlLabels.push({
-                    opacityKey: item.id,
+                    hoverKey: item.id,
                     content: text,
                     style,
                     size,

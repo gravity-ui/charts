@@ -2,42 +2,24 @@ import React from 'react';
 
 import {Portal} from '@gravity-ui/uikit';
 
-import type {OpacityGroups} from '~core/shapes/hover-opacity';
+import {createHoverUpdater} from '~core/shapes/hover-opacity';
 import type {HtmlLabel} from '~core/shapes/types';
 
 import type {ShapeDataWithHtmlItems} from '../../types';
 import {block} from '../../utils';
 
+import type {SubscribeToHover} from './layer-hover';
+
 const b = block('chart');
 
 interface Props {
-    opacityGroups?: OpacityGroups | null;
+    subscribeToHover?: SubscribeToHover;
     htmlLayout: HTMLElement | null;
     preparedData: ShapeDataWithHtmlItems | ShapeDataWithHtmlItems[];
 }
 
-function getOpacityRef(item: HtmlLabel, groups: OpacityGroups) {
-    const {opacityKey} = item;
-    if (opacityKey === undefined) {
-        return undefined;
-    }
-
-    let unregister: (() => void) | undefined;
-    return (element: HTMLDivElement | null) => {
-        unregister?.();
-        unregister = undefined;
-        if (element) {
-            const normalOpacity = String(item.style?.opacity ?? '');
-            unregister = groups.register(opacityKey, (opacity) => {
-                element.inert = opacity === 0;
-                element.style.opacity = opacity === null ? normalOpacity : String(opacity);
-            });
-        }
-    };
-}
-
 export const HtmlLayer = (props: Props) => {
-    const {htmlLayout, preparedData, opacityGroups} = props;
+    const {htmlLayout, preparedData, subscribeToHover} = props;
 
     const items = React.useMemo<HtmlLabel[]>(
         () =>
@@ -47,10 +29,35 @@ export const HtmlLayer = (props: Props) => {
         [preparedData],
     );
 
-    const opacityRefs = React.useMemo(
-        () => opacityGroups && items.map((item) => getOpacityRef(item, opacityGroups)),
-        [items, opacityGroups],
+    const refs = React.useMemo(
+        () =>
+            subscribeToHover &&
+            items.map((item) =>
+                item.hoverKey === undefined ? undefined : React.createRef<HTMLDivElement>(),
+            ),
+        [items, subscribeToHover],
     );
+
+    React.useLayoutEffect(() => {
+        if (!htmlLayout || !refs || !subscribeToHover) {
+            return undefined;
+        }
+        const update = createHoverUpdater<{element: HTMLDivElement; normalOpacity: string}>(
+            (add) => {
+                items.forEach(({hoverKey}, index) => {
+                    const element = refs[index]?.current;
+                    if (hoverKey !== undefined && element) {
+                        add(hoverKey, {element, normalOpacity: element.style.opacity});
+                    }
+                });
+            },
+            ({element, normalOpacity}, opacity) => {
+                element.inert = opacity === 0;
+                element.style.opacity = opacity === null ? normalOpacity : String(opacity);
+            },
+        );
+        return subscribeToHover(update);
+    }, [htmlLayout, refs, items, subscribeToHover]);
 
     if (!htmlLayout) {
         return null;
@@ -72,7 +79,7 @@ export const HtmlLayer = (props: Props) => {
                     <div
                         className={b('html-layer-item', {plot: scope === 'plot'})}
                         key={index}
-                        ref={opacityRefs?.[index]}
+                        ref={refs?.[index]}
                         dangerouslySetInnerHTML={{__html: item.content}}
                         style={style}
                     />

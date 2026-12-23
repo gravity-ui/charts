@@ -513,7 +513,7 @@ export async function prepareBarYData(
 
             if (dataLabels.html) {
                 htmlLabels.push({
-                    opacityKey: prepared.series.id,
+                    hoverKey: prepared.series.id,
                     series: prepared.series,
                     content,
                     size: {width, height},
