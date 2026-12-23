@@ -3,7 +3,8 @@ import type {BaseType} from 'd3-selection';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import {renderDataLabels} from '~core/shapes/data-labels';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
 import {
     getMarkerHaloVisibility,
     renderMarker,
@@ -24,17 +25,14 @@ const pointLabelClassName = b('label');
 const clusterLabelClassName = b('cluster-label');
 
 export function renderScatter(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedScatterShapeData,
     seriesOptions: ScatterPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {opacityGroups} = elements;
     const svgElement = select(elements.plot);
     const hoverOptions = get(seriesOptions, 'scatter.states.hover');
-    const inactiveOptions = get(seriesOptions, 'scatter.states.inactive');
 
     svgElement.selectAll('*').remove();
 
@@ -46,14 +44,14 @@ export function renderScatter(
         .attr('opacity', (d) => d.point.opacity)
         .attr('cursor', (d) => d.point.series.cursor);
 
-    const labels = renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: select(elements.labelsPlot),
         data: preparedData.svgLabels,
         className: (label) => (label.cluster ? clusterLabelClassName : pointLabelClassName),
     });
 
     const hoverEnabled = hoverOptions?.enabled;
-    const inactiveEnabled = inactiveOptions?.enabled;
 
     function handleShapeHover(data?: TooltipDataChunk[]) {
         const selected = data?.find(
@@ -81,13 +79,13 @@ export function renderScatter(
                 elementSelection.raise();
             }
 
-            if (inactiveEnabled) {
+            if (opacityGroups) {
                 const isActive = Boolean(
                     !selectedSeriesId || selectedSeriesId === d.point.series.id,
                 );
                 setActiveState<MarkerData>({
                     element: list[index],
-                    state: inactiveOptions,
+                    state: opacityGroups.inactive,
                     normalOpacity: d.point.opacity,
                     active: isActive,
                     datum: d,
@@ -96,10 +94,10 @@ export function renderScatter(
             return d;
         });
 
-        if (inactiveEnabled) {
-            labels.attr('opacity', (d) =>
-                selectedSeriesId && selectedSeriesId !== d.series.id
-                    ? (inactiveOptions.opacity ?? null)
+        if (opacityGroups) {
+            opacityGroups.update((key) =>
+                selectedSeriesId && selectedSeriesId !== key
+                    ? (opacityGroups.inactive.opacity ?? null)
                     : null,
             );
         }

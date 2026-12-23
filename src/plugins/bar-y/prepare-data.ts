@@ -267,7 +267,9 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
 
                 stackItems.push(item);
 
-                if (s.stacking === 'normal' && xValue === 0) return;
+                if (s.stacking === 'normal' && xValue === 0) {
+                    return;
+                }
 
                 if (extendsRight) {
                     positiveStack += width;
@@ -281,15 +283,21 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
             let lastRightItem: BarYPreparationItem | undefined;
             let lastLeftItem: BarYPreparationItem | undefined;
             for (const item of stackItems) {
-                if (item.shape.width <= 0 || Number(item.shape.data.x) === 0) continue;
+                if (item.shape.width <= 0 || Number(item.shape.data.x) === 0) {
+                    continue;
+                }
                 if (item.valueAxisDirection === 'right') {
                     lastRightItem = item;
                 } else {
                     lastLeftItem = item;
                 }
             }
-            if (lastRightItem) lastRightItem.isStackEnd = true;
-            if (lastLeftItem) lastLeftItem.isStackEnd = true;
+            if (lastRightItem) {
+                lastRightItem.isStackEnd = true;
+            }
+            if (lastLeftItem) {
+                lastLeftItem.isStackEnd = true;
+            }
 
             result.push(...stackItems);
         });
@@ -310,7 +318,9 @@ export function measureBarYBounds(
     args: MeasureBoundsArgs<PreparedBarYSeries, BarYPluginOptions>,
 ): AxisPaddingPoint[] {
     const {series} = args;
-    if (!args.expandableAxes.x) return [];
+    if (!args.expandableAxes.x) {
+        return [];
+    }
     const outsideLabels = new Set(
         series
             .filter(
@@ -322,15 +332,21 @@ export function measureBarYBounds(
             )
             .map((item) => item.dataLabels),
     );
-    if (!outsideLabels.size) return [];
+    if (!outsideLabels.size) {
+        return [];
+    }
     const [yScale] = args.yScale;
-    if (!yScale) return [];
+    if (!yScale) {
+        return [];
+    }
 
     const xMin = Math.min(...args.xScale.range());
     const xMax = Math.max(...args.xScale.range());
     const yMin = Math.min(...yScale.range());
     const yMax = Math.max(...yScale.range());
-    if (xMax - xMin <= 1 || yMax <= yMin) return [];
+    if (xMax - xMin <= 1 || yMax <= yMin) {
+        return [];
+    }
 
     const measurements = new Map<PreparedBarYSeries['dataLabels'], BarYLabelMeasurements>();
     const bounds: AxisPaddingPoint[] = [];
@@ -347,11 +363,15 @@ export function measureBarYBounds(
             }
 
             const rect = getBarYRect(shape);
-            if (rect.y + rect.height <= yMin || rect.y >= yMax) continue;
+            if (rect.y + rect.height <= yMin || rect.y >= yMax) {
+                continue;
+            }
             // The default placement follows the right edge, even for bars extending to the left.
             const onRight = !dataLabels.placement || valueAxisDirection === 'right';
             const x = onRight ? valueEnd : valueStart;
-            if (!Number.isFinite(x) || x < xMin - 0.5 || x > xMax + 0.5) continue;
+            if (!Number.isFinite(x) || x < xMin - 0.5 || x > xMax + 0.5) {
+                continue;
+            }
 
             let entry = measurements.get(dataLabels);
             if (!entry) {
@@ -377,12 +397,16 @@ export function measureBarYBounds(
                 dataLabels.placement &&
                 dataLabels.placementFallback === 'hide' &&
                 size.height > yMax - yMin;
-            if (!size.width || hiddenForHeight) continue;
+            if (!size.width || hiddenForHeight) {
+                continue;
+            }
 
             // Border and stack gap offsets stay in pixels when the domain expands.
             const offset = onRight ? rect.x + rect.width - x : x - rect.x;
             const extent = labelSpace + offset;
-            if (extent >= xMax - xMin) continue;
+            if (extent >= xMax - xMin) {
+                continue;
+            }
             bounds.push({
                 x,
                 y: 0,
@@ -395,7 +419,9 @@ export function measureBarYBounds(
             });
         }
     } finally {
-        for (const {measurer} of measurements.values()) measurer.dispose();
+        for (const {measurer} of measurements.values()) {
+            measurer.dispose();
+        }
     }
     labelsByScale.set(
         args.xScale,
@@ -456,7 +482,9 @@ export async function prepareBarYData(
                         hasOutsideOnlyPlacement(dataLabels.placement),
                     fallback: dataLabels.placementFallback,
                 });
-                if (!placed) continue;
+                if (!placed) {
+                    continue;
+                }
                 position = {x: placed.x, y: placed.y + (dataLabels.html ? 0 : hangingOffset)};
             } else {
                 const x = dataLabels.inside
@@ -485,6 +513,7 @@ export async function prepareBarYData(
 
             if (dataLabels.html) {
                 htmlLabels.push({
+                    opacityKey: prepared.series.id,
                     series: prepared.series,
                     content,
                     size: {width, height},

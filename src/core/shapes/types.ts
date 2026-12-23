@@ -3,6 +3,8 @@ import type {SymbolType} from '../constants';
 import type {AnnotationAnchor} from '../series/types';
 import type {GradientBBox, GradientCoords} from '../utils/gradient';
 
+import type {OpacityKey} from './hover-opacity';
+
 /** SVG label data without a required series reference. */
 export type SvgLabel = Omit<LabelData, 'series'>;
 
@@ -16,9 +18,8 @@ export interface LabelRect {
     size: {width: number; height: number};
 }
 
-/** Optional handle for plugins that update a portal label during interaction. */
 export interface HtmlLabel extends HtmlItem {
-    elementRef?: {current: HTMLDivElement | null};
+    opacityKey?: OpacityKey;
 }
 
 export interface ShapeLabels {
@@ -27,8 +28,6 @@ export interface ShapeLabels {
 }
 
 export interface MarkerItem {
-    /** Mounted wrapper of a permanent marker in the separate marker layer. */
-    element?: SVGGElement;
     cx: number;
     cy: number;
     radius: number;

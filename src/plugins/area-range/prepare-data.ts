@@ -141,7 +141,9 @@ export async function prepareAreaRangeData(
         const item = prepared.series;
         const seriesYAxis = yAxis[item.yAxis];
         const seriesYScale = yScale[item.yAxis];
-        if (!seriesYScale) continue;
+        if (!seriesYScale) {
+            continue;
+        }
         const plot = split.plots[seriesYAxis.plotIndex];
         const yAxisTop = plot?.top ?? 0;
         const {points, gradientBBox, fillGradientBBox} = prepared;
@@ -208,7 +210,9 @@ export async function prepareAreaRangeData(
             width: boundsWidth,
             height: plot?.height ?? Math.max(...seriesYScale.range()),
         };
-        if (bounds.height <= 0) continue;
+        if (bounds.height <= 0) {
+            continue;
+        }
 
         const {style, html, padding, format} = item.dataLabels;
         for (const point of points) {
@@ -241,10 +245,18 @@ export async function prepareAreaRangeData(
                 positions: labelPositions,
                 fallback: 'show',
             });
-            if (!position) continue;
+            if (!position) {
+                continue;
+            }
 
             if (html) {
-                prepared.htmlLabels.push({content: text, style, size, ...position});
+                prepared.htmlLabels.push({
+                    opacityKey: item.id,
+                    content: text,
+                    style,
+                    size,
+                    ...position,
+                });
             } else {
                 prepared.svgLabels.push({
                     text,
@@ -254,7 +266,6 @@ export async function prepareAreaRangeData(
                     x: position.x + width / 2,
                     y: position.y + hangingOffset,
                     series: item,
-                    active: true,
                 });
             }
         }

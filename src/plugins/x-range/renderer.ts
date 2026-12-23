@@ -3,8 +3,9 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import {renderDataLabels} from '~core/shapes/data-labels';
-import {createSeriesOpacityResolver, getRectPath} from '~core/shapes/utils';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
+import {createSeriesHoverState, getRectPath} from '~core/shapes/utils';
 import {getLineDashArray} from '~core/utils';
 
 import {block} from '../../utils';
@@ -15,14 +16,12 @@ import {getXRangeBorderRadius} from './utils';
 const b = block('x-range');
 
 export function renderXRange(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedXRangeData[],
     seriesOptions: XRangePluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {opacityGroups} = elements;
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
 
@@ -68,14 +67,14 @@ export function renderXRange(
         .attr('pointer-events', 'none');
 
     const svgLabels = preparedData.flatMap((d) => d.svgLabels);
-    const labelSelection = renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: select(elements.labelsPlot),
         data: svgLabels,
         className: b('label'),
     });
 
     const hoverOptions = get(seriesOptions, 'x-range.states.hover');
-    const inactiveOptions = get(seriesOptions, 'x-range.states.inactive');
 
     function handleShapeHover(data?: PreparedXRangeData[]) {
         if (hoverOptions?.enabled) {
@@ -91,13 +90,16 @@ export function renderXRange(
             });
         }
 
-        if (inactiveOptions?.enabled) {
-            const resolveOpacity = createSeriesOpacityResolver(data, inactiveOptions.opacity);
+        if (opacityGroups) {
+            const {getOpacity: resolveOpacity} = createSeriesHoverState(
+                data,
+                opacityGroups.inactive,
+            );
             const getOpacity = (d: PreparedXRangeData) =>
                 resolveOpacity(d.series.id, d.data.opacity ?? d.series.opacity);
             segmentSelection.attr('opacity', getOpacity);
             borderSelection.attr('opacity', getOpacity);
-            labelSelection.attr('opacity', (d) => resolveOpacity(d.series.id));
+            opacityGroups.update(resolveOpacity);
         }
     }
 

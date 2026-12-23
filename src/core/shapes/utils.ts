@@ -9,7 +9,7 @@ import type {ChartScale} from '../scales/types';
 import type {BasicInactiveState} from '../types';
 import {getDataCategoryValue} from '../utils';
 
-import type {MarkerItem} from './types';
+import type {OpacityKey} from './hover-opacity';
 
 const ONE_POINT_DOMAIN_DATA_CAPACITY = 3;
 
@@ -183,7 +183,9 @@ export function markHiddenPointsOutOfYRange<
 
     const inRange = points.map(isInRange);
     const crossesRange = (a: P | undefined, b: P | undefined): boolean => {
-        if (!a || !b || a.y === null || b.y === null) return false;
+        if (!a || !b || a.y === null || b.y === null) {
+            return false;
+        }
         return (a.y < yMinPx && b.y > yMaxPx) || (b.y < yMinPx && a.y > yMaxPx);
     };
     for (let idx = 0; idx < points.length; idx++) {
@@ -203,15 +205,17 @@ export function shapeKey(d: unknown) {
     return (d as {id?: string | number}).id || -1;
 }
 
-export function createSeriesOpacityResolver(
+export function createSeriesHoverState(
     hovered: readonly {series: {id: string}}[] | undefined,
-    inactiveOpacity: number | undefined,
+    inactive: BasicInactiveState | undefined,
 ) {
-    const hoveredIds = new Set(hovered?.map((d) => d.series.id));
-    return (seriesId: string, normalOpacity: number | null = null) =>
-        hoveredIds.size > 0 && !hoveredIds.has(seriesId)
-            ? (inactiveOpacity ?? null)
-            : normalOpacity;
+    const ids = new Set<OpacityKey>(hovered?.map((d) => d.series.id));
+    const isHovered = (key: OpacityKey) => ids.has(key);
+    const isActive = (key: OpacityKey) => !inactive?.enabled || !ids.size || isHovered(key);
+    const getOpacity = (key: OpacityKey, normalOpacity: number | null = null) =>
+        isActive(key) ? normalOpacity : (inactive?.opacity ?? null);
+
+    return {isHovered, isActive, getOpacity};
 }
 
 export function setActiveState<T extends {active?: boolean}>(args: {
@@ -220,21 +224,13 @@ export function setActiveState<T extends {active?: boolean}>(args: {
     state: BasicInactiveState | undefined;
     active: boolean;
     normalOpacity?: number | null;
-    markers?: readonly MarkerItem[];
 }) {
-    const {element, datum, state, active, normalOpacity = null, markers} = args;
+    const {element, datum, state, active, normalOpacity = null} = args;
 
     if (datum.active !== active) {
         datum.active = active;
         const inactiveOpacity = state?.opacity ?? null;
         select<BaseType, T>(element).attr('opacity', active ? normalOpacity : inactiveOpacity);
-
-        if (markers?.length) {
-            const markerOpacity = active ? null : inactiveOpacity;
-            for (const marker of markers) {
-                if (marker.element) select(marker.element).attr('opacity', markerOpacity);
-            }
-        }
     }
 
     return datum;

@@ -3,7 +3,9 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import {renderDataLabels} from '~core/shapes/data-labels';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
+import {createSeriesHoverState} from '~core/shapes/utils';
 
 import {block} from '../../utils';
 
@@ -13,19 +15,14 @@ import {getBarXPaths} from './utils';
 const b = block('bar-x');
 
 export function renderBarX(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-        boundsWidth: number;
-        boundsHeight: number;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedBarXData[],
     seriesOptions: BarXPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {opacityGroups} = elements;
     const svgElement = select(elements.plot);
     const hoverOptions = get(seriesOptions, 'bar-x.states.hover');
-    const inactiveOptions = get(seriesOptions, 'bar-x.states.inactive');
     svgElement.selectAll('*').remove();
     const shapes = preparedData.map((datum) => ({datum, paths: getBarXPaths(datum)}));
     const rectSelection = svgElement
@@ -59,64 +56,44 @@ export function renderBarX(
         });
         rectSelection.each(function (d) {
             const border = borders.get(d);
-            if (border) this.after(border);
+            if (border) {
+                this.after(border);
+            }
         });
     }
 
     const dataLabels = preparedData.map((d) => d.svgLabels).flat();
 
-    const labelSelection = renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
 
     function handleShapeHover(data?: PreparedBarXData[]) {
-        const hoverEnabled = hoverOptions?.enabled;
-        const inactiveEnabled = inactiveOptions?.enabled;
-
-        if (!data) {
-            if (hoverEnabled) {
-                rectSelection.attr('fill', (d) => d.data.color || d.series.color);
-            }
-
-            if (inactiveEnabled) {
-                rectSelection.attr('opacity', (d) => d.opacity);
-                borderSelection.attr('opacity', (d) => d.opacity);
-                labelSelection.attr('opacity', null);
-            }
-
-            return;
-        }
-
-        if (hoverEnabled) {
-            const hoveredValues = data.map((d) => d.data.x);
+        if (hoverOptions?.enabled) {
+            const hoveredValues = new Set(data?.map((d) => d.data.x));
             rectSelection.attr('fill', (d) => {
                 const fillColor = d.data.color || d.series.color;
-
-                if (hoveredValues.includes(d.data.x)) {
+                if (hoveredValues.has(d.data.x)) {
                     return (
-                        color(fillColor)?.brighter(hoverOptions?.brightness).toString() || fillColor
+                        color(fillColor)?.brighter(hoverOptions.brightness).toString() || fillColor
                     );
                 }
-
                 return fillColor;
             });
         }
 
-        if (inactiveEnabled) {
-            const hoveredSeries = data.map((d) => d.series.id);
-            const getOpacity = (d: PreparedBarXData) =>
-                hoveredSeries.includes(d.series.id)
+        if (opacityGroups) {
+            const {isActive, getOpacity} = createSeriesHoverState(data, opacityGroups.inactive);
+            const newOpacity = (d: PreparedBarXData) =>
+                isActive(d.series.id)
                     ? d.opacity
-                    : d.opacity * (inactiveOptions.opacity ?? 1);
-            rectSelection.attr('opacity', getOpacity);
-            borderSelection.attr('opacity', getOpacity);
-            labelSelection.attr('opacity', (d) => {
-                return hoveredSeries.includes(d.series.id)
-                    ? null
-                    : (inactiveOptions.opacity ?? null);
-            });
+                    : d.opacity * (opacityGroups.inactive.opacity ?? 1);
+            rectSelection.attr('opacity', newOpacity);
+            borderSelection.attr('opacity', newOpacity);
+            opacityGroups.update(getOpacity);
         }
     }
 

@@ -2,6 +2,7 @@ import type {Dispatch} from 'd3-dispatch';
 import type {ScaleOrdinal} from 'd3-scale';
 
 import type {
+    BasicInactiveState,
     ChartInteractionItem,
     ChartInteractionSeries,
     ChartNumberFormat,
@@ -19,6 +20,7 @@ import type {ZoomType} from '../constants';
 import type {PreparedSplit} from '../layout/split-types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
+import type {OpacityGroups} from '../shapes/hover-opacity';
 import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../shapes/types';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
 import type {FontResolver} from '../utils/font';
@@ -174,14 +176,18 @@ export interface SeriesPluginZoomOptions<TSeries = PluginSeries> {
     ) => SeriesDataSelection<TSeries extends {data: readonly (infer TPoint)[]} ? TPoint : never>;
 }
 
-export interface RenderShapesArgs<
-    TRenderData extends LayerRenderData = LayerRenderData,
-    TOptions = object,
-> {
+export interface RenderLayerElements {
     /** SVG container for series geometry, such as lines, areas, bars, and sectors. */
     plot: SVGGElement;
     /** SVG container for labels above the layer's shapes and markers, clipped like `plot`. */
     labelsPlot: SVGGElement;
+    opacityGroups: OpacityGroups | null;
+}
+
+export interface RenderShapesArgs<
+    TRenderData extends LayerRenderData = LayerRenderData,
+    TOptions = object,
+> extends RenderLayerElements {
     /** Prepared geometry and shared shape output from layers.prepareData. */
     renderData: TRenderData;
     svgLabels?: SvgLabel[];
@@ -306,6 +312,8 @@ export interface SeriesPluginLayers<
      * Does not control the separate marker, annotation, and HTML-label layers.
      */
     getClipMode?(args: GetClipModeArgs): SeriesClipMode;
+
+    getInactiveState?: (options: PluginOptions<TTypes>) => BasicInactiveState | undefined;
 
     /**
      * Prepares a visible render layer after scales/padding. Called again for layout/data changes and

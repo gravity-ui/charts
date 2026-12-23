@@ -6,8 +6,9 @@ import type {CurveFactory} from 'd3-shape';
 import {line as lineGenerator} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
-import {renderDataLabels} from '~core/shapes/data-labels';
-import {setActiveState} from '~core/shapes/utils';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
+import {createSeriesHoverState, setActiveState} from '~core/shapes/utils';
 import {getLineDashArray, getUniqId} from '~core/utils';
 import {
     createGradientPaintResolver,
@@ -15,7 +16,6 @@ import {
     getGradientBBox,
 } from '~core/utils/gradient';
 
-import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
 import {getLinePathPointFilter, hasSmoothInterpolation} from './path';
@@ -24,10 +24,8 @@ import type {LinePluginOptions, PointData, PreparedLineData} from './types';
 
 const b = block('line');
 
-interface RenderLineElements {
+interface RenderLineElements extends RenderLayerElements {
     getCurveFactory: (interpolation?: PreparedLineData['interpolation']) => CurveFactory;
-    plot: SVGGElement;
-    labelsPlot: SVGGElement;
 }
 
 export function renderLine(
@@ -36,9 +34,10 @@ export function renderLine(
     seriesOptions: LinePluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {opacityGroups} = elements;
     const plotSvgElement = select(elements.plot);
     const hoverOptions = get(seriesOptions, 'line.states.hover');
-    const inactiveOptions = get(seriesOptions, 'line.states.inactive');
+    const inactiveOptions = opacityGroups?.inactive;
     const line = lineGenerator<PointData>()
         .x((d) => d.x as number)
         .y((d) => d.y as number);
@@ -77,7 +76,9 @@ export function renderLine(
                 .curve(elements.getCurveFactory(d.interpolation))(d.points),
         )
         .attr('clip-path', ({clipYRange}) => {
-            if (!clipYRange) return null;
+            if (!clipYRange) {
+                return null;
+            }
             const [top, bottom] = clipYRange;
             let id = `line-plot-${getUniqId()}`;
             while (elements.plot.ownerDocument.getElementById(id)) {
@@ -103,23 +104,23 @@ export function renderLine(
 
     const dataLabels = preparedData.flatMap((d) => d.svgLabels);
 
-    const labelsSelection = renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
 
     const hoverEnabled = hoverOptions?.enabled;
-    const inactiveEnabled = inactiveOptions?.enabled;
 
     function handleShapeHover(data?: TooltipDataChunkLine[]) {
         const selected = data?.filter((d) => d.series.type === 'line') || [];
-        const selectedSeriesIds = selected.map((d) => d.series?.id);
+        const {isActive, isHovered, getOpacity} = createSeriesHoverState(selected, inactiveOptions);
 
         lineSelection.datum((d, index, list) => {
             const elementSelection = select<BaseType, PreparedLineData>(list[index]);
 
-            const hovered = Boolean(hoverEnabled && selectedSeriesIds.includes(d.id));
+            const hovered = Boolean(hoverEnabled && isHovered(d.id));
             if (d.hovered !== hovered) {
                 d.hovered = hovered;
                 elementSelection.attr('stroke', (dSelection) => {
@@ -140,29 +141,13 @@ export function renderLine(
             return setActiveState<PreparedLineData>({
                 element: list[index],
                 state: inactiveOptions,
-                markers: d.markers,
                 normalOpacity: d.opacity,
-                active: Boolean(
-                    !inactiveEnabled ||
-                    !selectedSeriesIds.length ||
-                    selectedSeriesIds.includes(d.id),
-                ),
+                active: isActive(d.id),
                 datum: d,
             });
         });
 
-        labelsSelection.datum((d, index, list) => {
-            return setActiveState<LabelData>({
-                element: list[index],
-                state: inactiveOptions,
-                active: Boolean(
-                    !inactiveEnabled ||
-                    !selectedSeriesIds.length ||
-                    selectedSeriesIds.includes(d.series.id),
-                ),
-                datum: d,
-            });
-        });
+        opacityGroups?.update(getOpacity);
     }
 
     const eventName = `hover-shape.line-${preparedData[0]?.id ?? 'unknown'}`;

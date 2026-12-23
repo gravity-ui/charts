@@ -107,6 +107,7 @@ export const areaRangePlugin = defineSeriesPlugin<{
         getValue: getAreaRangeWidth,
     },
     layers: {
+        getInactiveState: (options) => options['area-range']?.states?.inactive,
         prepareData: async (
             args: PrepareShapeDataArgs<PreparedAreaRangeSeries, AreaRangePluginOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaRangeData[]>> => {
@@ -150,13 +151,14 @@ export const areaRangePlugin = defineSeriesPlugin<{
         render: ({
             plot,
             labelsPlot,
+            opacityGroups,
             renderData,
             seriesOptions,
             dispatcher,
         }: RenderShapesArgs<PreparedAreaRangeData[], AreaRangePluginOptions>) => {
             const allowOverlap = renderData.some((item) => item.series.dataLabels.allowOverlap);
             return renderAreaRange(
-                {plot, labelsPlot},
+                {plot, labelsPlot, opacityGroups},
                 renderData,
                 seriesOptions,
                 allowOverlap,

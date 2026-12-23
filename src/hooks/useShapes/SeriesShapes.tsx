@@ -5,6 +5,7 @@ import type {Dispatch} from 'd3-dispatch';
 import type {LayerRenderData} from '~core/series/plugin';
 import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeriesOptions} from '~core/series/types';
+import {createOpacityGroups} from '~core/shapes/hover-opacity';
 import type {SeriesShapeData, SvgLabel} from '~core/shapes/types';
 import {registerInteractionLayer} from '~core/utils/chart-interaction';
 
@@ -54,13 +55,27 @@ export const SeriesShapes = ({
     const labelsRef = React.useRef<SVGGElement>(null);
     const markerRef = React.useRef<SVGGElement>(null);
 
+    const inactive =
+        dispatcher && !isRangeSlider ? plugin.layers.getInactiveState?.(seriesOptions) : undefined;
+    const {opacityGroups, annotations, htmlLayerData} = React.useMemo(
+        () => ({
+            opacityGroups: inactive?.enabled ? createOpacityGroups(inactive) : null,
+            annotations: preparedData.flatMap((d) => d.annotations),
+            htmlLayerData: {htmlElements: preparedData.flatMap((d) => d.htmlLabels)},
+        }),
+        [preparedData, inactive],
+    );
+
     React.useEffect(() => {
-        if (!ref.current || !labelsRef.current) return () => {};
+        if (!ref.current || !labelsRef.current) {
+            return () => {};
+        }
         let cancelled = false;
         const pending: Promise<void>[] = [];
         const plot = ref.current;
         const cleanup = plugin.layers.render({
             plot: ref.current,
+            opacityGroups,
             labelsPlot: labelsRef.current,
             renderData,
             svgLabels,
@@ -73,10 +88,14 @@ export const SeriesShapes = ({
         });
         Promise.all(pending).then(
             () => {
-                if (!cancelled && !signal?.aborted) onRenderComplete?.();
+                if (!cancelled && !signal?.aborted) {
+                    onRenderComplete?.();
+                }
             },
             (error: unknown) => {
-                if (!cancelled && !signal?.aborted) onRenderError?.(error);
+                if (!cancelled && !signal?.aborted) {
+                    onRenderError?.(error);
+                }
             },
         );
         const markers = markerRef.current;
@@ -91,12 +110,14 @@ export const SeriesShapes = ({
             cancelled = true;
             unregister?.();
             cleanup?.();
+            opacityGroups?.clearLabels();
         };
     }, [
         boundsHeight,
         boundsWidth,
         dispatcher,
         plugin,
+        opacityGroups,
         renderData,
         svgLabels,
         seriesOptions,
@@ -105,15 +126,6 @@ export const SeriesShapes = ({
         onRenderError,
         signal,
     ]);
-
-    const annotations = React.useMemo(
-        () => preparedData.flatMap((d) => d.annotations),
-        [preparedData],
-    );
-    const htmlLayerData = React.useMemo(
-        () => ({htmlElements: preparedData.flatMap((d) => d.htmlLabels)}),
-        [preparedData],
-    );
 
     return (
         <React.Fragment>
@@ -126,6 +138,7 @@ export const SeriesShapes = ({
                 preparedData={preparedData}
                 dispatcher={dispatcher}
                 namespace={namespace}
+                opacityGroups={opacityGroups}
                 elementRef={markerRef}
             />
             <g
@@ -138,7 +151,11 @@ export const SeriesShapes = ({
                 boundsWidth={boundsWidth}
                 boundsHeight={boundsHeight}
             />
-            <HtmlLayer preparedData={htmlLayerData} htmlLayout={htmlLayout} />
+            <HtmlLayer
+                preparedData={htmlLayerData}
+                htmlLayout={htmlLayout}
+                opacityGroups={opacityGroups}
+            />
         </React.Fragment>
     );
 };

@@ -5,20 +5,16 @@ import type {BaseType} from 'd3-selection';
 import type {PieArcDatum} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
-import {renderDataLabels} from '~core/shapes/data-labels';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
 import {setActiveState} from '~core/shapes/utils';
 import {setEllipsisForOverflowTexts} from '~core/utils';
 
+import type {TooltipDataChunk} from '../../types';
 import {block} from '../../utils';
 
 import type {TooltipDataChunkPie} from './public-types';
-import type {
-    PieConnectorData,
-    PiePluginOptions,
-    PieSvgLabelData,
-    PreparedPieData,
-    SegmentData,
-} from './types';
+import type {PiePluginOptions, PreparedPieData, SegmentData} from './types';
 import {getPieArcPath} from './utils';
 
 const b = block('pie');
@@ -28,16 +24,14 @@ export function getHaloVisibility(d: PieArcDatum<SegmentData>) {
 }
 
 export function renderPie(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedPieData[],
     seriesOptions: PiePluginOptions,
     dispatcher?: Dispatch<object>,
     registerCompletion?: (completion: Promise<void>) => void,
     signal?: AbortSignal,
 ): () => void {
+    const {opacityGroups} = elements;
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
     const labelsSvgElement = select(elements.labelsPlot);
@@ -98,7 +92,8 @@ export function renderPie(
         .attr('cursor', (pieData) => pieData.series.cursor);
 
     // render Labels
-    renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: labelGroups,
         data: (pieData) => pieData.labels,
         className: b('label'),
@@ -107,7 +102,7 @@ export function renderPie(
     );
 
     // Add the polyline between chart and labels
-    labelGroups
+    const connectors = labelGroups
         .selectAll(connectorSelector)
         .data((pieData) => pieData.connectors)
         .enter()
@@ -120,6 +115,8 @@ export function renderPie(
         .attr('stroke-linecap', 'round')
         .style('fill', 'none');
 
+    opacityGroups?.registerLabels(connectors);
+
     let cancelled = false;
     // Optional nodes delay export completion, while main paths remain immediately visible.
     const pending: Promise<void>[] = [];
@@ -128,7 +125,9 @@ export function renderPie(
         const completion = Promise.resolve()
             .then(() => d.series.renderCustomShape?.({series: {innerRadius: d.innerRadius}}))
             .then((customShape) => {
-                if (!cancelled && !signal?.aborted && customShape) node.append(customShape as Node);
+                if (!cancelled && !signal?.aborted && customShape) {
+                    node.append(customShape as Node);
+                }
             })
             .catch(() => undefined);
         pending.push(completion);
@@ -137,13 +136,13 @@ export function renderPie(
 
     const eventName = `hover-shape.pie`;
     const hoverOptions = get(seriesOptions, 'pie.states.hover');
-    const inactiveOptions = get(seriesOptions, 'pie.states.inactive');
-    const labelNodes = labelGroups.nodes();
 
-    dispatcher?.on(eventName, (data?: TooltipDataChunkPie[]) => {
-        const selectedSeriesId = data?.[0]?.series?.id;
+    dispatcher?.on(eventName, (data?: TooltipDataChunk[]) => {
+        const selectedSeriesId = data?.find(
+            (item): item is TooltipDataChunkPie =>
+                item.series.type === 'pie' && Boolean(item.closest),
+        )?.series?.id;
         const hoverEnabled = hoverOptions?.enabled;
-        const inactiveEnabled = inactiveOptions?.enabled;
 
         shapesSelection.datum((_d, index, list) => {
             const pieSelection = select<BaseType, PreparedPieData>(list[index]);
@@ -153,11 +152,11 @@ export function renderPie(
 
             pieSelection
                 .selectAll<BaseType, PieArcDatum<SegmentData>>(segmentSelector)
-                .datum((d, i, elements) => {
+                .datum((d, i, segments) => {
                     const hovered = Boolean(hoverEnabled && d.data.series.id === selectedSeriesId);
                     if (d.data.hovered !== hovered) {
                         d.data.hovered = hovered;
-                        select(elements[i]).attr('fill', () => {
+                        select(segments[i]).attr('fill', () => {
                             const initialColor = d.data.color;
                             if (d.data.hovered) {
                                 return (
@@ -177,11 +176,11 @@ export function renderPie(
                     }
 
                     setActiveState<SegmentData>({
-                        element: elements[i],
-                        state: inactiveOptions,
+                        element: segments[i],
+                        state: opacityGroups?.inactive,
                         normalOpacity: d.data.opacity,
                         active: Boolean(
-                            !inactiveEnabled ||
+                            !opacityGroups ||
                             !selectedSeriesId ||
                             selectedSeriesId === d.data.series.id,
                         ),
@@ -190,22 +189,13 @@ export function renderPie(
 
                     return d;
                 });
-            const pieLabels = select(labelNodes[index]);
-            const labelSelection = pieLabels.selectAll<
-                BaseType,
-                PieSvgLabelData | PieConnectorData
-            >(`.${b('label')}, ${connectorSelector}`);
-            labelSelection.datum((d, i, elements) => {
-                return setActiveState<PieSvgLabelData | PieConnectorData>({
-                    element: elements[i],
-                    state: inactiveOptions,
-                    active: Boolean(
-                        !inactiveEnabled || !selectedSeriesId || selectedSeriesId === d.series.id,
-                    ),
-                    datum: d,
-                });
-            });
         });
+
+        opacityGroups?.update((key) =>
+            selectedSeriesId && selectedSeriesId !== key
+                ? (opacityGroups.inactive.opacity ?? null)
+                : null,
+        );
     });
 
     return () => {

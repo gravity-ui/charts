@@ -97,6 +97,7 @@ export const areaPlugin = defineSeriesPlugin<{
         getValue: (d) => d.y,
     },
     layers: {
+        getInactiveState: (options) => options.area?.states?.inactive,
         prepareData: async function (
             args: PrepareShapeDataArgs<PreparedAreaSeries, AreaPluginOptions>,
         ): Promise<PrepareShapeDataResult<PreparedAreaData[]>> {
@@ -157,6 +158,7 @@ export const areaPlugin = defineSeriesPlugin<{
         render: function ({
             plot,
             labelsPlot,
+            opacityGroups,
             renderData,
             seriesOptions,
             dispatcher,
@@ -164,7 +166,7 @@ export const areaPlugin = defineSeriesPlugin<{
         }: RenderShapesArgs<PreparedAreaData[], AreaPluginOptions>) {
             const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
             const cleanup = renderArea(
-                {plot, labelsPlot},
+                {plot, labelsPlot, opacityGroups},
                 renderData,
                 seriesOptions,
                 allowOverlap,

@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
 import type {PreparedSeriesOptions} from '~core/series/types';
 import type {LinearGradient} from '~core/types';
@@ -79,7 +79,12 @@ describe('renderArea gradient', () => {
             {x: 1000, y: 1000, y0: 2000, hiddenInLine: true},
         ]);
 
-        renderArea({plot, labelsPlot}, [data], {} as PreparedSeriesOptions, true);
+        renderArea(
+            {plot, labelsPlot, opacityGroups: null},
+            [data],
+            {} as PreparedSeriesOptions,
+            true,
+        );
 
         const line = plot.querySelector('.gcharts-area__line');
         const region = plot.querySelector('.gcharts-area__region');
@@ -101,8 +106,18 @@ describe('renderArea gradient', () => {
             {x: 100, y: 40, y0: 100},
         ]);
 
-        renderArea({plot, labelsPlot}, [data], {} as PreparedSeriesOptions, true);
-        renderArea({plot, labelsPlot}, [data], {} as PreparedSeriesOptions, true);
+        renderArea(
+            {plot, labelsPlot, opacityGroups: null},
+            [data],
+            {} as PreparedSeriesOptions,
+            true,
+        );
+        renderArea(
+            {plot, labelsPlot, opacityGroups: null},
+            [data],
+            {} as PreparedSeriesOptions,
+            true,
+        );
 
         expect(plot.querySelectorAll('defs.gradients')).toHaveLength(1);
         expect(plot.querySelectorAll('linearGradient')).toHaveLength(2);

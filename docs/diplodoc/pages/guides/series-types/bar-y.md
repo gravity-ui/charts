@@ -91,7 +91,9 @@ For non-percent series, omitted placement and `placement: ['outside']` can expan
 
 ### States
 
-Hover changes the fill color; the border retains its configured color. The inactive state multiplies the resolved fill and border opacity by `states.inactive.opacity`, so transparent bars stay transparent. SVG data labels use the inactive opacity directly. When it ends, bars restore their point or series opacity.
+Hover changes the fill color and preserves the border color.
+
+For inactive bars, `states.inactive.opacity` multiplies the fill and border opacity and applies directly to SVG and HTML data labels. When hover ends, bars return to their original opacity.
 
 ## API reference
 

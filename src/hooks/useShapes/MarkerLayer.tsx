@@ -3,6 +3,7 @@ import React from 'react';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 
+import type {OpacityGroups} from '~core/shapes/hover-opacity';
 import {renderHoverMarkers, renderMarkers} from '~core/shapes/marker';
 import type {HoveredShapeData, MarkerItem, SeriesShapeData} from '~core/shapes/types';
 
@@ -10,26 +11,35 @@ interface Props {
     preparedData: SeriesShapeData[];
     dispatcher?: Dispatch<object>;
     namespace: string;
+    opacityGroups: OpacityGroups | null;
     elementRef?: React.RefObject<SVGGElement>;
 }
 
-export const MarkerLayer = ({preparedData, dispatcher, namespace, elementRef}: Props) => {
+export const MarkerLayer = ({
+    preparedData,
+    dispatcher,
+    namespace,
+    elementRef,
+    opacityGroups,
+}: Props) => {
     const ref = React.useRef<SVGGElement>(null);
     const hoverRef = React.useRef<SVGGElement>(null);
 
     React.useEffect(() => {
-        if (!ref.current || !hoverRef.current) return () => {};
+        if (!ref.current || !hoverRef.current) {
+            return () => {};
+        }
 
         const hoverContainer = select(hoverRef.current);
         const normalMarkers = renderMarkers(
             select(ref.current),
             preparedData.flatMap((d) => d.markers),
         );
-        const markersByData = new Map<unknown, MarkerItem[]>();
+        const unregister = opacityGroups?.registerSvg(normalMarkers, (marker) => marker.series.id);
+        const markersByData = new Map<unknown, {marker: MarkerItem; element: SVGGElement}[]>();
         normalMarkers.each(function (marker) {
-            marker.element = this;
             const entries = markersByData.get(marker.data) ?? [];
-            entries.push(marker);
+            entries.push({marker, element: this});
             markersByData.set(marker.data, entries);
         });
         let hidden: SVGGElement[] = [];
@@ -42,10 +52,8 @@ export const MarkerLayer = ({preparedData, dispatcher, namespace, elementRef}: P
             const items = preparedData.flatMap((d) => d.getHoverMarkers(data ?? []));
             for (const item of items) {
                 // One raw point can back several series or boundary markers.
-                for (const marker of markersByData.get(item.data) ?? []) {
-                    const {element} = marker;
+                for (const {marker, element} of markersByData.get(item.data) ?? []) {
                     if (
-                        element &&
                         marker.series.id === item.series.id &&
                         marker.cx === item.cx &&
                         marker.cy === item.cy
@@ -62,12 +70,10 @@ export const MarkerLayer = ({preparedData, dispatcher, namespace, elementRef}: P
         dispatcher?.on(`hover-shape.${namespace}`, handleHover);
 
         return () => {
+            unregister?.();
             dispatcher?.on(`hover-shape.${namespace}`, null);
-            normalMarkers.each((marker) => {
-                marker.element = undefined;
-            });
         };
-    }, [preparedData, dispatcher, namespace]);
+    }, [preparedData, dispatcher, namespace, opacityGroups]);
 
     return (
         <g ref={elementRef}>

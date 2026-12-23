@@ -1,10 +1,11 @@
-/** @jest-environment jsdom */
+/** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
 import {dispatch} from 'd3-dispatch';
 import {curveLinear} from 'd3-shape';
 
 import {getPreparedOptions} from '~core/series/prepare-options';
 import type {PreparedSeriesOptions} from '~core/series/types';
+import {createOpacityGroups} from '~core/shapes/hover-opacity';
 import type {LinearGradient} from '~core/types';
 
 import type {PreparedLineSeries} from '../prepared-series';
@@ -71,7 +72,7 @@ describe('renderLine gradient', () => {
         ]);
 
         renderLine(
-            {plot, labelsPlot, getCurveFactory: () => curveLinear},
+            {plot, labelsPlot, opacityGroups: null, getCurveFactory: () => curveLinear},
             [data],
             {} as PreparedSeriesOptions,
         );
@@ -93,13 +94,13 @@ describe('renderLine gradient', () => {
         ]);
 
         renderLine(
-            {plot, labelsPlot, getCurveFactory: () => curveLinear},
+            {plot, labelsPlot, opacityGroups: null, getCurveFactory: () => curveLinear},
             [data],
             {} as PreparedSeriesOptions,
         );
         const firstStroke = plot.querySelector('path')?.getAttribute('stroke');
         renderLine(
-            {plot, labelsPlot, getCurveFactory: () => curveLinear},
+            {plot, labelsPlot, opacityGroups: null, getCurveFactory: () => curveLinear},
             [data],
             {} as PreparedSeriesOptions,
         );
@@ -120,12 +121,22 @@ describe('renderLine gradient', () => {
         ];
 
         renderLine(
-            {plot: firstPlot, labelsPlot: createPlot(), getCurveFactory: () => curveLinear},
+            {
+                plot: firstPlot,
+                labelsPlot: createPlot(),
+                opacityGroups: null,
+                getCurveFactory: () => curveLinear,
+            },
             [createPreparedData(points)],
             {} as PreparedSeriesOptions,
         );
         renderLine(
-            {plot: secondPlot, labelsPlot: createPlot(), getCurveFactory: () => curveLinear},
+            {
+                plot: secondPlot,
+                labelsPlot: createPlot(),
+                opacityGroups: null,
+                getCurveFactory: () => curveLinear,
+            },
             [createPreparedData(points)],
             {} as PreparedSeriesOptions,
         );
@@ -145,14 +156,13 @@ describe('renderLine gradient', () => {
 describe('renderLine labels', () => {
     afterEach(() => document.body.replaceChildren());
 
-    test.each([0, 0.2])('restores line and label opacity after inactive opacity %s', (opacity) => {
+    test('preserves inactive styling and cleans up the hover listener', () => {
         const plot = createPlot();
         const labelsPlot = createPlot();
         const data = createPreparedData([]);
         data.opacity = 0.4;
         data.svgLabels = [
             {
-                active: true,
                 series: data.series,
                 text: '50',
                 x: 10,
@@ -165,19 +175,22 @@ describe('renderLine labels', () => {
         const dispatcher = dispatch('hover-shape');
         // eslint-disable-next-line testing-library/render-result-naming-convention -- renderLine returns a cleanup function.
         const cleanup = renderLine(
-            {plot, labelsPlot, getCurveFactory: () => curveLinear},
+            {
+                plot,
+                labelsPlot,
+                opacityGroups: createOpacityGroups({enabled: true, opacity: 0.2}),
+                getCurveFactory: () => curveLinear,
+            },
             [data],
-            getPreparedOptions({
-                line: {states: {inactive: {enabled: true, opacity}}},
-            }),
+            getPreparedOptions(),
             dispatcher,
         );
+        const line = plot.querySelector('path');
         const label = labelsPlot.querySelector('text');
         const otherSeries = [{series: {type: 'line', id: 'other'}}];
         dispatcher.call('hover-shape', undefined, otherSeries);
-        const line = plot.querySelector('path');
-        expect(line?.getAttribute('opacity')).toBe(String(opacity));
-        expect(label?.getAttribute('opacity')).toBe(String(opacity));
+        expect(line?.getAttribute('opacity')).toBe('0.2');
+        expect(label?.getAttribute('opacity')).toBe('0.2');
         dispatcher.call('hover-shape', undefined, [{series: data.series}]);
         expect(label?.getAttribute('opacity')).toBeNull();
         dispatcher.call('hover-shape', undefined, otherSeries);

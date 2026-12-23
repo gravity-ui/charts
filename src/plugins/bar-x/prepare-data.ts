@@ -65,7 +65,9 @@ async function getLabelData(
                 hasOutsideOnlyPlacement(d.series.dataLabels.placement),
             fallback: d.series.dataLabels.placementFallback,
         });
-        if (!placed) return {};
+        if (!placed) {
+            return {};
+        }
         return d.series.dataLabels.html
             ? {htmlLabel: {content: text, size: {width, height}, style, ...placed}}
             : {
@@ -217,7 +219,9 @@ export const prepareBarXData = async (args: {
 
                 data[key][stackId].push({data: d, series: s});
                 domain.add(key);
-                if (!categoryDomain || categoryDomain.has(String(key))) layoutSeries.add(s);
+                if (!categoryDomain || categoryDomain.has(String(key))) {
+                    layoutSeries.add(s);
+                }
             }
         });
     });
@@ -356,7 +360,9 @@ export const prepareBarXData = async (args: {
                                 ? (min(seriesYScale.domain()) ?? 0)
                                 : 0;
                         let stackSum = yDataValue > 0 ? positiveStackSum : negativeStackSum;
-                        if (independent) stackSum = 0;
+                        if (independent) {
+                            stackSum = 0;
+                        }
                         const startPixel = seriesYScale(stackSum === 0 ? baseValue : stackSum);
                         const endPixel = seriesYScale(stackSum + yDataValue);
                         const height = Math.abs(endPixel - startPixel);
@@ -403,7 +409,9 @@ export const prepareBarXData = async (args: {
                     };
 
                     stackItems.push(barData);
-                    if (yDataValue === 0) hasZeroStackItem = true;
+                    if (yDataValue === 0) {
+                        hasZeroStackItem = true;
+                    }
 
                     if (yDataValue > 0) {
                         positiveStackSum += yDataValue;
@@ -431,7 +439,9 @@ export const prepareBarXData = async (args: {
                     stackItems.forEach((item) => {
                         const share = getPositiveShare(Number(item.data.y ?? 0), positiveStackSum);
                         item.percentage = item.series.stacking === 'percent' ? share : undefined;
-                        if (share > 0 && visibleIndex > 0) offset += gap;
+                        if (share > 0 && visibleIndex > 0) {
+                            offset += gap;
+                        }
                         // Snap the final end to the plot edge to avoid floating-point overflow.
                         item.height =
                             share > 0 && visibleIndex === visibleCount - 1
@@ -444,14 +454,18 @@ export const prepareBarXData = async (args: {
                                 ? Math.max(0, availableHeight - offset - item.height)
                                 : offset);
                         offset += item.height;
-                        if (share > 0) visibleIndex++;
+                        if (share > 0) {
+                            visibleIndex++;
+                        }
                     });
                 }
 
                 let lastPositiveItem: PreparedBarXData | undefined;
                 let lastNegativeItem: PreparedBarXData | undefined;
                 for (const item of stackItems) {
-                    if (item.height <= 0 || Number(item.data.y) === 0) continue;
+                    if (item.height <= 0 || Number(item.data.y) === 0) {
+                        continue;
+                    }
                     if (Number(item.data.y) > 0) {
                         lastPositiveItem = item;
                     } else {
@@ -470,7 +484,9 @@ export const prepareBarXData = async (args: {
                         lastPositiveItem.valueEndPadding = 0.5;
                     }
                 }
-                if (lastNegativeItem) lastNegativeItem.isStackEnd = true;
+                if (lastNegativeItem) {
+                    lastNegativeItem.isStackEnd = true;
+                }
 
                 result.push(...stackItems);
             }
@@ -527,7 +543,7 @@ export const prepareBarXData = async (args: {
                 barData.svgLabels.push(svgLabel);
             }
             if (htmlLabel) {
-                barData.htmlLabels.push(htmlLabel);
+                barData.htmlLabels.push({...htmlLabel, opacityKey: barData.series.id});
             }
         }
     }

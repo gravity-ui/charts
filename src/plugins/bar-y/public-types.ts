@@ -206,7 +206,7 @@ export type BarYSeriesOptions<T = MeaningfulAny> = {
     /** Options for the series states that provide additional styling information to the series. */
     states?: {
         hover?: BasicHoverState;
-        /** Opacity multiplies the resolved bar opacity; SVG data labels use it directly. */
+        /** Multiplies the resolved bar opacity and applies directly to data labels. */
         inactive?: BasicInactiveState;
     };
 };

@@ -127,8 +127,7 @@ export interface BasicInactiveState {
      */
     enabled?: boolean;
     /**
-     * Opacity of inactive series elements, such as bars and data labels.
-     * Set to `0` to make them fully transparent until the hover ends.
+     * Set to `0` to make inactive elements fully transparent.
      * @default 0.5
      */
     opacity?: number;

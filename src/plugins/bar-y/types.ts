@@ -1,6 +1,6 @@
-import type {SeriesShapeGroup} from '~core/shapes/types';
+import type {HtmlLabel, SeriesShapeGroup} from '~core/shapes/types';
 
-import type {ChartSeriesOptions, HtmlItem, LabelData} from '../../types';
+import type {ChartSeriesOptions, LabelData} from '../../types';
 
 import type {PreparedBarYSeries} from './prepared-series';
 import type {TooltipDataChunkBarY} from './public-types';
@@ -21,7 +21,7 @@ export type PreparedBarYData = Omit<TooltipDataChunkBarY, 'series'> & {
 
 export interface BarYShapesArgs extends SeriesShapeGroup<PreparedBarYData> {
     svgLabels: LabelData[];
-    htmlLabels: (HtmlItem & {series: PreparedBarYSeries})[];
+    htmlLabels: (HtmlLabel & {series: PreparedBarYSeries})[];
 }
 
 export interface BarYTooltipChunk extends Omit<TooltipDataChunkBarY, 'series'> {

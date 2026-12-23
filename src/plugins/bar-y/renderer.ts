@@ -3,9 +3,10 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import {renderDataLabels} from '~core/shapes/data-labels';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
+import {createSeriesHoverState} from '~core/shapes/utils';
 
-import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
 import type {BarYPluginOptions, BarYShapesArgs, PreparedBarYData} from './types';
@@ -14,15 +15,13 @@ import {getAdjustedRectBorderPath, getAdjustedRectPath} from './utils';
 const b = block('bar-y');
 
 export function renderBarY(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: BarYShapesArgs,
     seriesOptions: BarYPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const {shapes, svgLabels: dataLabels} = preparedData;
+    const {opacityGroups} = elements;
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
     const segmentSelection = svgElement
@@ -58,18 +57,20 @@ export function renderBarY(
         });
         segmentSelection.each(function (d) {
             const border = borders.get(d);
-            if (border) this.after(border);
+            if (border) {
+                this.after(border);
+            }
         });
     }
 
-    const labelSelection = renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
 
     const hoverOptions = get(seriesOptions, 'bar-y.states.hover');
-    const inactiveOptions = get(seriesOptions, 'bar-y.states.inactive');
 
     function handleShapeHover(data?: PreparedBarYData[]) {
         if (hoverOptions?.enabled) {
@@ -91,21 +92,15 @@ export function renderBarY(
             });
         }
 
-        if (inactiveOptions?.enabled) {
-            const hoveredSeries = data?.map((d) => d.series.id);
-            const isInactive = (d: PreparedBarYData | LabelData) =>
-                hoveredSeries?.length && !hoveredSeries.includes(d.series.id);
+        if (opacityGroups) {
+            const {isActive, getOpacity} = createSeriesHoverState(data, opacityGroups.inactive);
             const newOpacity = (d: PreparedBarYData) =>
-                isInactive(d) ? d.opacity * (inactiveOptions.opacity ?? 1) : d.opacity;
+                isActive(d.series.id)
+                    ? d.opacity
+                    : d.opacity * (opacityGroups.inactive.opacity ?? 1);
             segmentSelection.attr('opacity', newOpacity);
             borderSelection.attr('opacity', newOpacity);
-            labelSelection.attr('opacity', (d) => {
-                if (isInactive(d)) {
-                    return inactiveOptions.opacity ?? null;
-                }
-
-                return null;
-            });
+            opacityGroups.update(getOpacity);
         }
     }
 

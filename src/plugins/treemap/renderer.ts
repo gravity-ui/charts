@@ -3,27 +3,27 @@ import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
-import {renderDataLabels} from '~core/shapes/data-labels';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
 
+import type {TooltipDataChunk} from '../../types';
 import {block} from '../../utils';
 
-import type {TooltipDataChunkTreemap, TreemapSeriesData} from './public-types';
+import type {TooltipDataChunkTreemap} from './public-types';
 import type {PreparedTreemapData, TreemapPluginOptions} from './types';
 
 const b = block('treemap');
 
 export function renderTreemap(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedTreemapData,
     seriesOptions: TreemapPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {opacityGroups} = elements;
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
-    const {labelData, htmlLabels, leaves, colors, series} = preparedData;
+    const {labelData, leaves, colors, series} = preparedData;
     const leaf = svgElement
         .selectAll('g')
         .data(leaves)
@@ -37,7 +37,8 @@ export function renderTreemap(
         .attr('fill', (d) => colors.get(d) ?? null)
         .attr('width', (d) => d.x1 - d.x0)
         .attr('height', (d) => d.y1 - d.y0);
-    const labelSelection = renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: select(elements.labelsPlot),
         data: labelData,
         className: b('label'),
@@ -45,27 +46,12 @@ export function renderTreemap(
 
     const eventName = `hover-shape.treemap`;
     const hoverOptions = get(seriesOptions, 'treemap.states.hover');
-    const inactiveOptions = get(seriesOptions, 'treemap.states.inactive');
 
-    function updateLabelOpacity(hoveredData?: TreemapSeriesData) {
-        const getOpacity = (nodeData: TreemapSeriesData) =>
-            hoveredData && hoveredData !== nodeData ? (inactiveOptions?.opacity ?? null) : null;
-
-        labelSelection.attr('opacity', (d) => getOpacity(d.nodeData));
-        for (const {elementRef, nodeData, style} of htmlLabels) {
-            if (elementRef.current) {
-                elementRef.current.style.opacity = String(
-                    getOpacity(nodeData) ?? style?.opacity ?? '',
-                );
-            }
-        }
-    }
-
-    // React can reuse the same portal elements when the chart data changes.
-    if (htmlLabels.length) updateLabelOpacity();
-
-    function handleShapeHover(data?: TooltipDataChunkTreemap[]) {
-        const hoveredData = data?.[0]?.data;
+    function handleShapeHover(data?: TooltipDataChunk[]) {
+        const hoveredData = data?.find(
+            (item): item is TooltipDataChunkTreemap =>
+                item.series.type === 'treemap' && Boolean(item.closest),
+        )?.data;
         if (hoverOptions?.enabled) {
             rectSelection.attr('fill', (d) => {
                 const initialColor = colors.get(d) ?? null;
@@ -79,13 +65,17 @@ export function renderTreemap(
             });
         }
 
-        if (inactiveOptions?.enabled) {
+        if (opacityGroups) {
             rectSelection.attr('opacity', (d) =>
                 hoveredData && hoveredData !== d.data
-                    ? (d.data.opacity ?? 1) * (inactiveOptions.opacity ?? 1)
+                    ? (d.data.opacity ?? 1) * (opacityGroups.inactive.opacity ?? 1)
                     : (d.data.opacity ?? null),
             );
-            updateLabelOpacity(hoveredData);
+            opacityGroups.update((key) =>
+                hoveredData && hoveredData !== key
+                    ? (opacityGroups.inactive.opacity ?? null)
+                    : null,
+            );
         }
     }
 

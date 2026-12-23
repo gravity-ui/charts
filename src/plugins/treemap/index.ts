@@ -43,11 +43,17 @@ async function prepareShapeData({
 function renderShapes({
     plot,
     labelsPlot,
+    opacityGroups,
     renderData,
     seriesOptions,
     dispatcher,
 }: RenderShapesArgs<PreparedTreemapData[], TreemapPluginOptions>) {
-    return renderTreemap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
+    return renderTreemap(
+        {plot, labelsPlot, opacityGroups},
+        renderData[0],
+        seriesOptions,
+        dispatcher,
+    );
 }
 
 function validateTreemapData(series: TreemapSeries) {
@@ -116,6 +122,7 @@ export const treemapPlugin = defineSeriesPlugin<{
             prepareTreemap({series, seriesOptions, legend, colorScale}),
     },
     layers: {
+        getInactiveState: (options) => options.treemap?.states?.inactive,
         getClipMode: () => false,
         prepareData: prepareShapeData,
         render: renderShapes,

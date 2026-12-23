@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
 import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 import cloneDeep from 'es-toolkit/compat/cloneDeep';
@@ -324,7 +324,12 @@ describe('area-range plugin', () => {
             const data = await prepareAreaRangeData(args);
             const plot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             const labelsPlot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            renderAreaRange({plot, labelsPlot}, data, {} as PreparedSeriesOptions, false);
+            renderAreaRange(
+                {plot, labelsPlot, opacityGroups: null},
+                data,
+                {} as PreparedSeriesOptions,
+                false,
+            );
             const path = plot.querySelector('.gcharts-area-range__region')?.getAttribute('d');
             expect(path?.match(/M/g)).toHaveLength(nullMode === 'skip' ? 2 : 1);
             expect(path).not.toContain('NaN');

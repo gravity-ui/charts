@@ -5,8 +5,9 @@ import {line as lineGenerator} from 'd3-shape';
 import get from 'es-toolkit/compat/get';
 
 import {DASH_STYLE} from '~core/constants';
-import {renderDataLabels} from '~core/shapes/data-labels';
-import {createSeriesOpacityResolver} from '~core/shapes/utils';
+import type {RenderLayerElements} from '~core/series/plugin';
+import {renderSeriesLabels} from '~core/shapes/data-labels';
+import {createSeriesHoverState} from '~core/shapes/utils';
 import {filterOverlappingLabels, getLineDashArray} from '~core/utils';
 
 import type {LabelData} from '../../types';
@@ -18,19 +19,16 @@ import {getWaterfallPointColor} from './utils';
 const b = block('waterfall');
 
 export function renderWaterfall(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedWaterfallData[],
     seriesOptions: WaterfallPluginOptions,
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {opacityGroups} = elements;
     const svgElement = select(elements.plot);
     const connectorSelector = `.${b('connector')}`;
     const hoverOptions = get(seriesOptions, 'waterfall.states.hover');
-    const inactiveOptions = get(seriesOptions, 'waterfall.states.inactive');
     svgElement.selectAll('*').remove();
     const rectSelection = svgElement
         .selectAll('allRects')
@@ -50,7 +48,8 @@ export function renderWaterfall(
         dataLabels = filterOverlappingLabels(dataLabels);
     }
 
-    const labelSelection = renderDataLabels({
+    renderSeriesLabels({
+        opacityGroups,
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
@@ -94,10 +93,13 @@ export function renderWaterfall(
             });
         }
 
-        if (inactiveOptions?.enabled) {
-            const resolveOpacity = createSeriesOpacityResolver(data, inactiveOptions.opacity);
+        if (opacityGroups) {
+            const {getOpacity: resolveOpacity} = createSeriesHoverState(
+                data,
+                opacityGroups.inactive,
+            );
             rectSelection.attr('opacity', (d) => resolveOpacity(d.series.id, d.opacity));
-            labelSelection.attr('opacity', (d) => resolveOpacity(d.series.id));
+            opacityGroups.update(resolveOpacity);
         }
     }
 
