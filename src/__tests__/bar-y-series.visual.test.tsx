@@ -1259,6 +1259,27 @@ test.describe('Bar-y series', () => {
     });
 
     test.describe('Per-point dataLabels.enabled', () => {
+        test('reserves padding for a label enabled only on a point', async ({mount}) => {
+            const chartData: ChartData = {
+                xAxis: {padding: {max: 0}},
+                yAxis: [{type: 'category', categories: ['A']}],
+                series: {
+                    data: [
+                        {
+                            type: 'bar-y',
+                            name: 'Sales',
+                            dataLabels: {enabled: false, padding: 24},
+                            data: [{x: 100, y: 0, dataLabels: {enabled: true}}],
+                        },
+                    ],
+                },
+            };
+            const component = await mount(<ChartTestStory data={chartData} />);
+            const bar = await getLocatorBoundingBox(component.locator('.gcharts-bar-y__segment'));
+            const label = await getLocatorBoundingBox(component.locator('.gcharts-bar-y__label'));
+            expect(label.x - (bar.x + bar.width)).toBeCloseTo(24, 0);
+        });
+
         test('hidden point in one series omits only that label', async ({mount}) => {
             const chartData: ChartData = {
                 series: {
