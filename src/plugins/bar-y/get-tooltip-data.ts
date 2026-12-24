@@ -11,6 +11,22 @@ import {isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 import type {BarYTooltipChunk, PreparedBarYData} from './types';
 import {getBarYRect} from './utils';
 
+function getSegmentAtX(row: readonly PreparedBarYData[], pointerX: number) {
+    let fillHit: PreparedBarYData | undefined;
+    // The renderer paints all borders above the fills, in the order of the row.
+    for (let i = row.length - 1; i >= 0; i--) {
+        const point = row[i];
+        const {x, width} = point.borderWidth ? getBarYRect(point) : point;
+        if (pointerX > x && pointerX < x + width) {
+            if (pointerX < x + point.borderWidth || pointerX > x + width - point.borderWidth) {
+                return point;
+            }
+            fillHit ??= point;
+        }
+    }
+    return fillHit;
+}
+
 export function getTooltipData(
     args: GetTooltipDataArgs<PreparedBarYData>,
 ): GetTooltipDataResult<BarYTooltipChunk> {
@@ -47,10 +63,7 @@ export function getTooltipData(
         }
     } else {
         const row = selectedPoints.filter((p) => p.y === closestYPoint.y);
-        closestPoint = row.find((point) => {
-            const {x, width} = point.borderWidth ? getBarYRect(point) : point;
-            return pointerX > x && pointerX < x + width;
-        });
+        closestPoint = getSegmentAtX(row, pointerX);
         if (!closestPoint) {
             const leftmost = least(row, (p) => p.x);
             const rightmost = greatest(row, (p) => p.x + p.width);
