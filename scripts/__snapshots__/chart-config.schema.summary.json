@@ -574,7 +574,8 @@
       "name",
       "opacity",
       "tooltip",
-      "value"
+      "value",
+      "visible"
     ],
     "FunnelSeriesOptions": ["states"],
     "GradientStop": ["color", "offset"],

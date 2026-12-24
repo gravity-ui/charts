@@ -415,6 +415,19 @@ describe('validation/validateData', () => {
         );
     });
 
+    test.each(['false', null, 0])('rejects invalid funnel segment visibility %j', (visible) => {
+        const data = [
+            {name: 'Visit', value: 100},
+            {name: 'Purchase', value: 27, visible},
+        ];
+        expect(() => validateData({series: {data: [{type: 'funnel', data}]}} as ChartData)).toThrow(
+            expect.objectContaining({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: 'funnel.data[1].visible must be a boolean',
+            }),
+        );
+    });
+
     test('validateData should accept an area range series', () => {
         const data: ChartData = {
             series: {

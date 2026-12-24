@@ -25,7 +25,7 @@ export function validateEnabled(options: {enabled?: boolean} | undefined, path: 
     validateBoolean(options?.enabled, `${path}.enabled`);
 }
 
-function validateBoolean(value: unknown, path: string) {
+export function validateBoolean(value: unknown, path: string) {
     if (value !== undefined && typeof value !== 'boolean') {
         invalid(`${path} must be a boolean`);
     }

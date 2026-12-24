@@ -5,6 +5,7 @@ import type {
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import {validateBoolean} from '~core/validation/helpers';
 
 import {funnelDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
@@ -57,6 +58,11 @@ export const funnelPlugin = defineSeriesPlugin<{
     type: 'funnel',
     series: {
         optionsDefaults: funnelDefaults,
+        validate: ({series}) => {
+            series.data.forEach((point, index) => {
+                validateBoolean(point.visible, `funnel.data[${index}].visible`);
+            });
+        },
         prepare: ({series, seriesOptions, legend, colors}) =>
             prepareFunnelSeries({series, seriesOptions, legend, colors}),
     },

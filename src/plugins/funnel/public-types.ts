@@ -15,6 +15,11 @@ export interface FunnelSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     value: number;
     /** The name of the funnel segment (used in legend, tooltip etc). */
     name: string;
+    /**
+     * Initial visibility of the funnel segment.
+     * @default true
+     */
+    visible?: boolean;
     /** Initial data label of the funnel segment. If not specified, the value is used. */
     label?: string;
     /** Individual opacity for the funnel segment. */

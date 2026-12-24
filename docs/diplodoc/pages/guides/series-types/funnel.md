@@ -26,6 +26,8 @@ Labels are enabled by default. Set a point’s `label` to show its stage name an
 
 ## Legend
 
+Set `visible: false` on a stage to hide it initially. Users can show it from the legend.
+
 Each stage has a legend item using its point `name`; override it with `data[].legend.itemText`. Hide the legend when stage names are already in the labels. See [Legend](../legend.md).
 
 ## API reference
