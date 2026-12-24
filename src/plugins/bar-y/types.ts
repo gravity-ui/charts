@@ -15,6 +15,7 @@ export type PreparedBarYData = Omit<TooltipDataChunkBarY, 'series'> & {
     borderColor: string;
     /** Resolved corner radius; zero for segments without rounded corners. */
     borderRadius: number;
+    roundedSide: 'left' | 'right';
     opacity: number;
     series: PreparedBarYSeries;
 };

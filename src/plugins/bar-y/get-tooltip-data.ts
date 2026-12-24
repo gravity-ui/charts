@@ -1,4 +1,4 @@
-import {bisector, sort} from 'd3-array';
+import {bisector, greatest, least, sort} from 'd3-array';
 
 import {getRectDistance} from '~core/utils/geometry';
 import type {
@@ -9,7 +9,32 @@ import type {
 import {isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 
 import type {BarYTooltipChunk, PreparedBarYData} from './types';
-import {getBarYRect} from './utils';
+import {getBarYFillRect, getBarYRect} from './utils';
+
+function getRowSegment(row: readonly PreparedBarYData[], [x, y]: [number, number]) {
+    const candidates = row.filter((point) => {
+        const halfBorder = point.borderWidth / 2;
+        return x > point.x - halfBorder && x < point.x + point.width + halfBorder;
+    });
+    if (!candidates.length) return undefined;
+    if (candidates.length === 1) return candidates[0];
+
+    let fillHit: PreparedBarYData | undefined;
+    // The renderer paints all borders above the fills, in the order of the row.
+    for (let i = candidates.length - 1; i >= 0; i--) {
+        const point = candidates[i];
+        if (getRectDistance(getBarYRect(point), x, y) > 0) continue;
+
+        if (point.borderWidth) {
+            const fill = getBarYFillRect(point);
+            if (fill.width <= 0 || fill.height <= 0 || getRectDistance(fill, x, y) > 0) {
+                return point;
+            }
+        }
+        fillHit ??= point;
+    }
+    return fillHit ?? candidates[candidates.length - 1];
+}
 
 export function getTooltipData(
     args: GetTooltipDataArgs<PreparedBarYData>,
@@ -35,7 +60,6 @@ export function getTooltipData(
 
     const hasOverlays = selectedPoints.some((p) => p.series.grouping === false);
     let closestPoint: PreparedBarYData | undefined;
-    let closestPointXValue: number | undefined;
     if (hasOverlays) {
         let closestDistance = Infinity;
         // selectedPoints retains paint order, so the later bar wins overlapping hits.
@@ -47,27 +71,22 @@ export function getTooltipData(
             }
         }
     } else {
-        const closestPoints = sort(
-            selectedPoints.filter((p) => p.y === closestYPoint.y),
-            (p) => p.x,
-        );
-        const lastPoint = closestPoints[closestPoints.length - 1];
-        if (pointerX < closestPoints[0]?.x) {
-            closestPointXValue = closestPoints[0].x;
-        } else if (lastPoint && pointerX > lastPoint.x + lastPoint.width) {
-            closestPointXValue = lastPoint.x;
-        } else {
-            closestPointXValue = closestPoints.find(
-                (p) => pointerX > p.x && pointerX < p.x + p.width,
-            )?.x;
+        const row = selectedPoints.filter((p) => p.y === closestYPoint.y);
+        closestPoint = getRowSegment(row, position);
+        if (!closestPoint) {
+            const leftmost = least(row, (p) => p.x);
+            const rightmost = greatest(row, (p) => p.x + p.width);
+            if (leftmost && pointerX < leftmost.x) {
+                closestPoint = leftmost;
+            } else if (rightmost && pointerX > rightmost.x + rightmost.width) {
+                closestPoint = rightmost;
+            }
         }
     }
 
     return {
         chunks: selectedPoints.map<TooltipCandidate<BarYTooltipChunk>>((p) => {
-            const closest = hasOverlays
-                ? p === closestPoint
-                : p.x === closestPointXValue && p.y === closestYPoint.y;
+            const closest = p === closestPoint;
             return {
                 data: p.data,
                 percentage: p.percentage,

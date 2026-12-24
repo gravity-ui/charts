@@ -570,13 +570,15 @@ for (const type of ['bar-x', 'bar-y'] as const) {
             const bars = component.locator(`.gcharts-${type}__segment`);
             await expect(bars).toHaveCount(2);
             const box = await getLocatorBoundingBox(bars.nth(1));
+            const xFromValueEnd = (offset: number) =>
+                sign > 0 ? box.x + box.width - offset : box.x + offset;
             const points = vertical
                 ? [{x: box.x + 1, y: sign > 0 ? box.y + 1 : box.y + box.height - 1}]
                 : [
-                      {x: box.x + box.width - 1, y: box.y + 1},
-                      {x: box.x + box.width - 10, y: box.y + box.height * 0.2},
-                      {x: box.x + box.width - 10, y: box.y + box.height * 0.8},
-                      {x: box.x + box.width - 0.5, y: box.y + box.height * 0.2},
+                      {x: xFromValueEnd(1), y: box.y + 1},
+                      {x: xFromValueEnd(10), y: box.y + box.height * 0.2},
+                      {x: xFromValueEnd(10), y: box.y + box.height * 0.8},
+                      {x: xFromValueEnd(0.5), y: box.y + box.height * 0.2},
                   ];
             const paths = component.locator(
                 `.gcharts-${type}__segment, .gcharts-${type}__segment-border`,

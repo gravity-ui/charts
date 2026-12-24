@@ -139,6 +139,51 @@ test.describe('Bar-y series', () => {
         await expect(component.locator('svg')).toHaveScreenshot();
     });
 
+    test('Percent stack with labels on a reversed X-axis', async ({mount}) => {
+        const data: ChartData = {
+            xAxis: {order: 'reverse'},
+            yAxis: [{type: 'category', categories: ['A']}],
+            legend: {enabled: true},
+            series: {
+                data: [
+                    {name: 'First (20%)', x: 1},
+                    {name: 'Second (80%)', x: 4},
+                ].map(({name, x}) => ({
+                    type: 'bar-y',
+                    name,
+                    stacking: 'percent',
+                    data: [{x, y: 'A'}],
+                    dataLabels: {enabled: true},
+                })),
+            },
+        };
+        const component = await mount(
+            <ChartTestStory data={data} styles={{width: 400, height: 220}} />,
+        );
+        await expect(component.locator('svg')).toHaveScreenshot();
+    });
+
+    test('Rounded ends of percent stacks on a reversed X-axis', async ({mount}) => {
+        const data: ChartData = {
+            xAxis: {order: 'reverse'},
+            yAxis: [{type: 'category', categories: ['A']}],
+            legend: {enabled: false},
+            series: {
+                options: {
+                    'bar-y': {borderRadius: 12, borderWidth: 3, borderColor: '#283593'},
+                },
+                data: [1, 3].map((x) => ({
+                    type: 'bar-y',
+                    name: String(x),
+                    stacking: 'percent',
+                    data: [{x, y: 'A'}],
+                })),
+            },
+        };
+        const component = await mount(<ChartTestStory data={data} styles={{height: 120}} />);
+        await expect(component.locator('svg')).toHaveScreenshot();
+    });
+
     test('Basic with reverse order on X-axis and maxPadding', async ({mount}) => {
         const component = await mount(
             <ChartTestStory

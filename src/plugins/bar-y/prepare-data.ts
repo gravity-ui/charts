@@ -82,6 +82,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
     const {stackGap = barYDefaults.stackGap, dataSorting: sortingOptions} = options ?? {};
     const xLinearScale = xScale as ScaleLinear<number, number>;
     const [rangeStart, rangeEnd] = xLinearScale.range();
+    const rangeSpan = rangeEnd - rangeStart;
+    const zeroPixel = xAxis.type === 'logarithmic' ? 0 : xLinearScale(0);
     const yLinearScale = yScale as ScaleLinear<number, number> | undefined;
 
     if (!yLinearScale) {
@@ -149,17 +151,17 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
             const slotIndex = measureValues.some((item) => item.series.grouping !== false)
                 ? groupedIndex++
                 : 0;
-            const baseValue = xAxis.type === 'logarithmic' ? 0 : xLinearScale(0);
+            const percentStack = measureValues.some((item) => item.series.stacking === 'percent');
+            const baseValue = percentStack ? rangeStart : zeroPixel;
+            const insetBorder = independent || percentStack;
             const borderSeries =
                 firstItem.series.stacking === 'normal' && Number(firstItem.data.x) === 0
                     ? (measureValues.find(({data}) => Number(data.x) !== 0)?.series ??
                       firstItem.series)
                     : firstItem.series;
-            const base = independent
-                ? baseValue
-                : baseValue - (borderWidthBySeries.get(borderSeries) ?? 0);
-            let positiveStack = base;
-            let negativeStack = base;
+            const borderOffset = insetBorder ? 0 : (borderWidthBySeries.get(borderSeries) ?? 0);
+            let positiveStack = baseValue - borderOffset;
+            let negativeStack = baseValue - borderOffset;
             let positiveValueEnd = baseValue;
             let negativeValueStart = baseValue;
 
@@ -169,21 +171,16 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                 : measureValues;
             const firstNonzeroIndex = sortedData.findIndex(({data}) => Number(data.x) !== 0);
 
-            let ratio = 1;
+            let lastStackIndex = sortedData.length - 1;
             let percentTotal = 0;
-            if (measureValues.some((item) => item.series.stacking === 'percent')) {
-                let sum = 0;
-                for (const item of sortedData) {
+            if (percentStack) {
+                for (const [index, item] of sortedData.entries()) {
                     const value = Number(item.data.x);
                     if (Number.isFinite(value) && value > 0) {
                         percentTotal += value;
-                        sum += xLinearScale(value);
+                        lastStackIndex = index;
                     }
                 }
-
-                // TODO: Account for reversed ranges ending at zero.
-                // https://github.com/gravity-ui/charts/issues/795
-                ratio = sum === 0 ? 0 : xLinearScale.range()[1] / sum;
             }
 
             sortedData.forEach(({data, series: s}, xValueIndex) => {
@@ -199,32 +196,33 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                       (barSize + barGap) * slotIndex +
                       (barSize - height) / 2;
                 const xValue = Number(data.x);
-                const xPixel = xLinearScale(xValue);
-                const width = Math.abs(xPixel * ratio - base);
-                let shapeWidth = width - (!independent && stackItems.length ? stackGap : 0);
-                if (shapeWidth < 0) {
-                    shapeWidth = width;
-                }
-
-                const itemStackGap = width - shapeWidth;
+                const share = percentStack ? getPositiveShare(xValue, percentTotal) : undefined;
+                const valueWidth =
+                    share === undefined ? xLinearScale(xValue) - baseValue : share * rangeSpan;
+                const extendsRight = percentStack ? rangeSpan >= 0 : valueWidth > 0;
+                const width = Math.abs(valueWidth + borderOffset);
+                const itemStackGap =
+                    !independent && stackItems.length && stackGap < width ? stackGap : 0;
+                let shapeWidth = width - itemStackGap;
                 const seriesBorderWidth = borderWidthBySeries.get(s) ?? 0;
                 const borderWidth =
-                    !overlay || shapeWidth > seriesBorderWidth * 2 ? seriesBorderWidth : 0;
+                    (!overlay && !percentStack) || shapeWidth > seriesBorderWidth * 2
+                        ? seriesBorderWidth
+                        : 0;
                 const isFirstInStack =
                     s.stacking === 'normal' ? xValueIndex === firstNonzeroIndex : xValueIndex === 0;
-                const isLastStackItem = independent || xValueIndex === sortedData.length - 1;
-                const extendsRight = xPixel > baseValue;
-                const valueWidth = xPixel - baseValue;
+                const isLastStackItem = independent || xValueIndex === lastStackIndex;
                 const endAtMax = xValue === 0 ? rangeEnd >= rangeStart : extendsRight;
-                // Calculate position with border compensation
-                // Border extends halfBorder outward from the shape, so we need to adjust position
+
                 let itemX = extendsRight ? positiveStack : negativeStack - width;
-                itemX += itemStackGap;
+                // A reversed percent stack leaves the gap on the right, next to the previous segment.
+                if (!percentStack || extendsRight) {
+                    itemX += itemStackGap;
+                }
                 const halfBorder = borderWidth / 2;
 
-                if (independent) {
-                    // Keep the outer contour at the baseline and value, including on reversed axes.
-                    itemX = Math.min(baseValue, xPixel) + halfBorder;
+                if (insetBorder) {
+                    itemX += halfBorder;
                     shapeWidth -= borderWidth;
                 } else if (isFirstInStack && extendsRight) {
                     // Bar extends right from base, border extends outward to the
@@ -249,10 +247,8 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                     opacity: data.opacity ?? s.opacity,
                     data,
                     series: s,
-                    percentage:
-                        s.stacking === 'percent'
-                            ? getPositiveShare(xValue, percentTotal)
-                            : undefined,
+                    percentage: s.stacking === 'percent' ? share : undefined,
+                    roundedSide: extendsRight ? 'right' : 'left',
                     borderRadius: isLastStackItem
                         ? Math.min(height, shapeWidth / 2, s.borderRadius)
                         : 0,
@@ -267,7 +263,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
 
                 stackItems.push(item);
 
-                if (s.stacking === 'normal' && xValue === 0) {
+                if (independent || (s.stacking === 'normal' && xValue === 0)) {
                     return;
                 }
 

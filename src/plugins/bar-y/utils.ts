@@ -2,6 +2,10 @@ import {getRectBorderPath, getRectPath} from '~core/shapes/utils';
 
 import type {PreparedBarYData} from './types';
 
+function getCornerRadii(d: PreparedBarYData, radius = d.borderRadius) {
+    return d.roundedSide === 'left' ? [radius, 0, 0, radius] : [0, radius, radius, 0];
+}
+
 export function getBarYRect(d: PreparedBarYData) {
     const radius = d.borderRadius;
     const halfBorder = d.borderWidth / 2;
@@ -11,53 +15,33 @@ export function getBarYRect(d: PreparedBarYData) {
         y: d.y - halfBorder,
         width: d.width + d.borderWidth,
         height: d.height + d.borderWidth,
-        borderRadius: [0, outerRadius, outerRadius, 0],
+        borderRadius: getCornerRadii(d, outerRadius),
+    };
+}
+
+export function getBarYFillRect(d: PreparedBarYData) {
+    // Inset the fill to match the inner edge of the border.
+    const halfBorder = d.borderWidth / 2;
+    return {
+        x: d.x + halfBorder,
+        y: d.y + halfBorder,
+        width: d.width - d.borderWidth,
+        height: d.height - d.borderWidth,
+        borderRadius: getCornerRadii(d, Math.max(d.borderRadius - halfBorder, 0)),
     };
 }
 
 export function getAdjustedRectPath(d: PreparedBarYData) {
-    const borderRadius = d.borderRadius;
-
-    // Fill should match the inner border dimensions to prevent color bleeding
-    const halfBorder = d.borderWidth / 2;
-    const innerBorderRadius = Math.max(borderRadius - halfBorder, 0);
-
-    // Adjust fill position and size based on border width
-    let fillX = d.x;
-    let fillY = d.y;
-    let fillWidth = d.width;
-    let fillHeight = d.height;
-    let fillBorderRadiusRight = borderRadius;
-
-    if (d.borderWidth > 0) {
-        // Inset fill by halfBorder on all sides
-        fillX = d.x + halfBorder;
-        fillY = d.y + halfBorder;
-        fillWidth = d.width - d.borderWidth;
-        fillHeight = d.height - d.borderWidth;
-        fillBorderRadiusRight = innerBorderRadius;
-    }
-
-    const p = getRectPath({
-        x: fillX,
-        y: fillY,
-        width: fillWidth,
-        height: fillHeight,
-        borderRadius: [0, fillBorderRadiusRight, fillBorderRadiusRight, 0],
-    });
-
-    return p.toString();
+    return getRectPath(getBarYFillRect(d)).toString();
 }
 
 export function getAdjustedRectBorderPath(d: PreparedBarYData) {
-    const borderRadius = d.borderRadius;
-
     return getRectBorderPath({
         x: d.x,
         y: d.y,
         width: d.width,
         height: d.height,
         borderWidth: d.borderWidth,
-        borderRadius: [0, borderRadius, borderRadius, 0],
+        borderRadius: getCornerRadii(d),
     });
 }
