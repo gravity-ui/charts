@@ -185,6 +185,11 @@ describe('bar-y suppressed borders', () => {
 });
 
 describe('bar-y percentage', () => {
+    test('keeps a segment visible when its width equals the stack gap', async () => {
+        const {shapes} = await prepare([99, 1], 'percent', 100, {seriesOptions: {stackGap: 1}});
+        expect(shapes[1].width).toBe(1);
+    });
+
     test.each([200, 600].flatMap((width) => [1, 1e-14].map((unit) => ({width, unit}))))(
         'uses raw values at width $width and scale $unit',
         async ({width, unit}) => {

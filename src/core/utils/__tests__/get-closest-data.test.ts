@@ -653,6 +653,17 @@ describe('getClosestPoints with a single series type', () => {
         expect(getActive(scatter, [150, 150]).data).toBe(scatter[1].point.data);
     });
 
+    test('selects a bar-y segment on its border next to the stack gap', () => {
+        const bars = getBarY(
+            [
+                {x: 3, y: 50, width: 94, height: 20},
+                {x: 104, y: 50, width: 94, height: 20},
+            ],
+            {borderWidth: 6},
+        );
+        expect(getActive(bars, [102, 60]).data).toBe(bars[1].data);
+    });
+
     test('selects the hovered bar-y segment after a zero-width segment at the same X', () => {
         const bars = getBarY([
             {x: 100, y: 50, width: 0, height: 20},

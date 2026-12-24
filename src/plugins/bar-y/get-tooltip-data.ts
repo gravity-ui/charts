@@ -47,7 +47,10 @@ export function getTooltipData(
         }
     } else {
         const row = selectedPoints.filter((p) => p.y === closestYPoint.y);
-        closestPoint = row.find((p) => pointerX > p.x && pointerX < p.x + p.width);
+        closestPoint = row.find((point) => {
+            const {x, width} = point.borderWidth ? getBarYRect(point) : point;
+            return pointerX > x && pointerX < x + width;
+        });
         if (!closestPoint) {
             const leftmost = least(row, (p) => p.x);
             const rightmost = greatest(row, (p) => p.x + p.width);

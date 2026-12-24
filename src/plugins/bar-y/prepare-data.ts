@@ -171,12 +171,14 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                 : measureValues;
             const firstNonzeroIndex = sortedData.findIndex(({data}) => Number(data.x) !== 0);
 
+            let lastStackIndex = sortedData.length - 1;
             let percentTotal = 0;
             if (percentStack) {
-                for (const item of sortedData) {
+                for (const [index, item] of sortedData.entries()) {
                     const value = Number(item.data.x);
                     if (Number.isFinite(value) && value > 0) {
                         percentTotal += value;
+                        lastStackIndex = index;
                     }
                 }
             }
@@ -200,7 +202,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                 const extendsRight = percentStack ? rangeSpan >= 0 : valueWidth > 0;
                 const width = Math.abs(valueWidth + borderOffset);
                 const itemStackGap =
-                    !independent && stackItems.length && stackGap <= width ? stackGap : 0;
+                    !independent && stackItems.length && stackGap < width ? stackGap : 0;
                 let shapeWidth = width - itemStackGap;
                 const seriesBorderWidth = borderWidthBySeries.get(s) ?? 0;
                 const borderWidth =
@@ -209,7 +211,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                         : 0;
                 const isFirstInStack =
                     s.stacking === 'normal' ? xValueIndex === firstNonzeroIndex : xValueIndex === 0;
-                const isLastStackItem = independent || xValueIndex === sortedData.length - 1;
+                const isLastStackItem = independent || xValueIndex === lastStackIndex;
                 const endAtMax = xValue === 0 ? rangeEnd >= rangeStart : extendsRight;
 
                 let itemX = extendsRight ? positiveStack : negativeStack - width;
@@ -246,6 +248,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                     data,
                     series: s,
                     percentage: s.stacking === 'percent' ? share : undefined,
+                    roundedSide: percentStack && !extendsRight ? 'left' : 'right',
                     borderRadius: isLastStackItem
                         ? Math.min(height, shapeWidth / 2, s.borderRadius)
                         : 0,
