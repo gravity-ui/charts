@@ -139,6 +139,30 @@ test.describe('Bar-y series', () => {
         await expect(component.locator('svg')).toHaveScreenshot();
     });
 
+    test('Percent stack with labels on a reversed X-axis', async ({mount}) => {
+        const data: ChartData = {
+            xAxis: {order: 'reverse'},
+            yAxis: [{type: 'category', categories: ['A']}],
+            legend: {enabled: true},
+            series: {
+                data: [
+                    {name: 'First (20%)', x: 1},
+                    {name: 'Second (80%)', x: 4},
+                ].map(({name, x}) => ({
+                    type: 'bar-y',
+                    name,
+                    stacking: 'percent',
+                    data: [{x, y: 'A'}],
+                    dataLabels: {enabled: true},
+                })),
+            },
+        };
+        const component = await mount(
+            <ChartTestStory data={data} styles={{width: 400, height: 220}} />,
+        );
+        await expect(component.locator('svg')).toHaveScreenshot();
+    });
+
     test('Basic with reverse order on X-axis and maxPadding', async ({mount}) => {
         const component = await mount(
             <ChartTestStory
