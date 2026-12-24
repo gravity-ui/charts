@@ -9,22 +9,31 @@ import type {
 import {isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 
 import type {BarYTooltipChunk, PreparedBarYData} from './types';
-import {getBarYRect} from './utils';
+import {getBarYFillRect, getBarYRect} from './utils';
 
-function getSegmentAtX(row: readonly PreparedBarYData[], pointerX: number) {
+function getRowSegment(row: readonly PreparedBarYData[], [x, y]: [number, number]) {
+    const candidates = row.filter((point) => {
+        const halfBorder = point.borderWidth / 2;
+        return x > point.x - halfBorder && x < point.x + point.width + halfBorder;
+    });
+    if (!candidates.length) return undefined;
+    if (candidates.length === 1) return candidates[0];
+
     let fillHit: PreparedBarYData | undefined;
     // The renderer paints all borders above the fills, in the order of the row.
-    for (let i = row.length - 1; i >= 0; i--) {
-        const point = row[i];
-        const {x, width} = point.borderWidth ? getBarYRect(point) : point;
-        if (pointerX > x && pointerX < x + width) {
-            if (pointerX < x + point.borderWidth || pointerX > x + width - point.borderWidth) {
+    for (let i = candidates.length - 1; i >= 0; i--) {
+        const point = candidates[i];
+        if (getRectDistance(getBarYRect(point), x, y) > 0) continue;
+
+        if (point.borderWidth) {
+            const fill = getBarYFillRect(point);
+            if (fill.width <= 0 || fill.height <= 0 || getRectDistance(fill, x, y) > 0) {
                 return point;
             }
-            fillHit ??= point;
         }
+        fillHit ??= point;
     }
-    return fillHit;
+    return fillHit ?? candidates[candidates.length - 1];
 }
 
 export function getTooltipData(
@@ -63,7 +72,7 @@ export function getTooltipData(
         }
     } else {
         const row = selectedPoints.filter((p) => p.y === closestYPoint.y);
-        closestPoint = getSegmentAtX(row, pointerX);
+        closestPoint = getRowSegment(row, position);
         if (!closestPoint) {
             const leftmost = least(row, (p) => p.x);
             const rightmost = greatest(row, (p) => p.x + p.width);

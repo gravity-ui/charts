@@ -675,6 +675,19 @@ describe('getClosestPoints with a single series type', () => {
         expect(getActive(bars, [99, 60]).data).toBe(bars[1].data);
     });
 
+    test('follows the visible bar-y border at different heights of the same overlap', () => {
+        const bars = getBarY([
+            {x: 3, y: 50, width: 94, height: 20},
+            {x: 98, y: 50, width: 94, height: 20},
+        ]);
+        bars[0].borderWidth = 10;
+        bars[1].borderWidth = 2;
+
+        expect(getActive(bars, [100, 50]).data).toBe(bars[1].data);
+        expect(getActive(bars, [100, 60]).data).toBe(bars[0].data);
+        expect(getActive(bars, [100, 70]).data).toBe(bars[1].data);
+    });
+
     test('selects the hovered bar-y segment after a zero-width segment at the same X', () => {
         const bars = getBarY([
             {x: 100, y: 50, width: 0, height: 20},

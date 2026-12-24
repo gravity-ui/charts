@@ -19,16 +19,20 @@ export function getBarYRect(d: PreparedBarYData) {
     };
 }
 
-export function getAdjustedRectPath(d: PreparedBarYData) {
+export function getBarYFillRect(d: PreparedBarYData) {
     // Inset the fill to match the inner edge of the border.
     const halfBorder = d.borderWidth / 2;
-    return getRectPath({
+    return {
         x: d.x + halfBorder,
         y: d.y + halfBorder,
         width: d.width - d.borderWidth,
         height: d.height - d.borderWidth,
         borderRadius: getCornerRadii(d, Math.max(d.borderRadius - halfBorder, 0)),
-    }).toString();
+    };
+}
+
+export function getAdjustedRectPath(d: PreparedBarYData) {
+    return getRectPath(getBarYFillRect(d)).toString();
 }
 
 export function getAdjustedRectBorderPath(d: PreparedBarYData) {
