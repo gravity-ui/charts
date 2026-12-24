@@ -51,7 +51,7 @@ export function prepareFunnelSeries(args: PrepareFunnelSeriesArgs) {
                 padding: series.dataLabels?.padding ?? DEFAULT_DATALABELS_PADDING,
                 preserveLineBreaks: series.dataLabels?.preserveLineBreaks ?? false,
             },
-            visible: true,
+            visible: typeof dataItem.visible === 'boolean' ? dataItem.visible : true,
             name: dataItem.name,
             id,
             color,

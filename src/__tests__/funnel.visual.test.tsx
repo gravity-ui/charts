@@ -1,6 +1,7 @@
 import React from 'react';
 
 import {expect, test} from '@playwright/experimental-ct-react';
+import cloneDeep from 'es-toolkit/compat/cloneDeep';
 
 import {ChartTestStory} from '../../playwright/components/ChartTestStory';
 import {
@@ -19,6 +20,15 @@ import {getLocatorBoundingBox} from './utils';
 test.describe('Funnel series', () => {
     test('Basic', async ({mount}) => {
         const component = await mount(<ChartTestStory data={funnelBasicData} />);
+        await expect(component).toHaveScreenshot();
+    });
+
+    test('Initially hidden segment', async ({mount}) => {
+        const data = cloneDeep(funnelBasicData);
+        const series = data.series.data[0] as FunnelSeries;
+        series.data[2].visible = false;
+
+        const component = await mount(<ChartTestStory data={data} />);
         await expect(component).toHaveScreenshot();
     });
 
