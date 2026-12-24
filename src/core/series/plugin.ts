@@ -180,6 +180,7 @@ export interface RenderLayerElements {
     plot: SVGGElement;
     /** SVG container for labels above the layer's shapes and markers, clipped like `plot`. */
     labelsPlot: SVGGElement;
+    /** Share the resolved hover state with HTML labels and markers. Pass `null` when hover ends. */
     onHoverStateChange?: HoverHandler;
 }
 

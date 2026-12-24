@@ -28,7 +28,6 @@ export function renderWaterfall(
 ): () => void {
     const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions.waterfall?.states ?? {};
     const svgElement = select(elements.plot);
-    const connectorSelector = `.${b('connector')}`;
     svgElement.selectAll('*').remove();
     const rectSelection = svgElement
         .selectAll('allRects')
@@ -55,8 +54,13 @@ export function renderWaterfall(
     });
     const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
-    // Add the connector line between bars
-    if (preparedData[0]?.series.connectors.enabled) {
+    const connectorSelection = renderConnectors();
+
+    function renderConnectors() {
+        if (!preparedData[0]?.series.connectors.enabled) {
+            return undefined;
+        }
+
         const line = lineGenerator();
         const connectors = preparedData.flatMap((to, index) => {
             const from = preparedData[index - 1];
@@ -64,8 +68,8 @@ export function renderWaterfall(
                 ? [{from, to}]
                 : [];
         });
-        svgElement
-            .selectAll(connectorSelector)
+        return svgElement
+            .selectAll(`.${b('connector')}`)
             .data(connectors)
             .join('path')
             .attr('class', b('connector'))
@@ -96,6 +100,12 @@ export function renderWaterfall(
             rectSelection.attr(
                 'opacity',
                 (d) => getInactiveOpacity(state, d.series.id) ?? d.opacity,
+            );
+            connectorSelection?.attr(
+                'opacity',
+                ({from, to}) =>
+                    getInactiveOpacity(state, from.series.id) ??
+                    getInactiveOpacity(state, to.series.id),
             );
         }
     }

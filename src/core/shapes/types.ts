@@ -19,6 +19,7 @@ export interface LabelRect {
 }
 
 export interface HtmlLabel extends HtmlItem {
+    /** Series ID or point object that `HoverState.isActive` checks for this label. */
     hoverKey?: HoverKey;
 }
 

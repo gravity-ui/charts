@@ -57,20 +57,23 @@ for (const {name, html, inactive, expected} of [
     });
 }
 
-test('Waterfall restores point and label opacity after hover', async ({mount, page}) => {
+test('Waterfall restores bar, label and connector opacity after hover', async ({mount, page}) => {
     const data: ChartData = {
         legend: {enabled: false},
         tooltip: {enabled: false},
-        xAxis: {type: 'category', categories: ['A', 'B']},
+        xAxis: {type: 'category', categories: ['A', 'B', 'C', 'D']},
         series: {
             options: {waterfall: {states: {inactive: {enabled: true, opacity: 0}}}},
             data: [
                 {
                     type: 'waterfall',
                     name: 'Change',
+                    dataLabels: {allowOverlap: true},
                     data: [
                         {x: 0, y: 8, opacity: 0.7},
                         {x: 1, y: -3, opacity: 0.4},
+                        {x: 2, y: 4},
+                        {x: 3, y: 2},
                     ],
                 },
             ],
@@ -79,13 +82,16 @@ test('Waterfall restores point and label opacity after hover', async ({mount, pa
     const component = await mount(<ChartTestStory data={data} />);
     const segments = component.locator('.gcharts-waterfall__segment');
     const labels = component.locator('.gcharts-waterfall__label');
+    const connectors = component.locator('.gcharts-waterfall__connector');
 
     await segments.first().hover();
-    await expectOpacities(segments, [0.7, 0]);
-    await expectOpacities(labels, [1, 0]);
+    await expectOpacities(segments, [0.7, 0, 1, 1]);
+    await expectOpacities(labels, [1, 0, 1, 1]);
+    await expectOpacities(connectors, [0, 0, 1]);
     await page.mouse.move(0, 0);
-    await expectOpacities(segments, [0.7, 0.4]);
-    await expectOpacities(labels, [1, 1]);
+    await expectOpacities(segments, [0.7, 0.4, 1, 1]);
+    await expectOpacities(labels, [1, 1, 1, 1]);
+    await expectOpacities(connectors, [1, 1, 1]);
 });
 
 test('Treemap HTML labels follow inactive state across updates', async ({mount, page}) => {
