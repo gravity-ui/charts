@@ -1,4 +1,4 @@
-import {bisector, sort} from 'd3-array';
+import {bisector, greatest, least, sort} from 'd3-array';
 
 import {getRectDistance} from '~core/utils/geometry';
 import type {
@@ -35,7 +35,6 @@ export function getTooltipData(
 
     const hasOverlays = selectedPoints.some((p) => p.series.grouping === false);
     let closestPoint: PreparedBarYData | undefined;
-    let closestPointXValue: number | undefined;
     if (hasOverlays) {
         let closestDistance = Infinity;
         // selectedPoints retains paint order, so the later bar wins overlapping hits.
@@ -47,27 +46,22 @@ export function getTooltipData(
             }
         }
     } else {
-        const closestPoints = sort(
-            selectedPoints.filter((p) => p.y === closestYPoint.y),
-            (p) => p.x,
-        );
-        const lastPoint = closestPoints[closestPoints.length - 1];
-        if (pointerX < closestPoints[0]?.x) {
-            closestPointXValue = closestPoints[0].x;
-        } else if (lastPoint && pointerX > lastPoint.x + lastPoint.width) {
-            closestPointXValue = lastPoint.x;
-        } else {
-            closestPointXValue = closestPoints.find(
-                (p) => pointerX > p.x && pointerX < p.x + p.width,
-            )?.x;
+        const row = selectedPoints.filter((p) => p.y === closestYPoint.y);
+        closestPoint = row.find((p) => pointerX > p.x && pointerX < p.x + p.width);
+        if (!closestPoint) {
+            const leftmost = least(row, (p) => p.x);
+            const rightmost = greatest(row, (p) => p.x + p.width);
+            if (leftmost && pointerX < leftmost.x) {
+                closestPoint = leftmost;
+            } else if (rightmost && pointerX > rightmost.x + rightmost.width) {
+                closestPoint = rightmost;
+            }
         }
     }
 
     return {
         chunks: selectedPoints.map<TooltipCandidate<BarYTooltipChunk>>((p) => {
-            const closest = hasOverlays
-                ? p === closestPoint
-                : p.x === closestPointXValue && p.y === closestYPoint.y;
+            const closest = p === closestPoint;
             return {
                 data: p.data,
                 percentage: p.percentage,
