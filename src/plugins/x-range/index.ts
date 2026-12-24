@@ -50,13 +50,12 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
     renderData,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<PreparedXRangeData[], XRangePluginOptions>) {
-    return renderXRange({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
+    return renderXRange(elements, renderData, seriesOptions, dispatcher);
 }
 
 function getXRangeWidth(data: XRangeSeriesData) {

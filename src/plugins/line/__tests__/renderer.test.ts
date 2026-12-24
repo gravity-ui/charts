@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
 import {dispatch} from 'd3-dispatch';
 import {curveLinear} from 'd3-shape';
@@ -149,9 +149,9 @@ describe('renderLine labels', () => {
         const plot = createPlot();
         const labelsPlot = createPlot();
         const data = createPreparedData([]);
+        data.opacity = 0.4;
         data.svgLabels = [
             {
-                active: true,
                 series: data.series,
                 text: '50',
                 x: 10,
@@ -166,19 +166,20 @@ describe('renderLine labels', () => {
         const cleanup = renderLine(
             {plot, labelsPlot, getCurveFactory: () => curveLinear},
             [data],
-            getPreparedOptions({
-                line: {states: {inactive: {enabled: true, opacity: 0.2}}},
-            }),
+            getPreparedOptions({line: {states: {inactive: {enabled: true, opacity: 0.2}}}}),
             dispatcher,
         );
+        const line = plot.querySelector('path');
         const label = labelsPlot.querySelector('text');
         const otherSeries = [{series: {type: 'line', id: 'other'}}];
         dispatcher.call('hover-shape', undefined, otherSeries);
+        expect(line?.getAttribute('opacity')).toBe('0.2');
         expect(label?.getAttribute('opacity')).toBe('0.2');
         dispatcher.call('hover-shape', undefined, [{series: data.series}]);
         expect(label?.getAttribute('opacity')).toBeNull();
         dispatcher.call('hover-shape', undefined, otherSeries);
         dispatcher.call('hover-shape', undefined, []);
+        expect(line?.getAttribute('opacity')).toBe('0.4');
         expect(label?.getAttribute('opacity')).toBeNull();
         cleanup();
         dispatcher.call('hover-shape', undefined, otherSeries);

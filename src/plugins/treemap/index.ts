@@ -41,13 +41,12 @@ async function prepareShapeData({
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
     renderData,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<PreparedTreemapData[], TreemapPluginOptions>) {
-    return renderTreemap({plot, labelsPlot}, renderData[0], seriesOptions, dispatcher);
+    return renderTreemap(elements, renderData[0], seriesOptions, dispatcher);
 }
 
 function validateTreemapData(series: TreemapSeries) {

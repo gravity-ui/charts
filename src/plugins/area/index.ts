@@ -155,22 +155,21 @@ export const areaPlugin = defineSeriesPlugin<{
             includeSolidSeries: true,
         }),
         render: function ({
-            plot,
-            labelsPlot,
             renderData,
             seriesOptions,
             dispatcher,
             svgLabels,
+            ...elements
         }: RenderShapesArgs<PreparedAreaData[], AreaPluginOptions>) {
             const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
             const cleanup = renderArea(
-                {plot, labelsPlot},
+                elements,
                 renderData,
                 seriesOptions,
                 allowOverlap,
                 dispatcher,
             );
-            renderStackLabels(labelsPlot, svgLabels);
+            renderStackLabels(elements.labelsPlot, svgLabels);
             return cleanup;
         },
     },

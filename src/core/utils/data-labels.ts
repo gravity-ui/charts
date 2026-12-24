@@ -1,4 +1,5 @@
-import type {HtmlItem, LabelData} from '../../types';
+import type {LabelData} from '../../types';
+import type {HtmlLabel} from '../shapes/types';
 import type {BaseTextStyle, CustomFormatContext, ValueFormat} from '../types/chart/base';
 
 import type {FontResolver} from './font';
@@ -93,9 +94,9 @@ export async function preparePointDataLabels<
     getAnchorYOffset?: (point: P) => number;
     getFormatContext: (point: P) => Omit<TContext, 'value'>;
     getLabelText?: (point: P) => string;
-}): Promise<{svgLabels: LabelData[]; htmlLabels: HtmlItem[]}> {
+}): Promise<{svgLabels: LabelData[]; htmlLabels: HtmlLabel[]}> {
     const svgLabels: LabelData[] = [];
-    const htmlLabels: HtmlItem[] = [];
+    const htmlLabels: HtmlLabel[] = [];
 
     const getTextSize = getTextSizeFn({style: series.dataLabels.style, resolveFont});
 
@@ -129,6 +130,7 @@ export async function preparePointDataLabels<
             const width = size.maxWidth;
             const height = size.maxHeight;
             htmlLabels.push({
+                hoverKey: series.id,
                 x: Math.max(0, Math.min(xMax - width, point.x - width / 2)),
                 y: Math.max(yAxisTop, anchorY - series.dataLabels.padding - height),
                 content: text,
@@ -151,7 +153,6 @@ export async function preparePointDataLabels<
                 size: labelSize,
                 textAnchor: 'start',
                 series,
-                active: true,
             });
         }
     }

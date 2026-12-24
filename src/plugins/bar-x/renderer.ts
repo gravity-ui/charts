@@ -1,9 +1,12 @@
 import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
-import get from 'es-toolkit/compat/get';
 
+import type {RenderLayerElements} from '~core/series/plugin';
 import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater, getInactiveOpacity} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
 
 import {block} from '../../utils';
 
@@ -13,19 +16,13 @@ import {getBarXPaths} from './utils';
 const b = block('bar-x');
 
 export function renderBarX(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-        boundsWidth: number;
-        boundsHeight: number;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedBarXData[],
     seriesOptions: BarXPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions['bar-x']?.states ?? {};
     const svgElement = select(elements.plot);
-    const hoverOptions = get(seriesOptions, 'bar-x.states.hover');
-    const inactiveOptions = get(seriesOptions, 'bar-x.states.inactive');
     svgElement.selectAll('*').remove();
     const shapes = preparedData.map((datum) => ({datum, paths: getBarXPaths(datum)}));
     const rectSelection = svgElement
@@ -59,65 +56,47 @@ export function renderBarX(
         });
         rectSelection.each(function (d) {
             const border = borders.get(d);
-            if (border) this.after(border);
+            if (border) {
+                this.after(border);
+            }
         });
     }
 
     const dataLabels = preparedData.map((d) => d.svgLabels).flat();
 
-    const labelSelection = renderDataLabels({
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
-    function handleShapeHover(data?: PreparedBarXData[]) {
-        const hoverEnabled = hoverOptions?.enabled;
-        const inactiveEnabled = inactiveOptions?.enabled;
-
-        if (!data) {
-            if (hoverEnabled) {
-                rectSelection.attr('fill', (d) => d.data.color || d.series.color);
-            }
-
-            if (inactiveEnabled) {
-                rectSelection.attr('opacity', (d) => d.opacity);
-                borderSelection.attr('opacity', (d) => d.opacity);
-                labelSelection.attr('opacity', null);
-            }
-
-            return;
-        }
-
-        if (hoverEnabled) {
-            const hoveredValues = data.map((d) => d.data.x);
+    function updateShapes(state: HoverState | null) {
+        if (hoverOptions?.enabled) {
             rectSelection.attr('fill', (d) => {
                 const fillColor = d.data.color || d.series.color;
-
-                if (hoveredValues.includes(d.data.x)) {
+                if (state?.isHovered(d.data.x)) {
                     return (
-                        color(fillColor)?.brighter(hoverOptions?.brightness).toString() || fillColor
+                        color(fillColor)?.brighter(hoverOptions.brightness).toString() || fillColor
                     );
                 }
-
                 return fillColor;
             });
         }
 
-        if (inactiveEnabled) {
-            const hoveredSeries = data.map((d) => d.series.id);
+        if (inactiveOptions?.enabled) {
             const getOpacity = (d: PreparedBarXData) =>
-                hoveredSeries.includes(d.series.id)
-                    ? d.opacity
-                    : d.opacity * (inactiveOptions.opacity ?? 1);
+                d.opacity * (getInactiveOpacity(state, d.series.id) ?? 1);
             rectSelection.attr('opacity', getOpacity);
             borderSelection.attr('opacity', getOpacity);
-            labelSelection.attr('opacity', (d) => {
-                return hoveredSeries.includes(d.series.id)
-                    ? null
-                    : (inactiveOptions.opacity ?? null);
-            });
         }
+    }
+
+    function handleShapeHover(data?: PreparedBarXData[]) {
+        const state = resolveSeriesHoverState(data, inactiveOptions, (item) => item.data.x);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.bar-x', handleShapeHover);

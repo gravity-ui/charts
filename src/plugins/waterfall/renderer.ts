@@ -2,10 +2,13 @@ import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
 import {line as lineGenerator} from 'd3-shape';
-import get from 'es-toolkit/compat/get';
 
 import {DASH_STYLE} from '~core/constants';
+import type {RenderLayerElements} from '~core/series/plugin';
 import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater, getInactiveOpacity} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
 import {filterOverlappingLabels, getLineDashArray} from '~core/utils';
 
 import type {LabelData} from '../../types';
@@ -17,19 +20,14 @@ import {getWaterfallPointColor} from './utils';
 const b = block('waterfall');
 
 export function renderWaterfall(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedWaterfallData[],
     seriesOptions: WaterfallPluginOptions,
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions.waterfall?.states ?? {};
     const svgElement = select(elements.plot);
-    const connectorSelector = `.${b('connector')}`;
-    const hoverOptions = get(seriesOptions, 'waterfall.states.hover');
-    const inactiveOptions = get(seriesOptions, 'waterfall.states.inactive');
     svgElement.selectAll('*').remove();
     const rectSelection = svgElement
         .selectAll('allRects')
@@ -49,14 +47,20 @@ export function renderWaterfall(
         dataLabels = filterOverlappingLabels(dataLabels);
     }
 
-    const labelSelection = renderDataLabels({
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
-    // Add the connector line between bars
-    if (preparedData[0]?.series.connectors.enabled) {
+    const connectorSelection = renderConnectors();
+
+    function renderConnectors() {
+        if (!preparedData[0]?.series.connectors.enabled) {
+            return undefined;
+        }
+
         const line = lineGenerator();
         const connectors = preparedData.flatMap((to, index) => {
             const from = preparedData[index - 1];
@@ -64,8 +68,8 @@ export function renderWaterfall(
                 ? [{from, to}]
                 : [];
         });
-        svgElement
-            .selectAll(connectorSelector)
+        return svgElement
+            .selectAll(`.${b('connector')}`)
             .data(connectors)
             .join('path')
             .attr('class', b('connector'))
@@ -79,50 +83,38 @@ export function renderWaterfall(
             .attr('stroke-dasharray', getLineDashArray(DASH_STYLE.Dash, 1));
     }
 
-    function handleShapeHover(data?: PreparedWaterfallData[]) {
-        const hoverEnabled = hoverOptions?.enabled;
-        const inactiveEnabled = inactiveOptions?.enabled;
-
-        if (!data) {
-            if (hoverEnabled) {
-                rectSelection.attr('fill', (d) => getWaterfallPointColor(d.data, d.series));
-            }
-
-            if (inactiveEnabled) {
-                rectSelection.attr('opacity', null);
-                labelSelection.attr('opacity', null);
-            }
-
-            return;
-        }
-
-        if (hoverEnabled) {
-            const hoveredValues = data.map((d) => d.data.x);
+    function updateShapes(state: HoverState | null) {
+        if (hoverOptions?.enabled) {
             rectSelection.attr('fill', (d) => {
                 const fillColor = getWaterfallPointColor(d.data, d.series);
-
-                if (hoveredValues.includes(d.data.x)) {
-                    const brightness = hoverOptions?.brightness;
-                    return color(fillColor)?.brighter(brightness).toString() || fillColor;
+                if (state?.isHovered(d.data.x)) {
+                    return (
+                        color(fillColor)?.brighter(hoverOptions.brightness).toString() || fillColor
+                    );
                 }
-
                 return fillColor;
             });
         }
 
-        if (inactiveEnabled) {
-            const hoveredSeries = data.map((d) => d.series.id);
-            rectSelection.attr('opacity', (d) => {
-                return hoveredSeries.includes(d.series.id)
-                    ? null
-                    : inactiveOptions?.opacity || null;
-            });
-            labelSelection.attr('opacity', (d) => {
-                return hoveredSeries.includes(d.series.id)
-                    ? null
-                    : inactiveOptions?.opacity || null;
-            });
+        if (inactiveOptions?.enabled) {
+            rectSelection.attr(
+                'opacity',
+                (d) => getInactiveOpacity(state, d.series.id) ?? d.opacity,
+            );
+            connectorSelection?.attr(
+                'opacity',
+                ({from, to}) =>
+                    getInactiveOpacity(state, from.series.id) ??
+                    getInactiveOpacity(state, to.series.id),
+            );
         }
+    }
+
+    function handleShapeHover(data?: PreparedWaterfallData[]) {
+        const state = resolveSeriesHoverState(data, inactiveOptions, (item) => item.data.x);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.waterfall', handleShapeHover);

@@ -3,9 +3,12 @@ import type {Dispatch} from 'd3-dispatch';
 import type {BaseType} from 'd3-selection';
 import {select} from 'd3-selection';
 import {area as areaGenerator, line as lineGenerator} from 'd3-shape';
-import get from 'es-toolkit/compat/get';
 
+import type {RenderLayerElements} from '~core/series/plugin';
 import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
 import {setActiveState} from '~core/shapes/utils';
 import {filterOverlappingLabels} from '~core/utils';
 import {
@@ -24,18 +27,14 @@ import {getAreaBBox} from './utils';
 const b = block('area');
 
 export function renderArea(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedAreaData[],
     seriesOptions: AreaPluginOptions,
     allowOverlapDataLabels: boolean,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions.area?.states ?? {};
     const plotSvgElement = select(elements.plot);
-    const hoverOptions = get(seriesOptions, 'area.states.hover');
-    const inactiveOptions = get(seriesOptions, 'area.states.inactive');
 
     const line = lineGenerator<PointData>()
         .x((d) => d.x)
@@ -122,23 +121,20 @@ export function renderArea(
         dataLabels = filterOverlappingLabels(dataLabels);
     }
 
-    const labelsSelection = renderDataLabels({
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
     const hoverEnabled = hoverOptions?.enabled;
-    const inactiveEnabled = inactiveOptions?.enabled;
 
-    function handleShapeHover(data?: TooltipDataChunkArea[]) {
-        const selected = data?.filter((d) => d.series.type === 'area') || [];
-        const selectedSeriesIds = selected.map((d) => d.series?.id);
-
+    function updateShapes(state: HoverState | null) {
         shapeSelection.datum((d, index, list) => {
             const elementSelection = select<BaseType, PreparedAreaData>(list[index]);
 
-            const hovered = Boolean(hoverEnabled && selectedSeriesIds.includes(d.id));
+            const hovered = Boolean(hoverEnabled && state?.isHovered(d.id));
             if (d.hovered !== hovered) {
                 d.hovered = hovered;
 
@@ -169,28 +165,19 @@ export function renderArea(
 
             return setActiveState<PreparedAreaData>({
                 element: list[index],
-                state: inactiveOptions,
-                active: Boolean(
-                    !inactiveEnabled ||
-                    !selectedSeriesIds.length ||
-                    selectedSeriesIds.includes(d.id),
-                ),
+                state: state?.inactive,
+                active: state?.isActive(d.id) ?? true,
                 datum: d,
             });
         });
+    }
 
-        labelsSelection.datum((d, index, list) => {
-            return setActiveState<LabelData>({
-                element: list[index],
-                state: inactiveOptions,
-                active: Boolean(
-                    !inactiveEnabled ||
-                    !selectedSeriesIds.length ||
-                    selectedSeriesIds.includes(d.series.id),
-                ),
-                datum: d,
-            });
-        });
+    function handleShapeHover(data?: TooltipDataChunkArea[]) {
+        const selected = data?.filter((d) => d.series.type === 'area');
+        const state = resolveSeriesHoverState(selected, inactiveOptions);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.area', handleShapeHover);

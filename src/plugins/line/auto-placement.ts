@@ -1,14 +1,14 @@
 import type {CurveFactory} from 'd3-shape';
 import {curveLinear, line as lineGenerator} from 'd3-shape';
 
-import type {ShapeLabels} from '~core/shapes/types';
+import type {HtmlLabel, ShapeLabels} from '~core/shapes/types';
 import type {createLabelMeasurer} from '~core/utils';
 import {getFormattedValue, getLayerLabelRects, isPointDataLabelEnabled} from '~core/utils';
 import {evaluateCubicBezier} from '~core/utils/bezier';
 import {getSymbolBounds} from '~core/utils/symbol';
 import type {SymbolBounds} from '~core/utils/symbol';
 
-import type {HtmlItem, LabelData} from '../../types';
+import type {LabelData} from '../../types';
 
 import {hasNormalMarker} from './normal-marker';
 import {getLinePathPointFilter} from './path';
@@ -177,7 +177,9 @@ class SegmentCollector {
             // Repeated vertices must not turn an endpoint cap into an internal round join.
             // Keep one zero-length segment only when the whole run is coincident.
             if (this.x === x && this.y === y) {
-                if (this.segments.length > this.runStart) return;
+                if (this.segments.length > this.runStart) {
+                    return;
+                }
             } else if (this.segments.length === this.runStart + 1) {
                 const first = this.segments[this.runStart];
                 if (first.x1 === first.x2 && first.y1 === first.y2) {
@@ -191,7 +193,9 @@ class SegmentCollector {
     }
 
     private advancePoint(x: number, y: number) {
-        if (!this.points) return;
+        if (!this.points) {
+            return;
+        }
         do {
             this.pointIndex++;
         } while (
@@ -201,7 +205,9 @@ class SegmentCollector {
     }
 
     private setPointIndices(start: number, x: number, y: number) {
-        if (!this.points) return;
+        if (!this.points) {
+            return;
+        }
         const from = this.pointIndex;
         this.advancePoint(x, y);
         const pointIndices = [from, this.pointIndex] as const;
@@ -251,7 +257,9 @@ export function getLineSegments(
             const p2 = d.points[i];
             if (isPathPoint(p1) && isPathPoint(p2)) {
                 const segment = makeSegment(p1.x, p1.y, p2.x, p2.y, halfWidth);
-                if (d.trackPointIndices) segment.pointIndices = [i - 1, i];
+                if (d.trackPointIndices) {
+                    segment.pointIndices = [i - 1, i];
+                }
                 segments.push(segment);
             }
         }
@@ -416,9 +424,9 @@ export async function placeLineDataLabels(args: {
     points: PointData[];
     segments: PlacementSegment[];
     series: PreparedLineSeries;
-}): Promise<{htmlLabels: HtmlItem[]; svgLabels: LabelData[]}> {
+}): Promise<{htmlLabels: HtmlLabel[]; svgLabels: LabelData[]}> {
     const {bounds, isOutsideBounds, obstacles, points, segments, series, measureLabel} = args;
-    const htmlLabels: HtmlItem[] = [];
+    const htmlLabels: HtmlLabel[] = [];
     const svgLabels: LabelData[] = [];
 
     const fallback = series.dataLabels.placementFallback;
@@ -497,6 +505,7 @@ export async function placeLineDataLabels(args: {
 
         if (series.dataLabels.html) {
             htmlLabels.push({
+                hoverKey: series.id,
                 content: text,
                 size,
                 style: series.dataLabels.style,
@@ -505,7 +514,6 @@ export async function placeLineDataLabels(args: {
             });
         } else {
             svgLabels.push({
-                active: true,
                 series,
                 size: {...size, hangingOffset},
                 style: series.dataLabels.style,

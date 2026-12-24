@@ -82,16 +82,17 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
     renderData,
     seriesOptions,
     dispatcher,
     svgLabels,
+    ...elements
 }: RenderShapesArgs<[] | BarYShapesArgs, BarYPluginOptions>) {
-    if (Array.isArray(renderData)) return undefined;
-    const cleanup = renderBarY({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
-    renderStackLabels(labelsPlot, svgLabels);
+    if (Array.isArray(renderData)) {
+        return undefined;
+    }
+    const cleanup = renderBarY(elements, renderData, seriesOptions, dispatcher);
+    renderStackLabels(elements.labelsPlot, svgLabels);
     return cleanup;
 }
 

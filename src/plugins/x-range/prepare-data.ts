@@ -16,7 +16,7 @@ import {getBandSize} from '~core/utils/band-size';
 import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 
-import type {HtmlItem, LabelData} from '../../types';
+import type {LabelData} from '../../types';
 
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
@@ -167,14 +167,14 @@ export async function prepareXRangeData(
                 style: dataLabels.style,
                 html: true,
             });
-            const htmlItem: HtmlItem = {
+            item.htmlLabels.push({
+                hoverKey: item.series.id,
                 content,
                 size: {width, height},
                 style: dataLabels.style,
                 x: visibleCenterX - width / 2,
                 y: item.y + item.height / 2 - height / 2,
-            };
-            item.htmlLabels.push(htmlItem);
+            });
         } else {
             let getTextSize = textSizeFnCache.get(dataLabels.style);
             if (!getTextSize) {

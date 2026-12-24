@@ -3,6 +3,8 @@ import type {SymbolType} from '../constants';
 import type {AnnotationAnchor} from '../series/types';
 import type {GradientBBox, GradientCoords} from '../utils/gradient';
 
+import type {HoverKey} from './hover-state';
+
 /** SVG label data without a required series reference. */
 export type SvgLabel = Omit<LabelData, 'series'>;
 
@@ -14,6 +16,11 @@ export interface LabelRect {
     x: number;
     y: number;
     size: {width: number; height: number};
+}
+
+export interface HtmlLabel extends HtmlItem {
+    /** Series ID or point object that `HoverState.isActive` checks for this label. */
+    hoverKey?: HoverKey;
 }
 
 export interface ShapeLabels {
@@ -45,7 +52,7 @@ export interface HoveredShapeData {
 }
 
 export interface SeriesShapeData {
-    htmlLabels: HtmlItem[];
+    htmlLabels: HtmlLabel[];
     markers: MarkerItem[];
     annotations: AnnotationAnchor[];
     getHoverMarkers(hoveredData: HoveredShapeData[]): MarkerItem[];

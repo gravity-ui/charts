@@ -19,6 +19,7 @@ import type {ZoomType} from '../constants';
 import type {PreparedSplit} from '../layout/split-types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
+import type {HoverHandler} from '../shapes/hover-state';
 import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../shapes/types';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
 import type {FontResolver} from '../utils/font';
@@ -174,14 +175,19 @@ export interface SeriesPluginZoomOptions<TSeries = PluginSeries> {
     ) => SeriesDataSelection<TSeries extends {data: readonly (infer TPoint)[]} ? TPoint : never>;
 }
 
-export interface RenderShapesArgs<
-    TRenderData extends LayerRenderData = LayerRenderData,
-    TOptions = object,
-> {
+export interface RenderLayerElements {
     /** SVG container for series geometry, such as lines, areas, bars, and sectors. */
     plot: SVGGElement;
     /** SVG container for labels above the layer's shapes and markers, clipped like `plot`. */
     labelsPlot: SVGGElement;
+    /** Share the resolved hover state with HTML labels and markers. Pass `null` when hover ends. */
+    onHoverStateChange?: HoverHandler;
+}
+
+export interface RenderShapesArgs<
+    TRenderData extends LayerRenderData = LayerRenderData,
+    TOptions = object,
+> extends RenderLayerElements {
     /** Prepared geometry and shared shape output from layers.prepareData. */
     renderData: TRenderData;
     svgLabels?: SvgLabel[];

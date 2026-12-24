@@ -42,22 +42,14 @@ async function prepareShapeData({
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
     renderData,
     seriesOptions,
     dispatcher,
     registerCompletion,
     signal,
+    ...elements
 }: RenderShapesArgs<PreparedPieData[], PiePluginOptions>) {
-    return renderPie(
-        {plot, labelsPlot},
-        renderData,
-        seriesOptions,
-        dispatcher,
-        registerCompletion,
-        signal,
-    );
+    return renderPie(elements, renderData, seriesOptions, dispatcher, registerCompletion, signal);
 }
 
 export const piePlugin = defineSeriesPlugin<{

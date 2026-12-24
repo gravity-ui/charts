@@ -35,57 +35,75 @@ test.describe('Pie series', () => {
         await expect(component.locator('svg')).toHaveScreenshot();
     });
 
-    test('inactive labels and connectors follow hover across two pies', async ({mount, page}) => {
-        const data: ChartData = {
-            legend: {enabled: false},
-            series: {
-                data: ['25%', '75%'].map((x, index) => ({
-                    type: 'pie',
-                    center: [x, '50%'],
-                    radius: 60,
-                    dataLabels: {enabled: true},
-                    data: [
-                        {name: `Pie ${index + 1} A`, value: 1},
-                        {name: `Pie ${index + 1} B`, value: 1},
-                    ],
-                })),
-                options: {pie: {states: {inactive: {enabled: true, opacity: 0.25}}}},
-            },
-        };
-        const component = await mount(
-            <ChartTestStory data={data} styles={{width: 700, height: 300}} />,
-        );
-        const pies = component.locator('.gcharts-pie__item');
-        const labelGroups = component.locator('.gcharts-pie__labels > g');
-        await expect(pies).toHaveCount(2);
-        await expect(labelGroups).toHaveCount(2);
-
-        for (const hoveredIndex of [0, 1]) {
-            const segment = await getLocatorBoundingBox(
-                pies.nth(hoveredIndex).locator('.gcharts-pie__segment').first(),
+    for (const html of [true, false]) {
+        test(`inactive ${html ? 'HTML' : 'SVG'} labels and connectors across two pies`, async ({
+            mount,
+            page,
+        }) => {
+            const data: ChartData = {
+                legend: {enabled: false},
+                series: {
+                    data: ['25%', '75%'].map((x, index) => ({
+                        type: 'pie',
+                        center: [x, '50%'],
+                        radius: 60,
+                        dataLabels: {enabled: true, html},
+                        data: [
+                            {name: `Pie ${index + 1} A`, value: 1, opacity: 0.4},
+                            {name: `Pie ${index + 1} B`, value: 1},
+                        ],
+                    })),
+                    options: {pie: {states: {inactive: {enabled: true, opacity: 0.25}}}},
+                },
+            };
+            const component = await mount(
+                <ChartTestStory data={data} styles={{width: 700, height: 300}} />,
             );
-            await page.mouse.move(segment.x + segment.width / 2, segment.y + segment.height / 2);
-            await expect(
-                labelGroups.nth(hoveredIndex).locator('.gcharts-pie__label').first(),
-            ).toHaveCSS('opacity', '1');
+            const labels = component.locator(
+                html ? '.gcharts-chart__html-layer-item' : '.gcharts-pie__label',
+            );
+            await expect(labels).toHaveCount(4);
+            const pies = component.locator('.gcharts-pie__item');
+            const labelGroups = component.locator('.gcharts-pie__labels > g');
+            await expect(pies).toHaveCount(2);
+            await expect(labelGroups).toHaveCount(2);
 
-            const inactiveGroup = labelGroups.nth(1 - hoveredIndex);
-            for (const selector of ['.gcharts-pie__label', '.gcharts-pie__connector']) {
-                const elements = inactiveGroup.locator(selector);
-                await expect(elements).toHaveCount(2);
-                for (const element of await elements.all()) {
-                    await expect(element).toHaveCSS('opacity', '0.25');
+            for (const hoveredIndex of [0, 1]) {
+                const segment = await getLocatorBoundingBox(
+                    pies.nth(hoveredIndex).locator('.gcharts-pie__segment').first(),
+                );
+                await page.mouse.move(
+                    segment.x + segment.width / 2,
+                    segment.y + segment.height / 2,
+                );
+                await expect(labels.nth(hoveredIndex * 2)).toHaveCSS('opacity', '1');
+
+                const inactiveSegment = pies
+                    .nth(1 - hoveredIndex)
+                    .locator('.gcharts-pie__segment')
+                    .first();
+                await expect(inactiveSegment).toHaveCSS('opacity', '0.25');
+                const inactiveGroup = labelGroups.nth(1 - hoveredIndex);
+                const connectors = inactiveGroup.locator('.gcharts-pie__connector');
+                await expect(connectors).toHaveCount(2);
+                for (const index of [0, 1]) {
+                    await expect(labels.nth((1 - hoveredIndex) * 2 + index)).toHaveCSS(
+                        'opacity',
+                        '0.25',
+                    );
+                    await expect(connectors.nth(index)).toHaveCSS('opacity', '0.25');
+                }
+
+                await page.mouse.move(0, 0);
+                await expect(inactiveSegment).toHaveCSS('opacity', '0.4');
+                for (const element of await labels
+                    .or(labelGroups.locator('.gcharts-pie__connector'))
+                    .all()) {
+                    await expect(element).toHaveCSS('opacity', '1');
                 }
             }
-
-            await page.mouse.move(0, 0);
-            for (const element of await labelGroups
-                .locator('.gcharts-pie__label, .gcharts-pie__connector')
-                .all()) {
-                await expect(element).toHaveCSS('opacity', '1');
-            }
-        }
-    });
+        });
+    }
 
     test('Should render segments with very small fractional values', async ({mount}) => {
         const data: ChartData = {

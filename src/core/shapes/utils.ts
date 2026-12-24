@@ -181,7 +181,9 @@ export function markHiddenPointsOutOfYRange<
 
     const inRange = points.map(isInRange);
     const crossesRange = (a: P | undefined, b: P | undefined): boolean => {
-        if (!a || !b || a.y === null || b.y === null) return false;
+        if (!a || !b || a.y === null || b.y === null) {
+            return false;
+        }
         return (a.y < yMinPx && b.y > yMaxPx) || (b.y < yMinPx && a.y > yMaxPx);
     };
     for (let idx = 0; idx < points.length; idx++) {
@@ -206,14 +208,14 @@ export function setActiveState<T extends {active?: boolean}>(args: {
     datum: T;
     state: BasicInactiveState | undefined;
     active: boolean;
+    normalOpacity?: number | null;
 }) {
-    const {element, datum, state, active} = args;
-    const elementSelection = select<BaseType, T>(element);
+    const {element, datum, state, active, normalOpacity = null} = args;
 
     if (datum.active !== active) {
         datum.active = active;
-        const opacity = datum.active ? null : state?.opacity;
-        elementSelection.attr('opacity', opacity || null);
+        const inactiveOpacity = state?.opacity ?? null;
+        select<BaseType, T>(element).attr('opacity', active ? normalOpacity : inactiveOpacity);
     }
 
     return datum;

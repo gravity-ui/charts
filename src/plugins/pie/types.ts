@@ -25,7 +25,6 @@ type PieLabelFields = {
     maxWidth: number;
     style: LabelData['style'];
     series: LabelData['series'];
-    active?: LabelData['active'];
 };
 
 export type PieSvgLabelData = LabelData & PieLabelFields;
@@ -58,7 +57,6 @@ export interface PieConnectorData {
     path: string | null;
     color: string;
     series: LabelData['series'];
-    active?: boolean;
 }
 
 export type PreparedPieData = {

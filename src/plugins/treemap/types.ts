@@ -1,6 +1,6 @@
 import type {HierarchyRectangularNode} from 'd3-hierarchy';
 
-import type {SeriesShapeData} from '~core/shapes/types';
+import type {HtmlLabel, SeriesShapeData} from '~core/shapes/types';
 
 import type {BaseTextStyle, ChartSeriesOptions} from '../../types';
 
@@ -13,16 +13,21 @@ export interface TreemapLabelData {
     y: number;
     textAnchor: 'start';
     style: BaseTextStyle;
-    nodeData: TreemapSeriesData;
+    hoverKey: TreemapSeriesData;
 }
 
-export type PreparedTreemapData = {
+export interface TreemapHtmlLabel extends HtmlLabel {
+    hoverKey: TreemapSeriesData;
+}
+
+export interface PreparedTreemapData extends SeriesShapeData {
+    htmlLabels: TreemapHtmlLabel[];
     labelData: TreemapLabelData[];
-    leaves: HierarchyRectangularNode<TreemapSeriesData<any>>[];
+    leaves: HierarchyRectangularNode<TreemapSeriesData>[];
     /** Resolved fill of each leaf: point color, then level color, then series color. */
     colors: Map<HierarchyRectangularNode<TreemapSeriesData>, string>;
     series: PreparedTreemapSeries;
-} & SeriesShapeData;
+}
 
 export interface TreemapTooltipChunk extends Omit<TooltipDataChunkTreemap, 'series'> {
     series: PreparedTreemapSeries;

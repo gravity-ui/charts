@@ -76,13 +76,12 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
     renderData,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<PreparedLineData[], LinePluginOptions>) {
-    return renderLine({plot, labelsPlot, getCurveFactory}, renderData, seriesOptions, dispatcher);
+    return renderLine({...elements, getCurveFactory}, renderData, seriesOptions, dispatcher);
 }
 
 export const linePlugin = defineSeriesPlugin<{
@@ -116,7 +115,9 @@ export const linePlugin = defineSeriesPlugin<{
     layers: {
         getKey: ({seriesKey}) => seriesKey,
         getClipMode: ({isRangeSlider, yAxis, zoomState}) => {
-            if (isRangeSlider) return 'bounds';
+            if (isRangeSlider) {
+                return 'bounds';
+            }
             const hasMinOrMax = yAxis.some(
                 (axis) => typeof axis?.min === 'number' || typeof axis?.max === 'number',
             );

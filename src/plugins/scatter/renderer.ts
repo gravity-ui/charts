@@ -1,9 +1,12 @@
 import type {Dispatch} from 'd3-dispatch';
 import type {BaseType} from 'd3-selection';
 import {select} from 'd3-selection';
-import get from 'es-toolkit/compat/get';
 
+import type {RenderLayerElements} from '~core/series/plugin';
 import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
 import {
     getMarkerHaloVisibility,
     renderMarker,
@@ -24,17 +27,13 @@ const pointLabelClassName = b('label');
 const clusterLabelClassName = b('cluster-label');
 
 export function renderScatter(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedScatterShapeData,
     seriesOptions: ScatterPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions.scatter?.states ?? {};
     const svgElement = select(elements.plot);
-    const hoverOptions = get(seriesOptions, 'scatter.states.hover');
-    const inactiveOptions = get(seriesOptions, 'scatter.states.inactive');
 
     svgElement.selectAll('*').remove();
 
@@ -46,29 +45,23 @@ export function renderScatter(
         .attr('opacity', (d) => d.point.opacity)
         .attr('cursor', (d) => d.point.series.cursor);
 
-    renderDataLabels({
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: preparedData.svgLabels,
         className: (label) => (label.cluster ? clusterLabelClassName : pointLabelClassName),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
     const hoverEnabled = hoverOptions?.enabled;
-    const inactiveEnabled = inactiveOptions?.enabled;
 
-    function handleShapeHover(data?: TooltipDataChunk[]) {
-        const selected = data?.find(
-            (d): d is TooltipDataChunkScatter => d.series.type === 'scatter' && Boolean(d.closest),
-        );
-        const selectedDataItem = selected?.data;
-        const selectedSeriesId = selected?.series?.id;
-
+    function updateShapes(state: HoverState | null) {
         selection.datum((d, index, list) => {
             const elementSelection = select<BaseType, MarkerData>(list[index]);
 
             const hovered = Boolean(
                 hoverEnabled &&
                 d.point.series.marker.states.hover.enabled &&
-                d.point.data === selectedDataItem,
+                state?.isHovered(d.point.data),
             );
             if (d.hovered !== hovered) {
                 d.hovered = hovered;
@@ -81,19 +74,27 @@ export function renderScatter(
                 elementSelection.raise();
             }
 
-            if (d.point.series.marker.states.normal.enabled) {
-                const isActive = Boolean(
-                    !inactiveEnabled || !selectedSeriesId || selectedSeriesId === d.point.series.id,
-                );
+            if (inactiveOptions?.enabled) {
                 setActiveState<MarkerData>({
                     element: list[index],
-                    state: inactiveOptions,
-                    active: isActive,
+                    state: state?.inactive,
+                    normalOpacity: d.point.opacity,
+                    active: state?.isActive(d.point.series.id) ?? true,
                     datum: d,
                 });
             }
             return d;
         });
+    }
+
+    function handleShapeHover(data?: TooltipDataChunk[]) {
+        const selected = data?.find(
+            (d): d is TooltipDataChunkScatter => d.series.type === 'scatter' && Boolean(d.closest),
+        );
+        const state = resolveSeriesHoverState(selected, inactiveOptions, (item) => item.data);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.scatter', handleShapeHover);

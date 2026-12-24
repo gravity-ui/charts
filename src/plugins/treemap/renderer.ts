@@ -1,28 +1,28 @@
 import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
-import type {HierarchyRectangularNode} from 'd3-hierarchy';
 import {select} from 'd3-selection';
-import type {BaseType} from 'd3-selection';
-import get from 'es-toolkit/compat/get';
 
+import type {RenderLayerElements} from '~core/series/plugin';
 import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveHoverState} from '~core/shapes/hover-state';
 
+import type {TooltipDataChunk} from '../../types';
 import {block} from '../../utils';
 
-import type {TooltipDataChunkTreemap, TreemapSeriesData} from './public-types';
-import type {PreparedTreemapData, TreemapLabelData, TreemapPluginOptions} from './types';
+import type {TooltipDataChunkTreemap} from './public-types';
+import type {PreparedTreemapData, TreemapPluginOptions} from './types';
 
 const b = block('treemap');
 
 export function renderTreemap(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: PreparedTreemapData,
     seriesOptions: TreemapPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions.treemap?.states ?? {};
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
     const {labelData, leaves, colors, series} = preparedData;
@@ -39,58 +39,47 @@ export function renderTreemap(
         .attr('fill', (d) => colors.get(d) ?? null)
         .attr('width', (d) => d.x1 - d.x0)
         .attr('height', (d) => d.y1 - d.y0);
-    const labelSelection = renderDataLabels({
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: labelData,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.hoverKey);
 
     const eventName = `hover-shape.treemap`;
-    const hoverOptions = get(seriesOptions, 'treemap.states.hover');
-    const inactiveOptions = get(seriesOptions, 'treemap.states.inactive');
 
-    function handleShapeHover(data?: TooltipDataChunkTreemap[]) {
-        const hoverEnabled = hoverOptions?.enabled;
-        const inactiveEnabled = inactiveOptions?.enabled;
-        const hoveredData = data?.[0]?.data;
-        rectSelection.datum((d, index, list) => {
-            const currentRect = select<BaseType, HierarchyRectangularNode<TreemapSeriesData>>(
-                list[index],
-            );
-            const hovered = hoveredData === d.data;
-            const inactive = Boolean(inactiveEnabled && hoveredData && !hovered);
-            currentRect
-                .attr('fill', () => {
-                    const initialColor = colors.get(d) ?? null;
-                    if (hoverEnabled && hovered && initialColor) {
-                        return (
-                            color(initialColor)?.brighter(hoverOptions?.brightness).toString() ||
-                            initialColor
-                        );
-                    }
-                    return initialColor;
-                })
-                .attr('opacity', () => {
-                    if (inactive) {
-                        return (d.data.opacity ?? 1) * (inactiveOptions?.opacity ?? 1);
-                    }
-                    return d.data.opacity ?? null;
-                });
-
-            return d;
-        });
-        labelSelection.datum((d, index, list) => {
-            const currentLabel = select<BaseType, TreemapLabelData>(list[index]);
-            const hovered = hoveredData === d.nodeData;
-            const inactive = Boolean(inactiveEnabled && hoveredData && !hovered);
-            currentLabel.attr('opacity', () => {
-                if (inactive) {
-                    return inactiveOptions?.opacity ?? null;
+    function updateShapes(state: HoverState | null) {
+        if (hoverOptions?.enabled) {
+            rectSelection.attr('fill', (d) => {
+                const initialColor = colors.get(d) ?? null;
+                if (state?.isHovered(d.data) && initialColor) {
+                    return (
+                        color(initialColor)?.brighter(hoverOptions.brightness).toString() ||
+                        initialColor
+                    );
                 }
-                return null;
+                return initialColor;
             });
-            return d;
-        });
+        }
+
+        if (inactiveOptions?.enabled) {
+            rectSelection.attr('opacity', (d) =>
+                state && !state.isActive(d.data)
+                    ? (d.data.opacity ?? 1) * (state.inactive?.opacity ?? 1)
+                    : (d.data.opacity ?? null),
+            );
+        }
+    }
+
+    function handleShapeHover(data?: TooltipDataChunk[]) {
+        const selected = data?.find(
+            (item): item is TooltipDataChunkTreemap =>
+                item.series.type === 'treemap' && Boolean(item.closest),
+        );
+        const state = resolveHoverState(selected, inactiveOptions, (item) => item.data);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on(eventName, handleShapeHover);

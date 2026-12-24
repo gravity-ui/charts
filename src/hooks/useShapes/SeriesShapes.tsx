@@ -13,6 +13,7 @@ import {block} from '../../utils';
 import {AnnotationLayer} from './AnnotationLayer';
 import {HtmlLayer} from './HtmlLayer';
 import {MarkerLayer} from './MarkerLayer';
+import {createLayerHover} from './layer-hover';
 
 interface Props {
     boundsHeight: number;
@@ -54,13 +55,25 @@ export const SeriesShapes = ({
     const labelsRef = React.useRef<SVGGElement>(null);
     const markerRef = React.useRef<SVGGElement>(null);
 
+    const {hover, annotations, htmlLayerData} = React.useMemo(
+        () => ({
+            hover: dispatcher && !isRangeSlider ? createLayerHover() : undefined,
+            annotations: preparedData.flatMap((d) => d.annotations),
+            htmlLayerData: {htmlElements: preparedData.flatMap((d) => d.htmlLabels)},
+        }),
+        [preparedData, dispatcher, isRangeSlider],
+    );
+
     React.useEffect(() => {
-        if (!ref.current || !labelsRef.current) return () => {};
+        if (!ref.current || !labelsRef.current) {
+            return () => {};
+        }
         let cancelled = false;
         const pending: Promise<void>[] = [];
         const plot = ref.current;
         const cleanup = plugin.layers.render({
             plot: ref.current,
+            onHoverStateChange: hover?.update,
             labelsPlot: labelsRef.current,
             renderData,
             svgLabels,
@@ -73,10 +86,14 @@ export const SeriesShapes = ({
         });
         Promise.all(pending).then(
             () => {
-                if (!cancelled && !signal?.aborted) onRenderComplete?.();
+                if (!cancelled && !signal?.aborted) {
+                    onRenderComplete?.();
+                }
             },
             (error: unknown) => {
-                if (!cancelled && !signal?.aborted) onRenderError?.(error);
+                if (!cancelled && !signal?.aborted) {
+                    onRenderError?.(error);
+                }
             },
         );
         const markers = markerRef.current;
@@ -91,12 +108,14 @@ export const SeriesShapes = ({
             cancelled = true;
             unregister?.();
             cleanup?.();
+            hover?.update(null);
         };
     }, [
         boundsHeight,
         boundsWidth,
         dispatcher,
         plugin,
+        hover,
         renderData,
         svgLabels,
         seriesOptions,
@@ -105,15 +124,6 @@ export const SeriesShapes = ({
         onRenderError,
         signal,
     ]);
-
-    const annotations = React.useMemo(
-        () => preparedData.flatMap((d) => d.annotations),
-        [preparedData],
-    );
-    const htmlLayerData = React.useMemo(
-        () => ({htmlElements: preparedData.flatMap((d) => d.htmlLabels)}),
-        [preparedData],
-    );
 
     return (
         <React.Fragment>
@@ -126,6 +136,7 @@ export const SeriesShapes = ({
                 preparedData={preparedData}
                 dispatcher={dispatcher}
                 namespace={namespace}
+                subscribeToHover={hover?.subscribe}
                 elementRef={markerRef}
             />
             <g
@@ -138,7 +149,11 @@ export const SeriesShapes = ({
                 boundsWidth={boundsWidth}
                 boundsHeight={boundsHeight}
             />
-            <HtmlLayer preparedData={htmlLayerData} htmlLayout={htmlLayout} />
+            <HtmlLayer
+                preparedData={htmlLayerData}
+                htmlLayout={htmlLayout}
+                subscribeToHover={hover?.subscribe}
+            />
         </React.Fragment>
     );
 };

@@ -1,11 +1,13 @@
 import {color} from 'd3-color';
 import type {Dispatch} from 'd3-dispatch';
 import {select} from 'd3-selection';
-import get from 'es-toolkit/compat/get';
 
+import type {RenderLayerElements} from '~core/series/plugin';
 import {renderDataLabels} from '~core/shapes/data-labels';
+import {createSvgHoverUpdater, getInactiveOpacity} from '~core/shapes/hover-opacity';
+import type {HoverState} from '~core/shapes/hover-state';
+import {resolveSeriesHoverState} from '~core/shapes/hover-state';
 
-import type {LabelData} from '../../types';
 import {block} from '../../utils';
 
 import type {BarYPluginOptions, BarYShapesArgs, PreparedBarYData} from './types';
@@ -14,15 +16,13 @@ import {getAdjustedRectBorderPath, getAdjustedRectPath} from './utils';
 const b = block('bar-y');
 
 export function renderBarY(
-    elements: {
-        plot: SVGGElement;
-        labelsPlot: SVGGElement;
-    },
+    elements: RenderLayerElements,
     preparedData: BarYShapesArgs,
     seriesOptions: BarYPluginOptions,
     dispatcher?: Dispatch<object>,
 ): () => void {
     const {shapes, svgLabels: dataLabels} = preparedData;
+    const {hover: hoverOptions, inactive: inactiveOptions} = seriesOptions['bar-y']?.states ?? {};
     const svgElement = select(elements.plot);
     svgElement.selectAll('*').remove();
     const segmentSelection = svgElement
@@ -58,30 +58,25 @@ export function renderBarY(
         });
         segmentSelection.each(function (d) {
             const border = borders.get(d);
-            if (border) this.after(border);
+            if (border) {
+                this.after(border);
+            }
         });
     }
 
-    const labelSelection = renderDataLabels({
+    const labels = renderDataLabels({
         container: select(elements.labelsPlot),
         data: dataLabels,
         className: b('label'),
     });
+    const updateLabels = createSvgHoverUpdater(labels, (label) => label.series.id);
 
-    const hoverOptions = get(seriesOptions, 'bar-y.states.hover');
-    const inactiveOptions = get(seriesOptions, 'bar-y.states.inactive');
-
-    function handleShapeHover(data?: PreparedBarYData[]) {
+    function updateShapes(state: HoverState | null) {
         if (hoverOptions?.enabled) {
-            const hovered = data?.reduce((acc, d) => {
-                acc.add(d.data.y);
-                return acc;
-            }, new Set());
-
             segmentSelection.attr('fill', (d) => {
                 const fillColor = d.color;
 
-                if (hovered?.has(d.data.y)) {
+                if (state?.isHovered(d.data.y)) {
                     return (
                         color(fillColor)?.brighter(hoverOptions.brightness).toString() || fillColor
                     );
@@ -92,21 +87,18 @@ export function renderBarY(
         }
 
         if (inactiveOptions?.enabled) {
-            const hoveredSeries = data?.map((d) => d.series.id);
-            const isInactive = (d: PreparedBarYData | LabelData) =>
-                hoveredSeries?.length && !hoveredSeries.includes(d.series.id);
-            const newOpacity = (d: PreparedBarYData) =>
-                isInactive(d) ? d.opacity * (inactiveOptions.opacity ?? 1) : d.opacity;
-            segmentSelection.attr('opacity', newOpacity);
-            borderSelection.attr('opacity', newOpacity);
-            labelSelection.attr('opacity', (d) => {
-                if (isInactive(d)) {
-                    return inactiveOptions.opacity ?? null;
-                }
-
-                return null;
-            });
+            const getOpacity = (d: PreparedBarYData) =>
+                d.opacity * (getInactiveOpacity(state, d.series.id) ?? 1);
+            segmentSelection.attr('opacity', getOpacity);
+            borderSelection.attr('opacity', getOpacity);
         }
+    }
+
+    function handleShapeHover(data?: PreparedBarYData[]) {
+        const state = resolveSeriesHoverState(data, inactiveOptions, (item) => item.data.y);
+        updateShapes(state);
+        updateLabels(state);
+        elements.onHoverStateChange?.(state);
     }
 
     dispatcher?.on('hover-shape.bar-y', handleShapeHover);

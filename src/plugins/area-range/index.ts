@@ -148,20 +148,13 @@ export const areaRangePlugin = defineSeriesPlugin<{
             AreaRangePluginOptions
         >(projectAreaRangeData),
         render: ({
-            plot,
-            labelsPlot,
             renderData,
             seriesOptions,
             dispatcher,
+            ...elements
         }: RenderShapesArgs<PreparedAreaRangeData[], AreaRangePluginOptions>) => {
             const allowOverlap = renderData.some((item) => item.series.dataLabels.allowOverlap);
-            return renderAreaRange(
-                {plot, labelsPlot},
-                renderData,
-                seriesOptions,
-                allowOverlap,
-                dispatcher,
-            );
+            return renderAreaRange(elements, renderData, seriesOptions, allowOverlap, dispatcher);
         },
     },
     zoom: {

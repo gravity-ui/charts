@@ -3,7 +3,7 @@ import get from 'es-toolkit/compat/get';
 import type {PreparedAxis, PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
-import type {LabelRect} from '~core/shapes/types';
+import type {HtmlLabel, LabelRect} from '~core/shapes/types';
 import {createIsOutsideBounds, getXValue, getYValue} from '~core/shapes/utils';
 import {
     filterOverlappingLabels,
@@ -16,8 +16,6 @@ import {
 } from '~core/utils';
 import type {FontResolver} from '~core/utils/font';
 import {getSourcePoint} from '~core/utils/source-point';
-
-import type {HtmlItem} from '../../types';
 
 import {clusterSeriesData, prepareClusterMarkerSeries} from './cluster';
 import {getScatterMarkerBounds} from './marker-bounds';
@@ -220,7 +218,7 @@ export async function prepareScatterData(args: {
               });
 
     const allSvgLabels: ScatterSvgLabelData[] = [];
-    const allHtmlLabels: HtmlItem[] = [];
+    const allHtmlLabels: HtmlLabel[] = [];
     const labelBounds: LabelRect[] = [];
     const textSizes = new Map<string, ReturnType<typeof getTextSizeFn>>();
     for (const item of scatterData) {

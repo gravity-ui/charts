@@ -71,14 +71,15 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
     renderData,
     seriesOptions,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<[] | PreparedScatterShapeData, ScatterPluginOptions>) {
-    if (Array.isArray(renderData)) return undefined;
-    return renderScatter({plot, labelsPlot}, renderData, seriesOptions, dispatcher);
+    if (Array.isArray(renderData)) {
+        return undefined;
+    }
+    return renderScatter(elements, renderData, seriesOptions, dispatcher);
 }
 
 export const scatterPlugin = defineSeriesPlugin<{

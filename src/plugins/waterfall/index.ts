@@ -81,7 +81,9 @@ export const waterfallPlugin = defineSeriesPlugin<{
                     const itemIntervals = prepared ? intervals : resolveWaterfallIntervals(points);
                     for (const point of points) {
                         const interval = itemIntervals.get(point);
-                        if (interval) values.push(interval.start, interval.end);
+                        if (interval) {
+                            values.push(interval.start, interval.end);
+                        }
                     }
                 }
                 return {domainValues: values};
@@ -94,20 +96,13 @@ export const waterfallPlugin = defineSeriesPlugin<{
     layers: {
         prepareData: prepareShapeData,
         render: function ({
-            plot,
-            labelsPlot,
             renderData,
             seriesOptions,
             dispatcher,
+            ...elements
         }: RenderShapesArgs<PreparedWaterfallData[], WaterfallPluginOptions>) {
             const allowOverlap = renderData.some((d) => d.series.dataLabels.allowOverlap);
-            return renderWaterfall(
-                {plot, labelsPlot},
-                renderData,
-                seriesOptions,
-                allowOverlap,
-                dispatcher,
-            );
+            return renderWaterfall(elements, renderData, seriesOptions, allowOverlap, dispatcher);
         },
     },
     zoom: {
@@ -115,7 +110,9 @@ export const waterfallPlugin = defineSeriesPlugin<{
         defaultType: 'x',
         filterData: ({series, viewport, seriesGroup}) => {
             const yRange = viewport.y.range;
-            if (!yRange) return filterPoints(series.data, viewport);
+            if (!yRange) {
+                return filterPoints(series.data, viewport);
+            }
 
             const intervals = getWaterfallIntervals(seriesGroup ?? [series]);
             const [min, max] = yRange;

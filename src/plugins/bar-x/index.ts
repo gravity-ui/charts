@@ -88,22 +88,14 @@ async function prepareShapeData(
 }
 
 function renderShapes({
-    plot,
-    labelsPlot,
     renderData,
     svgLabels,
     seriesOptions,
-    boundsWidth,
-    boundsHeight,
     dispatcher,
+    ...elements
 }: RenderShapesArgs<PreparedBarXData[], BarXPluginOptions>) {
-    const cleanup = renderBarX(
-        {plot, labelsPlot, boundsWidth, boundsHeight},
-        renderData,
-        seriesOptions,
-        dispatcher,
-    );
-    renderStackLabels(labelsPlot, svgLabels);
+    const cleanup = renderBarX(elements, renderData, seriesOptions, dispatcher);
+    renderStackLabels(elements.labelsPlot, svgLabels);
     return cleanup;
 }
 

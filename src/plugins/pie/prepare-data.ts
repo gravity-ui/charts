@@ -3,6 +3,7 @@ import type {PieArcDatum} from 'd3-shape';
 import {arc, line as lineGenerator} from 'd3-shape';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
+import type {HtmlLabel} from '~core/shapes/types';
 import {
     calculateNumericProperty,
     getLabelsSize,
@@ -15,7 +16,7 @@ import {
 import type {FontResolver} from '~core/utils/font';
 import {merge} from '~core/utils/merge';
 
-import type {HtmlItem, PointPosition} from '../../types';
+import type {PointPosition} from '../../types';
 
 import {getPieDataLabelText, getPiePercentages} from './label-format';
 import type {PreparedPieSeries} from './prepared-series';
@@ -239,7 +240,7 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
         const {dataLabels} = series[0];
 
         const labels: PieLabelData[] = [];
-        const htmlLabels: HtmlItem[] = [];
+        const htmlLabels: HtmlLabel[] = [];
         const connectors: PieConnectorData[] = [];
 
         if (!hasDataLabels) {
@@ -350,7 +351,6 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
                 size: {width: labelWidth, height: labelHeight},
                 maxWidth: labelWidth,
                 series: {id: d.id},
-                active: true,
                 segment: relatedSegment.data,
                 angle: midAngle,
             };
@@ -438,6 +438,7 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
                 if (shouldUseHtml && !isPieSvgLabel(label)) {
                     const htmlLabelX = data.center[0] + label.x;
                     htmlLabels.push({
+                        hoverKey: label.series.id,
                         x: Math.max(0, htmlLabelX),
                         y: Math.max(0, data.center[1] + label.y),
                         content: label.content,
@@ -447,14 +448,14 @@ export function preparePieData(args: Args): Promise<PreparedPieData[]> {
                             overflow: 'hidden',
                             whiteSpace: 'nowrap',
                             textOverflow: 'ellipsis',
-                            maxWidth: Math.min(
+                            maxWidth: `${Math.min(
                                 label.x > 0
                                     ? boundsWidth - htmlLabelX
                                     : htmlLabelX + label.size.width,
                                 label.size.width,
-                            ),
+                            )}px`,
                         },
-                    } as HtmlItem);
+                    });
                 }
 
                 const connector = {
