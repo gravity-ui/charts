@@ -103,6 +103,20 @@ describe('bar-y label placement', () => {
         expect(label.x).toBeGreaterThan(bar.x);
     });
 
+    test('mirrors percent segments and their labels on a reversed X axis', async () => {
+        const {shapes, svgLabels} = await prepare([1, 4], 'percent', 400, {
+            reversed: true,
+            series: {dataLabels: {enabled: true}},
+            seriesOptions: {stackGap: 2},
+        });
+
+        expect(shapes).toMatchObject([
+            {x: 320, width: 80},
+            {x: 0, width: 318},
+        ]);
+        expect(svgLabels.map((label) => label.x + label.size.width / 2)).toEqual([360, 159]);
+    });
+
     test('formats outside-only percent labels with resolved shares', async () => {
         const {svgLabels} = await prepare([1, 3], 'percent', 400, {
             series: {

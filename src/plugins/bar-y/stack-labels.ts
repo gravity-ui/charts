@@ -10,6 +10,7 @@ import type {StackLabelAnchor} from '../stack-labels';
 import {resolveStackLabelsOptions} from '../stack-labels-options';
 
 import type {BarYPluginOptions, PreparedBarYData} from './types';
+import {getBarYRect} from './utils';
 
 export function getBarYStackLabelAnchors(
     data: PreparedBarYData[],
@@ -90,13 +91,14 @@ export function getBarYStackLabelAnchors(
                     ? item
                     : end,
             );
-            let x = extendsRight ? outer.x + outer.width : outer.x;
+            const percentStack = items[0].series.stacking === 'percent';
+            const rect = percentStack ? getBarYRect(outer) : outer;
+            let x = extendsRight ? rect.x + rect.width : rect.x;
             if (isZeroGroup && outer.series.stacking === 'normal' && valueScale) {
                 x = valueScale(0);
             }
 
-            // Percent bars may extend beyond the plot due to border compensation.
-            if (items[0].series.stacking === 'percent') {
+            if (percentStack) {
                 x = Math.max(0, Math.min(boundsWidth, x));
             }
             anchors.push({
