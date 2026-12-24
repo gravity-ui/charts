@@ -11,6 +11,7 @@ import * as textUtils from '~core/utils/text';
 import type {BarYSeries, ChartSeriesOptions} from '../../../types';
 import {prepareBarYSeries} from '../prepare-bar-y-series';
 import {filterBarYDataLabels, prepareBarYData} from '../prepare-data';
+import {getBarYFillRect, getBarYRect} from '../utils';
 
 const defaultSvgLabelObstacleCases = [
     {name: 'overlapping the visible top edge', y: 95, expectedCount: 0},
@@ -22,7 +23,10 @@ interface PrepareOptions {
     reversed?: boolean;
     logarithmic?: boolean;
     otherLayers?: ShapeLabels[];
-    series?: Pick<BarYSeries, 'barPadding' | 'borderWidth' | 'borderRadius' | 'dataLabels'>;
+    series?: Pick<
+        BarYSeries,
+        'barPadding' | 'borderWidth' | 'borderRadius' | 'dataLabels' | 'grouping'
+    >;
     borderWidths?: readonly number[];
     seriesOptions?: ChartSeriesOptions['bar-y'];
 }
@@ -129,7 +133,21 @@ test('resolves corner radii without rounding both signed stack ends', async () =
         series: {borderRadius: 3},
     });
     expect(shapes.map((shape) => shape.borderRadius)).toEqual([0, 0, 0, 3]);
+    expect(getBarYRect(shapes[3]).borderRadius).toEqual([3, 0, 0, 3]);
 });
+
+test.each([undefined, 'normal'] as const)(
+    'rounds the value end of a positive bar on a reversed axis with stacking=%s',
+    async (stacking) => {
+        const {shapes} = await prepare(stacking ? [10, 20] : [20], stacking, 400, {
+            reversed: true,
+            series: {grouping: Boolean(stacking), borderRadius: 5, borderWidth: 2},
+        });
+        const last = shapes[shapes.length - 1];
+        expect(getBarYRect(last).borderRadius).toEqual([6, 0, 0, 6]);
+        expect(getBarYFillRect(last).borderRadius).toEqual([4, 0, 0, 4]);
+    },
+);
 
 const leadingZeroBorderCases = [
     {value: 10, zeroBorderWidth: 2},

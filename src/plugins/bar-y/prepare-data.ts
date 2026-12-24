@@ -248,7 +248,7 @@ function prepareBarYGeometry(args: PrepareBarYDataArgs): BarYPreparationItem[] {
                     data,
                     series: s,
                     percentage: s.stacking === 'percent' ? share : undefined,
-                    roundedSide: percentStack && !extendsRight ? 'left' : 'right',
+                    roundedSide: extendsRight ? 'right' : 'left',
                     borderRadius: isLastStackItem
                         ? Math.min(height, shapeWidth / 2, s.borderRadius)
                         : 0,
