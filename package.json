@@ -124,8 +124,8 @@
     "d3-selection": "^3.0.0",
     "d3-shape": "^3.2.0",
     "d3-time": "^3.1.0",
-    "es-toolkit": "^1.53.0",
-    "html-react-parser": "^5.2.17",
+    "es-toolkit": "^1.53.1",
+    "html-react-parser": "^6.1.14",
     "tslib": "^2.6.2"
   },
   "devDependencies": {
@@ -185,16 +185,19 @@
     "ts-json-schema-generator": "^2.9.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^7.3.8"
   },
   "overrides": {
-    "dompurify": "^3.4.17",
-    "vite@^7.3.1": {
-      "esbuild": "^0.28.1"
-    },
     "@istanbuljs/load-nyc-config": {
       "js-yaml": "^4.3.2"
-    }
+    },
+    "@playwright/experimental-ct-core": {
+      "vite": "$vite"
+    },
+    "cross-spawn": "^7.1.1",
+    "dompurify": "^3.5.0",
+    "glob": "^14.0.9",
+    "minimatch@>=9": "^11.0.8"
   },
   "peerDependencies": {
     "@gravity-ui/uikit": "^8.0.0",
