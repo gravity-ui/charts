@@ -5,8 +5,14 @@ import type {ChartData} from '@gravity-ui/charts';
 
 import type {ExampleMeta} from '../gallery';
 
+const march = (day: number) => Date.UTC(2026, 2, day);
+
 const data: ChartData = {
-    xAxis: {min: 0, max: 14, title: {text: 'Sprint day'}},
+    xAxis: {
+        type: 'datetime',
+        padding: {max: '2%'},
+        labels: {dateFormat: 'D MMM'},
+    },
     yAxis: [{type: 'category', categories: ['Sandy', 'Squidward', 'Patrick', 'SpongeBob']}],
     series: {
         options: {'x-range': {groupPadding: 0.25, barPadding: 0.15}},
@@ -17,14 +23,14 @@ const data: ChartData = {
                 grouping: true,
                 dataLabels: {enabled: true},
                 data: [
-                    {y: 'SpongeBob', x0: 0, x1: 5, label: 'Flip patties'},
-                    {y: 'SpongeBob', x0: 7, x1: 12, label: 'Catch jellyfish'},
-                    {y: 'Patrick', x0: 1, x1: 7, label: 'Plan a nap'},
-                    {y: 'Patrick', x0: 8, x1: 14, label: 'Take the nap'},
-                    {y: 'Squidward', x0: 0, x1: 6, label: 'Paint self-portrait'},
-                    {y: 'Squidward', x0: 7, x1: 11, label: 'Play clarinet'},
-                    {y: 'Sandy', x0: 2, x1: 7, label: 'Build rocket'},
-                    {y: 'Sandy', x0: 9, x1: 14, label: 'Fly to Texas'},
+                    {y: 'SpongeBob', x0: march(2), x1: march(7), label: 'Flip patties'},
+                    {y: 'SpongeBob', x0: march(9), x1: march(14), label: 'Catch jellyfish'},
+                    {y: 'Patrick', x0: march(3), x1: march(9), label: 'Plan a nap'},
+                    {y: 'Patrick', x0: march(10), x1: march(16), label: 'Take the nap'},
+                    {y: 'Squidward', x0: march(2), x1: march(8), label: 'Paint self-portrait'},
+                    {y: 'Squidward', x0: march(9), x1: march(13), label: 'Play clarinet'},
+                    {y: 'Sandy', x0: march(4), x1: march(9), label: 'Build rocket'},
+                    {y: 'Sandy', x0: march(11), x1: march(16), label: 'Fly to Texas'},
                 ],
             },
             {
@@ -33,14 +39,14 @@ const data: ChartData = {
                 grouping: true,
                 dataLabels: {enabled: true},
                 data: [
-                    {y: 'SpongeBob', x0: 2, x1: 6, label: 'Fix spatula'},
-                    {y: 'SpongeBob', x0: 9, x1: 14, label: 'Mend net'},
-                    {y: 'Patrick', x0: 0, x1: 4, label: 'Tilt rock'},
-                    {y: 'Patrick', x0: 6, x1: 11, label: 'Mute alarm'},
-                    {y: 'Squidward', x0: 1, x1: 5, label: 'Fix easel'},
-                    {y: 'Squidward', x0: 8, x1: 13, label: 'Replace reed'},
-                    {y: 'Sandy', x0: 0, x1: 5, label: 'Seal dome'},
-                    {y: 'Sandy', x0: 6, x1: 11, label: 'Patch suit'},
+                    {y: 'SpongeBob', x0: march(4), x1: march(8), label: 'Fix spatula'},
+                    {y: 'SpongeBob', x0: march(11), x1: march(16), label: 'Mend net'},
+                    {y: 'Patrick', x0: march(2), x1: march(6), label: 'Tilt rock'},
+                    {y: 'Patrick', x0: march(8), x1: march(13), label: 'Mute alarm'},
+                    {y: 'Squidward', x0: march(3), x1: march(7), label: 'Fix easel'},
+                    {y: 'Squidward', x0: march(10), x1: march(15), label: 'Replace reed'},
+                    {y: 'Sandy', x0: march(2), x1: march(7), label: 'Seal dome'},
+                    {y: 'Sandy', x0: march(8), x1: march(13), label: 'Patch suit'},
                 ],
             },
         ],

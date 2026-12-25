@@ -319,9 +319,7 @@ describe('axis padding', () => {
             expect(padded?.domain()).toEqual(expected);
             expect(padded?.range()).toEqual(original?.range());
             expect(padded?.range()).toEqual([0, 600]);
-            if (!padded || !('bandwidth' in padded)) {
-                throw new Error('Expected category scale');
-            }
+            if (!padded || !('bandwidth' in padded)) throw new Error('Expected category scale');
             expect(expected.map((category) => padded(category))).toEqual([0, 200, 400]);
         },
     );
@@ -508,9 +506,7 @@ describe('axis padding', () => {
             });
             const scales = createScales({...args, boundsWidth: 600, boundsHeight: 300});
             const scale = scales.yScale[1];
-            if (!scale || !('invert' in scale)) {
-                throw new Error('Expected a continuous scale');
-            }
+            if (!scale || !('invert' in scale)) throw new Error('Expected a continuous scale');
             expect(
                 scale
                     .domain()
@@ -548,9 +544,7 @@ describe('axis padding', () => {
             const scales = createScales({...args, boundsWidth: 600, boundsHeight: height});
             const positions = args.yAxis.map((axis, index) => {
                 const scale = scales.yScale[index];
-                if (!scale) {
-                    throw new Error('Expected a Y scale');
-                }
+                if (!scale) throw new Error('Expected a Y scale');
                 return getAutomaticTickValues({
                     axis,
                     scale,
@@ -561,9 +555,8 @@ describe('axis padding', () => {
             expect(positions[1]).toEqual(positions[0]);
             if (padding) {
                 const secondary = scales.yScale[1];
-                if (!secondary || !('invert' in secondary)) {
+                if (!secondary || !('invert' in secondary))
                     throw new Error('Expected a continuous scale');
-                }
                 expect(secondary(0)).toBeLessThanOrEqual(height - 13);
                 expect(secondary(1000)).toBeGreaterThanOrEqual(13);
             }
@@ -637,9 +630,7 @@ describe('axis padding', () => {
                 yAxis: [{...args.yAxis[0], type: 'category' as const, categories: ['A']}],
             };
             const {xScale} = createScales({...common, isRangeSlider: true});
-            if (!xScale || !('invert' in xScale)) {
-                throw new Error('Expected a continuous scale');
-            }
+            if (!xScale || !('invert' in xScale)) throw new Error('Expected a continuous scale');
             expect(xScale(100)).toBeCloseTo(560);
 
             const selected = createScales({...common, rangeSliderState: {min: 0, max: 100}});

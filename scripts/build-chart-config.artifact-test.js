@@ -156,9 +156,8 @@ describe('chart config artifacts', () => {
             }
         }
         for (const definition of Object.values(schema.definitions)) {
-            if (definition.properties?.units) {
+            if (definition.properties?.units)
                 expect(definition.properties).not.toHaveProperty('unit');
-            }
         }
         const validate = createSchemaValidator().compile(schema);
         expect(validate({series: {data: []}, xAxis: {ticks: {pixelInterval: 120}}})).toBe(false);
@@ -674,9 +673,7 @@ describe('chart config artifacts', () => {
     test('click modes preserve handler compatibility and keep callbacks out of JSON configuration', () => {
         const usage = `
             const options: ChartOptions = {events: {click: ({targets, position, chart, event, point, series}, legacyEvent) => {
-                if (!targets || !position || !chart || !event) {
-                    return;
-                }
+                if (!targets || !position || !chart || !event) return;
                 const coordinates: [number, number] = position;
                 const nativeEvent: MouseEvent = event;
                 const hits: ChartInteractionItem[] = targets;
@@ -703,9 +700,7 @@ describe('chart config artifacts', () => {
                     // @ts-expect-error Legacy wrappers may forward only point and series.
                     const incomplete: ChartClickData<IssueTarget> = payload;
                     void incomplete;
-                    if (!hasModernData(payload)) {
-                        return;
-                    }
+                    if (!hasModernData(payload)) return;
                     const {targets, chart, position} = payload;
                     const cleanPayload: ChartClickData<IssueTarget> = payload;
                     // The common callback contract still includes legacy fields in plot mode.
@@ -732,9 +727,7 @@ describe('chart config artifacts', () => {
             };
             const shared: NonNullable<ChartOptions<IssueTarget>['events']> = {
                 clickMode: 'plot', click: (payload) => {
-                    if (hasModernData(payload)) {
-                        standalone(payload);
-                    }
+                    if (hasModernData(payload)) standalone(payload);
                 },
             };
             const spread: ChartOptions<IssueTarget> = {events: {...shared, pointermove: (data, event) => {

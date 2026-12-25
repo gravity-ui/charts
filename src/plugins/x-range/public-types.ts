@@ -5,29 +5,37 @@ import type {BasicHoverState, BasicInactiveState} from '~core/types/chart/series
 import type {MeaningfulAny} from '~core/types/misc';
 
 export interface XRangeSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
-    /** Interval start on the X axis. Use milliseconds for datetime axes. */
+    /**
+     * The start value of the bar on the x-axis. Can be a numeric or timestamp value.
+     */
     x0: number | string;
-    /** Interval end on the X axis. Use milliseconds for datetime axes. */
+    /**
+     * The end value of the bar on the x-axis. Can be a numeric or timestamp value.
+     */
     x1: number | string;
-    /** Y coordinate, category name, or zero-based category index. */
+    /**
+     * The `y` value. Depending on the context it may represent:
+     * - a category value (for `category` y axis). If string, it is the category itself. If number, it is the index in `yAxis[0].categories`.
+     * - a numeric value (for `linear` y axis)
+     */
     y?: string | number;
-    /** Interval color. Overrides the series color. */
+    /** Individual color for the bar. Overrides the series color. */
     color?: string;
-    /** Value shown inside the interval when data labels are enabled. */
+    /** Data label value. If not specified, the series name is used. */
     label?: string | number;
-    /** Interval opacity. Overrides the series opacity. */
+    /** Individual opacity for the bar. */
     opacity?: number;
 }
 
 export interface XRangeSeries<T = MeaningfulAny> extends BaseSeries {
-    /** Horizontal intervals from `x0` to `x1`. */
+    /** X-range series: horizontal intervals between start and end X values. */
     type: typeof SERIES_TYPE.XRange;
     data: XRangeSeriesData<T>[];
-    /** Series name in the legend and tooltip. */
+    /** The name of the series (used in legend, tooltip etc) */
     name: string;
-    /** Default interval color. */
+    /** The main color of the series (hex, rgba) */
     color?: string;
-    /** Default interval opacity. */
+    /** Individual opacity for the entire series. */
     opacity?: number | null;
     /**
      * Give this series its own row at each Y value. When disabled, intervals stay centered.
@@ -43,23 +51,25 @@ export interface XRangeSeries<T = MeaningfulAny> extends BaseSeries {
      */
     barPadding?: number;
     /**
-     * Interval corner radius in pixels.
+     * The corner radius of the border surrounding each bar.
      * @default 0
      */
     borderRadius?: number;
     /**
-     * Border width in pixels.
+     * The width of the border surrounding each bar.
      * @default 0
      */
     borderWidth?: number;
-    /** Border color. */
+    /**
+     * The color of the border surrounding each bar.
+     */
     borderColor?: string;
     /**
-     * Border dash style.
+     * The dash style of the border surrounding each bar.
      * @default 'Solid'
      */
     borderDashStyle?: DashStyle;
-    /** Overrides chart legend settings for this series. */
+    /** Individual series legend options. Has higher priority than legend options in widget data */
     legend?: BaseSeriesLegend & {
         symbol?: RectLegendSymbolOptions;
     };
@@ -67,13 +77,14 @@ export interface XRangeSeries<T = MeaningfulAny> extends BaseSeries {
 
 export type XRangeSeriesOptions = {
     /**
-     * Maximum interval height in pixels after padding.
+     * Maximum interval height in pixels. The interval spans x0 to x1 on the X axis.
      * @minimum 1
      * @default 50
      */
     barMaxWidth?: number;
     /**
-     * Vertical padding as a fraction of row height. Larger values make intervals thinner.
+     * Vertical padding as a fraction of the space allocated to an interval.
+     * Larger values make thinner intervals centered on the same Y coordinate.
      * @minimum 0
      * @maximum 1
      * @default 0.2
@@ -87,23 +98,25 @@ export type XRangeSeriesOptions = {
      */
     groupPadding?: number;
     /**
-     * Interval corner radius in pixels.
+     * The corner radius of the border surrounding each bar.
      * @default 0
      */
     borderRadius?: number;
     /**
-     * Border width in pixels.
+     * The width of the border surrounding each bar.
      * @default 0
      */
     borderWidth?: number;
-    /** Border color. */
+    /**
+     * The color of the border surrounding each bar.
+     */
     borderColor?: string;
     /**
-     * Border dash style.
+     * The dash style of the border surrounding each bar.
      * @default 'Solid'
      */
     borderDashStyle?: DashStyle;
-    /** Hover and inactive styles. */
+    /** Options for the series states that provide additional styling information to the series. */
     states?: {
         hover?: BasicHoverState;
         inactive?: BasicInactiveState;

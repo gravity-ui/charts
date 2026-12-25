@@ -148,7 +148,7 @@ export const createScales = (args: Args) => {
             domainValues: yDomainValues,
             ...scales,
             xScale: scales.xScale,
-            // Keep measured geometry in the overview without applying configured pixel padding.
+            // The viewport and overview ignore configured X padding when the slider is enabled.
             xAxis: usesSliderScale ? {...xAxis, padding: undefined} : xAxis,
             yAxis: isRangeSlider ? yAxis.map((axis) => ({...axis, padding: undefined})) : yAxis,
             split,
@@ -169,9 +169,7 @@ export const createScales = (args: Args) => {
 export async function createScalesAfterFonts(args: Args) {
     await document.fonts.ready;
     const scales = createScales(args);
-    if (document.fonts.status !== 'loading') {
-        return scales;
-    }
+    if (document.fonts.status !== 'loading') return scales;
 
     // Measuring a custom label may load a font that the axes did not use.
     await document.fonts.ready;

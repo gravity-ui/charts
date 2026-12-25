@@ -35,9 +35,7 @@ export function validateBarPadding(
     padding: number | undefined,
     key: 'barPadding' | 'groupPadding' = 'barPadding',
 ) {
-    if (padding === undefined) {
-        return;
-    }
+    if (padding === undefined) return;
 
     if (typeof padding !== 'number' || !Number.isFinite(padding) || padding < 0 || padding > 1) {
         throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
@@ -49,9 +47,7 @@ export function validateBarPadding(
 
 // Keep the numeric pixel contract of the existing shared barMaxWidth option.
 export function validateBarMaxWidth(width: number | undefined) {
-    if (width === undefined) {
-        return;
-    }
+    if (width === undefined) return;
 
     if (typeof width !== 'number' || !Number.isFinite(width) || width < 1) {
         throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
