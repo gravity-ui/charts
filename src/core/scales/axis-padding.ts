@@ -327,7 +327,7 @@ function fitAxis(args: {
     }
 }
 
-/** Expands free axis boundaries and reports whether the X domain changed when measuring optional X bounds. */
+/** Expands free axis boundaries and reports which axes need label measurement. */
 export function applyAxisPadding(
     args: PrepareAxisPaddingArgs & {
         fixedX?: boolean;
@@ -337,7 +337,9 @@ export function applyAxisPadding(
     },
 ) {
     const {xAxis, yAxis, xScale, yScale, series} = args;
-    if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) return false;
+    if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) {
+        return {xGeometryAdjusted: false};
+    }
     const visibleSeries = getOnlyVisibleSeries(series);
     const xSeries = visibleSeries.length ? visibleSeries : series;
     const ySeries = yAxis.map((_, index) => {
@@ -350,7 +352,9 @@ export function applyAxisPadding(
     const fixedY = ySeries.map((items, index) => args.fixedY?.[index] || isFixed(items, 'y'));
     const fitX = !args.fixedX && canFit(xAxis) && !isFixed(xSeries, 'x');
     const fitY = yAxis.map((axis, index) => !fixedY[index] && canFit(axis));
-    if (!fitX && !fitY.some(Boolean)) return false;
+    if (!fitX && !fitY.some(Boolean)) {
+        return {xGeometryAdjusted: false};
+    }
 
     const points: AxisPaddingPoint[] = [];
     const expandableAxes = {
@@ -425,5 +429,5 @@ export function applyAxisPadding(
         if (scale.domain().some((value, i) => Number(value) !== previousDomain[i]))
             changedAxes.add(axis);
     });
-    return xGeometryAdjusted;
+    return {xGeometryAdjusted, changedYAxes: changedAxes};
 }

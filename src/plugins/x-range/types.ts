@@ -10,6 +10,7 @@ export type PreparedXRangeData = Omit<TooltipDataChunkXRange, 'series'> & {
     y: number;
     width: number;
     height: number;
+    borderWidth: number;
     color: string;
     series: PreparedXRangeSeries;
     svgLabels: LabelData[];

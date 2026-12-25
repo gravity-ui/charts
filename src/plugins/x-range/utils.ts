@@ -9,14 +9,14 @@ export function getXRangeBorderRadius(d: PreparedXRangeData) {
 /** The painted contour of a range: the border is centered on the rect edge and extends outside it. */
 export function getXRangeContour(d: PreparedXRangeData) {
     const radius = getXRangeBorderRadius(d);
-    const halfBorder = d.series.borderWidth / 2;
+    const halfBorder = d.borderWidth / 2;
     const outerRadius = radius ? radius + halfBorder : 0;
 
     return {
         x: d.x - halfBorder,
         y: d.y - halfBorder,
-        width: d.width + d.series.borderWidth,
-        height: d.height + d.series.borderWidth,
+        width: d.width + d.borderWidth,
+        height: d.height + d.borderWidth,
         borderRadius: [outerRadius, outerRadius, outerRadius, outerRadius] as CornerRadii,
     };
 }

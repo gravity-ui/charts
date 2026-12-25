@@ -7,11 +7,13 @@ import type {
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
 import {getFormattedValue} from '~core/utils/format';
+import {validateBoolean, validateString} from '~core/validation/helpers';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import type {ValueFormat} from '../../types';
 import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
+import {measureXRangeBounds} from './axis-padding';
 import {xRangeDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
@@ -87,8 +89,12 @@ export const xRangePlugin = defineSeriesPlugin<{
     type: 'x-range',
     series: {
         optionsDefaults: xRangeDefaults,
-        validate: ({seriesOptions}) => {
+        validate: ({series, seriesOptions}) => {
             const options = seriesOptions?.['x-range'];
+            validateBoolean(series.grouping, 'x-range.grouping');
+            validateString(series.groupId, 'x-range.groupId');
+            validateBarPadding(series.barPadding);
+            validateBarPadding(options?.groupPadding, 'groupPadding');
             validateBarPadding(options?.barPadding ?? undefined);
             validateBarMaxWidth(options?.barMaxWidth ?? undefined);
         },
@@ -108,6 +114,7 @@ export const xRangePlugin = defineSeriesPlugin<{
             }),
         },
     },
+    measureBounds: measureXRangeBounds,
     colorScale: {
         getValue: getXRangeWidth,
     },

@@ -21,6 +21,105 @@ function getRangeSliderData(extraData?: DeepPartial<ChartData>): ChartData {
 }
 
 test.describe('X-Range series', () => {
+    test('grouped tasks keep labels in their rows', async ({mount}) => {
+        const data: ChartData = {
+            legend: {enabled: false},
+            yAxis: [{type: 'category', categories: ['In progress']}],
+            series: {
+                data: ['Web', 'API'].map((name) => ({
+                    type: 'x-range',
+                    name,
+                    grouping: true,
+                    dataLabels: {enabled: true},
+                    data: [{y: 0, x0: 0, x1: 5, label: name}],
+                })),
+            },
+        };
+        const component = await mount(<ChartTestStory data={data} styles={{height: 140}} />);
+        const segments = component.locator('.gcharts-x-range__segment');
+        const labels = component.locator('.gcharts-x-range__label');
+        await expect(segments).toHaveCount(2);
+        await expect(labels).toHaveCount(2);
+        const first = await getLocatorBoundingBox(segments.first());
+        const second = await getLocatorBoundingBox(segments.last());
+        for (const [i, bar] of [first, second].entries()) {
+            const label = await getLocatorBoundingBox(labels.nth(i));
+            expect(label.y).toBeGreaterThanOrEqual(bar.y);
+            expect(label.y + label.height).toBeLessThanOrEqual(bar.y + bar.height);
+        }
+        await expect(component.locator('svg')).toHaveScreenshot();
+    });
+
+    test('fits grouped intervals and Y tick labels at the plot edges', async ({mount}) => {
+        const data: ChartData = {
+            legend: {enabled: false},
+            yAxis: [{ticks: {values: [-0.4, 0, 1]}}],
+            series: {
+                data: ['A', 'B'].map((name) => ({
+                    type: 'x-range',
+                    name,
+                    grouping: true,
+                    data: [0, 1].map((y) => ({x0: 0, x1: 1, y})),
+                })),
+            },
+        };
+        const component = await mount(<ChartTestStory data={data} styles={{height: 200}} />);
+        const bars = component.locator('.gcharts-x-range__segment');
+        await expect(bars).toHaveCount(4);
+        const plotHeight = await component
+            .locator('.gcharts-chart__content')
+            .getAttribute('height');
+        const boxes = await bars.evaluateAll((nodes) =>
+            nodes.map((node) => {
+                const {y, height} = (node as SVGGraphicsElement).getBBox();
+                return {y, height};
+            }),
+        );
+        for (const {y, height} of boxes) {
+            expect(y).toBeGreaterThanOrEqual(0);
+            expect(y + height).toBeLessThanOrEqual(Number(plotHeight));
+        }
+        await expect(component.locator('.gcharts-y-axis__label')).toContainText([/[-−]0[.,]4/]);
+    });
+
+    test('shared rows preserve overlapping intervals and separate tooltip hits', async ({
+        mount,
+        page,
+    }) => {
+        const dev = {type: 'x-range', grouping: true, groupId: 'dev'} as const;
+        const data: ChartData = {
+            legend: {enabled: false},
+            yAxis: [{type: 'category', categories: ['Checkout']}],
+            series: {
+                data: [
+                    {...dev, name: 'Plan', data: [{y: 0, x0: 0, x1: 6}]},
+                    {...dev, name: 'Actual', barPadding: 0.6, data: [{y: 0, x0: 2, x1: 8}]},
+                    {
+                        type: 'x-range',
+                        name: 'Testing',
+                        grouping: true,
+                        data: [{y: 0, x0: 4, x1: 10}],
+                    },
+                ],
+            },
+        };
+        const component = await mount(<ChartTestStory data={data} styles={{height: 140}} />);
+        const bars = component.locator('.gcharts-x-range__segment');
+        await expect(bars).toHaveCount(3);
+        const plan = await getLocatorBoundingBox(bars.nth(0));
+        const actual = await getLocatorBoundingBox(bars.nth(1));
+        const testing = await getLocatorBoundingBox(bars.nth(2));
+        await expect(component.locator('svg')).toHaveScreenshot();
+
+        const rows = page.locator('.gcharts-tooltip__content-row');
+        const x = (testing.x + plan.x + plan.width) / 2;
+        await page.mouse.move(x, actual.y + actual.height / 2);
+        await expect(rows).toHaveCount(2);
+        await page.mouse.move(x, testing.y + testing.height / 2);
+        await expect(rows).toHaveCount(1);
+        await expect(rows).toContainText('Testing');
+    });
+
     test('centers SVG labels like bar-y with inside-center placement', async ({mount}) => {
         const points = [
             {x: 40, y: 'A', label: 'Design'},

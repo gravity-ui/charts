@@ -56,7 +56,12 @@ export async function prepareAxisLayout(args: Args) {
                   zoomState: args.zoomState,
                   seriesOptions: args.preparedSeriesOptions,
               })
-            : {xScale: undefined, yScale: undefined, xGeometryAdjusted: false};
+            : {
+                  xScale: undefined,
+                  yScale: undefined,
+                  xGeometryAdjusted: false,
+                  changedYAxes: undefined,
+              };
         return {boundsWidth, boundsHeight, split, xAxis, yAxis, ...scales};
     };
 
@@ -66,6 +71,7 @@ export async function prepareAxisLayout(args: Args) {
         seriesData: args.preparedSeries,
         yAxis,
         yScale: layout.yScale,
+        changedYAxes: layout.changedYAxes,
     });
     if (!isEqual(yAxis, adjustedYAxis)) {
         yAxis = adjustedYAxis;

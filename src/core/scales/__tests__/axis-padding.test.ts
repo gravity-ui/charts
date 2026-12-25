@@ -578,6 +578,33 @@ describe('axis padding', () => {
         expect(preview.yScale[0]?.domain()).toEqual([0, 100]);
     });
 
+    test('grouped x-range fits its own Y bands on a shared axis and in the overview', async () => {
+        const data = [0, 1].map((y) => ({y, x0: 0, x1: 4}));
+        const ranges = ['A', 'B'].map((name) => ({type: 'x-range' as const, name, data}));
+        const args = await prepare([
+            ...ranges.map((item) => ({...item, grouping: true})),
+            {
+                type: 'scatter',
+                name: 'Marker',
+                data: [
+                    {x: 2, y: 0.01},
+                    {x: 3, y: 2},
+                ],
+            },
+        ]);
+        const size = {boundsWidth: args.width, boundsHeight: args.height};
+        const common = {...args, ...size};
+        expect(createScales(common).yScale[0]?.domain()).toEqual([-0.5, 2]);
+        expect(createScales({...common, isRangeSlider: true}).yScale[0]?.domain()).toEqual([
+            -0.5, 2,
+        ]);
+        args.yAxis[0].min = 0;
+        expect(createScales(common).yScale[0]?.domain()).toEqual([0, 2]);
+        expect(createScales({...(await prepare(ranges)), ...size}).yScale[0]?.domain()).toEqual([
+            0, 1,
+        ]);
+    });
+
     test('fits outside bar-y labels in the slider overview and preserves the selected domain', async () => {
         const measure = jest.spyOn(textUtils, 'createLayoutLabelMeasurer').mockReturnValue({
             measure: () => ({width: 40, height: 10, hangingOffset: 0}),
