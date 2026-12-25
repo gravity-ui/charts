@@ -50,6 +50,38 @@ test.describe('X-Range series', () => {
         await expect(component.locator('svg')).toHaveScreenshot();
     });
 
+    test('fits grouped intervals and Y tick labels at the plot edges', async ({mount}) => {
+        const data: ChartData = {
+            legend: {enabled: false},
+            yAxis: [{ticks: {values: [-0.4, 0, 1]}}],
+            series: {
+                data: ['A', 'B'].map((name) => ({
+                    type: 'x-range',
+                    name,
+                    grouping: true,
+                    data: [0, 1].map((y) => ({x0: 0, x1: 1, y})),
+                })),
+            },
+        };
+        const component = await mount(<ChartTestStory data={data} styles={{height: 200}} />);
+        const bars = component.locator('.gcharts-x-range__segment');
+        await expect(bars).toHaveCount(4);
+        const plotHeight = await component
+            .locator('.gcharts-chart__content')
+            .getAttribute('height');
+        const boxes = await bars.evaluateAll((nodes) =>
+            nodes.map((node) => {
+                const {y, height} = (node as SVGGraphicsElement).getBBox();
+                return {y, height};
+            }),
+        );
+        for (const {y, height} of boxes) {
+            expect(y).toBeGreaterThanOrEqual(0);
+            expect(y + height).toBeLessThanOrEqual(Number(plotHeight));
+        }
+        await expect(component.locator('.gcharts-y-axis__label')).toContainText([/[-−]0[.,]4/]);
+    });
+
     test('shared rows preserve overlapping intervals and separate tooltip hits', async ({
         mount,
         page,

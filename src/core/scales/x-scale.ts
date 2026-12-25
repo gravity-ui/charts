@@ -1,4 +1,5 @@
 import {extent} from 'd3-array';
+import type {AxisDomain, AxisScale} from 'd3-axis';
 import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
@@ -10,8 +11,9 @@ import {hasAxisBaseline} from '../series/axis-domain';
 import {getSeriesAxisRequirements} from '../series/axis-policies';
 import type {ChartAxis, ChartAxisType} from '../types';
 import {getDomainDataXBySeries, getEffectiveXRange} from '../utils';
+import {getBandSize} from '../utils/band-size';
 
-import {getBandOffsets, getDomainPadding, getPaddedDomain} from './axis-padding-options';
+import {getDomainPadding, getPaddedDomain} from './axis-padding-options';
 import {getDatetimeDomain} from './datetime-domain';
 import {
     checkIsPointDomain,
@@ -116,11 +118,20 @@ export function createXScale(args: {
                 const scaleFn = xType === 'logarithmic' ? scaleLog : scaleLinear;
                 const scale = scaleFn().domain([xMin, xMax]).range(range);
 
-                const {offsetMin, offsetMax, hasOffset} = getBandOffsets(
-                    scale,
-                    domainData,
-                    requirements,
-                );
+                let offsetMin = 0;
+                let offsetMax = 0;
+                const hasOffset = requirements.bandPadding > 0;
+                if (hasOffset) {
+                    if (domainData.length > 1) {
+                        const bandWidth = getBandSize({
+                            scale: scale as AxisScale<AxisDomain>,
+                            domain: domainData as AxisDomain[],
+                        });
+
+                        offsetMin += bandWidth * requirements.bandPadding;
+                        offsetMax += bandWidth * requirements.bandPadding;
+                    }
+                }
 
                 const isMinSpecified = typeof get(axis, 'min') === 'number' && !zoomStateX;
                 const isMaxSpecified = typeof get(axis, 'max') === 'number' && !zoomStateX;
@@ -196,11 +207,20 @@ export function createXScale(args: {
 
                 const scale = scaleUtc().domain(domain).range(range);
 
-                const {offsetMin, offsetMax, hasOffset} = getBandOffsets(
-                    scale,
-                    domainData,
-                    requirements,
-                );
+                let offsetMin = 0;
+                let offsetMax = 0;
+                const hasOffset = requirements.bandPadding > 0;
+                if (hasOffset) {
+                    if (domainData.length > 1) {
+                        const bandWidth = getBandSize({
+                            scale: scale as AxisScale<AxisDomain>,
+                            domain: domainData as AxisDomain[],
+                        });
+
+                        offsetMin += bandWidth * requirements.bandPadding;
+                        offsetMax += bandWidth * requirements.bandPadding;
+                    }
+                }
 
                 const isMinSpecified = typeof get(axis, 'min') === 'number' && !zoomStateX;
                 const isMaxSpecified = typeof get(axis, 'max') === 'number' && !zoomStateX;

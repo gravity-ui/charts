@@ -104,7 +104,9 @@ function fitAxis(args: {
     syncTicks?: boolean;
 }) {
     const {axis, direction, scale, series, points} = args;
-    if ((!hasPadding(axis) && !points.length && !args.syncTicks) || !('invert' in scale)) return;
+    if ((!hasPadding(axis) && !points.length && !args.syncTicks) || !('invert' in scale)) {
+        return;
+    }
     const minOption = axis.min === undefined ? getVisualPadding(axis.padding?.min) : undefined;
     const maxOption = axis.max === undefined ? getVisualPadding(axis.padding?.max) : undefined;
     const range = scale.range();
@@ -117,8 +119,9 @@ function fitAxis(args: {
         span <= 1 ||
         !domain.every(Number.isFinite) ||
         domain[0] >= domain[1]
-    )
+    ) {
         return;
+    }
 
     const reversed = range[0] > range[1];
     const beforeOption = reversed ? maxOption : minOption;
@@ -136,7 +139,9 @@ function fitAxis(args: {
     const beforeEnabled =
         beforeConfigured || (beforeFree && points.some((p) => p[beforeExtent] > 0));
     const afterEnabled = afterConfigured || (afterFree && points.some((p) => p[afterExtent] > 0));
-    if (!beforeEnabled && !afterEnabled && !args.syncTicks) return;
+    if (!beforeEnabled && !afterEnabled && !args.syncTicks) {
+        return;
+    }
     // Keep at least one pixel for data even when requested extents exceed the axis length.
     const limit = span - 1;
     const originalInverse =
@@ -219,11 +224,17 @@ function fitAxis(args: {
             const delta = nextBefore - before + nextAfter - after;
             before = nextBefore;
             after = nextAfter;
-            if (delta < 1e-7) break;
+            if (delta < 1e-7) {
+                break;
+            }
         }
         const needsExpansion = before + after >= 1e-6;
-        if (!needsExpansion && pass === 0 && !args.syncTicks) break;
-        if (!needsExpansion && pass > 0 && args.primaryTicksCount !== undefined) break;
+        if (!needsExpansion && pass === 0 && !args.syncTicks) {
+            break;
+        }
+        if (!needsExpansion && pass > 0 && args.primaryTicksCount !== undefined) {
+            break;
+        }
 
         // Time scales truncate inverted values to milliseconds. Invert with full
         // precision first, then round outward so sub-millisecond gaps still fit.
@@ -234,7 +245,9 @@ function fitAxis(args: {
         const maxEnabled = reversed ? beforeEnabled : afterEnabled;
         const candidate = scale.copy();
         const isValidDomain = (values: number[]) => {
-            if (!values.every(Number.isFinite) || values[0] >= values[1]) return false;
+            if (!values.every(Number.isFinite) || values[0] >= values[1]) {
+                return false;
+            }
             candidate.domain(values);
             // Finite input alone does not guarantee valid Dates or a nonzero log domain.
             return (
@@ -255,8 +268,12 @@ function fitAxis(args: {
                 expanded[0] = Math.floor(expanded[0]);
                 expanded[1] = Math.ceil(expanded[1]);
             }
-            if (!minEnabled) expanded[0] = currentDomain[0];
-            if (!maxEnabled) expanded[1] = currentDomain[1];
+            if (!minEnabled) {
+                expanded[0] = currentDomain[0];
+            }
+            if (!maxEnabled) {
+                expanded[1] = currentDomain[1];
+            }
             if (isValidDomain(expanded)) {
                 nextDomain = expanded;
                 break;
@@ -274,9 +291,13 @@ function fitAxis(args: {
                 yMin: nextDomain[0],
                 yMax: nextDomain[1],
             });
-            if (!isValidDomain(synced)) break;
+            if (!isValidDomain(synced)) {
+                break;
+            }
             scale.domain(synced);
-            if (limited || exhausted) break;
+            if (limited || exhausted) {
+                break;
+            }
             continue;
         }
         const expandedDomain = nextDomain.slice();
@@ -310,8 +331,12 @@ function fitAxis(args: {
                 .nice(getTicksCountByPixelInterval({axis, axisWidth: span}) ?? 10)
                 .domain()
                 .map(Number);
-            if (roundMin) nextDomain[0] = Math.min(nextDomain[0], nice[0]);
-            if (roundMax) nextDomain[1] = Math.max(nextDomain[1], nice[1]);
+            if (roundMin) {
+                nextDomain[0] = Math.min(nextDomain[0], nice[0]);
+            }
+            if (roundMax) {
+                nextDomain[1] = Math.max(nextDomain[1], nice[1]);
+            }
         }
         if (!isValidDomain(nextDomain)) {
             scale.domain(expandedDomain);
@@ -322,12 +347,13 @@ function fitAxis(args: {
             limited ||
             exhausted ||
             nextDomain.every((value, index) => value === currentDomain[index])
-        )
+        ) {
             break;
+        }
     }
 }
 
-/** Expands free axis boundaries and reports whether the X domain changed when measuring optional X bounds. */
+/** Expands free axis boundaries and reports which axes need label measurement. */
 export function applyAxisPadding(
     args: PrepareAxisPaddingArgs & {
         fixedX?: boolean;
@@ -337,7 +363,10 @@ export function applyAxisPadding(
     },
 ) {
     const {xAxis, yAxis, xScale, yScale, series} = args;
-    if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) return false;
+    const changedYAxes = new Set<PreparedYAxis>();
+    if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) {
+        return {xGeometryAdjusted: false, changedYAxes};
+    }
     const visibleSeries = getOnlyVisibleSeries(series);
     const xSeries = visibleSeries.length ? visibleSeries : series;
     const ySeries = yAxis.map((_, index) => {
@@ -350,7 +379,9 @@ export function applyAxisPadding(
     const fixedY = ySeries.map((items, index) => args.fixedY?.[index] || isFixed(items, 'y'));
     const fitX = !args.fixedX && canFit(xAxis) && !isFixed(xSeries, 'x');
     const fitY = yAxis.map((axis, index) => !fixedY[index] && canFit(axis));
-    if (!fitX && !fitY.some(Boolean)) return false;
+    if (!fitX && !fitY.some(Boolean)) {
+        return {xGeometryAdjusted: false, changedYAxes};
+    }
 
     const points: AxisPaddingPoint[] = [];
     const expandableAxes = {
@@ -367,7 +398,9 @@ export function applyAxisPadding(
             expandableAxes,
         });
         if (contribution) {
-            for (const point of contribution) points.push(point);
+            for (const point of contribution) {
+                points.push(point);
+            }
         }
     }
     // All measurements use the same original scales; axes can then expand independently.
@@ -385,12 +418,15 @@ export function applyAxisPadding(
     }
     const primaryAxes = new Map<PreparedYAxis, PreparedYAxis>();
     for (const [primary, secondary] of clusterYAxes(yAxis)) {
-        if (secondary) primaryAxes.set(secondary, primary);
+        if (secondary) {
+            primaryAxes.set(secondary, primary);
+        }
     }
-    const changedAxes = new Set<PreparedYAxis>();
     yAxis.forEach((axis, index) => {
         const scale = yScale[index];
-        if (!scale || fixedY[index]) return;
+        if (!scale || fixedY[index]) {
+            return;
+        }
         const primary = primaryAxes.get(axis);
         const primaryIndex = primary ? yAxis.indexOf(primary) : -1;
         const primaryScale = yScale[primaryIndex];
@@ -400,8 +436,10 @@ export function applyAxisPadding(
             axis.min === undefined &&
             axis.max === undefined &&
             shouldSyncAxisWithPrimary(axis, primary);
-        const syncTicks = Boolean(syncWithPrimary && changedAxes.has(primary));
-        if (!fitY[index] && !syncTicks) return;
+        const syncTicks = Boolean(syncWithPrimary && changedYAxes.has(primary));
+        if (!fitY[index] && !syncTicks) {
+            return;
+        }
         const primaryTicksCount = syncWithPrimary
             ? getAutomaticTickValues({
                   domainValues: args.domainValues?.[primaryIndex],
@@ -422,8 +460,9 @@ export function applyAxisPadding(
             primaryTicksCount,
             syncTicks,
         });
-        if (scale.domain().some((value, i) => Number(value) !== previousDomain[i]))
-            changedAxes.add(axis);
+        if (scale.domain().some((value, i) => Number(value) !== previousDomain[i])) {
+            changedYAxes.add(axis);
+        }
     });
-    return xGeometryAdjusted;
+    return {xGeometryAdjusted, changedYAxes};
 }

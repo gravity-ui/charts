@@ -1,4 +1,3 @@
-import type {AxisDomain, AxisScale} from 'd3-axis';
 import type {ScaleBand, ScaleLinear, ScaleTime} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
@@ -11,13 +10,13 @@ import {
     getTextWithElipsis,
     isPointDataLabelEnabled,
 } from '~core/utils';
-import {getBandSize} from '~core/utils/band-size';
 import type {FontResolver} from '~core/utils/font';
 import {getFormattedValue} from '~core/utils/format';
 
 import type {LabelData} from '../../types';
 
-import {getXRangeYValues, layoutXRangeIntervals} from './layout';
+import {getXRangeBandSize} from './axis-padding';
+import {layoutXRangeIntervals} from './layout';
 import type {XRangeInterval} from './layout';
 import type {PreparedXRangeSeries} from './prepared-series';
 import type {PreparedXRangeData, XRangePluginOptions} from './types';
@@ -52,14 +51,7 @@ export async function prepareXRangeData(
     }
 
     const categories = yAxis[0].categories ?? [];
-    const domain = yAxis[0].type === 'category' ? yScale.domain() : getXRangeYValues(series);
-    const bandSize = getBandSize({
-        domain,
-        scale: yScale as AxisScale<AxisDomain>,
-        fitSingleBand: series.some((item) => item.grouping)
-            ? {min: yAxis[0].min === undefined, max: yAxis[0].max === undefined}
-            : undefined,
-    });
+    const bandSize = getXRangeBandSize(series, yScale, yAxis[0]);
     const intervals: XRangeInterval[] = [];
 
     series.forEach((s) => {

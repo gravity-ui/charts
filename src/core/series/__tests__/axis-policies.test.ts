@@ -81,26 +81,6 @@ test('accepts a standalone axis contract with custom data and no built-in series
     expect(mergeAxisRequirements(groups, 'x').fixedDomain).toMatchObject({min: 0, max: 100});
 });
 
-test('grouped x-range reserves its own Y band on a shared axis', async () => {
-    const data = [0, 1].map((y) => ({y, x0: 0, x1: 4}));
-    const ranges = ['A', 'B'].map((name) => ({type: 'x-range' as const, name, data}));
-    const series = await prepare([
-        ...ranges.map((item) => ({...item, grouping: true})),
-        {
-            type: 'scatter',
-            name: 'Marker',
-            data: [
-                {x: 2, y: 0.01},
-                {x: 3, y: 2},
-            ],
-        },
-    ]);
-    const args = {axis, series, boundsHeight: 200};
-    expect(createYScale(args)?.domain()).toEqual([-0.5, 2]);
-    expect(createYScale({...args, axis: {...axis, min: 0}})?.domain()).toEqual([0, 2]);
-    expect(createYScale({...args, series: await prepare(ranges)})?.domain()).toEqual([0, 1]);
-});
-
 test('combines band reservations by maximum and rejects incompatible fixed domains', () => {
     const groups = [
         {series: [], axis: {bandPadding: 0.25, getFixedDomain: () => ({min: 0, max: 100})}},
@@ -219,9 +199,7 @@ test('axis opt-in and tick hooks work with an isolated registry', () => {
             colorScale: scaleOrdinal<string, string>().range(['black']),
             legend: {enabled: true} as PreparedLegendOptions,
         });
-        if (prepared instanceof Promise) {
-            throw new Error('Fixture preparation must be synchronous');
-        }
+        if (prepared instanceof Promise) throw new Error('Fixture preparation must be synchronous');
         const args = {
             axis,
             scale: scaleLinear().domain([0, 10]).range([0, 400]),

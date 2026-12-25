@@ -12,6 +12,7 @@ export async function recalculateYAxisLabelsWidth(props: {
     seriesData: PreparedSeries[];
     yAxis: PreparedYAxis[];
     yScale?: (ChartScale | undefined)[];
+    changedYAxes?: ReadonlySet<PreparedYAxis>;
 }) {
     const {seriesData, yAxis, yScale} = props;
     const axisIndexesToRecalculateMap: Map<number, number> = new Map();
@@ -24,7 +25,7 @@ export async function recalculateYAxisLabelsWidth(props: {
             continue;
         }
 
-        if (axis.startOnTick || axis.endOnTick) {
+        if (axis.startOnTick || axis.endOnTick || props.changedYAxes?.has(axis)) {
             const axisSeriesData = seriesData.filter((s) => get(s, 'yAxis', 0) === i && s.visible);
 
             if (axisSeriesData.length === 0) {
@@ -38,8 +39,9 @@ export async function recalculateYAxisLabelsWidth(props: {
                 scale,
             });
 
-            if (res.width > axis.labels.width) {
-                axisIndexesToRecalculateMap.set(i, res.width);
+            const width = Math.min(res.width, axis.labels.maxWidth);
+            if (width > axis.labels.width) {
+                axisIndexesToRecalculateMap.set(i, width);
             }
         }
     }

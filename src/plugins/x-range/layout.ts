@@ -1,14 +1,10 @@
 import {MIN_BAR_GAP} from '~core/shapes/bar-constants';
-import {getBarBandContentSize, getBarSlotLayout, getBarWidth} from '~core/shapes/bar-width';
+import {getBarBandContentSize, getBarLayout, getBarWidth} from '~core/shapes/bar-width';
 
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
-import type {XRangeSeries, XRangeSeriesData, XRangeSeriesOptions} from './public-types';
+import type {XRangeSeriesData, XRangeSeriesOptions} from './public-types';
 import type {PreparedXRangeData} from './types';
-
-export function getXRangeYValues(series: readonly Pick<XRangeSeries, 'data'>[]) {
-    return series.flatMap((s) => s.data.map((point) => Number(point.y)));
-}
 
 export interface XRangeInterval {
     series: PreparedXRangeSeries;
@@ -46,7 +42,8 @@ export function layoutXRangeIntervals(
     const groupSize = getBarBandContentSize(bandSize, options?.groupPadding);
     const slotSize = groupSize / maxRows;
     const maxWidth = options?.barMaxWidth ?? xRangeDefaults.barMaxWidth;
-    const slot = getBarSlotLayout(
+    const slot = getBarLayout(
+        [],
         slotSize,
         options?.barPadding ?? xRangeDefaults.barPadding,
         maxWidth,

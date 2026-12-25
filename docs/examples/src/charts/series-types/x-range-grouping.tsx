@@ -6,39 +6,41 @@ import type {ChartData} from '@gravity-ui/charts';
 import type {ExampleMeta} from '../gallery';
 
 const data: ChartData = {
-    xAxis: {min: 0, max: 14, title: {text: 'Day'}},
-    yAxis: [{type: 'category', categories: ['Search', 'Checkout']}],
+    xAxis: {min: 0, max: 14, title: {text: 'Sprint day'}},
+    yAxis: [{type: 'category', categories: ['Sandy', 'Squidward', 'Patrick', 'SpongeBob']}],
     series: {
-        options: {'x-range': {groupPadding: 0.2, barPadding: 0.15}},
+        options: {'x-range': {groupPadding: 0.25, barPadding: 0.15}},
         data: [
             {
                 type: 'x-range',
-                name: 'Planned development',
+                name: 'Tasks',
                 grouping: true,
-                groupId: 'dev',
+                dataLabels: {enabled: true},
                 data: [
-                    {y: 'Checkout', x0: 1, x1: 8},
-                    {y: 'Search', x0: 3, x1: 11},
+                    {y: 'SpongeBob', x0: 0, x1: 5, label: 'Flip patties'},
+                    {y: 'SpongeBob', x0: 7, x1: 12, label: 'Catch jellyfish'},
+                    {y: 'Patrick', x0: 1, x1: 7, label: 'Plan a nap'},
+                    {y: 'Patrick', x0: 8, x1: 14, label: 'Take the nap'},
+                    {y: 'Squidward', x0: 0, x1: 6, label: 'Paint self-portrait'},
+                    {y: 'Squidward', x0: 7, x1: 11, label: 'Play clarinet'},
+                    {y: 'Sandy', x0: 2, x1: 7, label: 'Build rocket'},
+                    {y: 'Sandy', x0: 9, x1: 14, label: 'Fly to Texas'},
                 ],
             },
             {
                 type: 'x-range',
-                name: 'Actual development',
+                name: 'Fixes',
                 grouping: true,
-                groupId: 'dev',
-                barPadding: 0.6,
+                dataLabels: {enabled: true},
                 data: [
-                    {y: 'Checkout', x0: 2, x1: 9},
-                    {y: 'Search', x0: 3, x1: 10},
-                ],
-            },
-            {
-                type: 'x-range',
-                name: 'Testing',
-                grouping: true,
-                data: [
-                    {y: 'Checkout', x0: 7, x1: 11},
-                    {y: 'Search', x0: 9, x1: 13},
+                    {y: 'SpongeBob', x0: 2, x1: 6, label: 'Fix spatula'},
+                    {y: 'SpongeBob', x0: 9, x1: 14, label: 'Mend net'},
+                    {y: 'Patrick', x0: 0, x1: 4, label: 'Tilt rock'},
+                    {y: 'Patrick', x0: 6, x1: 11, label: 'Mute alarm'},
+                    {y: 'Squidward', x0: 1, x1: 5, label: 'Fix easel'},
+                    {y: 'Squidward', x0: 8, x1: 13, label: 'Replace reed'},
+                    {y: 'Sandy', x0: 0, x1: 5, label: 'Seal dome'},
+                    {y: 'Sandy', x0: 6, x1: 11, label: 'Patch suit'},
                 ],
             },
         ],
@@ -56,6 +58,6 @@ export default function XRangeGroupingExample() {
 export const meta = {
     seriesType: 'X-Range',
     title: 'Grouped intervals',
-    description: 'Compare planned and actual development on one row and show testing on another.',
+    description: 'Track tasks and fixes on separate rows for each team member.',
     docsUrl: 'pages/guides/series-types/x-range.html#grouping',
 } satisfies ExampleMeta;

@@ -64,8 +64,6 @@ export interface SeriesAxis<TSeries> {
     getData?: (args: GetAxisDataArgs<TSeries>) => AxisData | undefined;
     /** Reserve this fraction of a coordinate band at each continuous-domain edge. Defaults to 0. */
     bandPadding?: number;
-    /** Coordinates for this plugin's band padding. Return [] to skip padding. */
-    getBandValues?: (args: SeriesAxisContext<TSeries>) => number[];
     /** Center single-coordinate continuous X or datetime Y domains when every series requests it. */
     singleValueDomain?: 'center';
     /** Hide grid lines, including an explicitly enabled grid. Omit to use chart settings. */

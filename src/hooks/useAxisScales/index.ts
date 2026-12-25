@@ -135,7 +135,7 @@ export const createScales = (args: Args) => {
             : undefined,
         yScale,
     };
-    let xGeometryAdjusted = false;
+    let adjustments: ReturnType<typeof applyAxisPadding> | undefined;
     if (xAxis && scales.xScale) {
         const usesSliderScale = isRangeSlider || xAxis.rangeSlider?.enabled;
         const initializesPresetRange =
@@ -143,29 +143,35 @@ export const createScales = (args: Args) => {
             rangeSliderState === undefined &&
             xAxis.rangeSlider?.enabled &&
             xAxis.rangeSlider.defaultRange?.size !== undefined;
-        xGeometryAdjusted = applyAxisPadding({
+        adjustments = applyAxisPadding({
             resolveFont: args.resolveFont,
             domainValues: yDomainValues,
             ...scales,
             xScale: scales.xScale,
-            // The viewport and overview ignore configured X padding when the slider is enabled.
+            // Keep measured geometry in the overview without applying configured pixel padding.
             xAxis: usesSliderScale ? {...xAxis, padding: undefined} : xAxis,
-            yAxis,
+            yAxis: isRangeSlider ? yAxis.map((axis) => ({...axis, padding: undefined})) : yAxis,
             split,
             series,
             seriesToMeasure,
             seriesOptions,
             fixedX: Boolean(zoomState?.x || rangeSliderState || initializesPresetRange),
-            fixedY: yAxis.map((_, i) => Boolean(isRangeSlider || zoomState?.y?.[i])),
+            fixedY: yAxis.map((_, i) => Boolean(zoomState?.y?.[i])),
         });
     }
-    return {...scales, xGeometryAdjusted};
+    return {
+        ...scales,
+        xGeometryAdjusted: adjustments?.xGeometryAdjusted ?? false,
+        changedYAxes: adjustments?.changedYAxes,
+    };
 };
 
 export async function createScalesAfterFonts(args: Args) {
     await document.fonts.ready;
     const scales = createScales(args);
-    if (document.fonts.status !== 'loading') return scales;
+    if (document.fonts.status !== 'loading') {
+        return scales;
+    }
 
     // Measuring a custom label may load a font that the axes did not use.
     await document.fonts.ready;

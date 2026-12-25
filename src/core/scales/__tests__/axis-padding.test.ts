@@ -319,7 +319,9 @@ describe('axis padding', () => {
             expect(padded?.domain()).toEqual(expected);
             expect(padded?.range()).toEqual(original?.range());
             expect(padded?.range()).toEqual([0, 600]);
-            if (!padded || !('bandwidth' in padded)) throw new Error('Expected category scale');
+            if (!padded || !('bandwidth' in padded)) {
+                throw new Error('Expected category scale');
+            }
             expect(expected.map((category) => padded(category))).toEqual([0, 200, 400]);
         },
     );
@@ -506,7 +508,9 @@ describe('axis padding', () => {
             });
             const scales = createScales({...args, boundsWidth: 600, boundsHeight: 300});
             const scale = scales.yScale[1];
-            if (!scale || !('invert' in scale)) throw new Error('Expected a continuous scale');
+            if (!scale || !('invert' in scale)) {
+                throw new Error('Expected a continuous scale');
+            }
             expect(
                 scale
                     .domain()
@@ -544,7 +548,9 @@ describe('axis padding', () => {
             const scales = createScales({...args, boundsWidth: 600, boundsHeight: height});
             const positions = args.yAxis.map((axis, index) => {
                 const scale = scales.yScale[index];
-                if (!scale) throw new Error('Expected a Y scale');
+                if (!scale) {
+                    throw new Error('Expected a Y scale');
+                }
                 return getAutomaticTickValues({
                     axis,
                     scale,
@@ -555,8 +561,9 @@ describe('axis padding', () => {
             expect(positions[1]).toEqual(positions[0]);
             if (padding) {
                 const secondary = scales.yScale[1];
-                if (!secondary || !('invert' in secondary))
+                if (!secondary || !('invert' in secondary)) {
                     throw new Error('Expected a continuous scale');
+                }
                 expect(secondary(0)).toBeLessThanOrEqual(height - 13);
                 expect(secondary(1000)).toBeGreaterThanOrEqual(13);
             }
@@ -576,6 +583,33 @@ describe('axis padding', () => {
         const preview = createScales({...common, isRangeSlider: true});
         expect(preview.xScale?.domain()).toEqual([0, 2]);
         expect(preview.yScale[0]?.domain()).toEqual([0, 100]);
+    });
+
+    test('grouped x-range fits its own Y bands on a shared axis and in the overview', async () => {
+        const data = [0, 1].map((y) => ({y, x0: 0, x1: 4}));
+        const ranges = ['A', 'B'].map((name) => ({type: 'x-range' as const, name, data}));
+        const args = await prepare([
+            ...ranges.map((item) => ({...item, grouping: true})),
+            {
+                type: 'scatter',
+                name: 'Marker',
+                data: [
+                    {x: 2, y: 0.01},
+                    {x: 3, y: 2},
+                ],
+            },
+        ]);
+        const size = {boundsWidth: args.width, boundsHeight: args.height};
+        const common = {...args, ...size};
+        expect(createScales(common).yScale[0]?.domain()).toEqual([-0.5, 2]);
+        expect(createScales({...common, isRangeSlider: true}).yScale[0]?.domain()).toEqual([
+            -0.5, 2,
+        ]);
+        args.yAxis[0].min = 0;
+        expect(createScales(common).yScale[0]?.domain()).toEqual([0, 2]);
+        expect(createScales({...(await prepare(ranges)), ...size}).yScale[0]?.domain()).toEqual([
+            0, 1,
+        ]);
     });
 
     test('fits outside bar-y labels in the slider overview and preserves the selected domain', async () => {
@@ -603,7 +637,9 @@ describe('axis padding', () => {
                 yAxis: [{...args.yAxis[0], type: 'category' as const, categories: ['A']}],
             };
             const {xScale} = createScales({...common, isRangeSlider: true});
-            if (!xScale || !('invert' in xScale)) throw new Error('Expected a continuous scale');
+            if (!xScale || !('invert' in xScale)) {
+                throw new Error('Expected a continuous scale');
+            }
             expect(xScale(100)).toBeCloseTo(560);
 
             const selected = createScales({...common, rangeSliderState: {min: 0, max: 100}});

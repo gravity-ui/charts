@@ -13,11 +13,11 @@ import {filterPoints} from '~core/zoom/filter-data';
 import type {ValueFormat} from '../../types';
 import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
+import {measureXRangeBounds} from './axis-padding';
 import {xRangeDefaults} from './defaults';
 import {getTooltipData} from './get-tooltip-data';
 import {getTargetElements, prepareNearestData} from './interaction';
 import type {XRangeInteractionItem} from './interaction-types';
-import {getXRangeYValues} from './layout';
 import {prepareXRangeData} from './prepare-data';
 import {prepareXRangeSeries} from './prepare-x-range-series';
 import type {PreparedXRangeSeries} from './prepared-series';
@@ -113,12 +113,8 @@ export const xRangePlugin = defineSeriesPlugin<{
                 ),
             }),
         },
-        y: {
-            bandPadding: 0.5,
-            getBandValues: ({series}) =>
-                series.some((item) => item.grouping) ? getXRangeYValues(series) : [],
-        },
     },
+    measureBounds: measureXRangeBounds,
     colorScale: {
         getValue: getXRangeWidth,
     },

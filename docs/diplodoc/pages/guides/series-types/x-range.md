@@ -20,11 +20,13 @@ Set `type: 'x-range'`. Each point contains `x0` (start), `x1` (end), and a `y` r
 
 By default, intervals with the same Y value share a row. Set `grouping: true` on each series to give it a separate row within the category.
 
-In this example, planned and actual development share a `groupId` so their intervals can overlap on one row. Testing occupies a separate row.
+Each team member has two rows in this sprint schedule. The first shows tasks and the second shows fixes. Each interval represents one ticket.
 
 <div data-chart-example="series-types/x-range-grouping"></div>
 
-Rows follow series order. Series with `grouping: false` ignore `groupId` and stay centered without reserving a row.
+Rows follow series order. To place multiple grouped series on the same row, give them the same `groupId`. Intervals on that row can overlap.
+
+Series with `grouping: false` ignore `groupId` and stay centered without reserving a row.
 
 ### Row spacing and height
 

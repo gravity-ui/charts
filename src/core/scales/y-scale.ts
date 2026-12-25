@@ -1,4 +1,5 @@
 import {extent, tickStep, ticks} from 'd3-array';
+import type {AxisDomain, AxisScale} from 'd3-axis';
 import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
@@ -9,9 +10,10 @@ import type {AxisDomainValue} from '../series/axis-contract';
 import {hasAxisBaseline} from '../series/axis-domain';
 import {getSeriesAxisRequirements} from '../series/axis-policies';
 import {getDomainDataYBySeries, shouldSyncAxisWithPrimary} from '../utils';
+import {getBandSize} from '../utils/band-size';
 import {sumDecimals} from '../utils/math';
 
-import {getBandOffsets, getDomainPadding, getPaddedDomain} from './axis-padding-options';
+import {getDomainPadding, getPaddedDomain} from './axis-padding-options';
 import type {ChartScaleLinear} from './types';
 import {
     checkIsPointDomain,
@@ -339,7 +341,19 @@ export function createYScale(args: {
                 let scale = scaleFn().domain([yMin, yMax]).range(range);
 
                 const domainPadding = getDomainPadding(axis, Boolean(zoomStateY));
-                const {offsetMin, offsetMax} = getBandOffsets(scale, domain, requirements);
+                let offsetMin = 0;
+                let offsetMax = 0;
+                if (requirements.bandPadding > 0) {
+                    if (domain.length > 1) {
+                        const bandWidth = getBandSize({
+                            scale: scale as AxisScale<AxisDomain>,
+                            domain: domain as AxisDomain[],
+                        });
+
+                        offsetMin += bandWidth * requirements.bandPadding;
+                        offsetMax += bandWidth * requirements.bandPadding;
+                    }
+                }
 
                 const isMinSpecified = typeof get(axis, 'min') === 'number' && !zoomStateY;
                 const isMaxSpecified = typeof get(axis, 'max') === 'number' && !zoomStateY;
@@ -495,7 +509,19 @@ export function createYScale(args: {
                     const scale = scaleUtc().domain([yMin, yMax]).range(range);
 
                     const domainPadding = getDomainPadding(axis, Boolean(zoomStateY));
-                    const {offsetMin, offsetMax} = getBandOffsets(scale, domain, requirements);
+                    let offsetMin = 0;
+                    let offsetMax = 0;
+                    if (requirements.bandPadding > 0) {
+                        if (Object.keys(domain).length > 1) {
+                            const bandWidth = getBandSize({
+                                scale: scale as AxisScale<AxisDomain>,
+                                domain: domain as AxisDomain[],
+                            });
+
+                            offsetMin += bandWidth * requirements.bandPadding;
+                            offsetMax += bandWidth * requirements.bandPadding;
+                        }
+                    }
 
                     const isMinSpecified = typeof get(axis, 'min') === 'number' && !zoomStateY;
                     const isMaxSpecified = typeof get(axis, 'max') === 'number' && !zoomStateY;
