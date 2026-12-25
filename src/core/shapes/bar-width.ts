@@ -15,9 +15,14 @@ export function getBarBandContentSize(bandSize: number, padding = DEFAULT_BAR_BA
     return Math.max(0, bandSize - Math.max(bandSize * padding, MIN_BAR_GROUP_GAP));
 }
 
-export function getBarWidth(slotSize: number, padding: number, maxWidth: number) {
+export function getBarSlotLayout(slotSize: number, padding: number, maxWidth: number) {
     const gap = Math.max(slotSize * padding, MIN_BAR_GAP);
-    return Math.max(MIN_BAR_WIDTH, Math.min(slotSize - gap, maxWidth));
+    const width = Math.max(MIN_BAR_WIDTH, Math.min(slotSize - gap, maxWidth));
+    return {width, gap};
+}
+
+export function getBarWidth(slotSize: number, padding: number, maxWidth: number) {
+    return getBarSlotLayout(slotSize, padding, maxWidth).width;
 }
 
 export function getBarWidthBySeries<T extends BarWidthSeries>(
@@ -44,8 +49,7 @@ export function getBarLayout(
     padding: number,
     maxWidth: number,
 ) {
-    const sharedWidth = getBarWidth(slotSize, padding, maxWidth);
-    const sharedGap = Math.max(slotSize * padding, MIN_BAR_GAP);
+    const {width: sharedWidth, gap: sharedGap} = getBarSlotLayout(slotSize, padding, maxWidth);
     let width = sharedWidth;
     for (const s of series) {
         if (s.grouping !== false && s.stackBarMaxWidth > maxWidth) {

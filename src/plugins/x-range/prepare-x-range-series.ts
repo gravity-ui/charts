@@ -35,6 +35,12 @@ export function prepareXRangeSeries(
                 itemText: series.legend?.itemText ?? name,
             },
             data: series.data,
+            grouping: series.grouping ?? false,
+            groupId: series.groupId,
+            barPadding:
+                series.barPadding ??
+                seriesOptions?.['x-range']?.barPadding ??
+                xRangeDefaults.barPadding,
             opacity: series.opacity ?? null,
             borderRadius:
                 series.borderRadius ??

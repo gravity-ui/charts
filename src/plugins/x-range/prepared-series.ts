@@ -8,6 +8,9 @@ import type {XRangeSeries, XRangeSeriesData} from './public-types';
 export type PreparedXRangeSeries = {
     type: XRangeSeries['type'];
     data: XRangeSeriesData[];
+    grouping: boolean;
+    groupId?: string;
+    barPadding: number;
     borderRadius: number;
     borderWidth: number;
     borderColor: string;

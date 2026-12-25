@@ -1,4 +1,10 @@
+import {extent} from 'd3-array';
+import type {AxisDomain, AxisScale} from 'd3-axis';
+
+import type {AxisDomainValue} from '../series/axis-contract';
+import type {AxisRequirements} from '../series/axis-policies';
 import type {ChartAxis} from '../types';
+import {getBandSize} from '../utils/band-size';
 import {parseNonNegativeSize} from '../utils/math';
 
 import type {ChartScaleLinear, ChartScaleTime} from './types';
@@ -6,6 +12,39 @@ import type {ChartScaleLinear, ChartScaleTime} from './types';
 interface DomainPadding {
     minFraction: number;
     maxFraction: number;
+}
+
+export function getBandOffsets(
+    scale: ChartScaleLinear | ChartScaleTime,
+    domain: AxisDomainValue[],
+    requirements: AxisRequirements,
+) {
+    const bandScale = scale as AxisScale<AxisDomain>;
+    const shared =
+        requirements.bandPadding > 0 && domain.length > 1
+            ? getBandSize({scale: bandScale, domain: domain as AxisDomain[]}) *
+              requirements.bandPadding
+            : 0;
+    let offsetMin = shared;
+    let offsetMax = shared;
+    for (const {padding, getValues} of requirements.seriesBands) {
+        const values = getValues();
+        const [min, max] = extent(values);
+        if (min === undefined || max === undefined) {
+            continue;
+        }
+
+        // Other series may already provide some or all of the space at either edge.
+        const offset = getBandSize({scale: bandScale, domain: values}) * padding;
+        const [start, end] = scale.range();
+        offsetMin = Math.max(offsetMin, offset - Math.abs(scale(min) - start));
+        offsetMax = Math.max(offsetMax, offset - Math.abs(scale(max) - end));
+    }
+    return {
+        offsetMin,
+        offsetMax,
+        hasOffset: requirements.bandPadding > 0 || offsetMin > 0 || offsetMax > 0,
+    };
 }
 
 /** Resolve percentages before band/label offsets and tick rounding. */
@@ -34,7 +73,9 @@ function getLogarithmicPaddedValue(
     const range = scale.range();
     const span = Math.abs(range[1] - range[0]);
     const index = side === 'min' ? 0 : 1;
-    if (!span || !offset || Number.isNaN(offset) || domain[0] === domain[1]) return domain[index];
+    if (!span || !offset || Number.isNaN(offset) || domain[0] === domain[1]) {
+        return domain[index];
+    }
 
     const logSpan = Math.log(domain[1]) - Math.log(domain[0]);
     const expansion = (Math.abs(offset) / span) * logSpan;
@@ -96,7 +137,9 @@ export function getPaddedDomain(args: {
         }
         const nextDomain: [number, number] = [min, max];
         // Bar and label offsets also apply when no percentage is requested.
-        if (!candidate || (!minFraction && !maxFraction)) return nextDomain;
+        if (!candidate || (!minFraction && !maxFraction)) {
+            return nextDomain;
+        }
         candidate.domain(nextDomain);
         const positions = domain.map((value) => candidate(value));
         if (

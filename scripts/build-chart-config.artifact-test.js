@@ -156,8 +156,9 @@ describe('chart config artifacts', () => {
             }
         }
         for (const definition of Object.values(schema.definitions)) {
-            if (definition.properties?.units)
+            if (definition.properties?.units) {
                 expect(definition.properties).not.toHaveProperty('unit');
+            }
         }
         const validate = createSchemaValidator().compile(schema);
         expect(validate({series: {data: []}, xAxis: {ticks: {pixelInterval: 120}}})).toBe(false);
@@ -558,6 +559,40 @@ describe('chart config artifacts', () => {
         }
     });
 
+    test('x-range groups and padding are available in the declaration and schema', () => {
+        const usage = `
+            const tasks: XRangeSeries = {
+                type: 'x-range', name: 'Tasks', grouping: true, groupId: 'dev', barPadding: 0.4,
+                data: [{x0: 1, x1: 3, y: 0}],
+            };
+            const options: XRangeSeriesOptions = {groupPadding: 0.15};
+            // @ts-expect-error Group padding belongs to the series options.
+            tasks.groupPadding = 0.2;
+            void options;
+        `;
+        expect(() =>
+            validateDeclaration(path.resolve(__dirname, 'x-range-usage.ts'), declaration + usage),
+        ).not.toThrow();
+
+        const validate = createSchemaValidator().compile(schema);
+        for (const [overrides, groupPadding, valid] of [
+            [{grouping: true, groupId: 'dev', barPadding: 0}, 1, true],
+            [{grouping: 'true'}, 0.1, false],
+            [{groupId: 1}, 0.1, false],
+            [{barPadding: -0.1}, 0.1, false],
+            [{}, 1.1, false],
+        ]) {
+            expect(
+                validate({
+                    series: {
+                        options: {'x-range': {groupPadding}},
+                        data: [{type: 'x-range', name: 'Tasks', data: [], ...overrides}],
+                    },
+                }),
+            ).toBe(valid);
+        }
+    });
+
     test('per-series bar width limits use the shared numeric pixel contract', () => {
         const usage = `
             const vertical: BarXSeries = {type: 'bar-x', name: 'Plan', barMaxWidth: 80, data: []};
@@ -639,7 +674,9 @@ describe('chart config artifacts', () => {
     test('click modes preserve handler compatibility and keep callbacks out of JSON configuration', () => {
         const usage = `
             const options: ChartOptions = {events: {click: ({targets, position, chart, event, point, series}, legacyEvent) => {
-                if (!targets || !position || !chart || !event) return;
+                if (!targets || !position || !chart || !event) {
+                    return;
+                }
                 const coordinates: [number, number] = position;
                 const nativeEvent: MouseEvent = event;
                 const hits: ChartInteractionItem[] = targets;
@@ -666,7 +703,9 @@ describe('chart config artifacts', () => {
                     // @ts-expect-error Legacy wrappers may forward only point and series.
                     const incomplete: ChartClickData<IssueTarget> = payload;
                     void incomplete;
-                    if (!hasModernData(payload)) return;
+                    if (!hasModernData(payload)) {
+                        return;
+                    }
                     const {targets, chart, position} = payload;
                     const cleanPayload: ChartClickData<IssueTarget> = payload;
                     // The common callback contract still includes legacy fields in plot mode.
@@ -693,7 +732,9 @@ describe('chart config artifacts', () => {
             };
             const shared: NonNullable<ChartOptions<IssueTarget>['events']> = {
                 clickMode: 'plot', click: (payload) => {
-                    if (hasModernData(payload)) standalone(payload);
+                    if (hasModernData(payload)) {
+                        standalone(payload);
+                    }
                 },
             };
             const spread: ChartOptions<IssueTarget> = {events: {...shared, pointermove: (data, event) => {

@@ -22,6 +22,7 @@ export interface AxisSeriesGroup<TSeries> {
 
 export interface AxisRequirements {
     bandPadding: number;
+    seriesBands: {padding: number; getValues(): number[]}[];
     centerSingleValue: boolean;
     hideGrid: boolean;
     padding: ChartAxisPadding[];
@@ -37,7 +38,9 @@ const scalarAxis: SeriesAxis<ChartSeries | PreparedSeries> = {};
 
 export function getSeriesAxis(series: {type: string}, direction: 'x' | 'y') {
     const axes = getSeriesPlugin(series.type).axes;
-    if (!axes) return undefined;
+    if (!axes) {
+        return undefined;
+    }
     return axes === true ? scalarAxis : (axes[direction] ?? scalarAxis);
 }
 
@@ -62,27 +65,39 @@ export function mergeAxisRequirements<TSeries>(
 ): AxisRequirements {
     const result: AxisRequirements = {
         bandPadding: 0,
+        seriesBands: [],
         centerSingleValue: groups.length > 0,
         hideGrid: false,
         padding: [],
     };
     for (const {series, axis} of groups) {
         result.centerSingleValue &&= axis?.singleValueDomain === 'center';
-        if (!axis) continue;
-        if (
-            axis.bandPadding !== undefined &&
-            (!Number.isFinite(axis.bandPadding) || axis.bandPadding < 0)
-        ) {
+        if (!axis) {
+            continue;
+        }
+        const {bandPadding = 0, getBandValues} = axis;
+        if (!Number.isFinite(bandPadding) || bandPadding < 0) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
                 message: `Invalid ${direction} axis band padding`,
             });
         }
-        result.bandPadding = Math.max(result.bandPadding, axis.bandPadding ?? 0);
+        if (getBandValues && bandPadding > 0) {
+            result.seriesBands.push({
+                padding: bandPadding,
+                getValues: () => getBandValues({series, axis: direction}),
+            });
+        } else {
+            result.bandPadding = Math.max(result.bandPadding, bandPadding);
+        }
         result.hideGrid ||= axis.grid === 'hidden';
-        if (axis.padding) result.padding.push(axis.padding);
+        if (axis.padding) {
+            result.padding.push(axis.padding);
+        }
         const fixed = axis.getFixedDomain?.({series, axis: direction});
-        if (!fixed) continue;
+        if (!fixed) {
+            continue;
+        }
         if (!Number.isFinite(fixed.min) || !Number.isFinite(fixed.max) || fixed.min > fixed.max) {
             throw new ChartError({
                 code: CHART_ERROR_CODE.INVALID_DATA,
@@ -134,7 +149,9 @@ export function getAxisPaddingDefaults(
         let largest = -1;
         for (const padding of requirements.padding) {
             const value = padding[side];
-            if (value === undefined) continue;
+            if (value === undefined) {
+                continue;
+            }
             if (value !== 'auto' && !parseNonNegativeSize(value)) {
                 throw new ChartError({
                     code: CHART_ERROR_CODE.INVALID_DATA,
@@ -164,14 +181,20 @@ export function getSeriesAxisTicks(
     let count: number | undefined;
     let args: GetAxisTicksArgs | undefined;
     for (const {axis} of getAxisSeriesGroups(series, direction)) {
-        if (!axis?.getTicks) continue;
+        if (!axis?.getTicks) {
+            continue;
+        }
         args ??= {values: options.getValues(), count: options.count};
         const request = axis.getTicks(args);
         if (request?.values) {
             values ??= new Set();
-            for (const value of request.values) values.add(value);
+            for (const value of request.values) {
+                values.add(value);
+            }
         }
-        if (request?.count !== undefined) count = Math.min(count ?? Infinity, request.count);
+        if (request?.count !== undefined) {
+            count = Math.min(count ?? Infinity, request.count);
+        }
     }
     return {values: values ? [...values] : undefined, count};
 }

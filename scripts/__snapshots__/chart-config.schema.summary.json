@@ -837,6 +837,7 @@
     ],
     "WaterfallSeriesOptions": ["barMaxWidth", "barPadding", "states"],
     "XRangeSeries<JsonValue>": [
+      "barPadding",
       "borderColor",
       "borderDashStyle",
       "borderRadius",
@@ -846,6 +847,8 @@
       "custom",
       "data",
       "dataLabels",
+      "groupId",
+      "grouping",
       "legend",
       "name",
       "opacity",
@@ -871,6 +874,7 @@
       "borderDashStyle",
       "borderRadius",
       "borderWidth",
+      "groupPadding",
       "states"
     ]
   }
