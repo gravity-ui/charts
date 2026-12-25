@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 22 (see [.nvmrc](https://github.com/gravity-ui/charts/blob/main/.nvmrc))
-- [npm](https://www.npmjs.com/) 10 or later
+- [Node.js](https://nodejs.org/) 24 (see [.nvmrc](https://github.com/gravity-ui/charts/blob/main/.nvmrc))
+- [npm](https://www.npmjs.com/) 11.5.1 or later
 
 ## Setup
 

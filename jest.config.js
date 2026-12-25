@@ -6,6 +6,9 @@ const esModules = [
     'internmap',
     'delaunator',
     'robust-predicates',
+    // ES modules loaded by the CommonJS entry point of html-react-parser.
+    'domhandler',
+    'domelementtype',
     // ESM-only dependency of the uikit ColorPicker, loaded by the uikit root entry point
     'colors-named',
 ].join('|');
