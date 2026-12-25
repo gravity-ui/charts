@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.3.0](https://github.com/gravity-ui/charts/compare/v2.2.0...v2.3.0) (2026-12-25)
+
+
+### Features
+
+* **funnel:** support initial segment visibility ([#911](https://github.com/gravity-ui/charts/issues/911)) ([7cfba58](https://github.com/gravity-ui/charts/commit/7cfba584eab4453a56353550138a63e12368c3aa))
+
+
+### Bug Fixes
+
+* **bar-x:** preserve non-overlapping SVG labels ([#895](https://github.com/gravity-ui/charts/issues/895)) ([6b22d82](https://github.com/gravity-ui/charts/commit/6b22d827b1c2c41ac7b42a4a733058772f9c06c5))
+* **bar-y:** mirror percent stacks on a reversed X axis ([#910](https://github.com/gravity-ui/charts/issues/910)) ([73224d6](https://github.com/gravity-ui/charts/commit/73224d62b88701714152437803451f4d153c7ee8))
+* **bar-y:** respect padding for per-point data labels ([#908](https://github.com/gravity-ui/charts/issues/908)) ([2ba5f21](https://github.com/gravity-ui/charts/commit/2ba5f21c3f1393d4da9833d99b0eb1bf2d818396))
+* **deps:** update vulnerable dependencies and move development to Node.js 24 ([#912](https://github.com/gravity-ui/charts/issues/912)) ([5d33712](https://github.com/gravity-ui/charts/commit/5d3371256f65c808997e2377b6802e5d124c830a))
+* preserve transparent gradient stop colors on hover ([#905](https://github.com/gravity-ui/charts/issues/905)) ([9b3df8b](https://github.com/gravity-ui/charts/commit/9b3df8b17b8ea0651dce376657ff7e0aad02a7b4))
+* respect inactive opacity across series and treemap HTML labels ([#909](https://github.com/gravity-ui/charts/issues/909)) ([83f4a9b](https://github.com/gravity-ui/charts/commit/83f4a9b483ba69d1d8f889081edcacbc0e8f7435))
+* respect per-point data labels in line series ([#907](https://github.com/gravity-ui/charts/issues/907)) ([1e63088](https://github.com/gravity-ui/charts/commit/1e63088e67bf30a053f95bb8858ee3fee0fcd2bc))
+
 ## [2.2.0](https://github.com/gravity-ui/charts/compare/v2.1.0...v2.2.0) (2026-12-21)
 
 
