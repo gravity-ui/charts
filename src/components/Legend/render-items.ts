@@ -164,9 +164,8 @@ export function renderLegendItems({
             .attr('height', legend.height)
             .attr('class', b('item-text', {selected: item.visible, unselected: !item.visible}))
             .style('font-size', legend.itemStyle.fontSize)
-            .style('font-weight', () =>
-                item.textRows ? (legend.itemStyle.fontWeight ?? null) : null,
-            )
+            .style('font-weight', legend.itemStyle.fontWeight ?? '')
+            .style('--gcharts-legend-item-color', legend.itemStyle.fontColor ?? '')
             .html(item.textRows ? '' : item.text);
         label
             .selectAll('tspan')
@@ -203,6 +202,8 @@ export function renderLegendItems({
                         b('item-text-html', {selected: item.visible, unselected: !item.visible}),
                     )
                     .style('font-size', legend.itemStyle.fontSize)
+                    .style('font-weight', legend.itemStyle.fontWeight ?? '')
+                    .style('--gcharts-legend-item-color', legend.itemStyle.fontColor ?? '')
                     .style('max-width', `${item.textWidth}px`)
                     .html(item.text);
             })

@@ -1483,6 +1483,21 @@ test.describe('Legend', () => {
         });
 
         for (const html of [false, true]) {
+            test(`Item font weight and color (${html ? 'HTML' : 'SVG'})`, async ({mount}) => {
+                const itemStyle = {fontSize: '16px', fontWeight: 'bold', fontColor: '#d32f2f'};
+                const data: ChartData = {
+                    legend: {enabled: true, html, itemStyle},
+                    series: {data: lineLegendWidthSeries},
+                };
+                const component = await mount(<ChartTestStory data={data} />);
+                const labels = component.locator(
+                    html ? '.gcharts-legend__item-text-html' : '.gcharts-legend__item-text',
+                );
+
+                await expect(labels.first()).toHaveCSS('font-weight', '700');
+                await expect(labels.first()).toHaveCSS(html ? 'color' : 'fill', 'rgb(211, 47, 47)');
+            });
+
             test(`Item click with no action clears a pinned tooltip (${html ? 'HTML' : 'SVG'})`, async ({
                 mount,
                 page,
