@@ -25,7 +25,7 @@
     }
 
     &__item-text {
-        fill: var(--g-color-text-secondary);
+        fill: var(--gcharts-legend-item-color, var(--g-color-text-secondary));
         dominant-baseline: hanging;
 
         &_unselected {
@@ -44,6 +44,8 @@
         user-select: none;
         white-space: nowrap;
         text-overflow: ellipsis;
+
+        color: var(--gcharts-legend-item-color, inherit);
 
         &_unselected {
             color: var(--g-color-text-hint);
