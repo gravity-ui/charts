@@ -5,17 +5,43 @@ import {DEFAULT_DATALABELS_PADDING} from '~core/series/constants';
 import type {PrepareSeriesArgs} from '~core/series/plugin';
 import {prepareLegendSymbol} from '~core/series/utils';
 import {getDefaultValueFormat} from '~core/tooltip/utils';
-import {getUniqId, resolveValueFormatLang} from '~core/utils';
+import {getUniqId, resolveValueFormatLang, tryGetDataCategoryValue} from '~core/utils';
 
 import {xRangeDefaults} from './defaults';
 import type {PreparedXRangeSeries} from './prepared-series';
-import type {XRangeSeries} from './public-types';
+import type {XRangeSeries, XRangeSeriesData} from './public-types';
 import type {XRangePluginOptions} from './types';
+import {createXRangeProjection} from './utils';
+
+function createRowCollector({xAxis, yAxis}: PrepareSeriesArgs<XRangeSeries, XRangePluginOptions>) {
+    const categories = yAxis?.[0]?.type === 'category' ? yAxis[0].categories : undefined;
+    const validCategories = categories && new Set(categories);
+    const project = createXRangeProjection(xAxis);
+
+    return (data: XRangeSeriesData[]) => {
+        const values = new Set<string | number>();
+        for (const point of data) {
+            if (project(point).width <= 0) {
+                continue;
+            }
+            if (categories) {
+                const y = tryGetDataCategoryValue({axisDirection: 'y', categories, data: point});
+                if (y !== undefined && validCategories?.has(y)) {
+                    values.add(y);
+                }
+            } else if (point.y !== undefined) {
+                values.add(Number(point.y));
+            }
+        }
+        return values;
+    };
+}
 
 export function prepareXRangeSeries(
     args: PrepareSeriesArgs<XRangeSeries, XRangePluginOptions>,
 ): PreparedXRangeSeries[] {
     const {colorScale, series: seriesList, seriesOptions, legend, xAxis, chartNumberFormat} = args;
+    const collectRows = seriesList.some((s) => s.grouping) ? createRowCollector(args) : undefined;
 
     return seriesList.map<PreparedXRangeSeries>((series) => {
         const name = series.name || '';
@@ -36,6 +62,10 @@ export function prepareXRangeSeries(
             },
             data: series.data,
             grouping: series.grouping ?? false,
+            rowValues:
+                series.grouping || args.yAxis?.[0]?.type !== 'category'
+                    ? collectRows?.(series.data)
+                    : undefined,
             groupId: series.groupId,
             barPadding:
                 series.barPadding ??

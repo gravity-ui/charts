@@ -6,6 +6,7 @@ import {getAutomaticTickValues} from '../../../components/AxisY/utils';
 import {getNormalizedXAxis} from '../../../components/ChartInner/utils/normalized-original-data';
 import {createScales} from '../../../hooks/useAxisScales';
 import * as areaPadding from '../../../plugins/area/axis-padding';
+import {xRangePlugin} from '../../../plugins/x-range';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
@@ -577,6 +578,74 @@ describe('axis padding', () => {
         expect(preview.xScale?.domain()).toEqual([0, 2]);
         expect(preview.yScale[0]?.domain()).toEqual([0, 100]);
     });
+
+    async function layoutRanges(
+        raw: ChartSeries[],
+        bounds: Pick<PreparedYAxis, 'min' | 'max'> = {},
+    ) {
+        const args = await prepare(raw);
+        Object.assign(args.yAxis[0], bounds);
+        const layout = {...args, boundsWidth: args.width, boundsHeight: 150};
+        const scales = createScales(layout);
+        const scale = scales.yScale[0];
+        if (!scale || !('invert' in scale)) {
+            throw new Error('Expected a continuous Y scale');
+        }
+        const {renderData} = await xRangePlugin.layers.prepareData({
+            ...layout,
+            ...scales,
+            yScale: [scale.copy()],
+            series: args.series.filter((s) => s.type === 'x-range'),
+            allSeries: args.series,
+        });
+        return {bars: renderData, scale};
+    }
+
+    const range: ChartSeries = {
+        type: 'x-range',
+        name: 'Task',
+        grouping: true,
+        data: [{x0: 0, x1: 2, y: 0}],
+    };
+
+    test.each([0, 1])('a percent stack keeps the full interval height at Y = %s', async (y) => {
+        const {
+            bars: [bar],
+            scale,
+        } = await layoutRanges([
+            {
+                type: 'area',
+                name: 'Share',
+                stacking: 'percent',
+                data: [
+                    {x: 0, y: 1},
+                    {x: 2, y: 2},
+                ],
+            },
+            {...range, data: [{x0: 0, x1: 2, y}]},
+        ]);
+        expect(bar.height).toBe(50);
+        expect(bar.y + bar.height / 2).toBeCloseTo(scale(y));
+    });
+
+    test.each([
+        {otherY: 1, bounds: {}},
+        {otherY: 1, bounds: {max: 1}},
+        {otherY: -1, bounds: {min: -1}},
+    ])(
+        'grouped rows stay centered on a copy of the Y scale with $bounds',
+        async ({otherY, bounds}) => {
+            const other: ChartSeries = {type: 'line', name: 'Other', data: [{x: 1, y: otherY}]};
+            const {
+                bars: [first, second],
+                scale,
+            } = await layoutRanges([range, {...range, name: 'Fix'}, other], bounds);
+            expect((first.y + second.y + second.height) / 2).toBeCloseTo(scale(0));
+            expect(first.y).toBeGreaterThanOrEqual(0);
+            expect(first.y + first.height).toBeLessThan(second.y);
+            expect(second.y + second.height).toBeLessThanOrEqual(150);
+        },
+    );
 
     test('grouped x-range fits its own Y bands on a shared axis and in the overview', async () => {
         const data = [0, 1].map((y) => ({y, x0: 0, x1: 4}));

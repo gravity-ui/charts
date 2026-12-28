@@ -4,6 +4,8 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import type {PreparedYAxis} from '~core/axes/types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '~core/scales/axis-padding';
 import type {ChartScale, ChartScaleLinear, ChartScaleTime} from '~core/scales/types';
+import {getSeriesAxisRequirements} from '~core/series/axis-policies';
+import type {PreparedSeries} from '~core/series/types';
 import {getBandSize} from '~core/utils/band-size';
 
 import type {PreparedXRangeSeries} from './prepared-series';
@@ -12,34 +14,52 @@ import type {XRangePluginOptions} from './types';
 function getContinuousBand(
     series: PreparedXRangeSeries[],
     scale: ChartScaleLinear | ChartScaleTime,
+    grouped: boolean,
 ) {
-    const domain = series.flatMap((s) => s.data.map((point) => Number(point.y)));
+    const [start, end] = scale.domain();
+    // On a point domain, all off-screen neighbors project to the same pixel.
+    const useFullSpacing = grouped && Number(start) !== Number(end);
+    const domain = series.flatMap((s) =>
+        useFullSpacing && s.rowValues
+            ? Array.from(s.rowValues, Number)
+            : s.data.map((point) => Number(point.y)),
+    );
     const size = getBandSize({domain, scale: scale as AxisScale<AxisDomain>});
-    const [min, max] = extent(domain);
-    return {size, min, max};
+    return {size, domain};
 }
 
 export function getXRangeBandSize(
     series: PreparedXRangeSeries[],
     scale: ChartScale,
     axis: PreparedYAxis,
+    allSeries: readonly PreparedSeries[] = series,
 ) {
     if ('bandwidth' in scale) {
         return scale.bandwidth();
     }
-    const {size, min, max} = getContinuousBand(series, scale);
-    if (min === undefined || min !== max || !series.some((s) => s.grouping)) {
+    const grouped = series.some((s) => s.grouping);
+    const {size, domain} = getContinuousBand(series, scale, grouped);
+    if (!grouped || (axis.min !== undefined && axis.max !== undefined)) {
+        return size;
+    }
+    const [min, max] = extent(domain);
+    if (min === undefined || min !== max) {
         return size;
     }
 
-    // A single Y value may be off-center when other series share the axis.
     const center = scale(min);
     const [start, end] = scale.range();
-    return Math.min(
+    const available = Math.min(
         size,
         axis.min === undefined ? 2 * Math.abs(center - start) : size,
         axis.max === undefined ? 2 * Math.abs(center - end) : size,
     );
+    if (available === 0 || available === size) {
+        return size;
+    }
+
+    const axisSeries = allSeries.filter((s) => ('yAxis' in s ? s.yAxis : 0) === 0);
+    return getSeriesAxisRequirements(axisSeries, 'y').fixedDomain ? size : available;
 }
 
 export function measureXRangeBounds({
@@ -52,7 +72,9 @@ export function measureXRangeBounds({
         return [];
     }
 
-    const {size, min, max} = getContinuousBand(series, scale);
+    const {size} = getContinuousBand(series, scale, true);
+    // Only the current window may expand the Y domain.
+    const [min, max] = extent(series.flatMap((s) => s.data.map((point) => Number(point.y))));
     if (!size || min === undefined || max === undefined) {
         return [];
     }

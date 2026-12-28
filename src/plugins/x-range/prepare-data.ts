@@ -1,8 +1,8 @@
 import type {ScaleBand, ScaleLinear, ScaleTime} from 'd3-scale';
-import get from 'es-toolkit/compat/get';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
+import type {PreparedSeries} from '~core/series/types';
 import {
     getDataCategoryValue,
     getLabelsSize,
@@ -20,11 +20,13 @@ import {layoutXRangeIntervals} from './layout';
 import type {XRangeInterval} from './layout';
 import type {PreparedXRangeSeries} from './prepared-series';
 import type {PreparedXRangeData, XRangePluginOptions} from './types';
+import {createXRangeProjection} from './utils';
 
 interface PrepareXRangeDataArgs {
     resolveFont?: FontResolver;
     options: XRangePluginOptions['x-range'];
     series: PreparedXRangeSeries[];
+    allSeries?: readonly PreparedSeries[];
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];
@@ -51,7 +53,8 @@ export async function prepareXRangeData(
     }
 
     const categories = yAxis[0].categories ?? [];
-    const bandSize = getXRangeBandSize(series, yScale, yAxis[0]);
+    const bandSize = getXRangeBandSize(series, yScale, yAxis[0], args.allSeries);
+    const project = createXRangeProjection(xAxis, xScale);
     const intervals: XRangeInterval[] = [];
 
     series.forEach((s) => {
@@ -79,43 +82,16 @@ export async function prepareXRangeData(
                 center = linearScale(yValue);
             }
 
-            let xStart: number;
-            let xEnd: number;
-
-            if (xAxis.type === 'category') {
-                // x-range on a category x-axis is unusual but supported
-                const xBandScale = xScale as ScaleBand<string>;
-                const xCategories = get(xAxis, 'categories', [] as string[]);
-                const startCategory = getDataCategoryValue({
-                    axisDirection: 'x',
-                    categories: xCategories,
-                    data: {x: d.x0},
-                });
-                const endCategory = getDataCategoryValue({
-                    axisDirection: 'x',
-                    categories: xCategories,
-                    data: {x: d.x1},
-                });
-                xStart = xBandScale(startCategory) || 0;
-                xEnd = (xBandScale(endCategory) || 0) + xBandScale.bandwidth();
-            } else {
-                const linearScale = xScale as
-                    | ScaleLinear<number, number>
-                    | ScaleTime<number, number>;
-                xStart = linearScale(Number(d.x0));
-                xEnd = linearScale(Number(d.x1));
-            }
-
-            const width = xEnd - xStart;
+            const {x, width} = project(d);
             if (width <= 0) {
                 return;
             }
 
-            intervals.push({x: xStart, width, yValue, center, data: d, series: s});
+            intervals.push({x, width, yValue, center, data: d, series: s});
         });
     });
 
-    const result = layoutXRangeIntervals(intervals, bandSize, args.options);
+    const result = layoutXRangeIntervals(intervals, series, bandSize, yScale.range(), args.options);
     const textSizeFnCache = new Map<object, ReturnType<typeof getTextSizeFn>>();
 
     for (let i = 0; i < result.length; i++) {

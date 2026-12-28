@@ -15,30 +15,35 @@ export interface XRangeInterval {
     center: number;
 }
 
-export function layoutXRangeIntervals(
-    intervals: XRangeInterval[],
-    bandSize: number,
-    options?: XRangeSeriesOptions,
-): PreparedXRangeData[] {
+function getXRangeRows(visibleSeries: PreparedXRangeSeries[]) {
     const rowsByY = new Map<string | number, Map<string | PreparedXRangeSeries, number>>();
     let maxRows = 1;
-    for (const {series, yValue} of intervals) {
-        if (!series.grouping) {
+    for (const series of visibleSeries) {
+        if (!series.grouping || !series.rowValues) {
             continue;
         }
-
-        let rows = rowsByY.get(yValue);
-        if (!rows) {
-            rows = new Map();
-            rowsByY.set(yValue, rows);
-        }
         const key = series.groupId ?? series;
-        if (!rows.has(key)) {
-            rows.set(key, rows.size);
-            maxRows = Math.max(maxRows, rows.size);
+        for (const yValue of series.rowValues) {
+            let rows = rowsByY.get(yValue);
+            if (!rows) {
+                rows = new Map();
+                rowsByY.set(yValue, rows);
+            }
+            if (!rows.has(key)) {
+                rows.set(key, rows.size);
+                maxRows = Math.max(maxRows, rows.size);
+            }
         }
     }
+    return {rowsByY, maxRows};
+}
 
+function createBandLayout(
+    bandSize: number,
+    maxRows: number,
+    options?: XRangeSeriesOptions,
+    shift = 0,
+) {
     const groupSize = getBarBandContentSize(bandSize, options?.groupPadding);
     const slotSize = groupSize / maxRows;
     const maxWidth = options?.barMaxWidth ?? xRangeDefaults.barMaxWidth;
@@ -56,7 +61,7 @@ export function layoutXRangeIntervals(
         Pick<PreparedXRangeData, 'height' | 'borderWidth'>
     >();
 
-    return intervals.map(({series, data, x, width, yValue, center}) => {
+    function getSize(series: PreparedXRangeSeries) {
         let size = sizes.get(series);
         if (!size) {
             const available = series.grouping ? slotSize : groupSize;
@@ -72,13 +77,49 @@ export function layoutXRangeIntervals(
             sizes.set(series, size);
         }
 
-        const {height, borderWidth} = size;
+        return size;
+    }
+    return {getSize, step, shift};
+}
+
+export function layoutXRangeIntervals(
+    intervals: XRangeInterval[],
+    visibleSeries: PreparedXRangeSeries[],
+    bandSize: number,
+    range: number[],
+    options?: XRangeSeriesOptions,
+): PreparedXRangeData[] {
+    const {rowsByY, maxRows} = getXRangeRows(visibleSeries);
+    const fullBand = createBandLayout(bandSize, maxRows, options);
+    const edgeBands = new Map<number, typeof fullBand>();
+    const top = Math.min(...range);
+    const bottom = Math.max(...range);
+    const half = bandSize / 2;
+
+    function getGroupBand(center: number) {
+        if (center < top || center > bottom || (center - half >= top && center + half <= bottom)) {
+            return fullBand;
+        }
+        // Fit the group into the visible part of its band at a fixed axis edge.
+        let band = edgeBands.get(center);
+        if (!band) {
+            const start = Math.max(top, center - half);
+            const end = Math.min(bottom, center + half);
+            band = createBandLayout(end - start, maxRows, options, (start + end) / 2 - center);
+            edgeBands.set(center, band);
+        }
+        return band;
+    }
+
+    return intervals.map(({series, data, x, width, yValue, center}) => {
         const rows = series.grouping ? rowsByY.get(yValue) : undefined;
+        const band = rows && rows.size > 1 ? getGroupBand(center) : fullBand;
+        const {height, borderWidth} = band.getSize(series);
         const row = rows?.get(series.groupId ?? series);
-        const offset = rows && row !== undefined ? (row - (rows.size - 1) / 2) * step : 0;
+        const offset = rows && row !== undefined ? (row - (rows.size - 1) / 2) * band.step : 0;
         return {
             x,
-            y: center + offset - height / 2,
+            y: center + band.shift + offset - height / 2,
             width,
             height,
             borderWidth,

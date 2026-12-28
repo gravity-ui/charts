@@ -9,6 +9,8 @@ export type PreparedXRangeSeries = {
     type: XRangeSeries['type'];
     data: XRangeSeriesData[];
     grouping: boolean;
+    /** Rows occupied before zoom or range-slider filtering. */
+    rowValues?: ReadonlySet<string | number>;
     groupId?: string;
     barPadding: number;
     borderRadius: number;

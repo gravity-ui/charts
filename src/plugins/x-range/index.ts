@@ -37,6 +37,7 @@ async function prepareShapeData(
     const data = await prepareXRangeData({
         resolveFont: args.resolveFont,
         series,
+        allSeries: args.allSeries,
         options: args.seriesOptions['x-range'],
         xAxis,
         xScale,

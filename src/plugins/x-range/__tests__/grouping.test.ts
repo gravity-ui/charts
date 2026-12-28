@@ -3,13 +3,17 @@ import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
 import type {PreparedLegend} from '~core/series/types';
+import {getOnlyVisibleSeries} from '~core/utils';
 import {validateData} from '~core/validation';
+import {getZoomedSeriesData} from '~core/zoom/zoom';
 
 import {CHART_ERROR_CODE} from '../../../libs';
 import {getTooltipData} from '../get-tooltip-data';
 import {prepareXRangeData} from '../prepare-data';
 import {prepareXRangeSeries} from '../prepare-x-range-series';
 import type {XRangeSeries, XRangeSeriesOptions} from '../public-types';
+import type {PreparedXRangeData} from '../types';
+import {getXRangeContour} from '../utils';
 
 const task: XRangeSeries = {type: 'x-range', name: 'Task', data: [{x0: 1, x1: 4, y: 0}]};
 const grouped = {...task, grouping: true};
@@ -20,31 +24,35 @@ function categoryScale(bandSize = 100) {
         .range([0, 2 * bandSize]);
 }
 
-function prepare(
+function prepareChart(
     raw: XRangeSeries[],
     options: XRangeSeriesOptions = {},
     yScale: ChartScale = categoryScale(),
-    bounds: Pick<PreparedYAxis, 'min' | 'max'> = {},
+    xScale: ChartScale = scaleLinear().domain([0, 10]).range([0, 100]),
 ) {
+    const xAxis = (
+        'bandwidth' in xScale ? {type: 'category', categories: xScale.domain()} : {type: 'linear'}
+    ) as PreparedXAxis;
+    const yAxis = [
+        ('bandwidth' in yScale
+            ? {type: 'category', categories: yScale.domain()}
+            : {type: 'linear'}) as PreparedYAxis,
+    ];
     const series = prepareXRangeSeries({
         series: raw,
+        xAxis,
+        yAxis,
         seriesOptions: {'x-range': options},
         colors: [],
         colorScale: scaleOrdinal<string, string>().range(['#000']),
         legend: {enabled: false} as PreparedLegend,
     });
-    return prepareXRangeData({
-        series: series.filter((s) => s.visible),
-        options,
-        xAxis: {type: 'linear'} as PreparedXAxis,
-        xScale: scaleLinear().domain([0, 10]).range([0, 100]),
-        yAxis: [
-            ('bandwidth' in yScale
-                ? {type: 'category', categories: yScale.domain()}
-                : {type: 'linear', ...bounds}) as PreparedYAxis,
-        ],
-        yScale: [yScale],
-    });
+    return {series, options, xAxis, xScale, yAxis, yScale: [yScale]};
+}
+
+function prepare(raw: XRangeSeries[], options?: XRangeSeriesOptions, yScale = categoryScale()) {
+    const chart = prepareChart(raw, options, yScale);
+    return prepareXRangeData({...chart, series: getOnlyVisibleSeries(chart.series)});
 }
 
 test('only grouped series reserve rows, independent of names and legend groups', async () => {
@@ -87,13 +95,28 @@ test('a shared row keeps overlapping tasks, original dates and paint order', asy
 });
 
 test('hidden, off-axis and zero-width intervals do not consume rows', async () => {
+    const offAxis = {...grouped, data: [{x0: 1, x1: 4, y: 'C'}]};
     const shapes = await prepare([
         {...grouped, visible: false},
-        {...grouped, data: [{x0: 1, x1: 4, y: 'C'}]},
+        offAxis,
+        offAxis,
         {...grouped, data: [{x0: 2, x1: 2, y: 0}]},
+        {...grouped, data: [{x0: 3, x1: 2, y: 0}]},
         grouped,
     ]);
     expect(shapes).toMatchObject([{y: 25, height: 50}]);
+});
+
+test('a range crossing the first X category keeps its own row', async () => {
+    const chart = prepareChart(
+        ['A', 'B'].map((x0) => ({...grouped, data: [{x0, x1: 'B', y: 0}]})),
+        {},
+        categoryScale(),
+        scaleBand().domain(['B', 'C']).range([0, 100]),
+    );
+    const [first, second] = await prepareXRangeData(chart);
+    expect(first).toMatchObject({x: 0, width: 50});
+    expect(first.y + first.height).toBeLessThan(second.y);
 });
 
 test('padding is applied to the band and then to each row before the height limit', async () => {
@@ -127,16 +150,70 @@ test('borders remain hoverable without bridging the gap between grouped rows', a
     expect(hits(51)).toEqual(['Other']);
 });
 
-test.each([
-    {domain: [-0.5, 1], bounds: {}},
-    {domain: [-0.5, 1], bounds: {max: 1}},
-    {domain: [-1, 0.5], bounds: {min: -1}},
-])('a single grouped Y value fits the automatic bounds with $bounds', async ({domain, bounds}) => {
-    const scale = scaleLinear().domain(domain).range([150, 0]);
-    const [first, second] = await prepare([grouped, grouped], {}, scale, bounds);
-    expect(first.y).toBeGreaterThanOrEqual(0);
+function row({y, height}: PreparedXRangeData) {
+    return {y, height};
+}
+
+function zoom(chart: ReturnType<typeof prepareChart>, min: number) {
+    const {preparedShapesSeries} = getZoomedSeriesData({
+        seriesData: chart.series,
+        zoomState: {x: [min, 8]},
+    });
+    return prepareXRangeData({
+        ...chart,
+        series: preparedShapesSeries.filter((s) => s.type === 'x-range'),
+        xScale: scaleLinear().domain([min, 8]).range([0, 100]),
+    });
+}
+
+test('X zoom preserves rows when a series leaves one or all categories', async () => {
+    const chart = prepareChart([
+        {
+            ...grouped,
+            data: [
+                {x0: 1, x1: 2, y: 0},
+                {x0: 3, x1: 4, y: 1},
+            ],
+        },
+        {...grouped, name: 'Fixes', data: ['A', 'B'].map((y) => ({x0: 6, x1: 7, y}))},
+    ]);
+    const before = await prepareXRangeData(chart);
+    const fixes = before.filter((d) => d.series.name === 'Fixes').map(row);
+    expect(await zoom(chart, 3)).toMatchObject([{series: {name: 'Task'}}, ...fixes]);
+    expect(await zoom(chart, 5)).toMatchObject(fixes);
+});
+
+test('both rows fit at the fixed Y minimum, including after X zoom', async () => {
+    const fixes = {...grouped, name: 'Fixes', data: [{x0: 6, x1: 7, y: 0}]};
+    const chart = prepareChart(
+        [grouped, fixes],
+        {borderWidth: 2},
+        scaleLinear().domain([0, 100]).range([200, 0]),
+    );
+    const shapes = await prepareXRangeData(chart);
+    const [first, second] = shapes.map(getXRangeContour);
     expect(first.y + first.height).toBeLessThan(second.y);
-    expect(second.y + second.height).toBeLessThanOrEqual(150);
+    expect(second.height).toBeGreaterThan(0);
+    expect(second.y + second.height).toBeLessThanOrEqual(200);
+    expect(await zoom(chart, 5)).toMatchObject([row(shapes[1])]);
+});
+
+test('X zoom preserves row spacing on a fixed linear Y scale', async () => {
+    const point = {x0: 6, x1: 7, y: 50};
+    const chart = prepareChart(
+        [
+            {...grouped, data: [{x0: 1, x1: 2, y: 60}, point]},
+            {...grouped, data: [point]},
+        ],
+        {},
+        scaleLinear().domain([0, 100]).range([200, 0]),
+    );
+    const before = await prepareXRangeData(chart);
+    const after = await zoom(chart, 5);
+    expect(after).toMatchObject(before.filter((d) => d.data.y === 50).map(row));
+    const single = scaleLinear().domain([50, 50]).range([200, 0]);
+    const [bar] = await zoom({...chart, yScale: [single]}, 5);
+    expect(bar.height).toBeGreaterThan(0);
 });
 
 test.each([0, 0.5, 100])('rows fit a %s px band with extreme padding', async (size) => {
