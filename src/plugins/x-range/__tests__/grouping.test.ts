@@ -183,19 +183,52 @@ test('X zoom preserves rows when a series leaves one or all categories', async (
     expect(await zoom(chart, 5)).toMatchObject(fixes);
 });
 
-test('both rows fit at the fixed Y minimum, including after X zoom', async () => {
-    const fixes = {...grouped, name: 'Fixes', data: [{x0: 6, x1: 7, y: 0}]};
+test('rows that fit near a fixed edge stay centered on their Y value', async () => {
+    const series = {...grouped, data: [{x0: 1, x1: 4, y: 10}]};
+    const scale = scaleLinear().domain([0, 100]).range([400, 0]);
+    const chart = prepareChart([series, series], {barMaxWidth: 20}, scale);
+    Object.assign(chart.yAxis[0], {min: 0, max: 100});
+    const [first, second] = await prepareXRangeData(chart);
+
+    expect(first.y).toBeCloseTo(322);
+    expect(second.y + second.height).toBeCloseTo(398);
+});
+
+test('only the painted overflow shifts rows at a fixed edge, even after X zoom', async () => {
+    const fixes = {...grouped, groupId: 'fixes', data: [{x0: 6, x1: 7, y: 0}]};
     const chart = prepareChart(
-        [grouped, fixes],
+        [grouped, {...fixes, barPadding: 0.95}, {...grouped, groupId: 'fixes'}],
         {borderWidth: 2},
         scaleLinear().domain([0, 100]).range([200, 0]),
     );
+    chart.yAxis[0].min = 0;
     const shapes = await prepareXRangeData(chart);
-    const [first, second] = shapes.map(getXRangeContour);
-    expect(first.y + first.height).toBeLessThan(second.y);
-    expect(second.height).toBeGreaterThan(0);
-    expect(second.y + second.height).toBeLessThanOrEqual(200);
+    const [first, , last] = shapes.map(getXRangeContour);
+    expect(last.y + last.height).toBeCloseTo(200);
+    expect(first.height).toBe(50);
+    expect(first.y + first.height).toBeLessThan(last.y);
     expect(await zoom(chart, 5)).toMatchObject([row(shapes[1])]);
+});
+
+test('crowded groups at opposite fixed bounds fit without overlapping', async () => {
+    const series = {...grouped, data: [0, 100].map((y) => ({x0: 1, x1: 4, y}))};
+    const chart = prepareChart(
+        [series, series],
+        {borderWidth: 2},
+        scaleLinear().domain([0, 100]).range([200, 0]),
+    );
+    Object.assign(chart.yAxis[0], {min: 0, max: 100});
+    const shapes = await prepareXRangeData(chart);
+    const bars = shapes.map(getXRangeContour).sort((a, b) => a.y - b.y);
+    expect(bars).toHaveLength(4);
+    for (const [i, bar] of bars.entries()) {
+        expect(bar.height).toBeGreaterThan(0);
+        expect(bar.y).toBeGreaterThanOrEqual(0);
+        expect(bar.y + bar.height).toBeLessThanOrEqual(200);
+        if (i > 0) {
+            expect(bars[i - 1].y + bars[i - 1].height).toBeLessThan(bar.y);
+        }
+    }
 });
 
 test('X zoom preserves row spacing on a fixed linear Y scale', async () => {

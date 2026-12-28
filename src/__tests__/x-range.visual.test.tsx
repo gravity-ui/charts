@@ -50,6 +50,25 @@ test.describe('X-Range series', () => {
         await expect(component.locator('svg')).toHaveScreenshot();
     });
 
+    test('grouped intervals align with ticks near fixed Y bounds', async ({mount}) => {
+        const data: ChartData = {
+            legend: {enabled: false},
+            yAxis: [{min: 0, max: 100, ticks: {values: [0, 10, 50, 90, 100]}}],
+            series: {
+                options: {'x-range': {barMaxWidth: 16}},
+                data: ['Plan', 'Actual'].map((name) => ({
+                    type: 'x-range',
+                    name,
+                    grouping: true,
+                    data: [10, 90].map((y) => ({x0: 1, x1: 4, y})),
+                })),
+            },
+        };
+        const component = await mount(<ChartTestStory data={data} styles={{height: 360}} />);
+        await expect(component.locator('.gcharts-x-range__segment')).toHaveCount(4);
+        await expect(component.locator('svg')).toHaveScreenshot();
+    });
+
     test('fits grouped intervals and Y tick labels at the plot edges', async ({mount}) => {
         const data: ChartData = {
             legend: {enabled: false},

@@ -608,7 +608,7 @@ describe('axis padding', () => {
         data: [{x0: 0, x1: 2, y: 0}],
     };
 
-    test.each([0, 1])('a percent stack keeps the full interval height at Y = %s', async (y) => {
+    test.each([0, 1, 100])('a percent stack preserves interval height at Y = %s', async (y) => {
         const {
             bars: [bar],
             scale,
