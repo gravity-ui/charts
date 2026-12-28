@@ -4,7 +4,12 @@ import merge from 'es-toolkit/compat/merge';
 
 import {Chart} from '../../components';
 import {ChartStory} from '../ChartStory';
-import {xRangeBasicData, xRangeContinuousLegendData, xRangeCustomizationData} from '../__data__';
+import {
+    xRangeBasicData,
+    xRangeContinuousLegendData,
+    xRangeCustomizationData,
+    xRangeGroupedData,
+} from '../__data__';
 
 const meta: Meta<typeof ChartStory> = {
     title: 'X-Range',
@@ -29,6 +34,11 @@ export const XRangeBasic = {
     args: {
         data: xRangeBasicData,
     },
+} satisfies Story;
+
+export const XRangeGrouped = {
+    name: 'Grouped tasks by status',
+    args: {data: xRangeGroupedData, style: {height: 340}},
 } satisfies Story;
 
 export const XRangeCustomization = {

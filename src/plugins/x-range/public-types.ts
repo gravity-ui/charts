@@ -38,6 +38,19 @@ export interface XRangeSeries<T = MeaningfulAny> extends BaseSeries {
     /** Individual opacity for the entire series. */
     opacity?: number | null;
     /**
+     * Give this series its own row at each Y value. When disabled, intervals stay centered.
+     * @default false
+     */
+    grouping?: boolean;
+    /** With `grouping: true`, series with the same ID share a row and can overlap. */
+    groupId?: string;
+    /**
+     * Vertical padding as a fraction of row height. Overrides `series.options['x-range'].barPadding`.
+     * @minimum 0
+     * @maximum 1
+     */
+    barPadding?: number;
+    /**
      * The corner radius of the border surrounding each bar.
      * @default 0
      */
@@ -77,6 +90,13 @@ export type XRangeSeriesOptions = {
      * @default 0.2
      */
     barPadding?: number;
+    /**
+     * Total vertical padding around all rows as a fraction of category height.
+     * @minimum 0
+     * @maximum 1
+     * @default 0.1
+     */
+    groupPadding?: number;
     /**
      * The corner radius of the border surrounding each bar.
      * @default 0

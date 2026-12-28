@@ -16,6 +16,18 @@ for (const {hash, title} of [
     });
 }
 
+test('chart and legend clicks stay in the example card', async ({page}) => {
+    await page.goto('pages/examples.html#series-types%2Fbar-y');
+    const card = page.locator('[id="series-types/bar-y"]');
+    const bars = card.locator('.gcharts-bar-y__segment');
+    await expect(bars).toHaveCount(6);
+    await card.locator('.gcharts-legend__item').first().click();
+    await expect(bars).toHaveCount(3);
+    await expect(page.getByRole('dialog')).not.toBeVisible();
+    await bars.first().click();
+    await expect(page.getByRole('dialog')).not.toBeVisible();
+});
+
 test('shows highlighted guide source and restores the chart preview', async ({page}) => {
     await page.goto('pages/guides/series-types/line.html');
     const example = page.locator('[data-chart-example="series-types/line-basic"]');

@@ -558,6 +558,40 @@ describe('chart config artifacts', () => {
         }
     });
 
+    test('x-range groups and padding are available in the declaration and schema', () => {
+        const usage = `
+            const tasks: XRangeSeries = {
+                type: 'x-range', name: 'Tasks', grouping: true, groupId: 'dev', barPadding: 0.4,
+                data: [{x0: 1, x1: 3, y: 0}],
+            };
+            const options: XRangeSeriesOptions = {groupPadding: 0.15};
+            // @ts-expect-error Group padding belongs to the series options.
+            tasks.groupPadding = 0.2;
+            void options;
+        `;
+        expect(() =>
+            validateDeclaration(path.resolve(__dirname, 'x-range-usage.ts'), declaration + usage),
+        ).not.toThrow();
+
+        const validate = createSchemaValidator().compile(schema);
+        for (const [overrides, groupPadding, valid] of [
+            [{grouping: true, groupId: 'dev', barPadding: 0}, 1, true],
+            [{grouping: 'true'}, 0.1, false],
+            [{groupId: 1}, 0.1, false],
+            [{barPadding: -0.1}, 0.1, false],
+            [{}, 1.1, false],
+        ]) {
+            expect(
+                validate({
+                    series: {
+                        options: {'x-range': {groupPadding}},
+                        data: [{type: 'x-range', name: 'Tasks', data: [], ...overrides}],
+                    },
+                }),
+            ).toBe(valid);
+        }
+    });
+
     test('per-series bar width limits use the shared numeric pixel contract', () => {
         const usage = `
             const vertical: BarXSeries = {type: 'bar-x', name: 'Plan', barMaxWidth: 80, data: []};

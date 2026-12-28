@@ -47,7 +47,7 @@ export function renderXRange(
 
     const borderSelection = svgElement
         .selectAll(`path.${b('segment-border')}`)
-        .data(preparedData.filter((d) => d.series.borderWidth > 0))
+        .data(preparedData.filter((d) => d.borderWidth > 0))
         .join('path')
         .attr('d', (d) => {
             return getRectPath({
@@ -61,10 +61,8 @@ export function renderXRange(
         .attr('class', b('segment-border'))
         .attr('fill', 'none')
         .attr('stroke', (d) => d.series.borderColor)
-        .attr('stroke-width', (d) => d.series.borderWidth)
-        .attr('stroke-dasharray', (d) =>
-            getLineDashArray(d.series.borderDashStyle, d.series.borderWidth),
-        )
+        .attr('stroke-width', (d) => d.borderWidth)
+        .attr('stroke-dasharray', (d) => getLineDashArray(d.series.borderDashStyle, d.borderWidth))
         .attr('opacity', (d) => d.data.opacity ?? d.series.opacity)
         .attr('pointer-events', 'none');
 

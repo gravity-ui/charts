@@ -31,12 +31,15 @@ export function resolveStackBarSizing<T extends {barPadding: number; barMaxWidth
     return preparedSeries;
 }
 
-export function validateBarPadding(padding: number | undefined) {
+export function validateBarPadding(
+    padding: number | undefined,
+    key: 'barPadding' | 'groupPadding' = 'barPadding',
+) {
     if (padding === undefined) return;
 
     if (typeof padding !== 'number' || !Number.isFinite(padding) || padding < 0 || padding > 1) {
         throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-property', {
-            key: 'barPadding',
+            key,
             values: 'a finite number in [0, 1]',
         });
     }

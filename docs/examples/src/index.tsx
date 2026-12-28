@@ -57,8 +57,22 @@ function mountExamples() {
     });
 }
 
-function unmountRemovedRoots(mutations: MutationRecord[]) {
+function handleExampleMutations(mutations: MutationRecord[]) {
     for (const mutation of mutations) {
+        const {target, addedNodes} = mutation;
+        if (
+            addedNodes.length &&
+            target instanceof HTMLElement &&
+            target.closest(`[${MOUNTED_ATTR}]`)
+        ) {
+            // Diplodoc opens large SVGs in its image gallery, including clicks on the legend.
+            target
+                .querySelectorAll<SVGSVGElement>('.gcharts-chart > svg:not([data-gallery])')
+                .forEach((svg) => {
+                    svg.dataset.gallery = 'false';
+                });
+        }
+
         mutation.removedNodes.forEach((node) => {
             if (!(node instanceof HTMLElement)) return;
             // Unmount the node itself if it was a playground container
@@ -92,7 +106,7 @@ function scheduleMountExamples() {
 
 // Re-mount when Diplodoc replaces DOM nodes (e.g. on theme switch)
 new MutationObserver((mutations) => {
-    unmountRemovedRoots(mutations);
+    handleExampleMutations(mutations);
     scheduleMountExamples();
 }).observe(document.body, {
     childList: true,
