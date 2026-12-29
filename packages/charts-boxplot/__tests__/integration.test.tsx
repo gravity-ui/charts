@@ -136,6 +136,8 @@ it('renders public chunks with the chart language, category and per-series numbe
         </ThemeProvider>,
     );
     expect(screen.getByText('A')).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Верхняя граница 4 ms'})).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Нижняя граница -3 ms'})).toBeDefined();
     expect(screen.getByText('Медиана')).toBeDefined();
     expect(screen.getByText('0 ms')).toBeDefined();
     expect(screen.getByText('Выброс')).toBeDefined();

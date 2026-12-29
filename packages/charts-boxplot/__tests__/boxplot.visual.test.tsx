@@ -63,7 +63,7 @@ test('grouped boxes, shared tooltip and coincident outliers', async ({mount, pag
     await expect(component.locator('svg').first()).toHaveScreenshot();
     const marker = component.locator('.gcharts-boxplot__outlier').nth(1);
     await marker.hover();
-    await expect(page.getByText('Upper whisker', {exact: true})).toHaveCount(2);
+    await expect(page.getByText('Upper bound', {exact: true})).toHaveCount(2);
     await expect(page.getByText('Outlier', {exact: true})).toBeVisible();
     await expect(page.locator('.gcharts-tooltip__content-rows-table')).toHaveScreenshot();
     await marker.click();

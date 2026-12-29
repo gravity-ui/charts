@@ -69,19 +69,19 @@ function hitTest(box: Box, point: [number, number]) {
 
 const names = {
     en: {
-        high: 'Upper whisker',
+        high: 'Upper bound',
         q3: 'Q3',
         median: 'Median',
         q1: 'Q1',
-        low: 'Lower whisker',
+        low: 'Lower bound',
         outlier: 'Outlier',
     },
     ru: {
-        high: 'Верхний ус',
+        high: 'Верхняя граница',
         q3: 'Q3',
         median: 'Медиана',
         q1: 'Q1',
-        low: 'Нижний ус',
+        low: 'Нижняя граница',
         outlier: 'Выброс',
     },
 };
