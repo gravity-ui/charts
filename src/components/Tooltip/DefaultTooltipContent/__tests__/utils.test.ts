@@ -507,7 +507,7 @@ describe('plugin tooltip headers', () => {
         );
     });
 
-    it('keeps the first header for equal priorities and accepts empty input', () => {
+    it('keeps the first tied header without an active chunk and accepts empty input', () => {
         const first = createLineChunk('First', 10);
         const second = createLineChunk('Second', 20);
         second.data.x = 2;

@@ -1,5 +1,11 @@
+import type {ChartSeriesData} from '~core/types';
 import {getDistanceToSymbol} from '~core/utils/symbol';
-import type {GetTooltipDataArgs, GetTooltipDataResult} from '~core/utils/tooltip-helpers';
+import type {
+    GetTooltipDataArgs,
+    GetTooltipDataResult,
+    TooltipCandidate,
+} from '~core/utils/tooltip-helpers';
+import {isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 
 import type {PreparedScatterData, ScatterTooltipChunk} from './types';
 
@@ -16,9 +22,10 @@ function getDistanceToMarker(marker: PreparedScatterData, point: [number, number
     });
 }
 
-export function getTooltipData(
+function getClosestMarker(
     args: GetTooltipDataArgs<PreparedScatterData>,
-): GetTooltipDataResult<ScatterTooltipChunk> {
+    column?: {seriesId: string; matches: (data: ChartSeriesData) => boolean},
+): TooltipCandidate<ScatterTooltipChunk> | undefined {
     const {data, position} = args;
     const [pointerX, pointerY] = position;
 
@@ -32,6 +39,14 @@ export function getTooltipData(
     let centerDistance = Infinity;
     for (const marker of data) {
         if (marker.clipped) {
+            continue;
+        }
+        if (
+            column &&
+            (marker.point.series.id !== column.seriesId ||
+                !column.matches(marker.point.data) ||
+                !isPointTooltipEnabled(marker.point))
+        ) {
             continue;
         }
         const markerDistance = getDistanceToMarker(marker, position);
@@ -50,19 +65,29 @@ export function getTooltipData(
     }
 
     if (!closestPoint) {
+        return undefined;
+    }
+    const {point} = closestPoint;
+    return {
+        data: point.data,
+        color: point.color,
+        displayPosition: [point.x, point.y],
+        series: point.series,
+        closest: true,
+        distance: args.measureDistance ? distance : undefined,
+    };
+}
+
+export function getTooltipData(
+    args: GetTooltipDataArgs<PreparedScatterData>,
+): GetTooltipDataResult<ScatterTooltipChunk> {
+    const chunk = getClosestMarker(args);
+    if (!chunk) {
         return {chunks: []};
     }
-
-    return {
-        chunks: [
-            {
-                data: closestPoint.point.data,
-                color: closestPoint.point.color,
-                displayPosition: [closestPoint.point.x, closestPoint.point.y],
-                series: closestPoint.point.series,
-                closest: true,
-                distance: args.measureDistance ? distance : undefined,
-            },
-        ],
-    };
+    if (args.measureDistance) {
+        chunk.getChunkAtX = (matches) =>
+            getClosestMarker(args, {seriesId: chunk.series.id, matches});
+    }
+    return {chunks: [chunk]};
 }

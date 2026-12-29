@@ -1,6 +1,6 @@
 import {getDistanceToRect} from '~core/utils/geometry';
 import type {GetTooltipDataArgs, GetTooltipDataResult} from '~core/utils/tooltip-helpers';
-import {getClosestPointsByXValue} from '~core/utils/tooltip-helpers';
+import {getClosestPointsByXValue, isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 
 import type {PreparedWaterfallData, WaterfallTooltipChunk} from './types';
 
@@ -20,5 +20,17 @@ export function getTooltipData(
         subTotal: d.subTotal,
     }));
 
-    return {chunks: getClosestPointsByXValue(pointerX, pointerY, points)};
+    const chunks = getClosestPointsByXValue(pointerX, pointerY, points);
+    if (!measureDistance) {
+        return {chunks};
+    }
+    return {
+        chunks: chunks.map((chunk) => ({
+            ...chunk,
+            getChunkAtX: (matches) =>
+                points.find(
+                    (p) => p.series === chunk.series && matches(p.data) && isPointTooltipEnabled(p),
+                ),
+        })),
+    };
 }

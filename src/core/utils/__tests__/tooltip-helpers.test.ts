@@ -1,4 +1,4 @@
-import type {ShapePoint} from '../tooltip-helpers';
+import type {LayerIndexes, ShapePoint} from '../tooltip-helpers';
 import {getClosestPointsByXValue} from '../tooltip-helpers';
 
 type TestPoint = ShapePoint<{name: string}, {id: string}>;
@@ -14,8 +14,8 @@ function createPoint(
     return {x: X, y0: y, y1: y, data: {name}, series: {id}, ...overrides};
 }
 
-function getResult(points: TestPoint[], y: number) {
-    const result = getClosestPointsByXValue(X, y, points);
+function getResult(points: TestPoint[], y: number, layerIndexes?: LayerIndexes) {
+    const result = getClosestPointsByXValue(X, y, points, layerIndexes);
     return {
         rows: result.map((p) => p.data.name),
         closest: result.filter((p) => p.closest).map((p) => p.data.name),
@@ -72,6 +72,44 @@ describe('getClosestPointsByXValue: points without a finite position', () => {
         ];
 
         expect(getResult(points, 201)).toEqual({rows: ['drawn', 'undrawn'], closest: ['drawn']});
+    });
+
+    it('ignores the upper layer of a point without a position on equal distances', () => {
+        const points = [
+            createPoint('undrawn', NaN, {distance: 0}),
+            createPoint('drawn', 200, {hitTest: {distance: 0, priority: 0}}),
+        ];
+        const layerIndexes = new Map([
+            ['drawn', 0],
+            ['undrawn', 1],
+        ]);
+
+        expect(getResult(points, 200, layerIndexes)).toEqual({
+            rows: ['drawn', 'undrawn'],
+            closest: ['drawn'],
+        });
+    });
+
+    it('does not move to the column of a hit without a position', () => {
+        const points = [
+            createPoint('undrawn', NaN, {x: X + 50, hitTest: {distance: 0, priority: 0}}),
+            createPoint('drawn', 200),
+        ];
+
+        expect(getResult(points, 200)).toEqual({rows: ['drawn'], closest: ['drawn']});
+    });
+
+    it('keeps the column of a hit under a point without a position', () => {
+        const points = [
+            createPoint('undrawn', NaN, {distance: 0}),
+            createPoint('drawn', 200, {x: X + 50, hitTest: {distance: 0, priority: 0}}),
+        ];
+        const layerIndexes = new Map([
+            ['drawn', 0],
+            ['undrawn', 1],
+        ]);
+
+        expect(getResult(points, 200, layerIndexes)).toEqual({rows: ['drawn'], closest: ['drawn']});
     });
 
     it('still chooses one point when none has a position', () => {

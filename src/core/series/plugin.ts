@@ -421,7 +421,7 @@ export interface SeriesPluginTooltipHeader<TChunk = TooltipDataChunk, TSeries = 
     axis?: 'x' | 'y';
     /** Require an explicit headerFormat before displaying this header. Defaults to false. */
     requiresFormat?: boolean;
-    /** Higher priorities win in mixed tooltips; ties keep the first hovered chunk. Defaults to 0. */
+    /** Higher priorities win. Ties prefer the closest chunk, then the first. Defaults to 0. */
     priority?: number;
 }
 
