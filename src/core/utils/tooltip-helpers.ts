@@ -170,6 +170,15 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
     return sorted[getClosestYIndex(sorted, y)] ?? points[0];
 }
 
+/**
+ * Points that can be chosen as active: a point without a position on the axis (for example,
+ * zero on a logarithmic scale) is not drawn, so it is eligible only when no point is.
+ */
+function getSelectablePoints<TPoint extends ShapePoint<unknown, object>>(points: TPoint[]) {
+    const positioned = points.filter((p) => Number.isFinite(p.y0) && Number.isFinite(p.y1));
+    return positioned.length > 0 ? positioned : points;
+}
+
 export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, object>>(
     x: number,
     y: number,
@@ -187,7 +196,8 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
     const filtered = points.filter((p) => Math.round(p.x) === closestX);
 
     const groupedBySeries = Object.values(groupBy(filtered, (p) => get(p.series, 'id'))).map(
-        (items) => {
+        (seriesPoints) => {
+            const items = getSelectablePoints(seriesPoints);
             if (items.some((point) => point.hitTest)) {
                 return getClosestHitTestPoint(items, x, y);
             }
@@ -198,13 +208,14 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
     );
 
     const closestPoints = sort(groupedBySeries, (p) => p.y0);
+    const selectablePoints = getSelectablePoints(closestPoints);
 
-    if (closestPoints.some((p) => p.hitTest)) {
-        const winner = getClosestHitTestPoint(closestPoints, x, y);
+    if (selectablePoints.some((p) => p.hitTest)) {
+        const winner = getClosestHitTestPoint(selectablePoints, x, y);
         return closestPoints.map((point) => ({...point, closest: point === winner}));
     }
 
-    const pointsWithSourceX = closestPoints.filter((p) => p.sourceX !== undefined);
+    const pointsWithSourceX = selectablePoints.filter((p) => p.sourceX !== undefined);
     const uniqueSourceX = new Set(pointsWithSourceX.map((p) => p.sourceX));
 
     if (pointsWithSourceX.length > 1 && uniqueSourceX.size > 1) {
@@ -215,7 +226,7 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
         );
         const closestSourceX = sortedBySourceX[closestSourceXIdx]?.sourceX;
 
-        const candidates = closestPoints.filter(
+        const candidates = selectablePoints.filter(
             (p) => p.sourceX === undefined || p.sourceX === closestSourceX,
         );
         const winner = pickClosestPoint(candidates, y, layerIndexes);
@@ -226,7 +237,7 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
         }));
     }
 
-    const winner = pickClosestPoint(closestPoints, y, layerIndexes);
+    const winner = pickClosestPoint(selectablePoints, y, layerIndexes);
     return closestPoints.map((p) => ({
         ...p,
         closest: p === winner,
