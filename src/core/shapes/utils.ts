@@ -132,9 +132,9 @@ export function createIsOutsideBounds(args: {boundsWidth: number; boundsHeight: 
  * phantom hover targets. Pass `axisMin`/`axisMax` + `getDataY` to also reject
  * points whose raw value is outside the user's intended range.
  *
- * A `NaN` coordinate (a value <= 0 on a logarithmic scale) has no position to
- * compare with the range: such a point stays available for the tooltip, unless its
- * raw value is outside `axisMin`/`axisMax`. The path generators skip it themselves.
+ * A `NaN` coordinate (a value <= 0 on a logarithmic scale) has no position in the
+ * plot, so there is no phantom target to reject: such a point is never hidden and
+ * stays available for the tooltip. The path generators skip it themselves.
  *
  * Stacked shapes must NOT pass the data check — `point.data.y` is the unstacked
  * value and doesn't reflect where the point actually lands on the plot.
@@ -156,19 +156,23 @@ export function markHiddenPointsOutOfYRange<
     const hasDataBoundsCheck =
         Boolean(getDataY) && (typeof axisMin === 'number' || typeof axisMax === 'number');
 
-    const isOutsideDataBounds = (point: P): boolean => {
-        const dataY = hasDataBoundsCheck ? getDataY?.(point) : undefined;
-
-        return (
-            typeof dataY === 'number' &&
-            ((typeof axisMin === 'number' && dataY < axisMin) ||
-                (typeof axisMax === 'number' && dataY > axisMax))
-        );
-    };
-
     const isInRange = (point: P): boolean => {
-        if (point.y === null || isOutsideDataBounds(point)) {
+        if (point.y === null) {
             return false;
+        }
+
+        if (hasDataBoundsCheck) {
+            const dataY = getDataY?.(point);
+
+            if (typeof dataY === 'number') {
+                if (typeof axisMin === 'number' && dataY < axisMin) {
+                    return false;
+                }
+
+                if (typeof axisMax === 'number' && dataY > axisMax) {
+                    return false;
+                }
+            }
         }
 
         // Deliberately the same slack as the plot-bounds check, even though this
@@ -187,7 +191,7 @@ export function markHiddenPointsOutOfYRange<
         return (a.y < yMinPx && b.y > yMaxPx) || (b.y < yMinPx && a.y > yMaxPx);
     };
     for (let idx = 0; idx < points.length; idx++) {
-        if (Number.isNaN(points[idx].y) && !isOutsideDataBounds(points[idx])) {
+        if (Number.isNaN(points[idx].y)) {
             continue;
         }
         if (

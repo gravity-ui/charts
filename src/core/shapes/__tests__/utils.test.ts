@@ -43,15 +43,15 @@ describe('markHiddenPointsOutOfYRange', () => {
     });
 
     test.each([
-        {axisMin: undefined, hidden: [false, false, false, false]},
-        {axisMin: 1, hidden: [false, false, true, true]},
+        {axisMin: undefined, hidden: [false, false, false, false, false, false]},
+        {axisMin: 20, hidden: [false, false, false, false, true, true]},
     ])(
-        'keeps points without a logarithmic position unless below the axis minimum: $axisMin',
+        'hides finite points below the axis minimum but not points without a position: $axisMin',
         ({axisMin, hidden}) => {
             const yScale = scaleLog().domain([1, 100]).range([100, 0]);
-            const points: {value: number; y: number; hiddenInLine?: boolean}[] = [10, 0, 0, -5].map(
-                (value) => ({value, y: yScale(value)}),
-            );
+            const points: {value: number; y: number; hiddenInLine?: boolean}[] = [
+                50, 0, 0, -5, 5, 5,
+            ].map((value) => ({value, y: yScale(value)}));
             markHiddenPointsOutOfYRange({
                 points,
                 yScale,

@@ -15,7 +15,11 @@ import {renderLine} from '../renderer';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-async function prepare(values: number[], extra: Partial<LineSeries> = {}) {
+async function prepare(
+    values: number[],
+    extra: Partial<LineSeries> = {},
+    axis: Partial<PreparedYAxis> = {},
+) {
     const [item] = await prepareLineData({
         series: prepareLineSeries({
             colorScale: scaleOrdinal([] as string[], ['#000000']),
@@ -36,7 +40,7 @@ async function prepare(values: number[], extra: Partial<LineSeries> = {}) {
         xScale: scaleLinear()
             .domain([0, values.length - 1])
             .range([0, (values.length - 1) * 100]),
-        yAxis: [{type: 'logarithmic', plotIndex: 0}] as PreparedYAxis[],
+        yAxis: [{type: 'logarithmic', plotIndex: 0, ...axis}] as PreparedYAxis[],
         yScale: [scaleLog().domain([1, 1000]).range([300, 0])],
         split: {plots: [{top: 0, height: 300}]} as unknown as PreparedSplit,
         isOutsideBounds: () => false,
@@ -103,5 +107,19 @@ describe('line on a logarithmic Y axis', () => {
         });
         expect(xLookupPoints?.map((point) => point.data)).toEqual(data);
         expect(xLookupPoints?.every(({distance}) => Number.isFinite(distance))).toBe(true);
+    });
+
+    test('a run of zeros stays in the tooltip data with an explicit axis minimum', async () => {
+        const item = await prepare([10, 100, 0, 0, 0, 100, 10], {}, {min: 1});
+        const {xLookupPoints} = getTooltipData({
+            data: [item],
+            position: [0, 0],
+            boundsWidth: 600,
+            boundsHeight: 300,
+            measureDistance: false,
+        });
+
+        expect(getPath(item)).toBe('M0,200L100,100M500,100L600,200');
+        expect(xLookupPoints?.map((point) => point.data)).toEqual(item.series.data);
     });
 });
