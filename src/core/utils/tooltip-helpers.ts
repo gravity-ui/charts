@@ -22,8 +22,8 @@ export interface ShapePoint<TData = ChartSeriesData, TSeries = PreparedSeries> {
      */
     distance?: number;
     /**
-     * Distance to this point's contour and its paint order. A direct hit selects the
-     * point's X column even when the shape extends into a neighboring column.
+     * Distance to this point's contour and its paint order. A topmost direct hit
+     * selects its X column even when the shape extends into a neighboring column.
      */
     hitTest?: {distance: number; priority: number};
 }
@@ -187,14 +187,40 @@ function getClosestColumnX<TPoint extends ShapePoint<unknown, object>>(
     points: TPoint[],
     layerIndexes?: LayerIndexes,
 ): number | undefined {
-    const hits = points.filter((point) => point.hitTest?.distance === 0);
-    if (hits.length) {
-        return getClosestHitTestPoint(hits, x, y, layerIndexes).x;
+    let nearestX: number | undefined;
+    let nearestDistance = Infinity;
+    const hits: TPoint[] = [];
+    for (const point of points) {
+        const distance = Math.abs(point.x - x);
+        // Match bisector.center: at the midpoint prefer the larger X.
+        if (
+            distance < nearestDistance ||
+            (distance === nearestDistance && point.x > (nearestX ?? -Infinity))
+        ) {
+            nearestX = point.x;
+            nearestDistance = distance;
+        }
+        if (point.hitTest?.distance === 0) {
+            hits.push(point);
+        }
     }
 
-    const sorted = sort(points, (p) => p.x);
-    const closestXIndex = bisector<TPoint, number>((p) => p.x).center(sorted, x);
-    return sorted[closestXIndex]?.x;
+    if (hits.length) {
+        const hit = getClosestHitTestPoint(hits, x, y, layerIndexes);
+        const layer = getSeriesLayer(layerIndexes, hit.series);
+        // A continuous shape reports the same distance for all its samples. A hit
+        // underneath it must not move the lookup away from the pointer's X.
+        const covered = points.some(
+            (point) =>
+                !point.hitTest &&
+                point.distance === 0 &&
+                getSeriesLayer(layerIndexes, point.series) > layer,
+        );
+        if (!covered) {
+            return hit.x;
+        }
+    }
+    return nearestX;
 }
 
 export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, object>>(
@@ -210,6 +236,10 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
 
     const closestX = Math.round(columnX);
     const filtered = points.filter((p) => Math.round(p.x) === closestX);
+
+    if (filtered.length === 1) {
+        return [{...filtered[0], closest: true}];
+    }
 
     const groupedBySeries = Object.values(groupBy(filtered, (p) => get(p.series, 'id'))).map(
         (items) => {
