@@ -534,9 +534,10 @@ describe('legend and domain updates', () => {
         },
     );
 
-    test('clears a Y selection when zoom becomes unavailable', async () => {
+    test('clears unavailable Y zoom and keeps the selected X range', async () => {
         const props = getProps({
             chart: {zoom: {enabled: true, type: 'y'}},
+            xAxis: {rangeSlider: {enabled: true}},
             series: {
                 data: [
                     {
@@ -545,6 +546,7 @@ describe('legend and domain updates', () => {
                         data: [
                             {x: 0, y: 1},
                             {x: 1, y: 5},
+                            {x: 2, y: 9},
                         ],
                     },
                 ],
@@ -558,11 +560,14 @@ describe('legend and domain updates', () => {
             },
             {initialProps: props.data},
         );
+        const range = {min: 1, max: 2};
+        act(() => result.current.updateRangeSliderState(range));
         act(() => result.current.updateZoomState({y: [[3, 6]]}));
         await waitFor(() => expect(result.current.preparedSeries[0]?.data).toHaveLength(1));
         rerender({...props.data, chart: {}});
         await waitFor(() => expect(result.current.preparedSeries[0]?.data).toHaveLength(2));
         expect(result.current.zoomState).toEqual({});
+        expect(result.current.rangeSliderState).toEqual(range);
     });
 
     test.each(['zoom', 'slider'] as const)(

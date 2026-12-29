@@ -623,7 +623,7 @@ function ChartInnerComponent(
             {hasPlotArea && Object.keys(zoomState).length > 0 && preparedChart?.zoom && (
                 <Button
                     className={b('reset-zoom-button')}
-                    onClick={() => updateZoomState({})}
+                    onClick={() => updateZoomState({}, {resetRangeSlider: true})}
                     ref={resetZoomButtonRef}
                     style={getResetZoomButtonStyle({
                         boundsHeight,
