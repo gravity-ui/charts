@@ -42,7 +42,6 @@ export function resolveOptions(options?: BoxplotSeriesOptions) {
 }
 
 export const series: BoxplotPlugin['series'] = {
-    allowEmptyData: true,
     optionsDefaults: defaults,
     validate,
     prepare: ({

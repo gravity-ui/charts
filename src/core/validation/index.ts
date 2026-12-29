@@ -102,13 +102,7 @@ export function validateData<TItem extends ChartInteractionItem>(
     validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
     validateTooltip({tooltip: data.tooltip});
 
-    if (
-        data.series.data.some(
-            (s) =>
-                isEmpty(s.data) &&
-                !(Array.isArray(s.data) && findSeriesPlugin(s.type, s)?.series.allowEmptyData),
-        )
-    ) {
+    if (data.series.data.some((s) => isEmpty(s.data))) {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
             message: 'You should specify data for all series',

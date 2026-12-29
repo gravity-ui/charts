@@ -259,8 +259,6 @@ type PluginFormatContext<T> = PluginTypeValue<T, 'formatContext', CustomFormatCo
     CustomFormatContext;
 
 export interface SeriesPluginSeries<TTypes extends SeriesPluginTypes = SeriesPluginTypes> {
-    /** Accept an empty array alongside series with data. An entirely empty chart still raises NO_DATA. */
-    allowEmptyData?: boolean;
     /** Defaults for this plugin's namespace in series.options; user options are merged over them. */
     optionsDefaults?: PluginOptions<TTypes>[Extract<
         TTypes['raw']['type'],

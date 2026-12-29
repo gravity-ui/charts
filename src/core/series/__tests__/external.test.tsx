@@ -104,8 +104,13 @@ it('includes the supplied outliers and whiskers without adding zero or mutating 
     validate(single);
     expect(getAxisDomainValues([single], 'y')).toEqual([3, 1, 6]);
     expect(single.data[0].outliers).toEqual([1, 6, 6]);
-    validate({...raw, data: []});
     validate({...raw, data: [point, {...point, x: 'B', outliers: []}]});
+});
+
+it('rejects an empty boxplot series alongside a populated series', () => {
+    expect(() => validate({...raw, data: []})).toThrow(
+        expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+    );
 });
 
 it.each([
