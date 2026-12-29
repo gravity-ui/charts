@@ -44,7 +44,11 @@ export function getTooltipData(
             y0: d.y,
             y1: d.y + d.height,
             sourceX: d.x + d.width / 2,
-            hitTest: hasOverlays && distance !== undefined ? {distance, priority} : undefined,
+            // A direct hit selects the bar's column even on a denser X grid.
+            hitTest:
+                distance !== undefined && (hasOverlays || distance === 0)
+                    ? {distance, priority}
+                    : undefined,
         };
     });
 

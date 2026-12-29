@@ -313,6 +313,26 @@ describe('getClosestPoints with mixed series types', () => {
         },
     );
 
+    test('aligns the line row and header with the hovered bar on a denser line grid', async () => {
+        const series = prepareBarXSeries({
+            ...seriesArgs,
+            series: [{type: 'bar-x', name: 'Bar', data: [{x: 150, y: 350}]}],
+        });
+        const [bar] = await prepareBarXData({...prepareArgs, series, seriesOptions: {}});
+        const [line] = await prepareLine([
+            [150, 300],
+            [170, 250],
+        ]);
+        const hovered = getClosestPoints({
+            ...BOUNDS,
+            position: [170, 100],
+            shapesBySeriesType: lookupData([bar, line]),
+            layerIndexes: getLayers(bar.series.id, line.series.id),
+        });
+        expect(getTooltipHeader(hovered)?.item.data).toBe(bar.data);
+        expect(hovered.map((item) => get(item.data, 'x'))).toEqual([150, 150]);
+    });
+
     test.each(['line', 'bar-x'])(
         'uses the point and header of the upper %s layer when a marker overlaps a bar',
         async (upper) => {

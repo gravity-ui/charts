@@ -129,9 +129,10 @@ function pickClosestPoint<TPoint extends ShapePoint<unknown, object>>(
 }
 
 /**
- * Picks the active point among candidates with per-point hit tests (overlapping bars):
- * the nearest contour wins, then the later painted one. Points without a hit test use the
- * measured distance of their series or the distance to their point.
+ * The nearest shape wins, with ties going to the upper layer. Within that layer,
+ * keep the last painted hit-tested shape and resolve any remaining ties by Y.
+ * Points without a hit test use the measured distance of their series or the
+ * distance to the point itself.
  */
 function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
     points: TPoint[],
@@ -175,8 +176,8 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
         }
         candidates.push(shapeWinner);
     }
-    // Paint order is comparable only among hit-tested shapes. Preserve Y selection
-    // for mixed candidates, including a line point at the edge of a bar.
+    // Y only decides between a bar and a line point when layer indexes are
+    // omitted, since different series types render in separate layers.
     const sorted = sort(candidates, (point) => point.y0);
     return sorted[getClosestYIndex(sorted, y)] ?? points[0];
 }
