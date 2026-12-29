@@ -37,7 +37,6 @@ export function getTooltipData(
                 : undefined;
         return {
             data: d.data,
-            // Set only for the own candidate; all points of a series share one value.
             distance: measureDistance ? distance : undefined,
             percentage: d.percentage,
             series: d.series,
