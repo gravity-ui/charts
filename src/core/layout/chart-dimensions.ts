@@ -1,3 +1,5 @@
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {ChartMargin, LegendConfig} from '../../types';
 import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {PreparedChart} from '../chart/types';
@@ -165,6 +167,7 @@ export function getHorizontalAxisOffsets({
 }
 
 export function getChartDimensions({
+    registry,
     height,
     margin,
     preparedLegend,
@@ -177,13 +180,14 @@ export function getChartDimensions({
     height: number;
     margin: ChartMargin;
     preparedLegend: PreparedLegend | null;
+    registry?: SeriesRegistry;
     preparedSeries: PreparedSeries[];
     preparedXAxis: PreparedXAxis | null;
     preparedYAxis: PreparedYAxis[] | null;
     width: number;
     legendConfig: LegendConfig | undefined;
 }) {
-    const hasAxisRelatedSeries = preparedSeries.some(isAxisRelatedSeries);
+    const hasAxisRelatedSeries = preparedSeries.some((s) => isAxisRelatedSeries(s, registry));
     const boundsWidth = getBoundsWidth({chartWidth: width, chartMargin: margin, preparedYAxis});
     const bottomOffset = getBottomOffset({
         hasAxisRelatedSeries,

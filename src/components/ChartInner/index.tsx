@@ -155,8 +155,14 @@ function ChartInnerComponent(
     const prevHeight = usePrevious(height);
     const hasPlotArea = boundsWidth > 0 && boundsHeight > 0;
     const rangeSliderData = React.useMemo(
-        () => ({series: allPreparedSeries, gradientReference, boundsWidth, boundsOffsetLeft}),
-        [allPreparedSeries, gradientReference, boundsWidth, boundsOffsetLeft],
+        () => ({
+            registry,
+            series: allPreparedSeries,
+            gradientReference,
+            boundsWidth,
+            boundsOffsetLeft,
+        }),
+        [registry, allPreparedSeries, gradientReference, boundsWidth, boundsOffsetLeft],
     );
     const debouncedRangeSliderData = useDebouncedValue({
         value: rangeSliderData,
@@ -332,6 +338,7 @@ function ChartInnerComponent(
             const scale = yScale?.[i];
             if (scale) {
                 const axisData = await prepareYAxisData({
+                    registry,
                     axis,
                     xAxis,
                     scale,
@@ -353,6 +360,7 @@ function ChartInnerComponent(
         }
         return items;
     }, [
+        registry,
         boundsHeight,
         boundsOffsetTop,
         boundsWidth,
@@ -382,6 +390,7 @@ function ChartInnerComponent(
         const scale = xScale;
         if (axis && scale) {
             const axisData = await prepareXAxisData({
+                registry,
                 axis,
                 boundsOffsetLeft: boundsOffsetLeft,
                 boundsOffsetRight: width - boundsWidth - boundsOffsetLeft,
@@ -407,6 +416,7 @@ function ChartInnerComponent(
         }
         return items;
     }, [
+        registry,
         boundsHeight,
         boundsOffsetLeft,
         boundsWidth,
@@ -544,6 +554,7 @@ function ChartInnerComponent(
                 xAxis?.rangeSlider?.enabled &&
                 preparedChart &&
                 preparedLegend &&
+                debouncedRangeSliderData.registry === registry &&
                 debouncedRangeSliderData.series &&
                 preparedSeriesOptions && (
                     <RangeSlider

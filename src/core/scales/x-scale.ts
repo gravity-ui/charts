@@ -3,6 +3,8 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {PreparedAxis} from '../axes/types';
 import {DEFAULT_AXIS_TYPE} from '../constants';
 import type {RangeSliderState} from '../range-slider/types';
@@ -36,12 +38,18 @@ function getXScaleRange({boundsWidth, hasZoomX}: {boundsWidth: number; hasZoomX?
 export function createXScale(args: {
     axis: PreparedAxis | ChartAxis;
     boundsWidth: number;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
     rangeSliderState?: RangeSliderState;
     zoomStateX?: [number, number];
 }) {
     const {axis, boundsWidth, series, rangeSliderState, zoomStateX} = args;
-    const requirements = getSeriesAxisRequirements(series, 'x', axis.type ?? DEFAULT_AXIS_TYPE);
+    const requirements = getSeriesAxisRequirements(
+        series,
+        'x',
+        axis.type ?? DEFAULT_AXIS_TYPE,
+        args.registry,
+    );
 
     const effectiveX = getEffectiveXRange(zoomStateX, rangeSliderState);
     const effectiveXMin = effectiveX?.[0];
@@ -75,7 +83,7 @@ export function createXScale(args: {
     switch (xType) {
         case 'linear':
         case 'logarithmic': {
-            const domainData = getDomainDataXBySeries(series);
+            const domainData = getDomainDataXBySeries(series, args.registry);
             const {hasNumberAndNullValues, hasOnlyNullValues} = validateArrayData(domainData);
 
             if (hasOnlyNullValues || domainData.length === 0) {
@@ -97,7 +105,7 @@ export function createXScale(args: {
                 const isPointDomain = requirements.centerSingleValue
                     ? checkIsPointDomain([xMinDomain, xMaxDomain])
                     : false;
-                const hasBaseline = hasAxisBaseline(series, 'x');
+                const hasBaseline = hasAxisBaseline(series, 'x', args.registry);
                 let xMin: number;
                 let xMax: number;
 
@@ -175,6 +183,7 @@ export function createXScale(args: {
         case 'category': {
             if (xCategories) {
                 const filteredCategories = filterCategoriesByVisibleSeries({
+                    registry: args.registry,
                     axisDirection: 'x',
                     categories: xCategories,
                     series,
@@ -186,7 +195,8 @@ export function createXScale(args: {
         }
         case 'datetime': {
             let domain: [number, number] | null = null;
-            const domainData = get(axis, 'timestamps') || getDomainDataXBySeries(series);
+            const domainData =
+                get(axis, 'timestamps') || getDomainDataXBySeries(series, args.registry);
             const {hasNumberAndNullValues, hasOnlyNullValues} = validateArrayData(domainData);
 
             if (hasOnlyNullValues || domainData.length === 0) {

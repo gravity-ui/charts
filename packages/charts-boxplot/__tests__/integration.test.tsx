@@ -10,7 +10,7 @@ import {dispatch} from 'd3-dispatch';
 import {scaleBand, scaleLinear} from 'd3-scale';
 import {select} from 'd3-selection';
 import {getAxisDomainValues} from '~core/series/axis-domain';
-import {bindSeries, createSeriesRegistry} from '~core/series/seriesRegistry';
+import {createSeriesRegistry} from '~core/series/seriesRegistry';
 import type {ChartData} from '~core/types';
 import {validateData} from '~core/validation';
 
@@ -51,14 +51,11 @@ function validate(series: BoxplotSeries, options?: BoxplotSeriesOptions) {
 
 it('uses both whiskers and outliers for the Y domain without adding zero', () => {
     const outliers = [1, 8, 8];
-    const series = bindSeries(
-        {
-            ...raw,
-            data: [{x: 0, low: 2, q1: 3, median: 4, q3: 5, high: 6, outliers}],
-        },
-        registry,
-    );
-    expect(new Set(getAxisDomainValues([series], 'y'))).toEqual(new Set([1, 2, 6, 8]));
+    const series = {
+        ...raw,
+        data: [{x: 0, low: 2, q1: 3, median: 4, q3: 5, high: 6, outliers}],
+    };
+    expect(new Set(getAxisDomainValues([series], 'y', {registry}))).toEqual(new Set([1, 2, 6, 8]));
     expect(outliers).toEqual([1, 8, 8]);
 });
 

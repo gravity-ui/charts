@@ -16,7 +16,7 @@ declare const config: ChartConfig;
 const plugins = [boxplotPlugin] as const;
 const data: BoxplotChartData = {
     ...config,
-    tooltip: {renderer: (args) => <ChartTooltipContent {...args} plugins={plugins} />},
+    tooltip: {renderer: (args) => <ChartTooltipContent {...args} />},
 };
 
 getDefaultTooltipHeaderFormat({seriesData: data.series.data, plugins});

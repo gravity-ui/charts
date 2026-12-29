@@ -3,6 +3,8 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import {getAutomaticTickValues} from '../../components/AxisY/utils';
 import type {PreparedAxis} from '../axes/types';
 import type {PreparedSeries} from '../series';
@@ -145,11 +147,13 @@ export function getDomainMinAlignedToStartTick(args: {
     axis: PreparedAxis;
     range: [number, number];
     scale: ChartScaleLinear;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
 }) {
     const {axis, range, scale, series} = args;
     const [dMin, dMax] = scale.domain();
     const tickValues = getAutomaticTickValues({
+        registry: args.registry,
         domainValues: args.domainValues,
         axis,
         scale,
@@ -198,11 +202,13 @@ export function getDomainMaxAlignedToEndTick(args: {
     axis: PreparedAxis;
     range: [number, number];
     scale: ChartScaleLinear;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
 }) {
     const {axis, range, scale, series} = args;
     const [dMin, dMax] = scale.domain();
     const tickValues = getAutomaticTickValues({
+        registry: args.registry,
         domainValues: args.domainValues,
         axis,
         scale,
@@ -249,13 +255,14 @@ export function createYScale(args: {
     domainValues?: AxisDomainValue[];
     axis: PreparedAxis;
     boundsHeight: number;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
     primaryAxis?: PreparedAxis;
     primaryTicksCount?: number;
     zoomStateY?: [number, number];
 }) {
     const {axis, boundsHeight, series, primaryAxis, primaryTicksCount, zoomStateY} = args;
-    const requirements = getSeriesAxisRequirements(series, 'y', axis.type);
+    const requirements = getSeriesAxisRequirements(series, 'y', axis.type, args.registry);
     const [yMinPropsOrState, yMaxPropsOrState] = getMinMaxPropsOrState({
         axis,
         maxValues: [zoomStateY?.[1]],
@@ -269,7 +276,7 @@ export function createYScale(args: {
     switch (axis.type) {
         case 'linear':
         case 'logarithmic': {
-            const domain = args.domainValues ?? getDomainDataYBySeries(series);
+            const domain = args.domainValues ?? getDomainDataYBySeries(series, args.registry);
             const {hasNumberAndNullValues, hasOnlyNullValues} = validateArrayData(domain);
 
             if (hasOnlyNullValues || domain.length === 0) {
@@ -289,7 +296,7 @@ export function createYScale(args: {
                     number,
                 ];
 
-                const hasBaseline = hasAxisBaseline(series, 'y');
+                const hasBaseline = hasAxisBaseline(series, 'y', args.registry);
 
                 let yMin: number;
                 if (typeof yMinPropsOrState === 'number') {
@@ -395,6 +402,7 @@ export function createYScale(args: {
                 if (startOnTick && (!primaryAxis || !shouldBeSyncedWithPrimary)) {
                     const [_, dMax] = scale.domain();
                     const dNewMin = getDomainMinAlignedToStartTick({
+                        registry: args.registry,
                         axis,
                         range,
                         scale,
@@ -407,6 +415,7 @@ export function createYScale(args: {
                 if (endOnTick && (!primaryAxis || !shouldBeSyncedWithPrimary)) {
                     const [dMin, _] = scale.domain();
                     const dNewMax = getDomainMaxAlignedToEndTick({
+                        registry: args.registry,
                         axis,
                         range,
                         scale,
@@ -424,6 +433,7 @@ export function createYScale(args: {
         case 'category': {
             if (yCategories) {
                 const filteredCategories = filterCategoriesByVisibleSeries({
+                    registry: args.registry,
                     axisDirection: 'y',
                     categories: yCategories,
                     series,
@@ -476,7 +486,7 @@ export function createYScale(args: {
                 }
                 return scale;
             } else {
-                const domain = args.domainValues ?? getDomainDataYBySeries(series);
+                const domain = args.domainValues ?? getDomainDataYBySeries(series, args.registry);
                 const {hasNumberAndNullValues, hasOnlyNullValues} = validateArrayData(domain);
 
                 if (hasOnlyNullValues || domain.length === 0) {

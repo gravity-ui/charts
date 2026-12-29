@@ -1,6 +1,8 @@
 import {extent, group} from 'd3-array';
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import {getDatetimeDomain} from '../scales/datetime-domain';
 import type {ChartSeries, ChartXAxis, ChartYAxis} from '../types';
 import type {UnknownSeries} from '../utils/series-type-guards';
@@ -12,6 +14,7 @@ import type {AxisSeriesGroup} from './axis-policies';
 import type {PreparedSeries} from './types';
 
 interface DomainOptions {
+    registry?: SeriesRegistry;
     viewport?: DomainViewport;
     fallbackSeries?: readonly UnknownSeries[];
 }
@@ -27,9 +30,10 @@ export function getAxisCoordinateValues(
     series: readonly UnknownSeries[],
     direction: 'x' | 'y',
     categories?: readonly string[],
+    registry?: SeriesRegistry,
 ): AxisDomainValue[] {
     return collectAxisCoordinateValues(
-        getAxisSeriesGroups(series, direction),
+        getAxisSeriesGroups(series, direction, registry),
         direction,
         categories,
     );
@@ -82,7 +86,7 @@ export function getAxisDomainValues(
         ? group(options.fallbackSeries, (item) => item.type)
         : undefined;
     for (const [type, items] of group(series, (item) => item.type)) {
-        const seriesAxis = getSeriesAxis(items[0], axis);
+        const seriesAxis = getSeriesAxis(items[0], axis, options?.registry);
         if (!seriesAxis) continue;
         const axisData = seriesAxis.getData?.({
             series: items as (ChartSeries | PreparedSeries)[],
@@ -93,7 +97,15 @@ export function getAxisDomainValues(
             axisData?.domainValues ?? (fallbackGroups ? undefined : axisData?.values);
         if (contribution === undefined) {
             const fallback = fallbackGroups ? (fallbackGroups.get(type) ?? []) : items;
-            for (const value of getAxisCoordinateValues(fallback, axis)) values.push(value);
+            const coordinates = getAxisCoordinateValues(
+                fallback,
+                axis,
+                undefined,
+                options?.registry,
+            );
+            for (const value of coordinates) {
+                values.push(value);
+            }
         } else {
             for (const value of contribution) values.push(value);
         }
@@ -105,6 +117,7 @@ export function getAxisDomainValues(
 
 /** Collect each Y axis once; layout and label measurement reuse these values. */
 export function collectYAxisDomainValues(args: {
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
     fallbackSeries: PreparedSeries[];
     xAxis?: ChartXAxis | null;
@@ -116,14 +129,14 @@ export function collectYAxisDomainValues(args: {
     if (xRange && xAxis?.type !== 'category') {
         const visible = fallbackSeries.filter((item) => item.visible);
         const axisSeries = visible.length ? visible : fallbackSeries;
-        const requirements = getSeriesAxisRequirements(axisSeries, 'x');
+        const requirements = getSeriesAxisRequirements(axisSeries, 'x', undefined, args.registry);
         if (
             xAxis?.type === 'datetime' ||
             (requirements.centerSingleValue && !requirements.fixedDomain)
         ) {
             const values =
                 (xAxis?.type === 'datetime' ? xAxis.timestamps : undefined) ??
-                getAxisDomainValues(axisSeries, 'x');
+                getAxisDomainValues(axisSeries, 'x', {registry: args.registry});
             if (values.length) {
                 const domain = extent(values as number[]) as [number, number];
                 if (xAxis?.type === 'datetime') {
@@ -146,6 +159,7 @@ export function collectYAxisDomainValues(args: {
 
     return (yAxis ?? [{}]).map((axis, index) =>
         getAxisDomainValues(select(series, index), 'y', {
+            registry: args.registry,
             fallbackSeries: select(fallbackSeries, index),
             viewport: {
                 x: {
@@ -163,6 +177,10 @@ export function collectYAxisDomainValues(args: {
     );
 }
 
-export function hasAxisBaseline(series: UnknownSeries[], axis: 'x' | 'y'): boolean {
-    return series.some((item) => getSeriesAxis(item, axis)?.baseline === 0);
+export function hasAxisBaseline(
+    series: UnknownSeries[],
+    axis: 'x' | 'y',
+    registry?: SeriesRegistry,
+): boolean {
+    return series.some((item) => getSeriesAxis(item, axis, registry)?.baseline === 0);
 }

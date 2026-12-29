@@ -1,17 +1,20 @@
 import {range} from 'd3-array';
 import {scaleLinear} from 'd3-scale';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {ChartData} from '../../types';
 import {getSeriesPlugin} from '../series/seriesRegistry';
 
 export function getDomainForContinuousColorScale(args: {
+    registry?: SeriesRegistry;
     series: ChartData['series']['data'];
 }): number[] {
     const {series} = args;
     let min = Infinity;
     let max = -Infinity;
     for (const s of series) {
-        const getValue = getSeriesPlugin(s).colorScale?.getValue;
+        const getValue = getSeriesPlugin(s.type, args.registry).colorScale?.getValue;
 
         if (!getValue) {
             throw Error(

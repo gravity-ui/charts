@@ -6,8 +6,8 @@ import type {Dispatch} from 'd3-dispatch';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {getSeriesLayers} from '~core/series/layers';
-import {deriveSeries, getSeriesPlugin} from '~core/series/seriesRegistry';
-import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
+import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import type {RegisteredSeriesPlugin, SeriesRegistry} from '~core/series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import type {ShapeLabels, ShapesBySeriesType} from '~core/shapes/types';
 import {getClipPathIdByBounds} from '~core/shapes/utils';
@@ -25,6 +25,7 @@ import {SeriesShapes} from './SeriesShapes';
 import type {GradientLayoutReference} from './types';
 
 interface Args {
+    registry?: SeriesRegistry;
     resolveFont?: FontResolver;
     signal?: AbortSignal;
     boundsWidth: number;
@@ -52,13 +53,17 @@ const gradientStates = new WeakMap<
     Promise<Map<string, SeriesGradientState>>
 >();
 
-function captureGradientStates(reference: GradientLayoutReference, geometry: GradientGeometry[]) {
+function captureGradientStates(
+    reference: GradientLayoutReference,
+    geometry: GradientGeometry[],
+    registry?: SeriesRegistry,
+) {
     const states = new Map<string, SeriesGradientState>();
     const geometryById = new Map(geometry.map((shape) => [shape.id, shape]));
     for (const item of getOnlyVisibleSeries(reference.series)) {
         if (
             !hasGradient(item) ||
-            !getSeriesPlugin(item).layers.prepareGradientGeometry ||
+            !getSeriesPlugin(item.type, registry).layers.prepareGradientGeometry ||
             !('yAxis' in item) ||
             !reference.xScale
         ) {
@@ -91,6 +96,7 @@ function captureGradientStates(reference: GradientLayoutReference, geometry: Gra
 function getGradientStates(
     reference: GradientLayoutReference,
     seriesOptions: PreparedSeriesOptions,
+    registry?: SeriesRegistry,
 ) {
     let result = gradientStates.get(reference);
     if (!result) {
@@ -98,7 +104,7 @@ function getGradientStates(
             const geometry: GradientGeometry[] = [];
             const series = getOnlyVisibleSeries(reference.series);
             for (const items of group(series, (item) => item.type).values()) {
-                const plugin = getSeriesPlugin(items[0]);
+                const plugin = getSeriesPlugin(items[0].type, registry);
                 if (!items.some(hasGradient) || !plugin.layers.prepareGradientGeometry) continue;
                 geometry.push(
                     ...(await plugin.layers.prepareGradientGeometry({
@@ -109,7 +115,7 @@ function getGradientStates(
                     })),
                 );
             }
-            return captureGradientStates(reference, geometry);
+            return captureGradientStates(reference, geometry, registry);
         })();
         gradientStates.set(reference, result);
     }
@@ -204,13 +210,13 @@ export async function getShapes(args: Args) {
             ? await getGradientReference?.()
             : undefined);
     if (reference && visibleSeries.some(hasGradient)) {
-        const states = await getGradientStates(reference, seriesOptions);
+        const states = await getGradientStates(reference, seriesOptions, args.registry);
         visibleSeries = visibleSeries.map((item) => {
             const gradientState = states.get(item.id);
-            return gradientState ? deriveSeries(item, {...item, gradientState}) : item;
+            return gradientState ? {...item, gradientState} : item;
         });
     }
-    const seriesLayers = getSeriesLayers(visibleSeries, (item) => item.id);
+    const seriesLayers = getSeriesLayers(visibleSeries, (item) => item.id, args.registry);
     const layerIndexes = new Map(
         seriesLayers.flatMap(({series: items}, index) =>
             items.map((item) => [item.id, index] as const),
@@ -226,7 +232,7 @@ export async function getShapes(args: Args) {
     for (let index = seriesLayers.length - 1; index >= 0; index--) {
         const {key: groupKey, series: chartSeries} = seriesLayers[index];
         const seriesType = chartSeries[0].type;
-        const plugin = getSeriesPlugin(chartSeries[0]);
+        const plugin = getSeriesPlugin(seriesType, args.registry);
 
         const {renderData, svgLabels, gradientGeometry} = await plugin.layers.prepareData({
             resolveFont: args.resolveFont,
@@ -287,7 +293,7 @@ export async function getShapes(args: Args) {
                 seriesOptions={seriesOptions}
                 dispatcher={dispatcher}
                 htmlLayout={htmlLayout}
-                namespace={`hover-markers-${groupKey}`}
+                namespace={`hover-markers-${groupKey.replace(/[%\s]/g, encodeURIComponent)}`}
             />
         );
         if (items.length) {
@@ -313,7 +319,9 @@ export async function getShapes(args: Args) {
         ) {
             gradientStates.set(
                 fullReference,
-                Promise.resolve(captureGradientStates(fullReference, preparedGradientGeometry)),
+                Promise.resolve(
+                    captureGradientStates(fullReference, preparedGradientGeometry, args.registry),
+                ),
             );
         }
     }

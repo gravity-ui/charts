@@ -6,6 +6,7 @@ import {clusterYAxes} from '~core/scales/utils';
 import {createXScale} from '~core/scales/x-scale';
 import {createYScale} from '~core/scales/y-scale';
 import type {AxisDomainValue} from '~core/series/plugin';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import {getAxisHeight, getOnlyVisibleSeries} from '~core/utils';
 import type {FontResolver} from '~core/utils/font';
@@ -24,6 +25,7 @@ export {createXScale} from '~core/scales/x-scale';
 export {createYScale} from '~core/scales/y-scale';
 
 interface Args {
+    registry?: SeriesRegistry;
     resolveFont?: FontResolver;
     yDomainValues?: AxisDomainValue[][];
     seriesOptions?: PreparedSeriesOptions;
@@ -71,6 +73,7 @@ export const createScales = (args: Args) => {
             });
             const visiblePrimaryAxisSeries = getOnlyVisibleSeries(primaryAxisSeries);
             const primaryAxisScale = createYScale({
+                registry: args.registry,
                 domainValues: yDomainValues?.[index],
                 axis: primaryAxis,
                 boundsHeight: axisHeight,
@@ -86,6 +89,7 @@ export const createScales = (args: Args) => {
 
             if (primaryAxisScale && secondaryAxis && !isRangeSlider) {
                 primaryTicksCount = getAutomaticTickValues({
+                    registry: args.registry,
                     domainValues: yDomainValues?.[index - 1],
                     axis: primaryAxis,
                     scale: primaryAxisScale,
@@ -103,6 +107,7 @@ export const createScales = (args: Args) => {
             const visibleSecondAxisSeries = getOnlyVisibleSeries(secondAxisSeries);
             const secondaryAxisScale = secondaryAxis
                 ? createYScale({
+                      registry: args.registry,
                       domainValues: yDomainValues?.[index],
                       axis: secondaryAxis,
                       boundsHeight: axisHeight,
@@ -126,6 +131,7 @@ export const createScales = (args: Args) => {
     const scales = {
         xScale: xAxis
             ? createXScale({
+                  registry: args.registry,
                   axis: xAxis,
                   boundsWidth,
                   rangeSliderState,
@@ -144,6 +150,7 @@ export const createScales = (args: Args) => {
             xAxis.rangeSlider?.enabled &&
             xAxis.rangeSlider.defaultRange?.size !== undefined;
         adjustments = applyAxisPadding({
+            registry: args.registry,
             resolveFont: args.resolveFont,
             domainValues: yDomainValues,
             ...scales,

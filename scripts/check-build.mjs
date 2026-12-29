@@ -121,6 +121,24 @@ try {
 }
 stdout.write('The published boxplot plugin loads and its chart config type-checks.\n');
 
+// Check cross-format descriptor identity against the published declarations.
+execFileSync(
+    process.execPath,
+    [
+        require.resolve('typescript/bin/tsc'),
+        '--noEmit',
+        '--strict',
+        '--module',
+        'nodenext',
+        '--target',
+        'es2022',
+        '--types',
+        'react',
+        'scripts/fixtures/plugin-interop.mts',
+    ],
+    {cwd: ROOT, stdio: 'inherit'},
+);
+
 // Use a fresh process without the CSS/JSON hooks above. The migration entry point must
 // resolve through package exports and work without loading React or chart plugins.
 execFileSync(

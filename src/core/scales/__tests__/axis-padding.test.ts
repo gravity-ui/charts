@@ -8,6 +8,7 @@ import {createScales} from '../../../hooks/useAxisScales';
 import * as areaPadding from '../../../plugins/area/axis-padding';
 import {xRangePlugin} from '../../../plugins/x-range';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
+import {getPreparedYAxis} from '../../axes/y-axis';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
 import {getSeriesPlugin} from '../../series/seriesRegistry';
@@ -584,7 +585,21 @@ describe('axis padding', () => {
         bounds: Pick<PreparedYAxis, 'min' | 'max'> = {},
     ) {
         const args = await prepare(raw);
-        Object.assign(args.yAxis[0], bounds);
+        args.yAxis = await getPreparedYAxis({
+            height: 150,
+            boundsHeight: 150,
+            width: args.width,
+            seriesData: args.series,
+            yAxis: [
+                {
+                    ...bounds,
+                    visible: false,
+                    padding: {max: 0},
+                    startOnTick: false,
+                    endOnTick: false,
+                },
+            ],
+        });
         const layout = {...args, boundsWidth: args.width, boundsHeight: 150};
         const scales = createScales(layout);
         const scale = scales.yScale[0];

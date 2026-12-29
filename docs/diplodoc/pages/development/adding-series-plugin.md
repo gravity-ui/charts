@@ -6,7 +6,9 @@ Keep the series implementation in `src/plugins/<type>/`. Define its config, poin
 
 {% note info %}
 
-The steps below add a built-in series. For an external package, import `defineSeriesPlugin` and the lifecycle types from `@gravity-ui/charts/core`. Call `defineSeriesPlugin<MyTypes>(descriptor)` and export the result from your package. Skip built-in registration and the changes to the shared series unions.
+The steps below add a built-in series. For an external package, import `defineSeriesPlugin` and the lifecycle types from `@gravity-ui/charts/core`. Choose a unique literal `type` without whitespace. Call `defineSeriesPlugin<MyTypes>(descriptor)` with an explicit type argument and export the result from your package. Skip built-in registration and the changes to the shared series unions.
+
+If your tooltip chunk uses different data from the interaction point, implement `interaction.getClosestItem` to return the public point and series for `chart.getClosest(position, {mode: 'tooltip'})`.
 
 See [Series plugins](../integrations/series-plugins.md) for how to use an external plugin in an application.
 

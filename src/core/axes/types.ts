@@ -120,6 +120,7 @@ export type PreparedXAxis = PreparedBaseAxis & {
 };
 
 export type PreparedYAxis = PreparedBaseAxis & {
+    hasFixedDomain?: boolean;
     position: 'left' | 'right';
 };
 

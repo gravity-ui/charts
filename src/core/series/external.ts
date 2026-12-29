@@ -1,27 +1,33 @@
 import type {
     ChartData,
     ChartInteractionItem,
+    ChartInteractionSeries,
     ChartOptions,
     ChartSeries,
     ChartSeriesOptions,
     ChartTooltip,
+    ChartTooltipRendererArgs,
     MeaningfulAny,
     TooltipDataChunk,
 } from '../../types';
 
 import type {PluginSeries, PluginTooltipChunk, SeriesPlugin, SeriesPluginTypes} from './plugin';
 
-declare const pluginTypes: unique symbol;
+// Both package builds must agree on this type-only key when a CommonJS plugin
+// is consumed by an ESM application (and vice versa).
+declare const pluginTypes: '__gravityChartsPluginTypes';
 
 /** An external series descriptor. Pass the same object to each Chart that uses this type. */
 export interface ChartPlugin {
     readonly type: string;
-    readonly [pluginTypes]: {
-        raw: PluginSeries;
-        options: object;
-        tooltipChunk: PluginTooltipChunk;
-        interaction: ChartInteractionItem;
-    };
+    readonly [pluginTypes]:
+        | {
+              raw: PluginSeries;
+              options: object;
+              tooltipChunk: PluginTooltipChunk;
+              interaction: ChartInteractionItem;
+          }
+        | undefined;
 }
 
 interface PublicTypes<T extends SeriesPluginTypes> {
@@ -40,17 +46,28 @@ interface PublicTypes<T extends SeriesPluginTypes> {
 
 export interface DefinedPlugin<T extends SeriesPluginTypes> {
     readonly type: T['raw']['type'];
-    readonly [pluginTypes]: PublicTypes<T>;
+    readonly [pluginTypes]: PublicTypes<T> | undefined;
 }
 
+// Without a converter, tooltip mode returns the chunk's data and public series metadata.
+interface TooltipHit<T extends SeriesPluginTypes> {
+    point: PublicTypes<T>['tooltipChunk']['data'];
+    series: ChartInteractionSeries<T['raw']['type']>;
+}
+
+type TooltipInteraction<T extends SeriesPluginTypes> =
+    TooltipHit<T> extends PublicTypes<T>['interaction']
+        ? unknown
+        : {tooltip?: never} | {interaction: Required<NonNullable<SeriesPlugin<T>['interaction']>>};
+
 /** Check a descriptor against the series lifecycle without registering it globally. */
-export function defineSeriesPlugin<T extends SeriesPluginTypes>(
-    plugin: SeriesPlugin<T>,
+export function defineSeriesPlugin<T extends SeriesPluginTypes = never>(
+    plugin: NoInfer<SeriesPlugin<T> & TooltipInteraction<T>>,
 ): DefinedPlugin<T> {
     return plugin as unknown as DefinedPlugin<T>;
 }
 
-type Types<P extends readonly ChartPlugin[]> = P[number][typeof pluginTypes];
+type Types<P extends readonly ChartPlugin[]> = NonNullable<P[number][typeof pluginTypes]>;
 type Options<T> = T extends {raw: {type: infer K extends string}; options: infer O}
     ? Partial<Pick<O, K & keyof O>>
     : never;
@@ -64,6 +81,20 @@ type ExtraChunk<P extends readonly ChartPlugin[]> = Types<P>['tooltipChunk'] & {
 
 export type PluginChunk<P extends readonly ChartPlugin[]> = TooltipDataChunk | ExtraChunk<P>;
 
+// Only renderer arguments inherit a chart registry. Standalone chunks require explicit plugins.
+export interface InheritedPlugins<P extends readonly ChartPlugin[]> {
+    readonly [pluginTypes]: P | undefined;
+}
+
+type PluginTooltip<P extends readonly ChartPlugin[]> = Omit<
+    ChartTooltip<MeaningfulAny, ExtraChunk<P>>,
+    'renderer'
+> & {
+    renderer?: (
+        args: ChartTooltipRendererArgs<MeaningfulAny, ExtraChunk<P>> & InheritedPlugins<P>,
+    ) => ReturnType<NonNullable<ChartTooltip['renderer']>>;
+};
+
 /** Built-in configuration plus only the series supplied to this chart. */
 export type ChartDataWithPlugins<P extends readonly ChartPlugin[]> = Omit<
     ChartData,
@@ -73,7 +104,7 @@ export type ChartDataWithPlugins<P extends readonly ChartPlugin[]> = Omit<
         data: (ChartSeries | Types<P>['raw'])[];
         options?: ChartSeriesOptions & UnionToIntersection<Options<Types<P>>>;
     };
-    tooltip?: ChartTooltip<MeaningfulAny, ExtraChunk<P>>;
+    tooltip?: PluginTooltip<P>;
     chart?: ChartOptions<
         Types<P>['interaction'] | ChartInteractionItem<object, ChartSeries['type']>,
         ExtraChunk<P>

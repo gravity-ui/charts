@@ -115,7 +115,7 @@ export function validateData<TItem extends ChartInteractionItem>(
         const plugin = findSeriesPlugin(series.type, plugins);
         if (!plugin) {
             throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-type', {
-                types: [...getRegisteredSeriesTypes(), ...(plugins?.keys() ?? [])].join(', '),
+                types: getRegisteredSeriesTypes(plugins).join(', '),
             });
         }
 

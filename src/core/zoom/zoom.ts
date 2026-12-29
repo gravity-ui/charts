@@ -1,10 +1,12 @@
 import {group} from 'd3-array';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {RangeSliderState} from '../range-slider/types';
 import type {PreparedSeries, PreparedZoomableSeries} from '../series';
 import type {DomainViewport} from '../series/axis-contract';
-import {deriveSeries, getSeriesPlugin} from '../series/seriesRegistry';
+import {getSeriesPlugin} from '../series/seriesRegistry';
 import type {ChartXAxis, ChartYAxis} from '../types';
 
 import {filterPoints} from './filter-data';
@@ -15,6 +17,7 @@ function isPreparedZoomableSeries(series: PreparedSeries): series is PreparedZoo
 }
 
 export function getZoomedSeriesData(args: {
+    registry?: SeriesRegistry;
     seriesData: PreparedSeries[];
     zoomState: Partial<ZoomState>;
     xAxis?: ChartXAxis | PreparedXAxis | null;
@@ -41,20 +44,16 @@ export function getZoomedSeriesData(args: {
             },
         };
         const selection =
-            getSeriesPlugin(series).zoom?.filterData?.({
+            getSeriesPlugin(series.type, args.registry).zoom?.filterData?.({
                 series,
                 viewport,
                 seriesGroup: groups.get(series.type),
             }) ?? filterPoints<unknown>(series.data, viewport);
-        preparedSeries.push(
-            deriveSeries(series, {...series, data: selection.data} as PreparedSeries),
-        );
-        preparedShapesSeries.push(
-            deriveSeries(series, {
-                ...series,
-                data: selection.shapeData ?? selection.data,
-            } as PreparedSeries),
-        );
+        preparedSeries.push({...series, data: selection.data} as PreparedSeries);
+        preparedShapesSeries.push({
+            ...series,
+            data: selection.shapeData ?? selection.data,
+        } as PreparedSeries);
     }
     return {preparedSeries, preparedShapesSeries};
 }

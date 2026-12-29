@@ -7,6 +7,7 @@ import type {PreparedSplit} from '../layout/split-types';
 import type {AxisDomainValue} from '../series/axis-contract';
 import {getSeriesAxisRequirements} from '../series/axis-policies';
 import {getSeriesPlugin} from '../series/seriesRegistry';
+import type {SeriesRegistry} from '../series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '../series/types';
 import type {ChartMargin} from '../types';
 import {getOnlyVisibleSeries} from '../utils';
@@ -98,6 +99,7 @@ function fitAxis(args: {
     axis: PreparedAxis;
     direction: 'x' | 'y';
     scale: ChartScale;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
     points: AxisPaddingPoint[];
     primaryTicksCount?: number;
@@ -292,6 +294,7 @@ function fitAxis(args: {
             // Use the same tick thinning as the rendered Y axis. A generic nice()
             // alone may choose an end tick that gets dropped on a short chart.
             const tickArgs = {
+                registry: args.registry,
                 domainValues: args.domainValues,
                 axis,
                 range: [range[0], range[1]] as [number, number],
@@ -328,14 +331,16 @@ function fitAxis(args: {
 }
 
 /** Expands free axis boundaries and reports which axes need label measurement. */
-export function applyAxisPadding(
-    args: PrepareAxisPaddingArgs & {
-        fixedX?: boolean;
-        fixedY?: boolean[];
-        domainValues?: AxisDomainValue[][];
-        seriesToMeasure?: PreparedSeries[];
-    },
-) {
+export function applyAxisPadding({
+    registry,
+    ...args
+}: PrepareAxisPaddingArgs & {
+    registry?: SeriesRegistry;
+    fixedX?: boolean;
+    fixedY?: boolean[];
+    domainValues?: AxisDomainValue[][];
+    seriesToMeasure?: PreparedSeries[];
+}) {
     const {xAxis, yAxis, xScale, yScale, series} = args;
     if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) {
         return {xGeometryAdjusted: false};
@@ -348,7 +353,7 @@ export function applyAxisPadding(
         return visible.length ? visible : items;
     });
     const isFixed = (items: PreparedSeries[], direction: 'x' | 'y') =>
-        Boolean(getSeriesAxisRequirements(items, direction).fixedDomain);
+        Boolean(getSeriesAxisRequirements(items, direction, undefined, registry).fixedDomain);
     const fixedY = ySeries.map((items, index) => args.fixedY?.[index] || isFixed(items, 'y'));
     const fitX = !args.fixedX && canFit(xAxis) && !isFixed(xSeries, 'x');
     const fitY = yAxis.map((axis, index) => !fixedY[index] && canFit(axis));
@@ -365,7 +370,7 @@ export function applyAxisPadding(
         (s) => fitX || fitY['yAxis' in s ? s.yAxis : 0],
     );
     for (const items of group(measuredSeries, (s) => s.type).values()) {
-        const contribution = getSeriesPlugin(items[0]).measureBounds?.({
+        const contribution = getSeriesPlugin(items[0].type, registry).measureBounds?.({
             ...args,
             series: items,
             expandableAxes,
@@ -382,7 +387,7 @@ export function applyAxisPadding(
         )
             ? xScale.domain().map(Number)
             : undefined;
-        fitAxis({axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
+        fitAxis({registry, axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
         xGeometryAdjusted =
             previousDomain !== undefined &&
             xScale.domain().some((value, index) => Number(value) !== previousDomain[index]);
@@ -408,6 +413,7 @@ export function applyAxisPadding(
         if (!fitY[index] && !syncTicks) return;
         const primaryTicksCount = syncWithPrimary
             ? getAutomaticTickValues({
+                  registry,
                   domainValues: args.domainValues?.[primaryIndex],
                   axis: primary,
                   scale: primaryScale,
@@ -417,6 +423,7 @@ export function applyAxisPadding(
             : undefined;
         const previousDomain = scale.domain().map(Number);
         fitAxis({
+            registry,
             domainValues: args.domainValues?.[index],
             axis,
             direction: 'y',

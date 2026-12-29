@@ -28,6 +28,7 @@ export async function prepareAxisLayout(args: Args) {
 
     const calculate = async () => {
         const {boundsWidth, boundsHeight} = getChartDimensions({
+            registry: args.registry,
             height: args.height,
             width: args.width,
             margin: args.preparedChart.margin,
@@ -42,8 +43,9 @@ export async function prepareAxisLayout(args: Args) {
             boundsHeight,
             chartWidth: args.width,
         });
-        const scales = args.preparedSeries.some(isAxisRelatedSeries)
+        const scales = args.preparedSeries.some((s) => isAxisRelatedSeries(s, args.registry))
             ? await createScalesAfterFonts({
+                  registry: args.registry,
                   resolveFont: args.resolveFont,
                   yDomainValues: args.yDomainValues,
                   boundsWidth,
@@ -67,6 +69,7 @@ export async function prepareAxisLayout(args: Args) {
 
     let layout = await calculate();
     const adjustedYAxis = await recalculateYAxisLabelsWidth({
+        registry: args.registry,
         yDomainValues: args.yDomainValues,
         seriesData: args.preparedSeries,
         yAxis,
@@ -86,6 +89,7 @@ export async function prepareAxisLayout(args: Args) {
             legendConfig: args.legendConfig,
         });
         await setXAxisLabelSettings({
+            registry: args.registry,
             axis: adjustedXAxis,
             scale: layout.xScale,
             seriesData: args.preparedSeries.filter((series) => series.visible),

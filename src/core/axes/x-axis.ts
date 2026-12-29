@@ -1,5 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {BaseTextStyle, ChartAxisLabels, ChartNumberFormat, ChartXAxis} from '../../types';
 import {
     DASH_STYLE,
@@ -43,6 +45,7 @@ interface XAxisLabelBounds {
 }
 
 export async function setXAxisLabelSettings({
+    registry,
     axis,
     scale,
     seriesData,
@@ -52,6 +55,7 @@ export async function setXAxisLabelSettings({
 }: {
     axis: PreparedXAxis;
     scale: ReturnType<typeof createXScale>;
+    registry?: SeriesRegistry;
     seriesData: PreparedSeries[];
     width: number;
     axisLabels?: ChartAxisLabels;
@@ -74,7 +78,13 @@ export async function setXAxisLabelSettings({
         return size;
     };
     const labelLineHeight = (await getTextSize('Tmp')).height;
-    const tickValues = getXAxisTickValues({axis, scale, labelLineHeight, series: seriesData});
+    const tickValues = getXAxisTickValues({
+        registry,
+        axis,
+        scale,
+        labelLineHeight,
+        series: seriesData,
+    });
     const tickStep = getMinSpaceBetween(tickValues as {value: unknown}[], (d) => Number(d.value));
     if (axis.type === 'datetime') {
         axis.labels.dateFormat =
@@ -185,19 +195,21 @@ export const getPreparedXAxis = async ({
     boundsWidth,
     labelBounds,
     chartNumberFormat,
+    registry,
 }: {
     xAxis?: ChartXAxis;
+    registry?: SeriesRegistry;
     seriesData: PreparedSeries[];
     width: number;
     boundsWidth: number;
     labelBounds?: XAxisLabelBounds;
     chartNumberFormat?: ChartNumberFormat;
 }): Promise<PreparedXAxis | null> => {
-    const hasAxisRelatedSeries = seriesData.some(isAxisRelatedSeries);
+    const hasAxisRelatedSeries = seriesData.some((s) => isAxisRelatedSeries(s, registry));
     if (!hasAxisRelatedSeries) {
         return Promise.resolve(null);
     }
-    const requirements = getSeriesAxisRequirements(seriesData, 'x');
+    const requirements = getSeriesAxisRequirements(seriesData, 'x', undefined, registry);
     const defaultPadding = getAxisPaddingDefaults(requirements, boundsWidth);
 
     const isAxisVisible = xAxis?.visible ?? true;
@@ -352,8 +364,9 @@ export const getPreparedXAxis = async ({
 
     if (isLabelsEnabled) {
         await setXAxisLabelSettings({
+            registry,
             axis: preparedXAxis,
-            scale: createXScale({axis: preparedXAxis, series: seriesData, boundsWidth}),
+            scale: createXScale({registry, axis: preparedXAxis, series: seriesData, boundsWidth}),
             seriesData,
             width: boundsWidth,
             axisLabels: xAxis?.labels,

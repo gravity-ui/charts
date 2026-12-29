@@ -1,5 +1,6 @@
 import type {AxisDomainValue} from '~core/series/axis-contract';
 import {getSeriesAxisTicks} from '~core/series/axis-policies';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {
     getDomainDataYBySeries,
     getExplicitAxisTickValues,
@@ -12,6 +13,7 @@ import {
 import type {ChartScale, PreparedAxis, PreparedSeries} from '../../hooks';
 
 export function getAutomaticTickValues({
+    registry,
     scale,
     axis,
     labelLineHeight,
@@ -21,6 +23,7 @@ export function getAutomaticTickValues({
     scale: ChartScale;
     axis: PreparedAxis;
     labelLineHeight: number;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
     domainValues?: AxisDomainValue[];
 }) {
@@ -34,8 +37,9 @@ export function getAutomaticTickValues({
         const getScaleTicks = () => {
             const count = getTicksCountByPixelInterval({axis, axisWidth: height});
             const request = getSeriesAxisTicks(series, 'y', {
+                registry,
                 getValues: () =>
-                    domainValues ?? axis.domainValues ?? getDomainDataYBySeries(series),
+                    domainValues ?? axis.domainValues ?? getDomainDataYBySeries(series, registry),
                 count,
             });
             return request.values ? [...request.values] : scale.ticks(request.count ?? count);
