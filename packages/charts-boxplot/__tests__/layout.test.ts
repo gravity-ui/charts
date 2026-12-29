@@ -41,17 +41,22 @@ function layout(width: number, series: PreparedSeries[], options: BoxplotSeriesO
         boundsWidth: width,
         boundsHeight: 100,
         xScale: scaleBand<string>().domain(categories).range([0, width]),
-        yScale: [scaleLinear().domain([0, 10]).range([100, 0])],
+        yScale: [
+            scaleLinear().domain([0, 10]).range([100, 0]),
+            scaleLinear().domain([0, 20]).range([100, 0]),
+        ],
     });
 }
 
-it('retains the slot of missing boxes and recenters after hiding a series', async () => {
+it('groups boxes across Y axes and retains slots for missing points', async () => {
     const first = makeSeries('a');
     const second = makeSeries('b');
+    second.yAxis = 1;
     second.data = [point, {...point, x: 'B'}];
     const {
         renderData: [a, b, c],
     } = await layout(400, [first, second]);
+    expect(a.rect.x + a.rect.width).toBeLessThanOrEqual(b.rect.x);
     expect(a.x + b.x).toBe(200);
     expect(c.x - b.x).toBe(200);
     const {

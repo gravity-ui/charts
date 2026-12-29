@@ -52,7 +52,7 @@ Boxplot does not support drag-to-zoom. Including it in a mixed chart disables dr
 
 ### Grouping and spacing
 
-Add one series per group to compare boxes side by side, for example base and upgraded creatures. Visible series on the same Y axis appear in input order. A missing point leaves an empty slot. Hiding a series through the [legend](../legend.md) frees its slot in every category.
+Add one series per group to compare boxes side by side, for example base and upgraded creatures. Within each plot, visible series appear in input order, even when they use different Y axes. A missing point leaves an empty slot. Hiding a series through the [legend](../legend.md) frees its slot in every category.
 
 Set spacing and width in `series.options.boxplot`.
 

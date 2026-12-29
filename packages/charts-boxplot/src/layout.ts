@@ -48,15 +48,19 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
                   width: boundsWidth,
               }))
             : undefined;
+    const getPlotIndex = (axis: number) => yAxis?.[axis]?.plotIndex ?? 0;
     const counts = new Map<number, number>();
     const indexes = new Map<number, number>();
-    for (const item of series) counts.set(item.yAxis, (counts.get(item.yAxis) ?? 0) + 1);
+    for (const item of series) {
+        const plotIndex = getPlotIndex(item.yAxis);
+        counts.set(plotIndex, (counts.get(plotIndex) ?? 0) + 1);
+    }
     for (const item of series) {
         const scale = yScale[item.yAxis];
         if (!scale || 'bandwidth' in scale) {
             continue;
         }
-        const plotIndex = yAxis?.[item.yAxis]?.plotIndex ?? 0;
+        const plotIndex = getPlotIndex(item.yAxis);
         const plot = split?.plots[plotIndex];
         if (plot && plot.height <= 0) {
             continue;
@@ -64,9 +68,9 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
         const top = plot?.top ?? 0;
         const clip = clips?.[plotIndex];
         const project = (value: number) => scale(value) + top;
-        const count = counts.get(item.yAxis) ?? 1;
-        const index = indexes.get(item.yAxis) ?? 0;
-        indexes.set(item.yAxis, index + 1);
+        const count = counts.get(plotIndex) ?? 1;
+        const index = indexes.get(plotIndex) ?? 0;
+        indexes.set(plotIndex, index + 1);
         const {width, step, borderWidth} = getStrokedBarLayout(
             group / count,
             barPadding,
