@@ -1,5 +1,4 @@
-import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {CHART_ERROR_CODE} from '../../libs';
 import type {BarXSeries, BarYSeries, ChartData} from '../../types';
@@ -32,20 +31,20 @@ describe.each(['bar-x', 'bar-y'] as const)('%s stack grouping validation', (type
         {grouping: [false, undefined], stacking: 'percent' as const},
     ])('rejects mixed grouping: %j', ({grouping, stacking}) => {
         const {data} = config(grouping, stacking);
-        expect(() => validateData(data, registry)).toThrow(error);
+        expect(() => validateData(data)).toThrow(error);
     });
 
     test('validates the implicit stack, including an empty stackId', () => {
         const {series, data} = config([true, false]);
         series[0].stackId = undefined;
         series[1].stackId = '';
-        expect(() => validateData(data, registry)).toThrow(error);
+        expect(() => validateData(data)).toThrow(error);
     });
 
     test('includes initially hidden stack members', () => {
         const {series, data} = config([true, false]);
         series[1].visible = false;
-        expect(() => validateData(data, registry)).toThrow(error);
+        expect(() => validateData(data)).toThrow(error);
     });
 
     test.each(['normal', 'percent'] as const)(
@@ -56,7 +55,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s stack grouping validation', (type
                 [false, false],
             ]) {
                 const {data} = config(grouping, stacking);
-                expect(() => validateData(data, registry)).not.toThrow();
+                expect(() => validateData(data)).not.toThrow();
             }
         },
     );
@@ -64,21 +63,21 @@ describe.each(['bar-x', 'bar-y'] as const)('%s stack grouping validation', (type
     test('allows different grouping in distinct stacks', () => {
         const {series, data} = config([true, false]);
         series[1].stackId = 'other';
-        expect(() => validateData(data, registry)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test('allows independent non-stacked overlays sharing a stackId', () => {
         const {series, data} = config([true, false]);
         series[1].stacking = undefined;
-        expect(() => validateData(data, registry)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
         series[0].stacking = undefined;
-        expect(() => validateData(data, registry)).not.toThrow();
+        expect(() => validateData(data)).not.toThrow();
     });
 
     test('includes grouped non-stacked bars that share an explicit stackId', () => {
         const {series, data} = config([true, false]);
         series[0].stacking = undefined;
-        expect(() => validateData(data, registry)).toThrow(error);
+        expect(() => validateData(data)).toThrow(error);
     });
 });
 
@@ -96,9 +95,9 @@ test('bar-x grouping is scoped to the value axis, with omitted yAxis meaning zer
         yAxis: [{position: 'left'}, {position: 'right'}],
     };
     series[1].yAxis = 1;
-    expect(() => validateData(data, registry)).not.toThrow();
+    expect(() => validateData(data)).not.toThrow();
     series[1].yAxis = 0;
-    expect(() => validateData(data, registry)).toThrow(
+    expect(() => validateData(data)).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
     );
 });
@@ -126,5 +125,5 @@ test('different bar types do not share grouping constraints', () => {
             ],
         },
     };
-    expect(() => validateData(data, registry)).not.toThrow();
+    expect(() => validateData(data)).not.toThrow();
 });

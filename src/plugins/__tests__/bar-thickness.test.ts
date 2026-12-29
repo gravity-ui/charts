@@ -7,7 +7,7 @@ import type {PreparedSplit} from '~core/layout/split-types';
 import {getPreparedOptions} from '~core/series/prepare-options';
 import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import type {ChartSeries} from '../../types';
 import type {PreparedBarXData} from '../bar-x/types';
@@ -106,15 +106,12 @@ test.each([{barMaxWidth: 0.5}, {barMaxWidth: Infinity}, {barPadding: -1}, {barPa
     'rejects invalid x-range sizing options %j',
     (options) => {
         expect(() =>
-            validateData(
-                {
-                    series: {
-                        options: {'x-range': options},
-                        data: [{type: 'x-range', name: 'Task', data: [{x0: 1, x1: 3, y: 1}]}],
-                    },
+            validateData({
+                series: {
+                    options: {'x-range': options},
+                    data: [{type: 'x-range', name: 'Task', data: [{x0: 1, x1: 3, y: 1}]}],
                 },
-                registry,
-            ),
+            }),
         ).toThrow(/barMaxWidth|barPadding/);
     },
 );

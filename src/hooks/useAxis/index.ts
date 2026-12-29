@@ -80,11 +80,9 @@ export async function getAxes(props: UseAxesProps) {
         chartNumberFormat: preparedChart.formats.number,
     });
 
-    let estimatedBoundsHeight = boundsHeight ?? height;
-
-    if (preparedXAxis && typeof boundsHeight !== 'number') {
-        estimatedBoundsHeight =
-            height -
+    const estimatedBoundsHeight =
+        boundsHeight ??
+        height -
             (preparedXAxis.title.height +
                 preparedXAxis.title.margin +
                 preparedXAxis.labels.margin +
@@ -96,7 +94,6 @@ export async function getAxes(props: UseAxesProps) {
                 (preparedLegend?.margin ?? 0) +
                 preparedChart.margin.top +
                 preparedChart.margin.bottom);
-    }
 
     const preparedYAxis = await getPreparedYAxis({
         height,

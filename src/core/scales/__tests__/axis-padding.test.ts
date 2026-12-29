@@ -1,10 +1,11 @@
 /** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
-import {scaleBand, scaleLinear, scaleLog, scaleOrdinal, scaleUtc} from 'd3-scale';
+import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 
 import {withAxisData} from '~core/scales/__tests__/helpers';
-import {prepareAxisLayoutData, prepareAxisSeries} from '~core/series/axis-data';
-import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import {prepare as prepareSeries} from '~core/series/__tests__/fixtures/axis';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {getAutomaticTickValues} from '../../../components/AxisY/utils';
 import {getNormalizedXAxis} from '../../../components/ChartInner/utils/normalized-original-data';
@@ -15,10 +16,8 @@ import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import {getPreparedYAxis} from '../../axes/y-axis';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
-import type {PreparedLegend, PreparedSeries} from '../../series/types';
 import type {ChartAxisPadding, ChartSeries, ChartSeriesOptions} from '../../types';
 import * as textUtils from '../../utils/text';
-import {validateData} from '../../validation';
 import {applyAxisPadding} from '../axis-padding';
 
 const allAuto: ChartAxisPadding = {min: 'auto', max: 'auto'};
@@ -32,20 +31,8 @@ const line: ChartSeries = {
     ],
 };
 async function prepare(raw: ChartSeries[] = [line], options?: ChartSeriesOptions) {
-    const series: PreparedSeries[] = [];
-    for (const type of new Set(raw.map((s) => s.type))) {
-        series.push(
-            ...(await getSeriesPlugin(type, registry).series.prepare({
-                series: raw.filter((s) => s.type === type),
-                seriesOptions: options,
-                colors: [],
-                colorScale: scaleOrdinal<string, string>().range(['black']),
-                legend: {enabled: false} as PreparedLegend,
-            })),
-        );
-    }
     return {
-        series,
+        series: await prepareSeries(raw, options),
         seriesOptions: getPreparedOptions(options, registry),
         xAxis: {
             type: 'linear',
@@ -72,6 +59,18 @@ async function prepare(raw: ChartSeries[] = [line], options?: ChartSeriesOptions
         width: 600,
         height: 300,
     };
+}
+
+function applyPaddingAndGetTicks(args: Awaited<ReturnType<typeof prepare>>) {
+    const layout = withAxisData(args);
+    applyAxisPadding(layout);
+    const axis = args.yAxis[0];
+    return getAutomaticTickValues({
+        axis,
+        scale: args.yScale[0],
+        labelLineHeight: axis.labels.lineHeight,
+        series: layout.axisData.y[0],
+    });
 }
 
 describe('axis padding', () => {
@@ -428,13 +427,7 @@ describe('axis padding', () => {
         const args = await prepare();
         args.yScale[0].range([80, 0]);
         args.yAxis[0] = {...args.yAxis[0], min: 0, padding: {max: 'auto'}, endOnTick: true};
-        applyAxisPadding(withAxisData(args));
-        const ticks = getAutomaticTickValues({
-            axis: args.yAxis[0],
-            scale: args.yScale[0],
-            labelLineHeight: 12,
-            series: prepareAxisSeries(args.series, 'y', registry),
-        });
+        const ticks = applyPaddingAndGetTicks(args);
         expect(ticks[ticks.length - 1].y).toBe(0);
         expect(args.yScale[0](100)).toBeGreaterThanOrEqual(13);
     });
@@ -443,13 +436,7 @@ describe('axis padding', () => {
         const args = await prepare();
         args.yScale[0].domain([0, 2]).range([100, 0]);
         args.yAxis[0] = {...args.yAxis[0], min: 0, padding: {max: 13}, endOnTick: true};
-        applyAxisPadding(withAxisData(args));
-        const ticks = getAutomaticTickValues({
-            axis: args.yAxis[0],
-            scale: args.yScale[0],
-            labelLineHeight: args.yAxis[0].labels.lineHeight,
-            series: prepareAxisSeries(args.series, 'y', registry),
-        });
+        const ticks = applyPaddingAndGetTicks(args);
         expect(ticks[ticks.length - 1].y).toBe(0);
         expect(args.yScale[0](2)).toBeGreaterThanOrEqual(13);
         expect(args.yScale[0].domain()[0]).toBe(0);
@@ -464,13 +451,7 @@ describe('axis padding', () => {
             startOnTick: true,
             endOnTick: true,
         };
-        applyAxisPadding(withAxisData(args));
-        const ticks = getAutomaticTickValues({
-            axis: args.yAxis[0],
-            scale: args.yScale[0],
-            labelLineHeight: args.yAxis[0].labels.lineHeight,
-            series: prepareAxisSeries(args.series, 'y', registry),
-        });
+        const ticks = applyPaddingAndGetTicks(args);
         expect(ticks[0].y).toBe(300);
         expect(ticks[ticks.length - 1].y).toBe(0);
         expect(args.yScale[0](1 / 3)).toBeLessThanOrEqual(287);
@@ -550,9 +531,8 @@ describe('axis padding', () => {
                 endOnTick: true,
             };
             args.yAxis.push({...args.yAxis[0], position: 'right', padding});
-            const scales = createScales(
-                withAxisData({...args, boundsWidth: 600, boundsHeight: height}),
-            );
+            const layout = withAxisData({...args, boundsWidth: 600, boundsHeight: height});
+            const scales = createScales(layout);
             const positions = args.yAxis.map((axis, index) => {
                 const scale = scales.yScale[index];
                 if (!scale) throw new Error('Expected a Y scale');
@@ -560,12 +540,7 @@ describe('axis padding', () => {
                     axis,
                     scale,
                     labelLineHeight: 12,
-                    series: prepareAxisSeries(
-                        args.series.filter((s) => 'yAxis' in s && s.yAxis === index),
-                        'y',
-                        registry,
-                        axis,
-                    ),
+                    series: layout.axisData.y[index],
                 }).map((t) => Math.round(t.y));
             });
             expect(positions[1]).toEqual(positions[0]);
@@ -605,12 +580,12 @@ describe('axis padding', () => {
         raw: ChartSeries[],
         bounds: Pick<PreparedYAxis, 'min' | 'max'> = {},
     ) {
-        const args = await prepare(raw);
+        const args = withAxisData(await prepare(raw));
         args.yAxis = await getPreparedYAxis({
             height: 150,
             boundsHeight: 150,
             width: args.width,
-            seriesData: prepareAxisLayoutData({series: args.series, registry}).y,
+            seriesData: args.axisData.y,
             yAxis: [
                 {
                     ...bounds,
@@ -622,7 +597,7 @@ describe('axis padding', () => {
             ],
         });
         const layout = {...args, boundsWidth: args.width, boundsHeight: 150};
-        const scales = createScales(withAxisData(layout));
+        const scales = createScales(layout);
         const scale = scales.yScale[0];
         if (!scale || !('invert' in scale)) {
             throw new Error('Expected a continuous Y scale');
@@ -770,13 +745,10 @@ describe('axis padding', () => {
         'rejects invalid new padding %j',
         (value) => {
             expect(() =>
-                validateData(
-                    {
-                        xAxis: {padding: {max: value} as ChartAxisPadding},
-                        series: {data: [line]},
-                    },
-                    registry,
-                ),
+                validateData({
+                    xAxis: {padding: {max: value} as ChartAxisPadding},
+                    series: {data: [line]},
+                }),
             ).toThrow();
         },
     );

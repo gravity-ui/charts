@@ -5,10 +5,12 @@ import {fireEvent, screen, waitFor} from '@testing-library/react';
 
 import {Chart, ChartTooltipContent} from '@gravity-ui/charts';
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
-import {defineSeriesPlugin, prepareLegendSymbol} from '@gravity-ui/charts/core';
+import {defineSeriesPlugin} from '@gravity-ui/charts/core';
 import type {BasePreparedSeries} from '@gravity-ui/charts/core';
 
 import {renderChart} from '../../../components/__tests__/utils';
+
+import {sampleSeriesDefaults} from './fixtures/sample-plugin';
 
 interface Raw {
     type: 'custom';
@@ -34,23 +36,7 @@ function makePlugin(size: number, axes = true) {
             optionsDefaults: {size},
             validate,
             prepare: ({series}) =>
-                series.map((item) => ({
-                    ...item,
-                    size,
-                    id: 'one',
-                    name: 'Test',
-                    color: 'red',
-                    visible: true,
-                    custom: undefined,
-                    cursor: null,
-                    tooltip: undefined,
-                    legend: {
-                        enabled: false,
-                        groupId: 'one',
-                        itemText: 'Test',
-                        symbol: prepareLegendSymbol({}),
-                    },
-                })),
+                series.map((item) => ({...item, ...sampleSeriesDefaults(), size})),
         },
         layers: {
             getKey: () => 'custom layer',

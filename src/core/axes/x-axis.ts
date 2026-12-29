@@ -199,10 +199,7 @@ export const getPreparedXAxis = async ({
     boundsWidth: number;
     labelBounds?: XAxisLabelBounds;
     chartNumberFormat?: ChartNumberFormat;
-}): Promise<PreparedXAxis | null> => {
-    if (!seriesData.groups.some((group) => group.axis)) {
-        return null;
-    }
+}): Promise<PreparedXAxis> => {
     const {requirements} = seriesData;
     const defaultPadding = getAxisPaddingDefaults(requirements, boundsWidth);
 

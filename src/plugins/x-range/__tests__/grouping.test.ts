@@ -5,7 +5,7 @@ import type {ChartScale} from '~core/scales/types';
 import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import {getOnlyVisibleSeries} from '~core/utils';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 import {getZoomedSeriesData} from '~core/zoom/zoom';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -284,7 +284,7 @@ test.each([
         key === 'groupPadding'
             ? {data: [task], options: {'x-range': {groupPadding: value as number}}}
             : {data: [{...task, [key]: value}]};
-    expect(() => validateData({series: config}, registry)).toThrow(
+    expect(() => validateData({series: config})).toThrow(
         expect.objectContaining({
             code: CHART_ERROR_CODE.INVALID_DATA,
             message: expect.stringContaining(key),

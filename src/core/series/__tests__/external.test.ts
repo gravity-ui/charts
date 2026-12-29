@@ -7,9 +7,8 @@ import type {ChartData} from '../../types';
 import {getChartClosest} from '../../utils/get-closest-data';
 import {validateData} from '../../validation';
 import {getPreparedOptions} from '../prepare-options';
-import {prepareLegendSymbol} from '../utils';
 
-import {plugin, samplePlugin} from './fixtures/sample-plugin';
+import {plugin, samplePlugin, sampleSeriesDefaults} from './fixtures/sample-plugin';
 import type {SampleTypes} from './fixtures/sample-plugin';
 
 const point = {value: 3};
@@ -27,17 +26,7 @@ it('keeps defaults and validation scoped to the owning chart', () => {
 });
 
 it('resolves copied tooltip series against the registry of each chart', () => {
-    const prepared: SampleTypes<'custom'>['prepared'] = {
-        ...raw,
-        id: 'one',
-        name: 'Test',
-        color: 'red',
-        visible: true,
-        custom: undefined,
-        tooltip: undefined,
-        cursor: null,
-        legend: {enabled: false, groupId: 'one', itemText: 'Test', symbol: prepareLegendSymbol({})},
-    };
+    const prepared = {...raw, ...sampleSeriesDefaults()};
     function tooltipPlugin(value: number) {
         return defineSeriesPlugin<SampleTypes<'custom'>>({
             type: 'custom',

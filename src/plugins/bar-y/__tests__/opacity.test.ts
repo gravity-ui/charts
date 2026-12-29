@@ -1,5 +1,4 @@
-import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {CHART_ERROR_CODE} from '../../../libs';
 import type {BarYSeries, ChartData, ChartSeriesOptions} from '../../../types';
@@ -29,7 +28,7 @@ describe('bar-y opacity', () => {
         }
 
         test.each([undefined, null, 0, 0.3, 1])('accepts %s', (opacity) => {
-            expect(() => validateData(config(opacity), registry)).not.toThrow();
+            expect(() => validateData(config(opacity))).not.toThrow();
         });
 
         test.each([-0.1, 1.1, NaN, Infinity, '0.3'])(
@@ -37,7 +36,7 @@ describe('bar-y opacity', () => {
             (opacity) => {
                 const data = config(opacity);
                 data.series.data[0].visible = false;
-                expect(() => validateData(data, registry)).toThrow(
+                expect(() => validateData(data)).toThrow(
                     expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
                 );
             },

@@ -2,7 +2,7 @@
 
 import {getPreparedLegend} from '~core/series/prepare-legend';
 import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {CHART_ERROR_CODE} from '../../../libs';
 import type {ChartData, RadarSeries, RadarSeriesCategory} from '../../../types';
@@ -35,7 +35,7 @@ test.each([undefined, []])('rejects missing radar categories: %j', (value) => {
         series: {data: series},
         xAxis: {categories: categories.map(({key}) => key)},
     };
-    expect(() => validateData(data, registry)).toThrow(
+    expect(() => validateData(data)).toThrow(
         expect.objectContaining({
             code: CHART_ERROR_CODE.INVALID_DATA,
             message: 'Radar categories must be specified as a nonempty array in series.categories',
@@ -62,7 +62,7 @@ test.each(
     const series = createSeries();
     Object.assign(series[0], {categories: value});
     series[1].categories = categories;
-    expect(() => validateData({series: {data: series}}, registry)).toThrow(
+    expect(() => validateData({series: {data: series}})).toThrow(
         expect.objectContaining({
             code: CHART_ERROR_CODE.INVALID_DATA,
             message: 'Radar series.categories must be an array of objects with a string key',
@@ -75,7 +75,7 @@ test('rejects invalid categories in a later series even when they are not used',
     series[0].categories = categories;
     Object.assign(series[1], {categories: ['A']});
 
-    expect(() => validateData({series: {data: series}}, registry)).toThrow(
+    expect(() => validateData({series: {data: series}})).toThrow(
         expect.objectContaining({
             code: CHART_ERROR_CODE.INVALID_DATA,
             message: 'Radar series.categories must be an array of objects with a string key',
@@ -87,7 +87,7 @@ test('accepts category objects with optional maxValue', () => {
     const series = createSeries();
     series[0].categories = [{key: 'A'}, {key: 'B', maxValue: 10}];
 
-    expect(() => validateData({series: {data: series}}, registry)).not.toThrow();
+    expect(() => validateData({series: {data: series}})).not.toThrow();
 });
 
 test.each([undefined, []])(
@@ -99,7 +99,7 @@ test.each([undefined, []])(
         series[1].visible = false;
         const original = JSON.stringify(series);
 
-        expect(() => validateData({series: {data: series}}, registry)).not.toThrow();
+        expect(() => validateData({series: {data: series}})).not.toThrow();
         const prepared = await prepare(series);
         prepared.forEach((item, index) => {
             expect(item.categories).toBe(categories);
@@ -114,7 +114,7 @@ test('uses the first nonempty categories when several series provide them', asyn
     series[0].categories = categories;
     series[1].categories = [{key: 'Other'}];
 
-    expect(() => validateData({series: {data: series}}, registry)).not.toThrow();
+    expect(() => validateData({series: {data: series}})).not.toThrow();
     const prepared = await prepare(series);
     prepared.forEach((item) => expect(item.categories).toBe(categories));
 });

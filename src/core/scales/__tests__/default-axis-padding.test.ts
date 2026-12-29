@@ -1,16 +1,13 @@
 /** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
-import {scaleOrdinal} from 'd3-scale';
-
-import {withAxisData} from '~core/scales/__tests__/helpers';
-import {prepareAxisLayoutData, prepareAxisSeries} from '~core/series/axis-data';
-import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import {prepare} from '~core/series/__tests__/fixtures/axis';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 
 import {createScales} from '../../../hooks/useAxisScales';
 import {getPreparedXAxis} from '../../axes/x-axis';
 import {getPreparedYAxis} from '../../axes/y-axis';
 import type {PreparedSplit} from '../../layout/split-types';
-import type {PreparedLegend, PreparedSeries} from '../../series/types';
 import type {ChartAxisPadding, ChartSeries, HeatmapSeries, LineSeries} from '../../types';
 
 const data = [
@@ -54,17 +51,8 @@ const scenarios: Scenario[] = [
 
 test.each(scenarios)('preserves $name after removing maxPadding', async (scenario) => {
     const original = JSON.stringify(scenario.raw);
-    const series: PreparedSeries[] = [];
-    for (const type of new Set(scenario.raw.map((item) => item.type))) {
-        series.push(
-            ...(await getSeriesPlugin(type, registry).series.prepare({
-                series: scenario.raw.filter((item) => item.type === type),
-                colors: [],
-                colorScale: scaleOrdinal<string, string>().range(['black']),
-                legend: {enabled: false} as PreparedLegend,
-            })),
-        );
-    }
+    const series = await prepare(scenario.raw);
+    const axisData = prepareAxisLayoutData({series, registry});
     const axis = {
         labels: {enabled: false},
         startOnTick: false,
@@ -72,28 +60,26 @@ test.each(scenarios)('preserves $name after removing maxPadding', async (scenari
         padding: scenario.padding,
     };
     const xAxis = await getPreparedXAxis({
-        seriesData: prepareAxisSeries(series, 'x', registry),
+        seriesData: axisData.x,
         width: 600,
         boundsWidth: 600,
         xAxis: axis,
     });
     const yAxis = await getPreparedYAxis({
-        seriesData: prepareAxisLayoutData({series: series, registry}).y,
+        seriesData: axisData.y,
         width: 600,
         height: 300,
         boundsHeight: 300,
         yAxis: [axis],
     });
-    const scales = createScales(
-        withAxisData({
-            series,
-            xAxis,
-            yAxis,
-            boundsWidth: 600,
-            boundsHeight: 300,
-            split: {plots: [{top: 0, height: 300}], gap: 0} as PreparedSplit,
-        }),
-    );
+    const scales = createScales({
+        axisData,
+        xAxis,
+        yAxis,
+        boundsWidth: 600,
+        boundsHeight: 300,
+        split: {plots: [{top: 0, height: 300}], gap: 0} as PreparedSplit,
+    });
     expect(scales.xScale?.domain()).toEqual(scenario.xDomain);
     expect(scales.yScale[0]?.domain()).toEqual(scenario.yDomain);
     expect(JSON.stringify(scenario.raw)).toBe(original);
