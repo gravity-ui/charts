@@ -88,7 +88,11 @@ export const DataLabels: Story = {
                 data: [
                     {
                         ...boxplotBasicData.series.data[0],
-                        dataLabels: {enabled: true, statistic: 'median'},
+                        dataLabels: {enabled: true},
+                        data: boxplotBasicData.series.data[0].data.map((point) => ({
+                            ...point,
+                            label: `Median: ${point.median} ms`,
+                        })),
                     },
                 ],
             },

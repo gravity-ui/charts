@@ -26,23 +26,16 @@ export interface BoxplotStats {
 export interface BoxplotSeriesData<T = unknown> extends BoxplotStats, BaseSeriesData<T> {
     /** Category name or zero-based index in xAxis.categories. */
     x: string | number;
+    /** Label displayed above the upper whisker when data labels are enabled. Omit to hide it. */
+    label?: string | number;
 }
 
 export interface BoxplotDataLabels extends BaseDataLabels {
     /**
-     * Show one label at the selected statistic.
+     * Show labels for points with an explicit label value.
      * @default false
      */
     enabled?: boolean;
-    /**
-     * - `'low'`: Lower whisker.
-     * - `'q1'`: First quartile.
-     * - `'median'`: Median.
-     * - `'q3'`: Third quartile.
-     * - `'high'`: Upper whisker.
-     * @default 'median'
-     */
-    statistic?: 'low' | 'q1' | 'median' | 'q3' | 'high';
 }
 
 export interface BoxplotSeries<T = unknown> extends BaseSeries<T> {

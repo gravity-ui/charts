@@ -4,9 +4,9 @@ import {expect, test} from '@playwright/experimental-ct-react';
 
 import type {BoxplotChartData} from '@gravity-ui/charts-boxplot';
 
-import {BoxplotTestStory} from '../../playwright/components/BoxplotTestStory';
+import {getLocatorBoundingBox} from '../../../src/__tests__/utils';
 
-import {getLocatorBoundingBox} from './utils';
+import {BoxplotTestStory} from './BoxplotTestStory';
 
 const data: BoxplotChartData = {
     xAxis: {type: 'category', categories: ['Search', 'Details']},
@@ -29,7 +29,16 @@ const data: BoxplotChartData = {
                 name: 'Before',
                 dataLabels: {enabled: true},
                 data: [
-                    {x: 0, low: 10, q1: 14, median: 18, q3: 22, high: 28, outliers: [48, 48]},
+                    {
+                        x: 0,
+                        low: 10,
+                        q1: 14,
+                        median: 18,
+                        q3: 22,
+                        high: 28,
+                        label: 'n = 120',
+                        outliers: [48, 48],
+                    },
                     {x: 1, low: 15, q1: 21, median: 26, q3: 34, high: 45},
                 ],
             },
@@ -50,7 +59,7 @@ test('grouped boxes, shared tooltip and coincident outliers', async ({mount, pag
     const component = await mount(<BoxplotTestStory data={data} />);
     const boxes = component.locator('.gcharts-boxplot__box');
     await expect(boxes).toHaveCount(4);
-    await expect(component.locator('.gcharts-boxplot__label')).toHaveText(['18', '26']);
+    await expect(component.locator('.gcharts-boxplot__label')).toHaveText(['n = 120']);
     await expect(component.locator('svg').first()).toHaveScreenshot();
     const marker = component.locator('.gcharts-boxplot__outlier').nth(1);
     await marker.hover();
@@ -81,7 +90,7 @@ test('collapsed quartiles, negative values and a mixed series', async ({mount}) 
                         {
                             type: 'boxplot',
                             name: 'Range',
-                            dataLabels: {enabled: true, statistic: 'low', html: true},
+                            dataLabels: {enabled: true, html: true},
                             data: [
                                 {
                                     x: 0,
@@ -90,9 +99,10 @@ test('collapsed quartiles, negative values and a mixed series', async ({mount}) 
                                     median: -2,
                                     q3: -2,
                                     high: 0,
+                                    label: 0,
                                     outliers: [-11],
                                 },
-                                {x: 1, low: 2, q1: 2, median: 2, q3: 2, high: 2},
+                                {x: 1, low: 2, q1: 2, median: 2, q3: 2, high: 2, label: 'No room'},
                             ],
                         },
                         {
@@ -110,7 +120,7 @@ test('collapsed quartiles, negative values and a mixed series', async ({mount}) 
     );
     await expect(component.locator('.gcharts-boxplot__median')).toHaveCount(2);
     await expect(component.locator('.gcharts-boxplot__box')).toHaveCount(0);
-    await expect(component.getByText('-8', {exact: true}).first()).toBeVisible();
+    await expect(component.locator('.gcharts-chart__html-layer-item')).toHaveText(['0']);
     await expect(component.locator('div').first()).toHaveScreenshot();
 });
 
@@ -127,7 +137,7 @@ test('keeps targets when the tooltip is disabled and replaces the old layer', as
                     type: 'boxplot',
                     name: 'Latency',
                     tooltip: {enabled: false},
-                    data: [{...point, dataLabels: {enabled: true}}],
+                    data: [{...point, label: 'Search', dataLabels: {enabled: true}}],
                 },
             ],
         },
@@ -138,30 +148,34 @@ test('keeps targets when the tooltip is disabled and replaces the old layer', as
     await expect(component.locator('output')).toHaveText('{"hits":[0]}');
     await expect(page.getByText('Outlier', {exact: true})).toHaveCount(0);
     const label = component.locator('.gcharts-boxplot__label');
-    await expect(label).toHaveText('18');
-    for (const statistic of ['q1', 'q3', 'high', 'low'] as const) {
-        await component.update(
-            <BoxplotTestStory
-                data={{
-                    xAxis: data.xAxis,
-                    yAxis: [{min: 0, max: 50}],
-                    series: {
-                        data: [
-                            {
-                                type: 'boxplot',
-                                name: 'Latency',
-                                dataLabels: {enabled: true, statistic},
-                                data: [
-                                    {...point, outliers: []},
-                                    {...point, x: 1, outliers: [], dataLabels: {enabled: false}},
-                                ],
-                            },
-                        ],
-                    },
-                }}
-            />,
-        );
-        await expect(label).toHaveText(String(point[statistic]));
-        await expect(marker).toHaveCount(0);
-    }
+    await expect(label).toHaveText('Search');
+    await component.update(
+        <BoxplotTestStory
+            data={{
+                xAxis: data.xAxis,
+                yAxis: [{min: 0, max: 50}],
+                series: {
+                    data: [
+                        {
+                            type: 'boxplot',
+                            name: 'Latency',
+                            dataLabels: {enabled: true},
+                            data: [
+                                {...point, outliers: []},
+                                {
+                                    ...point,
+                                    x: 1,
+                                    label: 'Hidden',
+                                    outliers: [],
+                                    dataLabels: {enabled: false},
+                                },
+                            ],
+                        },
+                    ],
+                },
+            }}
+        />,
+    );
+    await expect(label).toHaveCount(0);
+    await expect(marker).toHaveCount(0);
 });

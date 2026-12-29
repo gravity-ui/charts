@@ -88,8 +88,7 @@ export function registerSeriesPlugin<TTypes extends SeriesPluginTypes>(
     registry.set(plugin.type, plugin as unknown as RegisteredSeriesPlugin);
 }
 
-// A binding travels with immutable chart-owned series copies, including through
-// asynchronous preparation, zoom and legend spreads. Never attach it to caller data.
+// An enumerable symbol preserves the chart's plugin when zoom or legend code copies a series.
 const binding = Symbol('series plugin');
 
 export function getBoundPlugin(owner?: object): RegisteredSeriesPlugin | undefined {

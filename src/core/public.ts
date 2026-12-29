@@ -30,7 +30,7 @@ export {
     MIN_BAR_GAP,
 } from './shapes/bar-constants';
 export {getBarBandContentSize, getBarWidth} from './shapes/bar-width';
-export {validateBarPadding, validateBarMaxWidth} from '../plugins/bar-sizing';
+export {validateBarPadding, validateBarMaxWidth} from './validation/validate-bar-sizing';
 export {renderDataLabels} from './shapes/data-labels';
 export {resolveSeriesHoverState} from './shapes/hover-state';
 export {getDefaultValueFormat, getTooltipColorSymbol} from './tooltip/utils';

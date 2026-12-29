@@ -210,7 +210,9 @@ Mark geometry that can use a placement fallback, such as outside labels, as `opt
 
 ## 5. Verify and document
 
-Test supported behavior through `Chart`: mixed series, legend selection, original-point callbacks, data replacement, resize, and cleanup. Reuse existing boundary tests; check any new layout math with empty, zero, oversized, and negative space. Test registration in isolation from Jest's built-in setup.
+For external series, keep the tests and their React fixtures in `packages/<package>/__tests__/`. The shared test runners discover `*.test.ts(x)` for Jest, `*.visual.test.tsx` for Playwright and `*.artifact-test.js` for chart config checks. Playwright stores screenshots in the package’s `__snapshots__` directory.
+
+Test supported behavior through `Chart`, including mixed series, legend selection, original-point callbacks, data replacement, resize, and cleanup. Reuse existing boundary tests and check any new layout math with empty, zero, oversized, and negative space. Test registration in isolation from Jest's built-in setup.
 
 Run type checking, focused tests, Docker visual checks, and `npm run test:chart-config`; inspect changed snapshots, the standalone declaration, and JSON Schema. Add a Storybook story and a guide with a live `docs/examples` example for the supported configuration; see [Local development](../development.md#documentation-examples).
 

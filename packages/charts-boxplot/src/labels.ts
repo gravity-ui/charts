@@ -49,7 +49,9 @@ type LayoutArgs = Parameters<BoxplotPlugin['layers']['prepareData']>[0];
 
 export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
     const enabled = boxes.filter(
-        (box) => box.data.dataLabels?.enabled ?? box.series.dataLabels.enabled,
+        (box) =>
+            box.data.label !== undefined &&
+            (box.data.dataLabels?.enabled ?? box.series.dataLabels.enabled),
     );
     if (!enabled.length) return;
     const markerBounds = getSymbolBounds(enabled[0].marker);
@@ -76,47 +78,29 @@ export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
     );
     for (const box of enabled) {
         const {
-            statistic = 'median',
             padding = DEFAULT_DATALABELS_PADDING,
             html,
             format,
             allowOverlap,
         } = box.series.dataLabels;
-        const content = getFormattedValue({value: box.data[statistic], format});
+        const content = getFormattedValue({value: box.data.label, format});
         if (!content) continue;
         const style = styles.get(box.series.id) ?? DEFAULT_DATALABELS_STYLE;
         const {width, height, hangingOffset} = await measure(content, style, Boolean(html));
-        const y = box.y[statistic];
-        const left = box.x - box.width / 2 - padding - width;
-        const right = box.x + box.width / 2 + padding;
-        const candidates = (box.leftHalf ? [left, right] : [right, left]).map((x) => ({
-            x,
-            y: y - height / 2,
-            width,
-            height,
-        }));
-        if (statistic === 'high' || statistic === 'low') {
-            const highOnTop = box.y.high <= box.y.low;
-            const above = statistic === 'high' ? highOnTop : !highOnTop;
-            candidates.unshift({
-                x: box.x - width / 2,
-                y: above ? y - padding - height : y + padding,
-                width,
-                height,
-            });
-        }
-        const rect = candidates.find(
-            (r) =>
-                r.x >= 0 &&
-                r.y >= 0 &&
-                r.x + width <= args.boundsWidth &&
-                r.y + height <= args.boundsHeight &&
-                !args.isOutsideBounds?.(r.x, r.y) &&
-                !args.isOutsideBounds?.(r.x + width, r.y + height) &&
-                !geometry.some((g) => overlaps(r, g)) &&
-                (allowOverlap || !labels.some((l) => overlaps(r, l))),
-        );
-        if (!rect) continue;
+        const x = box.x - width / 2;
+        const y = box.y.high - padding - height;
+        const rect = {x, y, width, height};
+        if (
+            x < 0 ||
+            y < 0 ||
+            x + width > args.boundsWidth ||
+            y + height > args.boundsHeight ||
+            args.isOutsideBounds?.(x, y) ||
+            args.isOutsideBounds?.(x + width, y + height) ||
+            geometry.some((g) => overlaps(rect, g)) ||
+            (!allowOverlap && labels.some((l) => overlaps(rect, l)))
+        )
+            continue;
         labels.push(rect);
         if (html) {
             box.htmlLabels.push({
@@ -124,8 +108,8 @@ export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
                 content,
                 style,
                 size: {width, height},
-                x: rect.x,
-                y: rect.y,
+                x,
+                y,
             });
         } else {
             box.svgLabels.push({
@@ -133,8 +117,8 @@ export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
                 style,
                 size: {width, height, hangingOffset},
                 textAnchor: 'start',
-                x: rect.x,
-                y: rect.y + hangingOffset,
+                x,
+                y: y + hangingOffset,
             });
         }
     }

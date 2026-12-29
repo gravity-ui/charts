@@ -77,7 +77,6 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
                 color: data.color || item.color,
                 x,
                 center,
-                leftHalf: offset < 0,
                 y,
                 width,
                 height,

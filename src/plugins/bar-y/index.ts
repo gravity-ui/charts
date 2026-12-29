@@ -13,13 +13,13 @@ import {
     validateStacking,
     validateXYSeries,
 } from '~core/validation/helpers';
+import {validateBarMaxWidth, validateBarPadding} from '~core/validation/validate-bar-sizing';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import {getBarDomainData} from '../bar-domain';
 import {validateBarGrouping} from '../bar-grouping';
 import {validateBarLabelPlacement} from '../bar-label-placement';
 import {validateBarOpacity} from '../bar-opacity';
-import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 import {prepareStackLabels, renderStackLabels} from '../stack-labels';
 import {validateStackLabelsOptions} from '../stack-labels-options';
 import {getPercentStackDomain} from '../stacked-axis';

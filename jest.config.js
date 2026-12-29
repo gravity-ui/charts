@@ -22,6 +22,7 @@ module.exports = {
     // Any node_modules, including docs/node_modules: docs tests load its typescript, which
     // takes minutes to transform.
     transformIgnorePatterns: [`/node_modules/(?!${esModules})`],
+    modulePathIgnorePatterns: ['<rootDir>/\\.tmp/', '<rootDir>/playwright/\\.cache(-docker)?/'],
     testMatch: ['**/*.test.[jt]s?(x)'],
     testPathIgnorePatterns: ['.visual.'],
     moduleNameMapper: {

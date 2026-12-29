@@ -27,8 +27,11 @@ reporter.push(
  * See https://playwright.dev/docs/test-configuration.
  */
 const config: PlaywrightTestConfig = {
-    testDir: pathFromRoot('src'),
-    testMatch: '**/__tests__/**/*.visual.test.tsx',
+    testDir: pathFromRoot('.'),
+    testMatch: [
+        pathFromRoot('src/**/__tests__/**/*.visual.test.tsx'),
+        pathFromRoot('packages/*/__tests__/**/*.visual.test.tsx'),
+    ],
     updateSnapshots: process.env.UPDATE_REQUEST ? 'all' : 'missing',
     snapshotPathTemplate:
         '{testDir}/{testFileDir}/../__snapshots__/{testFileName}-snapshots/{arg}{-projectName}-linux{ext}',

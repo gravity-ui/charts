@@ -399,8 +399,7 @@ export interface SeriesPluginTooltip<
      * Default tooltip row definitions for each data chunk.
      *
      * - Static array: every chunk renders the same set of rows.
-     * - Function: called per chunk, allowing conditional extra rows
-     *   (e.g. waterfall adds a "Subtotal" row for non-total bars).
+     * - Function: receives the chunk and the UI language to build localized rows.
      *
      * Each entry maps to one rendered `<tr>`. Explicit `tooltip.rows` replaces this list.
      */

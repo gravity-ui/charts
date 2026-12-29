@@ -20,7 +20,8 @@
   },
   "include": [
     "packages/charts-boxplot/src/**/*.ts",
-    "packages/charts-boxplot/__tests__/**/*.ts",
+    "packages/*/__tests__/**/*.ts",
+    "packages/*/__tests__/**/*.tsx",
     "src/**/*.ts",
     "src/**/*.tsx",
     "playwright/*",

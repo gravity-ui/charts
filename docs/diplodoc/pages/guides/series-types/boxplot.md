@@ -63,7 +63,13 @@ Use `series.options.boxplot` to style all boxes.
 
 ## Data labels
 
-Set `dataLabels.enabled: true` on a series to show the median beside each box. Use `dataLabels.statistic` to select `low`, `q1`, `median`, `q3` or `high`. Whisker labels appear beyond the caps when space permits. You can override label visibility on individual points.
+Set `dataLabels.enabled: true` on the series and provide a string or number in each point’s `label`. For example, you can show the sample size above the upper whisker.
+
+```js
+{x: 'Search', low: 10, q1: 14, median: 18, q3: 22, high: 28, label: 'n = 120'}
+```
+
+The chart skips the label if you omit `label` or if it doesn’t fit above the whisker. You can override `dataLabels.enabled` on individual points.
 
 ## Tooltip
 

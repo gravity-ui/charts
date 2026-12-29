@@ -38,7 +38,6 @@ export interface Box extends SeriesShapeData {
     color: string;
     x: number;
     center: number;
-    leftHalf: boolean;
     y: Record<Statistic, number>;
     width: number;
     height: number;

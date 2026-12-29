@@ -1,57 +1,45 @@
 # Series plugins
 
-Series plugins add visualizations to `@gravity-ui/charts`. Each plugin ships as a separate npm package. Install the package in your application and pass its plugin to each chart that uses the new series.
+A series plugin adds a chart type to `@gravity-ui/charts`. Each plugin comes in a separate npm package and works only on the charts you pass it to.
 
 ## Available plugins
 
-- [Boxplot](../guides/series-types/boxplot.md) compares distributions across categories. The `@gravity-ui/charts-boxplot` package exports `boxplotPlugin` for the `boxplot` series type.
+- [Boxplot](../guides/series-types/boxplot.md) — compare distributions across categories with `@gravity-ui/charts-boxplot`.
 
 ## Connect a plugin
 
-First [set up Charts](../get-started.md). Then install the package for the series you need. This example uses Boxplot.
+After you [set up Charts](../get-started.md), install the Boxplot package.
 
 ```shell
 npm install @gravity-ui/charts-boxplot
 ```
 
-Import the plugin and pass it in the `plugins` array on `Chart`. Use the new type in `series.data` just like a built-in series.
+Pass `boxplotPlugin` to the `plugins` prop on `Chart`. You can now use `type: 'boxplot'` in `series.data`. In TypeScript, `BoxplotChartData` covers both Boxplot and the built-in series.
 
 ```tsx
 import {Chart} from '@gravity-ui/charts';
 import {boxplotPlugin, type BoxplotChartData} from '@gravity-ui/charts-boxplot';
 
-const data: BoxplotChartData = {
-  xAxis: {type: 'category', categories: ['Search', 'Details']},
-  series: {
-    data: [
-      {
-        type: 'boxplot',
-        name: 'Response time, ms',
-        data: [
-          {x: 'Search', low: 10, q1: 14, median: 18, q3: 22, high: 28, outliers: [48]},
-          {x: 'Details', low: 15, q1: 21, median: 26, q3: 34, high: 45},
-        ],
-      },
-    ],
-  },
-};
-
-export function ResponseTimes() {
-  return (
-    <div style={{height: 300}}>
-      <Chart data={data} plugins={[boxplotPlugin]} />
-    </div>
-  );
+export function ResponseTimes({data}: {data: BoxplotChartData}) {
+  return <Chart data={data} plugins={[boxplotPlugin]} />;
 }
 ```
 
-The plugin applies only to that chart. If you render `ChartTooltipContent` separately, pass it the same `plugins` array.
+The example below compares response times for three endpoints. Open **Code** to see the complete configuration, including the [five values for each box](../guides/series-types/boxplot.md#data).
 
-## Combine plugins
+<div data-chart-example="series-types/boxplot"></div>
 
-List each plugin once. Each series type must be unique within the chart, including built-in types.
+{% note info %}
 
-In TypeScript, `BoxplotChartData` covers Boxplot and all built-in series. To derive the configuration type from your own list, use `ChartDataWithPlugins`. Add further plugins to the same array as needed.
+If you render `ChartTooltipContent` separately, pass it the same `plugins` array as `Chart`.
+
+{% endnote %}
+
+## Use multiple series
+
+Pass each plugin once, even if several series use it. For example, to compare response times before and after a release, add two `boxplot` series to the configuration and keep `plugins={[boxplotPlugin]}`.
+
+To combine plugins, add them to the same array. Each plugin must use a distinct series type that doesn’t conflict with a built-in type. Use `ChartDataWithPlugins` to keep the TypeScript configuration type in sync with the array.
 
 ```ts
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
@@ -61,11 +49,11 @@ const plugins = [boxplotPlugin] as const;
 type DashboardData = ChartDataWithPlugins<typeof plugins>;
 ```
 
-## Load a configuration from JSON
+## Use a JSON configuration
 
-Keep the plugin imports in your application code. The JSON contains only the chart configuration, including the series type and its options.
+Store the series type, data and options in JSON. Import the plugin in your application and pass it to `Chart` when you render the configuration.
 
-For [validation and autocomplete](chart-config.md), use the plugin package's extended schema and declarations. For Boxplot, these files include the built-in series as well.
+For [validation and autocomplete](chart-config.md), the Boxplot package provides two files that cover both Boxplot and the built-in series.
 
-- `@gravity-ui/charts-boxplot/chart-config.schema.json`
-- `@gravity-ui/charts-boxplot/chart-config.d.ts`
+- `@gravity-ui/charts-boxplot/chart-config.schema.json` for JSON validation.
+- `@gravity-ui/charts-boxplot/chart-config.d.ts` for TypeScript autocomplete in Monaco.

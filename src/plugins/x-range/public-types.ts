@@ -21,7 +21,7 @@ export interface XRangeSeriesData<T = MeaningfulAny> extends BaseSeriesData<T> {
     y?: string | number;
     /** Individual color for the bar. Overrides the series color. */
     color?: string;
-    /** Data label value. If not specified, the series name is used. */
+    /** Label displayed inside the interval when data labels are enabled. */
     label?: string | number;
     /** Individual opacity for the bar. */
     opacity?: number;

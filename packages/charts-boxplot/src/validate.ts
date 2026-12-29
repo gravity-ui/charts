@@ -100,8 +100,6 @@ export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
     validateBoolean(labels?.allowOverlap, `${prefix}.dataLabels.allowOverlap`);
     validateValueFormat(labels?.format, `${prefix}.dataLabels.format`);
     numeric(labels?.padding, `${prefix}.dataLabels.padding`);
-    if (labels?.statistic !== undefined && !statistics.includes(labels.statistic))
-        invalid(`${prefix}.dataLabels.statistic`, statistics.join(', '));
     if (!Array.isArray(series.data)) invalid(`${prefix}.data`, 'an array');
     const available = new Set(categories);
     for (const [index, point] of series.data.entries()) {
@@ -112,6 +110,13 @@ export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
         else if (Number.isInteger(point.x)) category = categories[point.x];
         if (category === undefined || !available.delete(category))
             invalid(`${path}.x`, 'a unique category name or index');
+        if (
+            point.label !== undefined &&
+            typeof point.label !== 'string' &&
+            !Number.isFinite(point.label)
+        ) {
+            invalid(`${path}.label`, 'a string or a finite number');
+        }
         validateObject(point.dataLabels, `${path}.dataLabels`);
         validateObject(point.tooltip, `${path}.tooltip`);
         validateString(point.color, `${path}.color`);

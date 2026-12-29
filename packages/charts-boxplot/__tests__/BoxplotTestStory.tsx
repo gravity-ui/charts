@@ -1,6 +1,7 @@
 import React from 'react';
 
 import {Chart} from '@gravity-ui/charts';
+
 import {boxplotPlugin} from '@gravity-ui/charts-boxplot';
 import type {BoxplotChartData} from '@gravity-ui/charts-boxplot';
 

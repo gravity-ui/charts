@@ -154,7 +154,7 @@ interface TooltipComponent extends React.NamedExoticComponent<ChartTooltipConten
 export const ChartTooltipContent = React.memo(
     ({plugins, ...props}: ChartTooltipContentProps & {plugins?: readonly ChartPlugin[]}) => {
         const numberFormat = props.formats?.number;
-        // Chunks built outside a chart carry raw series: a plugin cell `source` formats with them.
+        // Standalone tooltips receive series that haven't been bound by Chart.
         const hovered = React.useMemo(() => {
             const chunks = resolveHoveredNumberFormats(props.hovered, numberFormat);
             if (!plugins?.length || !chunks) return chunks;

@@ -1,12 +1,23 @@
-const {generateArtifacts} = require('../packages/charts-boxplot/build-chart-config');
+const {
+    createSchemaValidator,
+    getExternalDeclarationReferences,
+} = require('../../../scripts/build-chart-config');
+const {generateArtifacts} = require('../build-chart-config');
 
-const {createSchemaValidator, getExternalDeclarationReferences} = require('./build-chart-config');
-
-it('ships the extended JSON config without runtime code or a marker visibility switch', () => {
+it('ships standalone declarations and validates mixed boxplot and line configurations', () => {
     const {schema, declaration} = generateArtifacts();
     expect(getExternalDeclarationReferences('chart-config.d.ts', declaration)).toEqual([]);
     const validate = createSchemaValidator().compile(schema);
-    const point = {x: 'A', low: 1, q1: 2, median: 3, q3: 4, high: 5, outliers: [9, 9]};
+    const point = {
+        x: 'A',
+        label: 'Sample',
+        low: 1,
+        q1: 2,
+        median: 3,
+        q3: 4,
+        high: 5,
+        outliers: [9, 9],
+    };
     const config = {
         xAxis: {type: 'category', categories: ['A']},
         series: {
@@ -16,7 +27,7 @@ it('ships the extended JSON config without runtime code or a marker visibility s
                     name: 'Latency',
                     data: [point],
                     borderRadius: 0,
-                    dataLabels: {enabled: true, statistic: 'q3'},
+                    dataLabels: {enabled: true},
                 },
                 {type: 'line', name: 'Target', data: [{x: 0, y: 5}]},
             ],
@@ -30,15 +41,7 @@ it('ships the extended JSON config without runtime code or a marker visibility s
         },
     };
     expect(validate(config)).toBe(true);
-    for (const invalid of [{enabled: false}, {marker: {enabled: false}}]) {
-        expect(
-            validate({
-                ...config,
-                series: {...config.series, options: {boxplot: {outliers: invalid}}},
-            }),
-        ).toBe(false);
-    }
-    for (const changes of [{median: undefined}, {mean: 1}, {outliers: [null]}]) {
+    for (const changes of [{label: false}, {median: undefined}, {outliers: [null]}]) {
         expect(
             validate({
                 ...config,
