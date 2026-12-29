@@ -69,7 +69,7 @@ export function getSortedSeriesData({
     xAxis,
     yAxis,
 }: {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     seriesData: ChartSeries[];
     xAxis?: ChartAxis;
     yAxis?: ChartAxis[];

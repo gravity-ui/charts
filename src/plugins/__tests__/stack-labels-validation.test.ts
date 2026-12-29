@@ -1,3 +1,4 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
@@ -27,7 +28,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
     ])('rejects conflicting effective options: %j', (override) => {
         const {series, data} = config();
         series[1].stackLabels = override;
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -43,7 +44,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
             allowOverlap: false,
         };
         const original = JSON.stringify(data);
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
         expect(JSON.stringify(data)).toBe(original);
     });
 
@@ -56,14 +57,14 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
             const {series, data} = config({format: {type: 'number'}});
             data.formats = formats;
             series[1].stackLabels = {format: {type: 'number', lang}};
-            expect(() => validateData(data)).not.toThrow();
+            expect(() => validateData(data, registry)).not.toThrow();
 
             for (const format of [
                 {type: 'number', lang: other},
                 {type: 'number', lang, precision: 2},
             ] as const) {
                 series[1].stackLabels = {format};
-                expect(() => validateData(data)).toThrow(
+                expect(() => validateData(data, registry)).toThrow(
                     expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
                 );
             }
@@ -75,7 +76,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         series[0].stackLabels = {enabled: true, style: {fontColor: 'red'}};
         series[1].stackLabels = {enabled: true, style: {fontColor: 'blue'}};
         series[1].visible = false;
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -83,20 +84,20 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
     test('ignores non-participating and unstacked series', () => {
         const {series, data} = config();
         series[1].stackLabels = {enabled: false, style: {fontColor: 'red'}};
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
         series[1].stackLabels.enabled = true;
         series[1].stacking = undefined;
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
     });
 
     test('checks stack options for series enabled only at a point', () => {
         const {series, data} = config();
         series[1].stackLabels = {enabled: false};
         series[1].data[0].stackLabels = {enabled: true};
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
 
         series[1].stackLabels.mode = 'allSigns';
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -105,7 +106,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         const {series, data} = config();
         series[1].stackId = 'other';
         series[1].stackLabels = {style: {fontColor: 'red'}};
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
     });
 
     test.each(['average', '', 42, false, null, {}])(
@@ -114,7 +115,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
             const {data} = config();
             Object.assign(data.series.options?.[type]?.stackLabels ?? {}, {aggregation});
 
-            expect(() => validateData(data)).toThrow(
+            expect(() => validateData(data, registry)).toThrow(
                 expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
             );
         },
@@ -127,7 +128,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
             item.stackLabels = {aggregation: 'sum'};
         });
 
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -137,7 +138,7 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         series[1].stackLabels = {enabled: false};
         Object.assign(series[1].stackLabels, {aggregation: null});
 
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -147,14 +148,14 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         const {series, data} = config({aggregation});
         series[1].stackLabels = {aggregation};
 
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
     });
 
     test('rejects distinct aggregation callbacks on stack participants', () => {
         const {series, data} = config({aggregation: () => 10});
         series[1].stackLabels = {aggregation: () => 10};
 
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -166,9 +167,9 @@ describe.each(['bar-x', 'bar-y', 'area'] as const)('%s stack label validation', 
         };
         const {series, data} = config({format});
         series[1].stackLabels = {format: {...format}};
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
         series[1].stackLabels.format = {type: 'custom', formatter: () => 'other'};
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });
@@ -186,7 +187,7 @@ test.each([null, true, [], {enabled: 'false'}, {enabled: null}])(
             data: [point],
         };
 
-        expect(() => validateData({series: {data: [series]}})).toThrow(
+        expect(() => validateData({series: {data: [series]}}, registry)).toThrow(
             expect.objectContaining({
                 code: CHART_ERROR_CODE.INVALID_DATA,
                 message: expect.stringContaining('data[0].stackLabels'),
@@ -215,7 +216,7 @@ test.each(['plugin defaults', 'series settings'])(
             },
         };
 
-        expect(() => validateData(data)).toThrow(
+        expect(() => validateData(data, registry)).toThrow(
             expect.objectContaining({
                 code: CHART_ERROR_CODE.INVALID_DATA,
                 message: expect.stringContaining('stackLabels.mode'),
@@ -240,6 +241,6 @@ test.each(['bar-x', 'area'] as const)(
                 })),
             },
         };
-        expect(() => validateData(data)).not.toThrow();
+        expect(() => validateData(data, registry)).not.toThrow();
     },
 );

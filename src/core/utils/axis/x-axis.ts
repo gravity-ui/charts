@@ -1,8 +1,6 @@
-import type {SeriesRegistry} from '~core/series/seriesRegistry';
+import type {AxisSeriesData} from '~core/series/axis-data';
 
-import type {ChartScale, PreparedAxis, PreparedSeries} from '../../../hooks';
-import type {AxisDomainValue} from '../../series/axis-contract';
-import {getAxisCoordinateValues} from '../../series/axis-domain';
+import type {ChartScale, PreparedAxis} from '../../../hooks';
 import {getSeriesAxisTicks} from '../../series/axis-policies';
 import {getMinSpaceBetween} from '../array';
 import {getScaleTicks} from '../ticks';
@@ -19,7 +17,6 @@ const DEFAULT_TICKS_COUNT = 10;
 type TickValue = {x: number; value: number | string | Date};
 
 export function getAutomaticXAxisTickValues({
-    registry,
     axis,
     labelLineHeight,
     scale,
@@ -28,8 +25,7 @@ export function getAutomaticXAxisTickValues({
     axis: PreparedAxis;
     labelLineHeight: number;
     scale: ChartScale;
-    registry?: SeriesRegistry;
-    series?: PreparedSeries[];
+    series?: AxisSeriesData;
 }): TickValue[] {
     if ('ticks' in scale && typeof scale.ticks === 'function') {
         const range = scale.range();
@@ -38,19 +34,14 @@ export function getAutomaticXAxisTickValues({
             return [];
         }
 
-        let coordinates: AxisDomainValue[] | undefined;
-        const getCoordinates = () => {
-            coordinates ??= series ? getAxisCoordinateValues(series, 'x', undefined, registry) : [];
-            return coordinates;
-        };
         const count = getTicksCountByPixelInterval({axis, axisWidth});
         const scaleTicksCount =
             count ??
             (series
-                ? Math.min(new Set(getCoordinates()).size, DEFAULT_TICKS_COUNT)
+                ? Math.min(new Set(series.getCoordinates()).size, DEFAULT_TICKS_COUNT)
                 : DEFAULT_TICKS_COUNT);
         const request = series
-            ? getSeriesAxisTicks(series, 'x', {registry, getValues: getCoordinates, count})
+            ? getSeriesAxisTicks(series.groups, {getValues: () => series.getCoordinates(), count})
             : undefined;
         const dateTimeLabelFormats =
             axis.type === 'datetime' ? axis.labels.dateTimeLabelFormats : undefined;

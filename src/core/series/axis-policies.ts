@@ -1,9 +1,6 @@
-import {group} from 'd3-array';
-
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {ChartAxisPadding, ChartAxisType, ChartSeries} from '../types';
 import {calculateNumericProperty, parseNonNegativeSize} from '../utils/math';
-import type {UnknownSeries} from '../utils/series-type-guards';
 
 import type {
     AxisDomainValue,
@@ -12,8 +9,6 @@ import type {
     GetAxisTicksArgs,
     SeriesAxis,
 } from './axis-contract';
-import {getSeriesPlugin} from './seriesRegistry';
-import type {SeriesRegistry} from './seriesRegistry';
 import type {PreparedSeries} from './types';
 
 export interface AxisSeriesGroup<TSeries> {
@@ -30,35 +25,8 @@ export interface AxisRequirements {
 }
 
 interface AxisTickOptions {
-    registry?: SeriesRegistry;
     getValues(): readonly AxisDomainValue[];
     count?: number;
-}
-
-const scalarAxis: SeriesAxis<ChartSeries | PreparedSeries> = {};
-
-export function getSeriesAxis(
-    series: {type: string},
-    direction: 'x' | 'y',
-    registry?: SeriesRegistry,
-) {
-    const axes = getSeriesPlugin(series.type, registry).axes;
-    if (!axes) return undefined;
-    return axes === true ? scalarAxis : (axes[direction] ?? scalarAxis);
-}
-
-export function getAxisSeriesGroups(
-    series: readonly {type: string}[],
-    direction: 'x' | 'y',
-    registry?: SeriesRegistry,
-): AxisSeriesGroup<ChartSeries | PreparedSeries>[] {
-    return Array.from(
-        group(series, (item) => item.type),
-        ([, items]) => ({
-            series: items as (ChartSeries | PreparedSeries)[],
-            axis: getSeriesAxis(items[0], direction, registry),
-        }),
-    );
 }
 
 /** Merge declarative requirements without exposing other plugins' data to a callback. */
@@ -123,19 +91,6 @@ export function mergeAxisRequirements<TSeries>(
     return result;
 }
 
-export function getSeriesAxisRequirements(
-    series: readonly {type: string}[],
-    direction: 'x' | 'y',
-    axisType?: ChartAxisType,
-    registry?: SeriesRegistry,
-) {
-    return mergeAxisRequirements(
-        getAxisSeriesGroups(series, direction, registry),
-        direction,
-        axisType,
-    );
-}
-
 /** Resolve competing defaults in pixels, retaining the original syntax for scale padding. */
 export function getAxisPaddingDefaults(
     requirements: AxisRequirements,
@@ -168,14 +123,13 @@ export function getAxisPaddingDefaults(
 
 /** Combine candidates in plugin order; a count request limits generated ticks, not explicit values. */
 export function getSeriesAxisTicks(
-    series: readonly UnknownSeries[],
-    direction: 'x' | 'y',
+    groups: readonly AxisSeriesGroup<ChartSeries | PreparedSeries>[],
     options: AxisTickOptions,
 ): AxisTickRequest {
     let values: Set<number> | undefined;
     let count: number | undefined;
     let args: GetAxisTicksArgs | undefined;
-    for (const {axis} of getAxisSeriesGroups(series, direction, options.registry)) {
+    for (const {axis} of groups) {
         if (!axis?.getTicks) continue;
         args ??= {values: options.getValues(), count: options.count};
         const request = axis.getTicks(args);

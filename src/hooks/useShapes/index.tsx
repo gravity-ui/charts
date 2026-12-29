@@ -25,7 +25,7 @@ import {SeriesShapes} from './SeriesShapes';
 import type {GradientLayoutReference} from './types';
 
 interface Args {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     resolveFont?: FontResolver;
     signal?: AbortSignal;
     boundsWidth: number;
@@ -56,7 +56,7 @@ const gradientStates = new WeakMap<
 function captureGradientStates(
     reference: GradientLayoutReference,
     geometry: GradientGeometry[],
-    registry?: SeriesRegistry,
+    registry: SeriesRegistry,
 ) {
     const states = new Map<string, SeriesGradientState>();
     const geometryById = new Map(geometry.map((shape) => [shape.id, shape]));
@@ -96,7 +96,7 @@ function captureGradientStates(
 function getGradientStates(
     reference: GradientLayoutReference,
     seriesOptions: PreparedSeriesOptions,
-    registry?: SeriesRegistry,
+    registry: SeriesRegistry,
 ) {
     let result = gradientStates.get(reference);
     if (!result) {

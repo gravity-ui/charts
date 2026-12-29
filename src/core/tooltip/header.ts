@@ -25,7 +25,7 @@ interface TooltipHeaderItem {
 }
 
 interface PrepareTooltipHeaderFormatArgs {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     seriesData: (ChartSeries | PreparedSeries)[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
@@ -38,7 +38,7 @@ export function getTooltipYAxis(series: TooltipSeries, yAxes?: ChartYAxis[]) {
 
 export function getTooltipHeader<T extends TooltipHeaderItem>(
     items: T[],
-    registry?: SeriesRegistry,
+    registry: SeriesRegistry,
 ) {
     let selected:
         | {

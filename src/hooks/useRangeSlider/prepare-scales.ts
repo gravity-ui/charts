@@ -27,15 +27,17 @@ export async function prepareRangeSliderScales(args: Args) {
             (!series.legend.enabled || activeLegendItems.includes(series.legend.groupId)) &&
             (!('rangeSlider' in series) || series.rangeSlider.visible),
     );
-    const {xAxis, yAxis} = await getAxes(args);
+    const {xAxis, yAxis, axisData} = await getAxes({
+        ...args,
+        isRangeSlider: true,
+        seriesToMeasure: visibleSeries,
+    });
     const scales = await createScalesAfterFonts({
-        registry: args.registry,
+        axisData,
         resolveFont: args.resolveFont,
         boundsHeight,
         boundsWidth,
         isRangeSlider: true,
-        series: preparedSeries,
-        seriesToMeasure: visibleSeries,
         seriesOptions: preparedSeriesOptions,
         split: EMPTY_PREPARED_SPLIT,
         xAxis,

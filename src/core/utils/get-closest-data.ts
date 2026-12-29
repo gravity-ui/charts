@@ -13,7 +13,7 @@ import type {GetTooltipDataResult, LayerIndexes, TooltipCandidate} from './toolt
 import {getClosestPointsByXValue, getSeriesLayer, isPointTooltipEnabled} from './tooltip-helpers';
 
 interface GetClosestPointsArgs {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     position: [number, number];
     shapesBySeriesType: ShapesBySeriesType;
     boundsHeight: number;

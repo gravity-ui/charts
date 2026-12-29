@@ -5,7 +5,7 @@ import {scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import {getPreparedOptions} from '~core/series/prepare-options';
-import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import type {SvgLabel} from '~core/shapes/types';
@@ -27,9 +27,9 @@ import type {BarYShapesArgs, PreparedBarYData} from '../bar-y/types';
 import type {StackLabelAnchor} from '../stack-labels';
 import {prepareStackLabels} from '../stack-labels';
 
-const areaPlugin = getSeriesPlugin('area');
-const barXPlugin = getSeriesPlugin('bar-x');
-const barYPlugin = getSeriesPlugin('bar-y');
+const areaPlugin = getSeriesPlugin('area', registry);
+const barXPlugin = getSeriesPlugin('bar-x', registry);
+const barYPlugin = getSeriesPlugin('bar-y', registry);
 const plugins = [barXPlugin, barYPlugin, areaPlugin];
 
 beforeEach(() => {
@@ -88,7 +88,7 @@ async function prepare(
     if (stacking === 'percent') valueScale.domain([0, 100]);
     const args: Parameters<RegisteredSeriesPlugin['layers']['prepareData']>[0] = {
         series,
-        seriesOptions: getPreparedOptions({[plugin.type]: {stackLabels: options}}),
+        seriesOptions: getPreparedOptions({[plugin.type]: {stackLabels: options}}, registry),
         xAxis: {type: 'linear'} as PreparedXAxis,
         xScale: horizontal ? valueScale : categoryScale,
         yAxis: [{type: 'linear', plotIndex: 0}] as PreparedYAxis[],
@@ -256,9 +256,12 @@ describe.each(plugins)('$type stack labels', (plugin) => {
         expect(aggregation).toHaveBeenCalledWith({points: [raw[1].data[0]]});
 
         aggregation.mockClear();
-        args.seriesOptions = getPreparedOptions({
-            [plugin.type]: {stackLabels: {enabled: true, mode: 'allSigns', aggregation}},
-        });
+        args.seriesOptions = getPreparedOptions(
+            {
+                [plugin.type]: {stackLabels: {enabled: true, mode: 'allSigns', aggregation}},
+            },
+            registry,
+        );
         expect(texts((await plugin.layers.prepareData(args)).svgLabels)).toEqual(['2']);
         expect(aggregation).toHaveBeenCalledTimes(1);
         for (const series of raw) {
@@ -286,9 +289,12 @@ describe.each(plugins)('$type stack labels', (plugin) => {
                     }),
             );
 
-            args.seriesOptions = getPreparedOptions({
-                [plugin.type]: {stackLabels: {enabled: true}},
-            });
+            args.seriesOptions = getPreparedOptions(
+                {
+                    [plugin.type]: {stackLabels: {enabled: true}},
+                },
+                registry,
+            );
             const summed = await plugin.layers.prepareData(args);
             const geometry = (data: typeof result.renderData) => {
                 if (plugin.type === 'area') {
@@ -510,7 +516,10 @@ describe.each(plugins)('$type stack labels', (plugin) => {
         const unstacked = await prepare(plugin, [[10]]);
         Object.assign(unstacked.args.series[0], {stacking: undefined});
         expect((await plugin.layers.prepareData(unstacked.args)).svgLabels).toEqual([]);
-        args.seriesOptions = getPreparedOptions({[plugin.type]: {stackLabels: {enabled: true}}});
+        args.seriesOptions = getPreparedOptions(
+            {[plugin.type]: {stackLabels: {enabled: true}}},
+            registry,
+        );
         expect((await plugin.layers.prepareData({...args, isRangeSlider: true})).svgLabels).toEqual(
             [],
         );
@@ -521,9 +530,12 @@ describe.each(plugins)('$type stack labels', (plugin) => {
         Object.assign(args.series[0], {stackId: 'a'});
         Object.assign(args.series[1], {stackId: 'b'});
         // Coincident area totals are deliberately both enabled here.
-        args.seriesOptions = getPreparedOptions({
-            [plugin.type]: {stackLabels: {enabled: true, allowOverlap: true}},
-        });
+        args.seriesOptions = getPreparedOptions(
+            {
+                [plugin.type]: {stackLabels: {enabled: true, allowOverlap: true}},
+            },
+            registry,
+        );
         expect(texts((await plugin.layers.prepareData(args)).svgLabels)).toEqual(['10', '20']);
     });
 
@@ -767,7 +779,10 @@ describe('area stack labels', () => {
         ]);
 
         const aggregation = jest.fn(({points}: StackLabelsAggregationArgs) => points.length);
-        args.seriesOptions = getPreparedOptions({area: {stackLabels: {...options, aggregation}}});
+        args.seriesOptions = getPreparedOptions(
+            {area: {stackLabels: {...options, aggregation}}},
+            registry,
+        );
         getAreaStackLabelAnchors(data, args);
 
         const isolated = raw[0].data[1];
@@ -865,9 +880,12 @@ describe('area stack labels', () => {
             const summed = getAreaStackLabelAnchors(result.renderData as PreparedAreaData[], args);
             const aggregation = jest.fn(({points}: StackLabelsAggregationArgs) => points.length);
 
-            args.seriesOptions = getPreparedOptions({
-                area: {stackLabels: {enabled: true, aggregation}},
-            });
+            args.seriesOptions = getPreparedOptions(
+                {
+                    area: {stackLabels: {enabled: true, aggregation}},
+                },
+                registry,
+            );
             const aggregated = getAreaStackLabelAnchors(
                 result.renderData as PreparedAreaData[],
                 args,
@@ -936,9 +954,12 @@ describe('area stack labels', () => {
                     }),
             );
             const summed = getAreaStackLabelAnchors(result.renderData as PreparedAreaData[], args);
-            args.seriesOptions = getPreparedOptions({
-                area: {stackLabels: {enabled: true, aggregation}},
-            });
+            args.seriesOptions = getPreparedOptions(
+                {
+                    area: {stackLabels: {enabled: true, aggregation}},
+                },
+                registry,
+            );
 
             const aggregated = getAreaStackLabelAnchors(
                 result.renderData as PreparedAreaData[],
@@ -972,9 +993,12 @@ describe('area stack labels', () => {
         const stepPoints = (result.renderData as PreparedAreaData[])
             .flatMap((item) => item.points)
             .filter((point) => point.data === source);
-        args.seriesOptions = getPreparedOptions({
-            area: {stackLabels: {enabled: true, aggregation}},
-        });
+        args.seriesOptions = getPreparedOptions(
+            {
+                area: {stackLabels: {enabled: true, aggregation}},
+            },
+            registry,
+        );
 
         getAreaStackLabelAnchors(result.renderData as PreparedAreaData[], args);
         const aggregatedPoints = aggregation.mock.calls.find(([{points}]) =>

@@ -4,6 +4,7 @@ import {scaleBand, scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import {getPreparedOptions} from '~core/series/prepare-options';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import type {ShapeLabels} from '~core/shapes/types';
 import * as textUtils from '~core/utils/text';
@@ -58,7 +59,7 @@ async function prepare(
         series,
         boundsWidth: width,
         boundsHeight: height,
-        seriesOptions: getPreparedOptions({'bar-y': options.seriesOptions}),
+        seriesOptions: getPreparedOptions({'bar-y': options.seriesOptions}, registry),
         xAxis: {type: options.logarithmic ? 'logarithmic' : 'linear'} as PreparedXAxis,
         xScale: (options.logarithmic ? scaleLog() : scaleLinear())
             .domain(domain)

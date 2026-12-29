@@ -1,3 +1,5 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type {ChartData, WaterfallSeriesData} from '../../../types';
 import {getDomainForContinuousColorScale} from '../color';
 
@@ -90,7 +92,7 @@ describe('getDomainForContinuousColorScale', () => {
     ])('computes [min, max] for "$type"', ({type, data, expected}) => {
         const series = [{type, data}] as Series;
 
-        expect(getDomainForContinuousColorScale({series})).toEqual(expected);
+        expect(getDomainForContinuousColorScale({registry, series})).toEqual(expected);
     });
 
     test('waterfall subtotals and totals contribute no raw value to a continuous color domain', () => {
@@ -101,9 +103,10 @@ describe('getDomainForContinuousColorScale', () => {
             {x: 5, total: true, y: -999},
         ];
         const series = {type: 'waterfall' as const, name: 'Balance', data: balances};
-        expect(getDomainForContinuousColorScale({series: [series]})).toEqual([0, 0]);
+        expect(getDomainForContinuousColorScale({registry, series: [series]})).toEqual([0, 0]);
         expect(
             getDomainForContinuousColorScale({
+                registry,
                 series: [
                     {
                         ...series,
@@ -132,7 +135,7 @@ describe('getDomainForContinuousColorScale', () => {
             },
         ] as Series;
 
-        expect(getDomainForContinuousColorScale({series})).toEqual([0, 9]);
+        expect(getDomainForContinuousColorScale({registry, series})).toEqual([0, 9]);
     });
 
     test.each(['treemap', 'sankey', 'radar'])(
@@ -140,7 +143,7 @@ describe('getDomainForContinuousColorScale', () => {
         (type) => {
             const series = [{type, data: [{name: 'a', value: 1}]}] as Series;
 
-            expect(() => getDomainForContinuousColorScale({series})).toThrow(
+            expect(() => getDomainForContinuousColorScale({registry, series})).toThrow(
                 `The method for calculation a domain for a continuous color scale for the "${type}" series is not defined`,
             );
         },

@@ -27,7 +27,7 @@ const getMarginRight = (args: {chart: ChartData['chart']}) => {
 export const getPreparedChart = (args: {
     chart: ChartData['chart'];
     formats: ChartData['formats'];
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     seriesData: ChartSeries[];
     preparedTitle?: PreparedTitle;
 }): PreparedChart => {

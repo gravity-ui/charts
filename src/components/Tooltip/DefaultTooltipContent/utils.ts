@@ -19,7 +19,7 @@ import type {
 export type HoveredValue = string | number | null | undefined;
 
 interface PrepareHoveredArgs {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     hovered: TooltipDataChunk[];
     sorting?: ChartTooltip['sorting'];
     xAxis?: ChartXAxis | null;
@@ -39,7 +39,7 @@ export const getMeasureValue = ({
     headerFormat,
     numberFormat,
 }: {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     data: TooltipDataChunk[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
@@ -66,7 +66,7 @@ export const getMeasureValue = ({
 };
 
 export function getHoveredValues(args: {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     hovered: TooltipDataChunk[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
