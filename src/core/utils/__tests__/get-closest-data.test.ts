@@ -22,6 +22,7 @@ import type {PreparedSplit} from '../../layout/split-types';
 import {registerSeriesPlugin} from '../../series/seriesRegistry';
 import type {PreparedLegend} from '../../series/types';
 import type {ShapesBySeriesType} from '../../shapes/types';
+import {getTooltipHeader} from '../../tooltip/header';
 import {getClosestPoints} from '../get-closest-data';
 
 const getId = (item: {series: object}) => get(item.series, 'id');
@@ -287,6 +288,28 @@ describe('getClosestPoints with mixed series types', () => {
         // The area rows of the column stay in the tooltip.
         expect(hovered.filter((item) => getId(item) === 'area')).toHaveLength(1);
     });
+
+    test.each([false, true])(
+        'uses the closest bar and its header across a missing column (reversed: %s)',
+        async (reverse) => {
+            const bars = getBarX([
+                {x: 10, y: 50, width: 80, height: 150},
+                {x: 210, y: 50, width: 80, height: 150},
+            ]);
+            const target = bars[1];
+            if (reverse) {
+                bars.reverse();
+            }
+            const line = await prepareLine([[150, 190]]);
+            const hovered = getClosestPoints({
+                position: [199, 100],
+                shapesBySeriesType: lookupData([...bars, ...line]),
+                ...BOUNDS,
+            });
+            expect(hovered.find((item) => item.closest)?.data).toBe(target.data);
+            expect(getTooltipHeader(hovered)?.item.data).toBe(target.data);
+        },
+    );
 
     test('does not let a distant lookup series inherit the hit of another lookup series', async () => {
         const area = getArea(

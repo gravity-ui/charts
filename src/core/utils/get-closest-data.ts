@@ -121,24 +121,28 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
         let winner = chunks.find((chunk) => chunk.closest);
         let contender = winner ? getContender(winner, winner.distance, layerIndexes) : undefined;
 
-        // A series on another X grid has no point in the column, but its shape may still be
-        // the nearest one: it then joins with the point nearest to the pointer on its own grid.
-        const columnSeries = new Set<string>(chunks.map((chunk) => get(chunk.series, 'id', '')));
-        for (const [id, points] of Object.entries(
-            groupBy(xLookupPoints, (p) => get(p.series, 'id', '')),
-        )) {
-            const {distance} = points[0];
-            if (columnSeries.has(id) || distance === undefined) {
-                continue;
-            }
-            const layer = getSeriesLayer(layerIndexes, points[0].series);
-            if (contender && !isCloser({chunk: contender.chunk, distance, layer}, contender)) {
-                continue;
-            }
-            const own = getClosestPointsByXValue(pointerX, pointerY, points).find((p) => p.closest);
-            if (own) {
-                winner = own;
-                contender = getContender(own, distance, layerIndexes);
+        if (measureDistance) {
+            // A series missing from this column can still have the closest shape.
+            const columnSeries = new Set<string>(
+                chunks.map((chunk) => get(chunk.series, 'id', '')),
+            );
+            for (const [id, points] of Object.entries(
+                groupBy(xLookupPoints, (p) => get(p.series, 'id', '')),
+            )) {
+                if (columnSeries.has(id)) {
+                    continue;
+                }
+                const own = getClosestPointsByXValue(pointerX, pointerY, points).find(
+                    (p) => p.closest,
+                );
+                if (own?.distance === undefined) {
+                    continue;
+                }
+                const candidate = getContender(own, own.distance, layerIndexes);
+                if (!contender || isCloser(candidate, contender)) {
+                    winner = own;
+                    contender = candidate;
+                }
             }
         }
 

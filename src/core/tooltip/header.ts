@@ -21,6 +21,7 @@ interface TooltipSeries {
 
 interface TooltipHeaderItem {
     series: TooltipSeries;
+    closest?: boolean;
 }
 
 interface PrepareTooltipHeaderFormatArgs {
@@ -43,7 +44,16 @@ export function getTooltipHeader<T extends TooltipHeaderItem>(items: T[]) {
         | undefined;
     for (const item of items) {
         const header = getSeriesPlugin(item.series.type).tooltip?.header;
-        if (header && (!selected || (header.priority ?? 0) > (selected.header.priority ?? 0))) {
+        if (!header) {
+            continue;
+        }
+        const priority = header.priority ?? 0;
+        const selectedPriority = selected?.header.priority ?? 0;
+        if (
+            !selected ||
+            priority > selectedPriority ||
+            (priority === selectedPriority && item.closest && !selected.item.closest)
+        ) {
             selected = {item, header};
         }
     }
