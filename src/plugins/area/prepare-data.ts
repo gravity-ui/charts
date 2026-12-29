@@ -245,18 +245,18 @@ export const projectAreaData = (args: {
                 if (!seriesData) {
                     continue;
                 }
+                const project = (y: number) =>
+                    getYValue({point: {y}, yAxis: seriesYAxis, yScale: seriesYScale});
                 // Stack data values before projecting them. Pixel-height sums depend
                 // on the axis minimum on log scales and on its direction when reversed.
                 const getStackY = (value: number | null, offset: number) => {
                     const total = value === null ? offset || base : value + offset;
-                    return (
-                        yAxisTop +
-                        (getYValue({
-                            point: {y: total},
-                            yAxis: seriesYAxis,
-                            yScale: seriesYScale,
-                        }) ?? yMin)
-                    );
+                    let y = project(total);
+                    // A total <= 0 has no position on a log scale: it lies on the baseline.
+                    if (seriesYAxis.type === 'logarithmic' && !Number.isFinite(y)) {
+                        y = project(base);
+                    }
+                    return yAxisTop + (y ?? yMin);
                 };
                 const points: PointData[] = [];
 
