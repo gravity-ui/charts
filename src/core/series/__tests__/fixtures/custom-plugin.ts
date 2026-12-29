@@ -55,7 +55,7 @@ interface SampleTypes extends SeriesPluginTypes {
     options: {'test-sample': {offset: number}};
 }
 
-interface SamplePluginTypes extends SampleTypes {
+export interface SamplePluginTypes extends SampleTypes {
     tooltipChunk: SampleChunk;
     formatContext: {value: unknown; caption: string};
 }

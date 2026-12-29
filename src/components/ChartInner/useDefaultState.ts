@@ -78,6 +78,7 @@ export function useDefaultState(props: Props) {
             const closest = getClosestPoints({
                 registry,
                 position: [x, y],
+                xAxis,
                 layerIndexes,
                 shapesBySeriesType,
                 boundsHeight,

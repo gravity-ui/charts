@@ -4,10 +4,17 @@ import {group} from 'd3-array';
 import {scaleLinear, scaleOrdinal} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
-import {registerSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import {defineSeriesPlugin} from '@gravity-ui/charts/core';
+import {
+    createSeriesRegistry,
+    registerSeriesPlugin,
+    builtInSeriesRegistry as registry,
+} from '~core/series/seriesRegistry';
 
 import type {PreparedAreaData} from '../../../plugins/area/types';
 import type {PreparedAreaRangeData} from '../../../plugins/area-range/types';
+import {prepareBarXSeries} from '../../../plugins/bar-x/prepare-bar-x-series';
+import {prepareBarXData} from '../../../plugins/bar-x/prepare-data';
 import type {PreparedBarXData} from '../../../plugins/bar-x/types';
 import type {PreparedBarYData} from '../../../plugins/bar-y/types';
 import {getCurveFactory} from '../../../plugins/interpolation';
@@ -21,8 +28,11 @@ import {prepareScatterSeries} from '../../../plugins/scatter/prepare-scatter-ser
 import type {LineSeries, ScatterClusterData, ScatterSeries} from '../../../types';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
+import {samplePlugin} from '../../series/__tests__/fixtures/custom-plugin';
+import type {SamplePluginTypes} from '../../series/__tests__/fixtures/custom-plugin';
 import type {PreparedLegend} from '../../series/types';
 import type {ShapesBySeriesType} from '../../shapes/types';
+import {getTooltipHeader} from '../../tooltip/header';
 import {getClosestPoints} from '../get-closest-data';
 
 const getId = (item: {series: object}) => get(item.series, 'id');
@@ -291,6 +301,129 @@ describe('getClosestPoints with mixed series types', () => {
         expect(hovered.filter((item) => getId(item) === 'area')).toHaveLength(1);
     });
 
+    test.each([false, true])(
+        'uses the closest bar and its header across a missing column (reversed: %s)',
+        async (reverse) => {
+            const bars = getBarX([
+                {x: 10, y: 50, width: 80, height: 150},
+                {x: 210, y: 50, width: 80, height: 150},
+            ]);
+            const target = bars[1];
+            if (reverse) {
+                bars.reverse();
+            }
+            const line = await prepareLine([[150, 190]]);
+            const hovered = getClosestPoints({
+                registry,
+                position: [199, 100],
+                shapesBySeriesType: lookupData([...bars, ...line]),
+                ...BOUNDS,
+            });
+            expect(hovered.find((item) => item.closest)?.data).toBe(target.data);
+            expect(getTooltipHeader(hovered, registry)?.item.data).toBe(target.data);
+        },
+    );
+
+    test('aligns the line row and header with the hovered bar on a denser line grid', async () => {
+        const series = prepareBarXSeries({
+            ...seriesArgs,
+            series: [{type: 'bar-x', name: 'Bar', data: [{x: 150, y: 350}]}],
+        });
+        const [bar] = await prepareBarXData({...prepareArgs, series, seriesOptions: {}});
+        const [line] = await prepareLine([
+            [150, 300],
+            [150.25, 200],
+            [170, 250],
+        ]);
+        for (const y of [bar.y + 1, bar.y - 1]) {
+            const hovered = getClosestPoints({
+                registry,
+                ...BOUNDS,
+                position: [170, y],
+                shapesBySeriesType: lookupData([bar, line]),
+                layerIndexes: getLayers(bar.series.id, line.series.id),
+            });
+            expect(getTooltipHeader(hovered, registry)?.item.data).toBe(bar.data);
+            expect(hovered.map((item) => get(item.data, 'x'))).toEqual([150, 150]);
+        }
+    });
+
+    test('aligns the line with a plugin header backed by a custom field', async () => {
+        const plugin = defineSeriesPlugin<SamplePluginTypes>(samplePlugin);
+        const line = await prepareLine(linePoints);
+        const sample = {
+            series: {type: samplePlugin.type, id: 'sample'},
+            point: {at: 100, amount: 20, caption: 'Orders'},
+            x: 100,
+            y: 20,
+        };
+        const hovered = getClosestPoints({
+            registry: createSeriesRegistry([plugin]),
+            ...BOUNDS,
+            position: [160, 20],
+            shapesBySeriesType: lookupData([sample, ...line]),
+        });
+        expect(hovered.find((item) => item.series.type === 'line')?.data).toMatchObject({x: 100});
+    });
+
+    test('keeps the line and scatter rows aligned when the active series changes', async () => {
+        const [line] = await prepareLine([
+            [150, 300],
+            [170, 250],
+        ]);
+        const scatter = await prepareScatter([
+            {x: 150, y: 100, radius: 25},
+            {x: 170, y: 20},
+        ]);
+        const shapesBySeriesType = lookupData([line, ...scatter]);
+        for (const [y, expected] of [
+            [100, 150],
+            [250, 170],
+        ]) {
+            const hovered = getClosestPoints({
+                registry,
+                ...BOUNDS,
+                position: [170, y],
+                shapesBySeriesType,
+            });
+            expect(get(getTooltipHeader(hovered, registry)?.item.data, 'x')).toBe(expected);
+            expect(hovered.map((item) => get(item.data, 'x'))).toEqual([expected, expected]);
+        }
+    });
+
+    test.each(['line', 'bar-x'])(
+        'uses the point and header of the upper %s layer when a marker overlaps a bar',
+        async (upper) => {
+            const series = prepareBarXSeries({
+                ...seriesArgs,
+                series: [{type: 'bar-x', name: 'Bar', grouping: false, data: [{x: 150, y: 350}]}],
+            });
+            const [bar] = await prepareBarXData({...prepareArgs, series, seriesOptions: {}});
+            const [line] = await prepareLine(
+                [
+                    [150, 300],
+                    [170, 100],
+                ],
+                {marker: {enabled: true, radius: 5}},
+            );
+            const lineOnTop = upper === 'line';
+            const hovered = getClosestPoints({
+                registry,
+                ...BOUNDS,
+                position: [170, 100],
+                shapesBySeriesType: lookupData([bar, line]),
+                layerIndexes: lineOnTop
+                    ? getLayers(bar.series.id, line.series.id)
+                    : getLayers(line.series.id, bar.series.id),
+            });
+            const expected = lineOnTop ? line.points[1].data : bar.data;
+            const active = hovered.filter((item) => item.closest);
+            expect(active).toHaveLength(1);
+            expect(active[0].data).toBe(expected);
+            expect(getTooltipHeader(hovered, registry)?.item.data).toBe(expected);
+        },
+    );
+
     test('does not let a distant lookup series inherit the hit of another lookup series', async () => {
         const area = getArea(
             [
@@ -433,7 +566,7 @@ describe('getClosestPoints with mixed series types', () => {
         ]);
     });
 
-    test('does not expose the internal distance', async () => {
+    test('does not expose internal tooltip selection fields', async () => {
         const line = await prepareLine(linePoints);
         const scatter = await prepareScatter(scatterPoints);
         const hovered = getClosestPoints({
@@ -443,7 +576,9 @@ describe('getClosestPoints with mixed series types', () => {
             layerIndexes: new Map(),
             ...BOUNDS,
         });
-        expect(hovered.every((item) => !('distance' in item))).toBe(true);
+        expect(hovered.every((item) => !('distance' in item) && !('getChunkAtX' in item))).toBe(
+            true,
+        );
     });
 });
 
@@ -647,6 +782,16 @@ describe('getClosestPoints with a single series type', () => {
             }
         },
     );
+
+    test('prefers the larger X at the midpoint regardless of input order', () => {
+        const bars = getBarX([
+            {x: 50, y: 50, width: 20, height: 100},
+            {x: 150, y: 50, width: 20, height: 100},
+        ]);
+        const right = bars[1].data;
+        expect(getActive(bars, [110, 75]).data).toBe(right);
+        expect(getActive([...bars].reverse(), [110, 75]).data).toBe(right);
+    });
 
     test('scatter still picks the marker containing the pointer over a nearer center', async () => {
         // The contour measurement is the exception to `measureDistance: false`.

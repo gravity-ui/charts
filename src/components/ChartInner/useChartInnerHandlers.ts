@@ -103,6 +103,7 @@ export function useChartInnerHandlers(props: Props) {
             const closest = getClosestPoints({
                 registry,
                 position: [x, y],
+                xAxis,
                 layerIndexes,
                 shapesBySeriesType,
                 boundsHeight,
@@ -219,6 +220,7 @@ export function useChartInnerHandlers(props: Props) {
         const items = getClosestPoints({
             registry,
             position: [x, y],
+            xAxis,
             layerIndexes,
             shapesBySeriesType,
             boundsHeight,

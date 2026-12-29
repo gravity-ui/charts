@@ -16,15 +16,24 @@ export function checkChartProps(data: ChartDataWithPlugins<readonly [typeof plug
 }
 
 export function checkTooltipConversion(series: SampleTypes<'custom'>['prepared']) {
+    const chunk = {series, data: {x: 1, y: {label: '3'}}};
     interface LabelTypes extends SampleTypes<'custom'> {
-        tooltipChunk: {series: typeof series; data: {label: string}};
+        tooltipChunk: typeof chunk;
     }
     const descriptor = {
         type: 'custom',
         series: {prepare: () => [series]},
         layers: {prepareData: () => ({renderData: []}), render: () => {}},
         tooltip: {
-            prepareData: () => ({chunks: [{series, data: {label: '3'}, closest: true}]}),
+            prepareData: () => ({
+                chunks: [
+                    {
+                        ...chunk,
+                        closest: true,
+                        getChunkAtX: (matches) => (matches(chunk.data) ? chunk : undefined),
+                    },
+                ],
+            }),
             rows: [],
         },
     } satisfies SeriesPlugin<LabelTypes>;
@@ -42,7 +51,7 @@ export function checkTooltipConversion(series: SampleTypes<'custom'>['prepared']
         interaction: {
             getTargetElements: () => [],
             prepareNearestData: () => [],
-            getClosestItem: ({data}) => ({series, point: {value: Number(data.label)}}),
+            getClosestItem: ({data}) => ({series, point: {value: Number(data.y.label)}}),
         },
     });
 }
