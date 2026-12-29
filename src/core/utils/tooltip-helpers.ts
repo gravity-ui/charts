@@ -185,19 +185,11 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
 }
 
 /**
- * Whether the point has a position on the Y axis. Without one (for example, zero on a
- * logarithmic scale) it is not drawn.
- */
-function hasYPosition(point: Pick<ShapePoint, 'y0' | 'y1'>) {
-    return Number.isFinite(point.y0) && Number.isFinite(point.y1);
-}
-
-/**
- * Points that can be chosen as active: a point that is not drawn is eligible only when no
- * point is.
+ * Points that can be chosen as active: a point without a position on the axis (for example,
+ * zero on a logarithmic scale) is not drawn, so it is eligible only when no point is.
  */
 function getSelectablePoints<TPoint extends ShapePoint<unknown, object>>(points: TPoint[]) {
-    const positioned = points.filter(hasYPosition);
+    const positioned = points.filter((p) => Number.isFinite(p.y0) && Number.isFinite(p.y1));
     return positioned.length > 0 ? positioned : points;
 }
 
@@ -220,7 +212,7 @@ function getClosestColumnX<TPoint extends ShapePoint<unknown, object>>(
             nearestX = point.x;
             nearestDistance = distance;
         }
-        if (point.hitTest?.distance === 0 && hasYPosition(point)) {
+        if (point.hitTest?.distance === 0) {
             hits.push(point);
         }
     }
@@ -234,7 +226,6 @@ function getClosestColumnX<TPoint extends ShapePoint<unknown, object>>(
             (point) =>
                 !point.hitTest &&
                 point.distance === 0 &&
-                hasYPosition(point) &&
                 getSeriesLayer(layerIndexes, point.series) > layer,
         );
         if (!covered) {

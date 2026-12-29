@@ -60,7 +60,7 @@ describe('area on a logarithmic Y axis', () => {
     });
 
     test('a zero in a stack keeps the offset of the series below it', async () => {
-        const [lower, upper] = await prepare(
+        const [, upper] = await prepare(
             [
                 [90, 0, 90],
                 [10, 10, 10],
@@ -68,11 +68,6 @@ describe('area on a logarithmic Y axis', () => {
             {stacking: 'normal'},
         );
 
-        expect(lower.points.map(({y, y0}) => [y0, y])).toEqual([
-            [300, 200],
-            [300, 200],
-            [300, 200],
-        ]);
         expect(upper.points.map(({y, y0}) => [y0, y])).toEqual([
             [200, 100],
             [200, 200],

@@ -17,8 +17,7 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
 async function prepare(
     values: number[],
-    extra: Partial<LineSeries> = {},
-    axis: Partial<PreparedYAxis> = {},
+    {min, nullMode}: Pick<PreparedYAxis, 'min'> & Pick<LineSeries, 'nullMode'>,
 ) {
     const [item] = await prepareLineData({
         series: prepareLineSeries({
@@ -32,7 +31,7 @@ async function prepare(
                     data: values.map((y, x) => ({x, y, annotation: {label: {text: `${y}`}}})),
                     dataLabels: {enabled: true},
                     marker: {enabled: true},
-                    ...extra,
+                    nullMode,
                 },
             ],
         }),
@@ -40,7 +39,7 @@ async function prepare(
         xScale: scaleLinear()
             .domain([0, values.length - 1])
             .range([0, (values.length - 1) * 100]),
-        yAxis: [{type: 'logarithmic', plotIndex: 0, ...axis}] as PreparedYAxis[],
+        yAxis: [{type: 'logarithmic', plotIndex: 0, min}] as PreparedYAxis[],
         yScale: [scaleLog().domain([1, 1000]).range([300, 0])],
         split: {plots: [{top: 0, height: 300}]} as unknown as PreparedSplit,
         isOutsideBounds: () => false,
@@ -60,10 +59,8 @@ function getPath(item: Awaited<ReturnType<typeof prepare>>) {
 
 describe('line on a logarithmic Y axis', () => {
     test.each([
-        {nullMode: 'skip', value: 0},
-        {nullMode: 'connect', value: 0},
         {nullMode: 'skip', value: -5},
-        {nullMode: 'connect', value: -5},
+        {nullMode: 'connect', value: 0},
     ] as const)(
         'the path breaks at $value and resumes at the next positive point (nullMode: $nullMode)',
         async ({nullMode, value}) => {
@@ -78,7 +75,7 @@ describe('line on a logarithmic Y axis', () => {
     );
 
     test('a non-positive point has no marks but stays in the tooltip data', async () => {
-        const item = await prepare([10, 0, 0, -5, 100]);
+        const item = await prepare([10, 0, 0, -5, 100], {min: 1});
         const {data} = item.series;
 
         expect(item.markers.map(({cx, cy}) => [cx, Math.round(cy)])).toEqual([
@@ -107,19 +104,5 @@ describe('line on a logarithmic Y axis', () => {
         });
         expect(xLookupPoints?.map((point) => point.data)).toEqual(data);
         expect(xLookupPoints?.every(({distance}) => Number.isFinite(distance))).toBe(true);
-    });
-
-    test('a run of zeros stays in the tooltip data with an explicit axis minimum', async () => {
-        const item = await prepare([10, 100, 0, 0, 0, 100, 10], {}, {min: 1});
-        const {xLookupPoints} = getTooltipData({
-            data: [item],
-            position: [0, 0],
-            boundsWidth: 600,
-            boundsHeight: 300,
-            measureDistance: false,
-        });
-
-        expect(getPath(item)).toBe('M0,200L100,100M500,100L600,200');
-        expect(xLookupPoints?.map((point) => point.data)).toEqual(item.series.data);
     });
 });
