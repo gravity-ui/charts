@@ -1,9 +1,16 @@
 import get from 'es-toolkit/compat/get';
 
-import type {ChartInteractionItem, TooltipDataChunk} from '~core/types';
+import type {
+    ChartInteractionItem,
+    ChartSeriesData,
+    ChartXAxis,
+    TooltipDataChunk,
+} from '~core/types';
 
 import {findSeriesPlugin, getSeriesPlugin} from '../series/seriesRegistry';
 import type {ShapesBySeriesType} from '../shapes/types';
+import {getTooltipHeader} from '../tooltip/header';
+import {getTooltipAxisValue} from '../tooltip/utils';
 
 import {groupBy} from './array';
 import {toPublicInteractionItem} from './chart-interaction';
@@ -11,9 +18,16 @@ import {getNearestItem} from './nearest-point';
 import type {GetTooltipDataResult, LayerIndexes, TooltipCandidate} from './tooltip-helpers';
 import {getClosestPointsByXValue, getSeriesLayer, isPointTooltipEnabled} from './tooltip-helpers';
 
+type LookupPoint = NonNullable<GetTooltipDataResult['xLookupPoints']>[number];
+
+function getSeriesId(point: {series: object}): string {
+    return get(point.series, 'id', '');
+}
+
 interface GetClosestPointsArgs {
     position: [number, number];
     shapesBySeriesType: ShapesBySeriesType;
+    xAxis?: ChartXAxis | null;
     boundsHeight: number;
     boundsWidth: number;
     /** Render layer of each series; without it the ties are resolved by the first candidate. */
@@ -47,6 +61,53 @@ function isCloser(contender: Contender, other: Contender) {
 }
 
 /**
+ * Match axis values, since distinct samples may share a rounded pixel. Keep
+ * the nearest row for a series without an enabled point at the header's X.
+ */
+function alignTooltipRows(
+    chunks: TooltipCandidate[],
+    pointsBySeries: Record<string, LookupPoint[]> | undefined,
+    {xAxis, position}: GetClosestPointsArgs,
+) {
+    const selected = getTooltipHeader(chunks);
+    if (selected?.header.axis !== 'x') {
+        return;
+    }
+    const headerX = getTooltipAxisValue(selected.item.data, 'x', xAxis);
+    if (headerX === null || headerX === undefined) {
+        return;
+    }
+    const matches = (data: ChartSeriesData) => getTooltipAxisValue(data, 'x', xAxis) === headerX;
+    if (chunks.every((chunk) => matches(chunk.data))) {
+        return;
+    }
+
+    const indexes = new Map<string, number>();
+    chunks.forEach((chunk, index) => {
+        indexes.set(getSeriesId(chunk), index);
+        if (chunk.getChunkAtX && !chunk.closest && !matches(chunk.data)) {
+            const match = chunk.getChunkAtX(matches);
+            if (match) {
+                chunks[index] = {...match, closest: false};
+            }
+        }
+    });
+
+    // A different column can also contain series missing at the pointer's X.
+    for (const [id, points] of Object.entries(pointsBySeries ?? {})) {
+        const index = indexes.get(id);
+        if (index !== undefined && (chunks[index].closest || matches(chunks[index].data))) {
+            continue;
+        }
+        const atX = points.filter((point) => matches(point.data));
+        if (atX.length) {
+            const [match] = getClosestPointsByXValue(...position, atX);
+            chunks[index ?? chunks.length] = {...match, closest: false};
+        }
+    }
+}
+
+/**
  * Keeps a single active chunk: every series type marks its own closest chunk, so the one
  * whose shape is nearest to the pointer wins. An unmeasured distance loses to any measured
  * one. On equal distance the series drawn in the upper layer wins, then the first one.
@@ -59,12 +120,11 @@ function resolveClosest(candidates: TooltipCandidate[], contenders: Contender[])
         }
     }
 
-    return candidates.map((candidate): TooltipDataChunk => {
-        const {distance: _distance, ...chunk} = candidate;
-        return candidate.closest && candidate !== winner?.chunk
-            ? {...chunk, closest: false}
-            : chunk;
-    });
+    return candidates.map((candidate) =>
+        candidate.closest && candidate !== winner?.chunk
+            ? {...candidate, closest: false}
+            : candidate,
+    );
 }
 
 export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[] {
@@ -79,7 +139,7 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
 
     const result: TooltipCandidate[] = [];
     const contenders: Contender[] = [];
-    const xLookupPoints: NonNullable<GetTooltipDataResult['xLookupPoints']> = [];
+    const xLookupPoints: LookupPoint[] = [];
     const groups = [...shapesBySeriesType].flatMap(([type, data]) => {
         const tooltip = findSeriesPlugin(type)?.tooltip;
         return tooltip ? [{tooltip, data}] : [];
@@ -114,6 +174,8 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
         }
     }
 
+    const pointsBySeries =
+        measureDistance && xLookupPoints.length ? groupBy(xLookupPoints, getSeriesId) : undefined;
     if (xLookupPoints.length) {
         // The lookup picks the point of the nearest shape in the X column (see
         // `getClosestPointsByXValue`), so it competes with the distance of its own series.
@@ -121,29 +183,28 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
         let winner = chunks.find((chunk) => chunk.closest);
         let contender = winner ? getContender(winner, winner.distance, layerIndexes) : undefined;
 
-        // A series on another X grid has no point in the column, but its shape may still be
-        // the nearest one: it then joins with the point nearest to the pointer on its own grid.
-        const columnSeries = new Set<string>(chunks.map((chunk) => get(chunk.series, 'id', '')));
-        for (const [id, points] of Object.entries(
-            groupBy(xLookupPoints, (p) => get(p.series, 'id', '')),
-        )) {
-            const {distance} = points[0];
-            if (columnSeries.has(id) || distance === undefined) {
-                continue;
-            }
-            const layer = getSeriesLayer(layerIndexes, points[0].series);
-            if (contender && !isCloser({chunk: contender.chunk, distance, layer}, contender)) {
-                continue;
-            }
-            const own = getClosestPointsByXValue(pointerX, pointerY, points).find((p) => p.closest);
-            if (own) {
-                winner = own;
-                contender = getContender(own, distance, layerIndexes);
+        if (pointsBySeries) {
+            // A series missing from this column can still have the closest shape.
+            const columnSeries = new Set(chunks.map(getSeriesId));
+            for (const [id, points] of Object.entries(pointsBySeries)) {
+                if (columnSeries.has(id)) {
+                    continue;
+                }
+                const own = getClosestPointsByXValue(pointerX, pointerY, points).find(
+                    (p) => p.closest,
+                );
+                if (own?.distance === undefined) {
+                    continue;
+                }
+                const candidate = getContender(own, own.distance, layerIndexes);
+                if (!contender || isCloser(candidate, contender)) {
+                    winner = own;
+                    contender = candidate;
+                }
             }
         }
 
-        // The chunks are fresh copies, so the flag can be set in place and the contender
-        // keeps pointing at the same object.
+        // The lookup returns fresh copies. Keep the contender's object identity.
         for (const chunk of chunks) {
             chunk.closest = chunk === winner;
             result.push(chunk);
@@ -156,7 +217,11 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
         }
     }
 
-    return resolveClosest(result, contenders);
+    const chunks = resolveClosest(result, contenders);
+    if (measureDistance && chunks.length > 1) {
+        alignTooltipRows(chunks, pointsBySeries, args);
+    }
+    return chunks.map(({distance: _distance, getChunkAtX: _getChunkAtX, ...chunk}) => chunk);
 }
 
 interface GetChartClosestArgs extends GetClosestPointsArgs {
