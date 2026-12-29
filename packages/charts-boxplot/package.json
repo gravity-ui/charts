@@ -36,7 +36,7 @@
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.json --module commonjs --moduleResolution node --outDir dist/cjs && node -e \"require('fs').writeFileSync('dist/esm/package.json',JSON.stringify({type:'module'}))\" && node build-chart-config.js"
   },
   "peerDependencies": {
-    "@gravity-ui/charts": "^2.3.0"
+    "@gravity-ui/charts": "^2.4.0"
   },
   "devDependencies": {
     "d3-scale": "^4.0.2"

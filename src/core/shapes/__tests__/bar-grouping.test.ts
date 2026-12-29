@@ -2,7 +2,7 @@
 
 import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 
-import {getAxisDomainValues} from '~core/series/axis-data';
+import {prepareAxisSeries} from '~core/series/axis-data';
 import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 
 import {prepareBarXSeries} from '../../../plugins/bar-x/prepare-bar-x-series';
@@ -80,7 +80,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
             );
             const rawBefore = JSON.stringify(raw);
             const series = prepareBarXSeries({...common, series: raw}) as PreparedBarXSeries[];
-            domainValues = getAxisDomainValues(series, 'y', {registry: registry});
+            domainValues = prepareAxisSeries(series, 'y', registry).domainValues;
             const bars = await prepareBarXData({
                 series: series.filter((s) => s.visible),
                 seriesOptions,
@@ -116,7 +116,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
             );
             const rawBefore = JSON.stringify(raw);
             const series = await prepareBarYSeries({...common, series: raw});
-            domainValues = getAxisDomainValues(series, 'x', {registry: registry});
+            domainValues = prepareAxisSeries(series, 'x', registry).domainValues;
             const prepared = await prepareBarYData({
                 boundsWidth: valueSize,
                 boundsHeight: size,

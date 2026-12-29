@@ -191,7 +191,6 @@ export const getPreparedYAxis = ({
             }
             const preparedAxis: PreparedYAxis = {
                 hasFixedDomain: Boolean(requirements.fixedDomain),
-                domainValues: axisSeriesData.viewportDomain,
                 type: axisType,
                 labels: {
                     enabled: labelsEnabled,

@@ -303,9 +303,8 @@ export interface SeriesPluginLayers<
     TRenderData extends LayerRenderData = PluginRenderData<TTypes>,
 > {
     /**
-     * Selects the layer for one raw/prepared series occurrence. Equal keys share a layer.
-     * Omit to use series.type: all series of this plugin share one layer by default.
-     * Use stable, chart-unique layer keys; core rejects keys shared by different types.
+     * Equal keys share a layer within this series type. Keep keys stable across renders.
+     * By default, all series of this type share one layer.
      * Return seriesKey for an independent layer.
      * Core preserves member order and orders layers by their first occurrence.
      * TODO: Support line1 / [bar1.1 + bar1.2 stack] / line2 / bar2 by separating shared bar

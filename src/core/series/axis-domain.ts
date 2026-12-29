@@ -10,7 +10,7 @@ import type {AxisSeriesData} from './axis-data';
 import type {AxisSeriesGroup} from './axis-policies';
 import type {PreparedSeries} from './types';
 
-export interface DomainOptions {
+interface DomainOptions {
     viewport?: DomainViewport;
     fallbackGroups?: readonly AxisSeriesGroup<ChartSeries | PreparedSeries>[];
 }

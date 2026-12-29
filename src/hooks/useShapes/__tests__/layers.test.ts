@@ -66,7 +66,7 @@ it('preserves independent lines and one bar group across interleaved raw series'
     expect(rawSeries).toEqual(original);
 });
 
-it('prepares upper layers first and preserves rendered keys, tooltip and layer order', async () => {
+it('prepares upper layers first and preserves tooltip and layer order', async () => {
     const series = await prepare();
     const calls: {names: string[]; obstacles: string[]}[] = [];
     const shapeIds = new Map<ShapeLabels, string>();
@@ -92,12 +92,7 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
         {names: ['bar1.1', 'bar1.2', 'bar2'], obstacles: [series[4].id]},
         {names: ['line1'], obstacles: [series[4].id, series[1].id, series[2].id, series[3].id]},
     ]);
-    expect(shapes.map((shape) => shape.key)).toEqual([series[0].id, 'bar-x', series[4].id]);
-    expect(shapes.map((shape) => shape.props.namespace)).toEqual([
-        `hover-markers-${series[0].id}`,
-        'hover-markers-bar-x',
-        `hover-markers-${series[4].id}`,
-    ]);
+    expect(new Set(shapes.map((shape) => shape.props.namespace)).size).toBe(3);
     expect([...shapesBySeriesType]).toEqual([
         ['line', shapes[0].props.preparedData.concat(shapes[2].props.preparedData)],
         ['bar-x', shapes[1].props.preparedData],

@@ -5,7 +5,7 @@ import cloneDeep from 'es-toolkit/compat/cloneDeep';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
-import {getAxisDomainValues} from '~core/series/axis-data';
+import {prepareAxisSeries} from '~core/series/axis-data';
 import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend, PreparedSeriesOptions} from '~core/series/types';
 import {getLabelRect} from '~core/utils/labels';
@@ -273,7 +273,7 @@ describe('area-range plugin', () => {
                 {x: 2, y0: 5, y1: 10},
             ],
         };
-        expect(getAxisDomainValues([series], 'y', {registry: registry})).toEqual([5, 10]);
+        expect(prepareAxisSeries([series], 'y', registry).domainValues).toEqual([5, 10]);
     });
 
     test('orders points by their effective category positions', async () => {
@@ -454,7 +454,7 @@ describe('area-range plugin', () => {
 
     test('x-range contributes both boundaries through the shared domain pipeline', () => {
         expect(
-            getAxisDomainValues(
+            prepareAxisSeries(
                 [
                     {
                         type: 'x-range',
@@ -465,8 +465,8 @@ describe('area-range plugin', () => {
                     },
                 ],
                 'x',
-                {registry},
-            ),
+                registry,
+            ).domainValues,
         ).toEqual([10, 20, 15, 40]);
     });
 });
