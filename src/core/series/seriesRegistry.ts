@@ -1,4 +1,4 @@
-import {ChartError} from '../../libs';
+import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {
     ChartInteractionItem,
     ChartSeries,
@@ -6,6 +6,7 @@ import type {
     TooltipDataChunk,
 } from '../../types';
 
+import type {ChartPlugin} from './external';
 import type {
     LayerRenderData,
     SeriesPlugin,
@@ -87,22 +88,47 @@ export function registerSeriesPlugin<TTypes extends SeriesPluginTypes>(
     registry.set(plugin.type, plugin as unknown as RegisteredSeriesPlugin);
 }
 
-export function findSeriesPlugin(type: string): RegisteredSeriesPlugin | undefined {
-    return registry.get(type);
+export type SeriesRegistry = ReadonlyMap<string, RegisteredSeriesPlugin>;
+export const builtInSeriesRegistry: SeriesRegistry = registry;
+
+export function createSeriesRegistry(plugins: readonly ChartPlugin[] = []): SeriesRegistry {
+    if (!plugins.length) {
+        return registry;
+    }
+    const local = new Map(registry);
+    for (const plugin of plugins) {
+        const type = plugin?.type;
+        if (
+            typeof type !== 'string' ||
+            !type ||
+            /\s/.test(type) ||
+            local.has(type) ||
+            type === 'dataLabels' ||
+            type in Object.prototype ||
+            type === 'prototype'
+        ) {
+            throw new ChartError({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: `Invalid or duplicate series plugin: "${type}"`,
+            });
+        }
+        local.set(type, plugin as unknown as RegisteredSeriesPlugin);
+    }
+    return local;
 }
 
-export function getSeriesPlugin(type: string): RegisteredSeriesPlugin {
-    const plugin = findSeriesPlugin(type);
+export function findSeriesPlugin(type: string, plugins: SeriesRegistry) {
+    return plugins.get(type);
+}
+
+export function getSeriesPlugin(type: string, plugins: SeriesRegistry): RegisteredSeriesPlugin {
+    const plugin = findSeriesPlugin(type, plugins);
     if (!plugin) {
         throw new ChartError({message: `Unknown series type: "${type}"`});
     }
     return plugin;
 }
 
-export function hasSeriesPlugin(type: string): boolean {
-    return registry.has(type);
-}
-
-export function getRegisteredSeriesTypes(): string[] {
-    return [...registry.keys()];
+export function getRegisteredSeriesTypes(plugins: SeriesRegistry): string[] {
+    return [...plugins.keys()];
 }

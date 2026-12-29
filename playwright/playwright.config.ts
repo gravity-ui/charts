@@ -27,8 +27,11 @@ reporter.push(
  * See https://playwright.dev/docs/test-configuration.
  */
 const config: PlaywrightTestConfig = {
-    testDir: pathFromRoot('src'),
-    testMatch: '**/__tests__/**/*.visual.test.tsx',
+    testDir: pathFromRoot('.'),
+    testMatch: [
+        pathFromRoot('src/**/__tests__/**/*.visual.test.tsx'),
+        pathFromRoot('packages/*/__tests__/**/*.visual.test.tsx'),
+    ],
     updateSnapshots: process.env.UPDATE_REQUEST ? 'all' : 'missing',
     snapshotPathTemplate:
         '{testDir}/{testFileDir}/../__snapshots__/{testFileName}-snapshots/{arg}{-projectName}-linux{ext}',
@@ -54,6 +57,10 @@ const config: PlaywrightTestConfig = {
                 alias: {
                     '~core': pathFromRoot('src/core'),
                     '@gravity-ui/charts/migration/v1': pathFromRoot('src/migration/v1/index.ts'),
+                    '@gravity-ui/charts/core': pathFromRoot('src/core/public.ts'),
+                    '@gravity-ui/charts-boxplot': pathFromRoot(
+                        'packages/charts-boxplot/src/index.ts',
+                    ),
                     '@gravity-ui/charts': pathFromRoot('src/index.ts'),
                 },
             },

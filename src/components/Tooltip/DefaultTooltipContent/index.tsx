@@ -7,7 +7,7 @@ import toPath from 'es-toolkit/compat/toPath';
 import parse from 'html-react-parser';
 
 import {i18n} from '~core/i18n/tooltip';
-import type {PluginTooltipRowCell} from '~core/series/plugin';
+import type {PluginTooltipRowCell, TooltipRowDef} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
@@ -22,6 +22,7 @@ import type {
     ValueFormat,
 } from '../../../types';
 import {block} from '../../../utils';
+import {SeriesRegistryContext} from '../../SeriesRegistryContext';
 
 import {Row} from './Row';
 import {RowWithAggregation} from './RowWithAggregation';
@@ -80,6 +81,7 @@ export const DefaultTooltipContent = ({
     formats,
     qa,
 }: Props) => {
+    const registry = React.useContext(SeriesRegistryContext);
     const numberFormat = formats?.number;
     const {t} = i18n.useTranslation();
     const [visibleRows, setVisibleRows] = React.useState<number | undefined>();
@@ -88,6 +90,7 @@ export const DefaultTooltipContent = ({
     const contentRowsRef = React.useRef<HTMLDivElement>(null);
     const resolvedYAxes = yAxes ?? (yAxis ? [yAxis] : undefined);
     const measureValue = getMeasureValue({
+        registry,
         data: hovered,
         xAxis,
         yAxes: resolvedYAxes,
@@ -95,7 +98,7 @@ export const DefaultTooltipContent = ({
         numberFormat,
     });
     const hoveredValues =
-        preparedHoveredValues ?? getHoveredValues({hovered, xAxis, yAxes: resolvedYAxes});
+        preparedHoveredValues ?? getHoveredValues({registry, hovered, xAxis, yAxes: resolvedYAxes});
     const prevHoveredValues = usePrevious(hoveredValues);
     const visibleHovered = pinned || !visibleRows ? hovered : hovered.slice(0, visibleRows);
     const restHoveredValues = pinned || !visibleRows ? [] : hoveredValues.slice(visibleRows);
@@ -187,16 +190,14 @@ export const DefaultTooltipContent = ({
                     numberFormat,
                 );
 
-                const plugin = series?.type ? getSeriesPlugin(series.type) : undefined;
+                const plugin = series?.type ? getSeriesPlugin(series.type, registry) : undefined;
                 const valueFormatContext =
                     plugin?.tooltip?.getValueFormatContext?.(seriesItem) ?? {};
 
-                let tooltipRows = rows ?? plugin?.tooltip?.rows ?? [];
-                if (typeof tooltipRows === 'function') {
-                    tooltipRows = tooltipRows(seriesItem);
-                }
-
-                return tooltipRows.map((row, rowIndex) => {
+                const renderRow = (
+                    row: TooltipRowDef | NonNullable<ChartTooltip['rows']>[number],
+                    rowIndex: number,
+                ) => {
                     const rowCells: ReadonlyArray<PluginTooltipRowCell<TooltipDataChunk>> =
                         row.cells ?? [];
                     const rowId = 'id' in row ? row.id : String(rowIndex);
@@ -287,7 +288,19 @@ export const DefaultTooltipContent = ({
                     return (
                         <Row key={key} active={active} striped={striped} cells={rowCellViewItems} />
                     );
-                });
+                };
+
+                const tooltipRows = rows ?? plugin?.tooltip?.rows ?? [];
+                if ('Rows' in tooltipRows) {
+                    return (
+                        <tooltipRows.Rows key={`${seriesId}_${chunkIndex}`} chunk={seriesItem}>
+                            {(items) => <React.Fragment>{items.map(renderRow)}</React.Fragment>}
+                        </tooltipRows.Rows>
+                    );
+                }
+                const items =
+                    typeof tooltipRows === 'function' ? tooltipRows(seriesItem) : tooltipRows;
+                return items.map(renderRow);
             })}
         </React.Fragment>
     );

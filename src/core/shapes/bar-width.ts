@@ -20,6 +20,22 @@ export function getBarWidth(slotSize: number, padding: number, maxWidth: number)
     return Math.max(MIN_BAR_WIDTH, Math.min(slotSize - gap, maxWidth));
 }
 
+/** Keep a centered stroke inside its slot, even when the slot is narrower than one pixel. */
+export function getStrokedBarLayout(
+    slot: number,
+    padding: number,
+    maxWidth: number,
+    stroke: number,
+) {
+    if (slot <= 0) {
+        return {width: 0, borderWidth: 0, step: 0};
+    }
+    const borderWidth = stroke < slot ? stroke : 0;
+    const width = Math.min(slot - borderWidth, getBarWidth(slot, padding, maxWidth));
+    const gap = Math.max(borderWidth, MIN_BAR_GAP, slot * padding);
+    return {width, borderWidth, step: Math.min(slot, width + gap)};
+}
+
 export function getBarWidthBySeries<T extends BarWidthSeries>(
     series: T[],
     barSlotSize: number,

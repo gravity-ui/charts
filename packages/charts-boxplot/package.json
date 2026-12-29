@@ -1,0 +1,49 @@
+{
+  "name": "@gravity-ui/charts-boxplot",
+  "version": "0.1.0",
+  "description": "Box plots for Gravity UI Charts",
+  "license": "MIT",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "chart-config.d.ts": [
+        "dist/config/chart-config.d.ts"
+      ]
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./chart-config.d.ts": "./dist/config/chart-config.d.ts",
+    "./chart-config.schema.json": "./dist/config/chart-config.schema.json",
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    }
+  },
+  "scripts": {
+    "test": "cd ../.. && jest --roots src packages --runInBand packages/charts-boxplot",
+    "prepack": "npm run build",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.json --module commonjs --moduleResolution node --outDir dist/cjs && node -e \"require('fs').writeFileSync('dist/esm/package.json',JSON.stringify({type:'module'}))\" && node build-chart-config.js"
+  },
+  "peerDependencies": {
+    "@gravity-ui/charts": "^2.4.0"
+  },
+  "devDependencies": {
+    "d3-scale": "^4.0.2"
+  },
+  "dependencies": {
+    "d3-color": "^3.1.0",
+    "d3-selection": "^3.0.0",
+    "d3-shape": "^3.2.0"
+  }
+}

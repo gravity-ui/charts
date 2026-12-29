@@ -48,16 +48,14 @@ export function useChartInnerState(props: Props) {
     }, [dispatcher]);
 
     const updateZoomState = React.useCallback(
-        (nextZoomState: Partial<ZoomState>) => {
+        (nextZoomState: Partial<ZoomState>, options?: {resetRangeSlider: boolean}) => {
             if (!isEqual(zoomState, nextZoomState)) {
                 setZoomState(nextZoomState);
 
-                // One-way sync: zoom → range slider. On full reset clear the slider state;
-                // on x-zoom change sync slider to the zoomed x range.
-                if (Object.keys(nextZoomState).length === 0) {
-                    setRangeSliderState(undefined);
-                } else if (nextZoomState.x !== undefined) {
+                if (nextZoomState.x) {
                     setRangeSliderState({min: nextZoomState.x[0], max: nextZoomState.x[1]});
+                } else if (zoomState.x || options?.resetRangeSlider) {
+                    setRangeSliderState(undefined);
                 }
 
                 dispatcher.call(EventType.HOVER_SHAPE, {}, undefined);

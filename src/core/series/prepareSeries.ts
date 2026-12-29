@@ -12,6 +12,7 @@ import {getSeriesNames, resolveValueFormatLang} from '../utils';
 
 import {getSeriesLayers} from './layers';
 import {getSeriesPlugin} from './seriesRegistry';
+import type {SeriesRegistry} from './seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from './types';
 
 interface SeriesNumberFormats {
@@ -45,6 +46,7 @@ export function resolveSeriesNumberFormats<T extends SeriesNumberFormats>(
 }
 
 export const getPreparedSeries = async ({
+    registry,
     seriesData,
     seriesOptions,
     colors,
@@ -53,6 +55,7 @@ export const getPreparedSeries = async ({
     yAxis,
     chartNumberFormat,
 }: {
+    registry: SeriesRegistry;
     seriesData: ChartData['series']['data'];
     seriesOptions: ChartData['series']['options'];
     colors: string[];
@@ -69,23 +72,22 @@ export const getPreparedSeries = async ({
         return acc;
     }
 
-    const layers = getSeriesLayers(seriesData, (item, index) => `${item.type}_${index}`);
+    const layers = getSeriesLayers(seriesData, (item, index) => `${item.type}_${index}`, registry);
     for (const layer of layers) {
-        const plugin = getSeriesPlugin(layer.series[0].type);
-        acc.push(
-            ...(await plugin.series.prepare({
-                series: layer.series.map((series) =>
-                    resolveSeriesNumberFormats(series, chartNumberFormat),
-                ),
-                seriesOptions,
-                legend: preparedLegend,
-                colorScale,
-                colors,
-                xAxis,
-                yAxis,
-                chartNumberFormat,
-            })),
-        );
+        const plugin = getSeriesPlugin(layer.series[0].type, registry);
+        const prepared = await plugin.series.prepare({
+            series: layer.series.map((series) =>
+                resolveSeriesNumberFormats(series, chartNumberFormat),
+            ),
+            seriesOptions,
+            legend: preparedLegend,
+            colorScale,
+            colors,
+            xAxis,
+            yAxis,
+            chartNumberFormat,
+        });
+        acc.push(...prepared);
     }
 
     return acc;

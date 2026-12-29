@@ -6,6 +6,7 @@ import {act, render, renderHook, screen} from '@testing-library/react';
 import {dispatch} from 'd3-dispatch';
 
 import type {PreparedYAxis} from '~core/axes/types';
+import {builtInSeriesRegistry} from '~core/series/seriesRegistry';
 import * as seriesRegistry from '~core/series/seriesRegistry';
 import {prepareTooltipHeaderFormat} from '~core/tooltip/header';
 
@@ -37,7 +38,11 @@ it('preserves automatic header formatting and raw chunks when a custom renderer 
     };
     const hovered: TooltipDataChunk[] = [{series, data: series.data[0], subTotal: 150}];
     const xAxis = {type: 'datetime' as const};
-    const headerFormat = prepareTooltipHeaderFormat({seriesData: [series], xAxis})(hovered);
+    const headerFormat = prepareTooltipHeaderFormat({
+        registry: builtInSeriesRegistry,
+        seriesData: [series],
+        xAxis,
+    })(hovered);
     const renderer = jest.fn((args: ChartTooltipRendererArgs) => <ChartTooltipContent {...args} />);
     render(
         <ThemeProvider theme="light">
@@ -236,8 +241,8 @@ it('provides all Y axes to custom totals and row renderers', () => {
 it('reuses prepared values for totals after sorting instead of resolving plugin values again', () => {
     const original = seriesRegistry.getSeriesPlugin;
     const getValue = jest.fn(({item}) => item.data.y);
-    jest.spyOn(seriesRegistry, 'getSeriesPlugin').mockImplementation((type) => {
-        const plugin = original(type);
+    jest.spyOn(seriesRegistry, 'getSeriesPlugin').mockImplementation((type, registry) => {
+        const plugin = original(type, registry);
         return {...plugin, tooltip: plugin.tooltip ? {...plugin.tooltip, getValue} : undefined};
     });
     const dispatcher = dispatch('hover-shape');

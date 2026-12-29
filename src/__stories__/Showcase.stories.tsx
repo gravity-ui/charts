@@ -3,6 +3,7 @@ import React from 'react';
 import {Col, Container, Row, Text} from '@gravity-ui/uikit';
 import type {StoryObj} from '@storybook/react';
 
+import {Boxplot} from './Boxplot/Boxplot';
 import {ChartStory} from './ChartStory';
 import {
     areaBasicData,
@@ -23,6 +24,7 @@ import {
     barYNegativeValuesData,
     barYStakingNormalData,
     barYStakingPercentData,
+    boxplotBasicData,
     funnelBasicData,
     heatmapBasicData,
     lineBasicData,
@@ -214,6 +216,10 @@ const ShowcaseStory = () => {
                     <Col size={{xs: 12, m: 6, l: 6}}>
                         <Text variant="subheader-1">X-Range</Text>
                         <ChartStory data={xRangeBasicData} />
+                    </Col>
+                    <Col size={{xs: 12, m: 6, l: 6}}>
+                        <Text variant="subheader-1">Boxplot</Text>
+                        <Boxplot data={boxplotBasicData} height={280} />
                     </Col>
                 </Row>
             </Container>

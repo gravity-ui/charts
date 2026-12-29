@@ -2,13 +2,18 @@
 
 import {scaleOrdinal} from 'd3-scale';
 
+import {
+    defineSeriesPlugin,
+    registerSeriesPlugin,
+    builtInSeriesRegistry as registry,
+} from '~core/series/seriesRegistry';
+
 import {getShapes} from '../../../hooks/useShapes';
 import type {ChartSeries, ChartSeriesOptions} from '../../../types';
 import {prepareTooltipHeaderFormat} from '../../tooltip/header';
 import {getClosestPoints} from '../../utils/get-closest-data';
 import {getPreparedOptions} from '../prepare-options';
 import {getPreparedSeries} from '../prepareSeries';
-import {defineSeriesPlugin, registerSeriesPlugin} from '../seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from '../types';
 
 import {samplePlugin} from './fixtures/custom-plugin';
@@ -27,15 +32,17 @@ test('raw preparation receives the user options and geometry receives the merged
     const prepareSeries = jest.spyOn(samplePlugin.series, 'prepare');
     const prepareShapeData = jest.spyOn(samplePlugin.layers, 'prepareData');
     const series = await getPreparedSeries({
+        registry,
         seriesData: [{type: 'test-sample', data: [point]}] as unknown as ChartSeries[],
         seriesOptions: options as unknown as ChartSeriesOptions,
         colors: ['black'],
         preparedLegend: legend,
     });
     await getShapes({
+        registry,
         ...bounds,
         series,
-        seriesOptions: getPreparedOptions(options as unknown as ChartSeriesOptions),
+        seriesOptions: getPreparedOptions(options as unknown as ChartSeriesOptions, registry),
         clipPathId: 'plot',
         htmlLayout: null,
         split: {plots: [], gap: 0},
@@ -71,6 +78,7 @@ test.each(['chunks', 'xLookupPoints'] as const)(
                 : {xLookupPoints: [{...chunk, x: 10, y0: 20, y1: 20}]},
         );
         const chunks = getClosestPoints({
+            registry,
             ...bounds,
             position: [10, 20],
             shapesBySeriesType: new Map([['test-sample', [{}]]]),
@@ -125,6 +133,7 @@ test('the header group policy receives the point representation of each series p
     registerSeriesPlugin(plugin);
     try {
         prepareTooltipHeaderFormat({
+            registry,
             seriesData: [raw, prepared] as unknown as (ChartSeries | PreparedSeries)[],
         });
         expect(policy.mock.calls).toEqual([

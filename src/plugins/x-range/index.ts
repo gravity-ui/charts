@@ -8,10 +8,10 @@ import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipYValue} from '~core/tooltip/utils';
 import {getFormattedValue} from '~core/utils/format';
 import {validateBoolean, validateString} from '~core/validation/helpers';
+import {validateBarMaxWidth, validateBarPadding} from '~core/validation/validate-bar-sizing';
 import {filterPoints} from '~core/zoom/filter-data';
 
 import type {ValueFormat} from '../../types';
-import {validateBarMaxWidth, validateBarPadding} from '../bar-sizing';
 
 import {measureXRangeBounds} from './axis-padding';
 import {xRangeDefaults} from './defaults';
@@ -37,7 +37,6 @@ async function prepareShapeData(
     const data = await prepareXRangeData({
         resolveFont: args.resolveFont,
         series,
-        allSeries: args.allSeries,
         options: args.seriesOptions['x-range'],
         xAxis,
         xScale,

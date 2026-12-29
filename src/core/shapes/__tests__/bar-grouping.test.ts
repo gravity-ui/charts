@@ -2,6 +2,9 @@
 
 import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 
+import {prepareAxisSeries} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {prepareBarXSeries} from '../../../plugins/bar-x/prepare-bar-x-series';
 import {prepareBarXData} from '../../../plugins/bar-x/prepare-data';
 import type {PreparedBarXSeries} from '../../../plugins/bar-x/prepared-series';
@@ -13,7 +16,6 @@ import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
 import type {PreparedLegend, PreparedSeriesOptions} from '../../series/types';
-import {getDomainDataXBySeries, getDomainDataYBySeries} from '../../utils/common';
 import {getClosestPoints} from '../../utils/get-closest-data';
 
 interface SeriesInput {
@@ -56,7 +58,8 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
         const valueScale = scaleLinear()
             .domain(inputs.some((s) => s.stacking === 'percent') ? [0, 100] : [-100, 100])
             .range(increases ? [0, valueSize] : [valueSize, 0]);
-        const seriesOptions = preparedSeriesOptions ?? getPreparedOptions({[type]: layoutOptions});
+        const seriesOptions =
+            preparedSeriesOptions ?? getPreparedOptions({[type]: layoutOptions}, registry);
         const common = {
             legend,
             seriesOptions,
@@ -77,7 +80,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
             );
             const rawBefore = JSON.stringify(raw);
             const series = prepareBarXSeries({...common, series: raw}) as PreparedBarXSeries[];
-            domainValues = getDomainDataYBySeries(series);
+            domainValues = prepareAxisSeries(series, 'y', registry).domainValues;
             const bars = await prepareBarXData({
                 series: series.filter((s) => s.visible),
                 seriesOptions,
@@ -113,7 +116,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
             );
             const rawBefore = JSON.stringify(raw);
             const series = await prepareBarYSeries({...common, series: raw});
-            domainValues = getDomainDataXBySeries(series);
+            domainValues = prepareAxisSeries(series, 'x', registry).domainValues;
             const prepared = await prepareBarYData({
                 boundsWidth: valueSize,
                 boundsHeight: size,
@@ -141,6 +144,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
             expect(JSON.stringify(raw)).toBe(rawBefore);
         }
         const chunks = getClosestPoints({
+            registry,
             shapesBySeriesType: new Map([[type, shapesData]]),
             position: [100, 100],
             boundsWidth: 400,

@@ -6,7 +6,11 @@ Keep the series implementation in `src/plugins/<type>/`. Define its config, poin
 
 {% note info %}
 
-This guide covers adding a type to this repository. External registration and selective imports are not yet supported.
+The steps below add a built-in series. For an external package, import `defineSeriesPlugin` and the lifecycle types from `@gravity-ui/charts/core`. Choose a unique literal `type` without whitespace. Call `defineSeriesPlugin<MyTypes>(descriptor)` with an explicit type argument and export the result from your package. Skip built-in registration and the changes to the shared series unions.
+
+If your tooltip chunk uses different data from the interaction point, implement `interaction.getClosestItem` to return the public point and series for `chart.getClosest(position, {mode: 'tooltip'})`.
+
+See [Series plugins](../integrations/series-plugins.md) for how to use an external plugin in an application.
 
 {% endnote %}
 
@@ -153,6 +157,8 @@ Define defaults in the plugin’s `defaults.ts` and assign them to `series.optio
 
 Layer preparation and rendering receive options with the nested defaults merged in. Handle a missing namespace when the plugin has no defaults.
 
+For checks across series, `series.validate` receives all raw series in `allSeries`. In `layers.prepareData`, `allSeries` contains the visible prepared series. Both lists can include other external plugins. Use `isSeriesOfType(item, 'sample')` from `@gravity-ui/charts/core` to narrow an entry before reading fields specific to your plugin.
+
 ## 4. Add capabilities as needed
 
 Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
@@ -208,7 +214,9 @@ Mark geometry that can use a placement fallback, such as outside labels, as `opt
 
 ## 5. Verify and document
 
-Test supported behavior through `Chart`: mixed series, legend selection, original-point callbacks, data replacement, resize, and cleanup. Reuse existing boundary tests; check any new layout math with empty, zero, oversized, and negative space. Test registration in isolation from Jest's built-in setup.
+For external series, keep the tests and their React fixtures in `packages/<package>/__tests__/`. The shared test runners discover `*.test.ts(x)` for Jest, `*.visual.test.tsx` for Playwright and `*.artifact-test.js` for chart config checks. Playwright stores screenshots in the package’s `__snapshots__` directory.
+
+Test supported behavior through `Chart`, including mixed series, legend selection, original-point callbacks, data replacement, resize, and cleanup. Reuse existing boundary tests and check any new layout math with empty, zero, oversized, and negative space. Test registration in isolation from Jest's built-in setup.
 
 Run type checking, focused tests, Docker visual checks, and `npm run test:chart-config`; inspect changed snapshots, the standalone declaration, and JSON Schema. Add a Storybook story and a guide with a live `docs/examples` example for the supported configuration; see [Local development](../development.md#documentation-examples).
 

@@ -4,6 +4,7 @@
 
 # TypeScript conventions
 
+- Always use braces for `if`, `else if`, and `else` branches, including single statements and early returns.
 - Use `interface` instead of `type` for object shape declarations where possible. Fall back to `type` only when necessary (unions, intersections, mapped types, primitives, tuples).
 
 # Plugin architecture

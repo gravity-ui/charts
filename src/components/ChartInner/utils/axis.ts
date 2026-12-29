@@ -1,15 +1,11 @@
-import get from 'es-toolkit/compat/get';
-
 import {getYAxisLabelMaxWidth} from '~core/axes/y-axis';
 import type {ChartScale} from '~core/scales/types';
-import type {AxisDomainValue} from '~core/series/plugin';
-import type {PreparedSeries} from '~core/series/types';
+import type {AxisSeriesData} from '~core/series/axis-data';
 
 import type {PreparedYAxis} from '../../../hooks';
 
 export async function recalculateYAxisLabelsWidth(props: {
-    yDomainValues?: AxisDomainValue[][];
-    seriesData: PreparedSeries[];
+    seriesData: AxisSeriesData[];
     yAxis: PreparedYAxis[];
     yScale?: (ChartScale | undefined)[];
     changedYAxes?: ReadonlySet<PreparedYAxis>;
@@ -26,14 +22,12 @@ export async function recalculateYAxisLabelsWidth(props: {
         }
 
         if (axis.startOnTick || axis.endOnTick || props.changedYAxes?.has(axis)) {
-            const axisSeriesData = seriesData.filter((s) => get(s, 'yAxis', 0) === i && s.visible);
-
-            if (axisSeriesData.length === 0) {
+            const axisSeriesData = seriesData[i];
+            if (!axisSeriesData.groups.length) {
                 continue;
             }
 
             const res = await getYAxisLabelMaxWidth({
-                domainValues: props.yDomainValues?.[i],
                 axis,
                 seriesData: axisSeriesData,
                 scale,

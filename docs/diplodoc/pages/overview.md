@@ -15,6 +15,7 @@ See [Series types](guides/series-types/index.md) for configuring and combining s
 - [Area range](guides/series-types/area-range.md)
 - [Bar-X](guides/series-types/bar-x.md)
 - [Bar-Y](guides/series-types/bar-y.md)
+- [Boxplot](guides/series-types/boxplot.md)
 - [Scatter](guides/series-types/scatter.md)
 - [Heatmap](guides/series-types/heatmap.md)
 - [Pie](guides/series-types/pie.md)

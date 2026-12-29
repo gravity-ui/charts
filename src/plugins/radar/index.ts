@@ -5,6 +5,7 @@ import type {
 } from '~core/series/plugin';
 import {defineSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipScalarValue} from '~core/tooltip/utils';
+import {isSeriesOfType} from '~core/utils/series-type-guards';
 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 
@@ -81,7 +82,7 @@ export const radarPlugin = defineSeriesPlugin<{
             if (
                 !allSeries.some(
                     (item) =>
-                        item.type === 'radar' &&
+                        isSeriesOfType(item, 'radar') &&
                         Array.isArray(item.categories) &&
                         item.categories.length > 0,
                 )

@@ -1,7 +1,8 @@
 import type {PreparedYAxis} from '~core/axes/types';
 import {createYScale} from '~core/scales/y-scale';
-import {collectYAxisDomainValues} from '~core/series/axis-domain';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
 import {getPreparedSeries} from '~core/series/prepareSeries';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from '~core/series/types';
 import type {AreaSeries, ChartXAxis, ChartYAxis} from '~core/types';
 import {getZoomedSeriesData} from '~core/zoom/zoom';
@@ -18,6 +19,7 @@ const axis = {
 
 function prepare(seriesData: AreaSeries[]) {
     return getPreparedSeries({
+        registry,
         seriesData,
         colors: ['black'],
         seriesOptions: undefined,
@@ -58,15 +60,11 @@ function domains(
     yAxis: ChartYAxis[] = [{}],
 ) {
     const zoomState = {x: range};
-    const selection = getZoomedSeriesData({seriesData: series, zoomState, xAxis, yAxis});
-    const values = collectYAxisDomainValues({
-        series: selection.preparedShapesSeries,
-        fallbackSeries: selection.preparedSeries.map((item, index) =>
-            Array.isArray(item.data) && item.data.length === 0
-                ? selection.preparedShapesSeries[index]
-                : item,
-        ),
-        zoomState,
+    const selection = getZoomedSeriesData({registry, seriesData: series, zoomState, xAxis, yAxis});
+    const data = prepareAxisLayoutData({
+        registry,
+        viewport: {series: selection.preparedShapesSeries, zoomState},
+        series: selection.preparedSeries,
         xAxis,
         yAxis,
     });
@@ -74,10 +72,7 @@ function domains(
         createYScale({
             axis: {...axis, ...item} as PreparedYAxis,
             boundsHeight: 300,
-            series: selection.preparedShapesSeries.filter(
-                (s) => ('yAxis' in s ? s.yAxis : 0) === index,
-            ),
-            domainValues: values?.[index],
+            series: data.scaleY[index],
         })
             ?.domain()
             .map(Number),
@@ -113,12 +108,12 @@ test.each([undefined, 'normal'] as const)(
                 data: [0, 10, 10, 0].map((y, x) => ({x, y})),
             },
         ]);
-        const domainValues = collectYAxisDomainValues({
-            series,
-            fallbackSeries: series,
-            zoomState: {},
-        })?.[0];
-        const full = createYScale({axis, boundsHeight: 300, series, domainValues})
+        const data = prepareAxisLayoutData({registry, series, viewport: {series, zoomState: {}}});
+        const full = createYScale({
+            axis,
+            boundsHeight: 300,
+            series: data.scaleY[0],
+        })
             ?.domain()
             .map(Number);
         expect(full).toEqual([0, 11.25]);

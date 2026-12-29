@@ -15,6 +15,8 @@ import {createSvgHitTest} from './svg-hit-test';
 
 export interface InteractionElement<TItem extends ChartInteractionItem = ChartInteractionItem> {
     element: SVGGeometryElement;
+    /** Distinguish separately selectable parts of one source point. */
+    part?: number;
     item: TItem;
 }
 
@@ -138,9 +140,9 @@ export function getChartTargets(
     );
     const isHit = createSvgHitTest(svg, position);
     const hits: InteractionElement[] = [];
-    for (const {element, item} of elements) {
+    for (const {element, item, part} of elements) {
         if (!isHit(element)) continue;
-        hits.push({element, item});
+        hits.push({element, item, part});
     }
     hits.sort((a, b) => {
         if (a.element === b.element) return 0;
@@ -150,16 +152,20 @@ export function getChartTargets(
             ? 1
             : -1;
     });
-    const seen = new Map<string, Set<ChartInteractionItem['point']>>();
-    return hits.flatMap(({item}) => {
+    const seen = new Map<string, Map<ChartInteractionItem['point'], Set<number | undefined>>>();
+    return hits.flatMap(({item, part}) => {
         const result = toPublicInteractionItem(item);
         let points = seen.get(result.series.id);
         if (!points) {
-            points = new Set();
+            points = new Map();
             seen.set(result.series.id, points);
         }
-        if (points.has(result.point)) return [];
-        points.add(result.point);
+        const parts = points.get(result.point) ?? new Set();
+        if (parts.has(part)) {
+            return [];
+        }
+        parts.add(part);
+        points.set(result.point, parts);
         return [result];
     });
 }

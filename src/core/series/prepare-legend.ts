@@ -1,6 +1,7 @@
 import clone from 'es-toolkit/compat/clone';
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {merge} from '~core/utils/merge';
 
 import type {BaseTextStyle, ChartData, LegendConfig} from '../../types';
@@ -36,6 +37,7 @@ interface LegendSymbolMetrics {
 /** Resolve legend options before series preparation; finalizePreparedLegend computes row geometry and height. */
 export async function getPreparedLegend(args: {
     legend: ChartData['legend'];
+    registry: SeriesRegistry;
     series: ChartData['series']['data'];
     chartWidth: number;
     // Use resolved chart margins before legend and axis space is deducted.
@@ -103,7 +105,8 @@ export async function getPreparedLegend(args: {
             colorScale.stops =
                 legend?.colorScale?.stops ?? getDefaultColorStops(colorScale.colors.length);
             colorScale.domain =
-                legend?.colorScale?.domain ?? getDomainForContinuousColorScale({series});
+                legend?.colorScale?.domain ??
+                getDomainForContinuousColorScale({series, registry: args.registry});
         } else {
             legendWidth =
                 width === undefined

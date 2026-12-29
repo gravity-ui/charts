@@ -1,18 +1,15 @@
-import get from 'es-toolkit/compat/get';
-
 import {applyAxisPadding} from '~core/scales/axis-padding';
 import type {ChartScale} from '~core/scales/types';
 import {clusterYAxes} from '~core/scales/utils';
 import {createXScale} from '~core/scales/x-scale';
 import {createYScale} from '~core/scales/y-scale';
-import type {AxisDomainValue} from '~core/series/plugin';
+import type {AxisLayoutData} from '~core/series/axis-data';
 import type {PreparedSeriesOptions} from '~core/series/types';
-import {getAxisHeight, getOnlyVisibleSeries} from '~core/utils';
+import {getAxisHeight} from '~core/utils';
 import type {FontResolver} from '~core/utils/font';
 
 import {getAutomaticTickValues} from '../../components/AxisY/utils';
 import type {
-    PreparedSeries,
     PreparedSplit,
     PreparedXAxis,
     PreparedYAxis,
@@ -24,13 +21,11 @@ export {createXScale} from '~core/scales/x-scale';
 export {createYScale} from '~core/scales/y-scale';
 
 interface Args {
+    axisData: AxisLayoutData;
     resolveFont?: FontResolver;
-    yDomainValues?: AxisDomainValue[][];
     seriesOptions?: PreparedSeriesOptions;
     boundsWidth: number;
     boundsHeight: number;
-    series: PreparedSeries[];
-    seriesToMeasure?: PreparedSeries[];
     xAxis: PreparedXAxis | null;
     yAxis: PreparedYAxis[];
     split: PreparedSplit;
@@ -41,87 +36,49 @@ interface Args {
 
 export const createScales = (args: Args) => {
     const {
-        yDomainValues,
         seriesOptions,
+        axisData,
         boundsWidth,
         boundsHeight,
         isRangeSlider,
         rangeSliderState,
-        series,
-        seriesToMeasure,
         split,
         xAxis,
         yAxis,
         zoomState,
     } = args;
-    // For range slider: always use all series regardless of visibility so the slider domain
-    // stays stable when the user hides/shows series via the legend.
-    let visibleSeries = isRangeSlider ? series : getOnlyVisibleSeries(series);
-    // Reassign to all series in case of all series unselected,
-    // otherwise we will get an empty space without grid
-    visibleSeries = visibleSeries.length === 0 ? series : visibleSeries;
     const axisHeight = getAxisHeight({boundsHeight, split});
-    let index = 0;
-    const yScale = clusterYAxes(yAxis).reduce(
-        (acc, cluster) => {
-            const [primaryAxis, secondaryAxis] = cluster;
-            const primaryAxisSeries = series.filter((s) => {
-                const seriesAxisIndex = get(s, 'yAxis', 0);
-                return seriesAxisIndex === index;
-            });
-            const visiblePrimaryAxisSeries = getOnlyVisibleSeries(primaryAxisSeries);
-            const primaryAxisScale = createYScale({
-                domainValues: yDomainValues?.[index],
-                axis: primaryAxis,
-                boundsHeight: axisHeight,
-                series: visiblePrimaryAxisSeries.length
-                    ? visiblePrimaryAxisSeries
-                    : primaryAxisSeries,
-                zoomStateY: zoomState?.y?.[index],
-            });
-            acc.push(primaryAxisScale);
-            index += 1;
-
-            let primaryTicksCount: number | undefined;
-
-            if (primaryAxisScale && secondaryAxis && !isRangeSlider) {
-                primaryTicksCount = getAutomaticTickValues({
-                    domainValues: yDomainValues?.[index - 1],
-                    axis: primaryAxis,
-                    scale: primaryAxisScale,
-                    labelLineHeight: primaryAxis.labels.lineHeight,
-                    series: visiblePrimaryAxisSeries.length
-                        ? visiblePrimaryAxisSeries
-                        : primaryAxisSeries,
-                }).length;
-            }
-
-            const secondAxisSeries = series.filter((s) => {
-                const seriesAxisIndex = get(s, 'yAxis', 0);
-                return seriesAxisIndex === index;
-            });
-            const visibleSecondAxisSeries = getOnlyVisibleSeries(secondAxisSeries);
-            const secondaryAxisScale = secondaryAxis
-                ? createYScale({
-                      domainValues: yDomainValues?.[index],
-                      axis: secondaryAxis,
-                      boundsHeight: axisHeight,
-                      primaryAxis,
-                      primaryTicksCount,
-                      series: visibleSecondAxisSeries.length
-                          ? visibleSecondAxisSeries
-                          : secondAxisSeries,
-                      zoomStateY: zoomState?.y?.[index],
-                  })
+    const yScale: (ChartScale | undefined)[] = new Array(yAxis.length);
+    for (const [primary, secondary] of clusterYAxes(yAxis)) {
+        const primaryAxis = yAxis[primary];
+        const primaryScale = createYScale({
+            axis: primaryAxis,
+            boundsHeight: axisHeight,
+            series: axisData.scaleY[primary],
+            zoomStateY: zoomState?.y?.[primary],
+        });
+        yScale[primary] = primaryScale;
+        if (secondary === undefined) {
+            continue;
+        }
+        const primaryTicksCount =
+            primaryScale && !isRangeSlider
+                ? getAutomaticTickValues({
+                      axis: primaryAxis,
+                      scale: primaryScale,
+                      labelLineHeight: primaryAxis.labels.lineHeight,
+                      series: axisData.scaleY[primary],
+                  }).length
                 : undefined;
-            if (secondaryAxisScale) {
-                acc.push(secondaryAxisScale);
-                index += 1;
-            }
-            return acc;
-        },
-        [] as (ChartScale | undefined)[],
-    );
+        yScale[secondary] = createYScale({
+            axis: yAxis[secondary],
+            boundsHeight: axisHeight,
+            primaryAxis,
+            primaryTicksCount,
+            series: axisData.scaleY[secondary],
+            zoomStateY: zoomState?.y?.[secondary],
+        });
+    }
 
     const scales = {
         xScale: xAxis
@@ -129,7 +86,7 @@ export const createScales = (args: Args) => {
                   axis: xAxis,
                   boundsWidth,
                   rangeSliderState,
-                  series: visibleSeries,
+                  series: axisData.scaleX,
                   zoomStateX: zoomState?.x,
               })
             : undefined,
@@ -144,16 +101,14 @@ export const createScales = (args: Args) => {
             xAxis.rangeSlider?.enabled &&
             xAxis.rangeSlider.defaultRange?.size !== undefined;
         adjustments = applyAxisPadding({
+            axisData,
             resolveFont: args.resolveFont,
-            domainValues: yDomainValues,
             ...scales,
             xScale: scales.xScale,
             // The viewport and overview ignore configured X padding when the slider is enabled.
             xAxis: usesSliderScale ? {...xAxis, padding: undefined} : xAxis,
             yAxis: isRangeSlider ? yAxis.map((axis) => ({...axis, padding: undefined})) : yAxis,
             split,
-            series,
-            seriesToMeasure,
             seriesOptions,
             fixedX: Boolean(zoomState?.x || rangeSliderState || initializesPresetRange),
             fixedY: yAxis.map((_, i) => Boolean(zoomState?.y?.[i])),

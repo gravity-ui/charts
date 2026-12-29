@@ -1,8 +1,9 @@
 import type {PreparedYAxis} from '~core/axes/types';
 import {createYScale} from '~core/scales/y-scale';
 import type {DomainViewport} from '~core/series/axis-contract';
-import {collectYAxisDomainValues} from '~core/series/axis-domain';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
 import {getPreparedSeries} from '~core/series/prepareSeries';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegendOptions} from '~core/series/types';
 import {getZoomedSeriesData} from '~core/zoom/zoom';
 
@@ -15,6 +16,7 @@ afterEach(() => jest.restoreAllMocks());
 
 async function getLineYDomain(seriesData: LineSeries[], xRange?: [number, number]) {
     const series = await getPreparedSeries({
+        registry,
         seriesData,
         colors: ['black'],
         seriesOptions: undefined,
@@ -22,13 +24,14 @@ async function getLineYDomain(seriesData: LineSeries[], xRange?: [number, number
     });
     const zoomState = xRange ? {x: xRange} : {};
     const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({
+        registry,
         seriesData: series,
         zoomState,
     });
-    const [domainValues] = collectYAxisDomainValues({
-        series: preparedShapesSeries,
-        fallbackSeries: preparedSeries,
-        zoomState,
+    const data = prepareAxisLayoutData({
+        registry,
+        series: preparedSeries,
+        viewport: {series: preparedShapesSeries, zoomState},
     });
     const axis = {
         type: 'linear',
@@ -37,7 +40,11 @@ async function getLineYDomain(seriesData: LineSeries[], xRange?: [number, number
         endOnTick: false,
         plotIndex: 0,
     } as PreparedYAxis;
-    return createYScale({axis, boundsHeight: 300, series: preparedShapesSeries, domainValues})
+    return createYScale({
+        axis,
+        boundsHeight: 300,
+        series: data.scaleY[0],
+    })
         ?.domain()
         .map(Number);
 }

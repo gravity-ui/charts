@@ -1,7 +1,9 @@
 import {getPreparedXAxis} from '~core/axes/x-axis';
 import {getPreparedYAxis} from '~core/axes/y-axis';
 import {getHorizontalAxisOffsets} from '~core/layout/chart-dimensions';
-import type {AxisDomainValue} from '~core/series/plugin';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
+import type {AxisViewport} from '~core/series/axis-data';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import type {PreparedLegend, PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getWidthOccupiedByYAxis} from '~core/utils';
 
@@ -9,7 +11,10 @@ import type {ChartXAxis, ChartYAxis, LegendConfig} from '../../types';
 import type {PreparedChart} from '../types';
 
 interface UseAxesProps {
-    yDomainValues?: AxisDomainValue[][];
+    registry: SeriesRegistry;
+    isRangeSlider?: boolean;
+    seriesToMeasure?: PreparedSeries[];
+    viewport?: AxisViewport;
     height: number;
     preparedChart: PreparedChart;
     legendConfig: LegendConfig | undefined;
@@ -24,8 +29,9 @@ interface UseAxesProps {
 
 export async function getAxes(props: UseAxesProps) {
     const {
+        registry,
         boundsHeight,
-        yDomainValues,
+        viewport,
         height,
         preparedChart,
         legendConfig,
@@ -35,14 +41,24 @@ export async function getAxes(props: UseAxesProps) {
         xAxis,
         yAxis,
     } = props;
-    const seriesData = preparedSeries.filter((s) => s.visible);
+    const axisData = prepareAxisLayoutData({
+        registry,
+        series: preparedSeries,
+        xAxis,
+        yAxis,
+        viewport,
+        isRangeSlider: props.isRangeSlider,
+        seriesToMeasure: props.seriesToMeasure,
+    });
+    if (!axisData.x.groups.some((group) => group.axis)) {
+        return {xAxis: null, yAxis: [], axisData};
+    }
 
     const estimatedPreparedYAxis = await getPreparedYAxis({
-        domainValues: yDomainValues,
         height,
         boundsHeight: height,
         width,
-        seriesData,
+        seriesData: axisData.y,
         yAxis,
         chartNumberFormat: preparedChart.formats.number,
     });
@@ -58,7 +74,8 @@ export async function getAxes(props: UseAxesProps) {
         xAxis,
         width,
         boundsWidth: estimatedBoundsWidth,
-        seriesData,
+        seriesData: axisData.x,
+        scaleSeries: viewport ? axisData.scaleX : axisData.x,
         labelBounds: {leftOverflow: axisOffsets.left, rightOverflow: axisOffsets.right},
         chartNumberFormat: preparedChart.formats.number,
     });
@@ -82,14 +99,13 @@ export async function getAxes(props: UseAxesProps) {
     }
 
     const preparedYAxis = await getPreparedYAxis({
-        domainValues: yDomainValues,
         height,
         boundsHeight: estimatedBoundsHeight,
         width,
-        seriesData,
+        seriesData: axisData.y,
         yAxis,
         chartNumberFormat: preparedChart.formats.number,
     });
 
-    return {xAxis: preparedXAxis, yAxis: preparedYAxis};
+    return {xAxis: preparedXAxis, yAxis: preparedYAxis, axisData};
 }

@@ -1,8 +1,9 @@
 import {scaleOrdinal} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type {ChartInteractionItem, ChartSeries} from '../../../types';
-import {getSeriesPlugin} from '../../series/seriesRegistry';
 import type {PreparedLegend} from '../../series/types';
 import {getShapePoint, toPublicInteractionItem} from '../chart-interaction';
 import {getSourcePoint} from '../source-point';
@@ -36,7 +37,7 @@ test.each(cases)(
     '$series.type exposes original points while retaining resolved legacy data',
     async ({series, field}) => {
         const source = series.data[0];
-        const prepared = await getSeriesPlugin(series.type).series.prepare({
+        const prepared = await getSeriesPlugin(series.type, registry).series.prepare({
             series: [series],
             seriesOptions: {},
             colors: ['red', 'green', 'blue'],

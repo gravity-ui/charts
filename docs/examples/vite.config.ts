@@ -34,6 +34,11 @@ export default defineConfig({
     resolve: {
         alias: {
             '~core': resolve(__dirname, '../../src/core'),
+            '@gravity-ui/charts/core': resolve(__dirname, '../../src/core/public.ts'),
+            '@gravity-ui/charts-boxplot': resolve(
+                __dirname,
+                '../../packages/charts-boxplot/src/index.ts',
+            ),
             '@gravity-ui/charts': resolve(__dirname, '../../src/index.ts'),
         },
     },

@@ -1,5 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
+import type {AxisSeriesData} from '~core/series/axis-data';
+
 import {getTickValues} from '../../components/AxisY/utils';
 import type {
     BaseTextStyle,
@@ -20,9 +22,7 @@ import {
 } from '../constants';
 import type {ChartScale} from '../scales/types';
 import {createYScale} from '../scales/y-scale';
-import type {AxisDomainValue} from '../series/axis-contract';
-import {getAxisPaddingDefaults, getSeriesAxisRequirements} from '../series/axis-policies';
-import type {PreparedSeries} from '../series/types';
+import {getAxisPaddingDefaults} from '../series/axis-policies';
 import {
     calculateNumericProperty,
     formatAxisTickLabel,
@@ -31,7 +31,6 @@ import {
     getLabelsSize,
     getMinSpaceBetween,
     getTextSizeFn,
-    isAxisRelatedSeries,
     resolveNumberFormatLang,
     shouldSyncAxisWithPrimary,
     wrapText,
@@ -42,9 +41,8 @@ import {prepareAxisPlotLabel} from './utils';
 
 export const getYAxisLabelMaxWidth = async (args: {
     axis: PreparedYAxis;
-    seriesData: PreparedSeries[];
+    seriesData: AxisSeriesData;
     scale?: ChartScale;
-    domainValues?: AxisDomainValue[];
 }) => {
     const {axis, scale, seriesData} = args;
 
@@ -59,7 +57,6 @@ export const getYAxisLabelMaxWidth = async (args: {
         scale,
         labelLineHeight,
         series: seriesData,
-        domainValues: args.domainValues,
     });
     const tickStep = getMinSpaceBetween(tickValues as {value: unknown}[], (d) => Number(d.value));
 
@@ -98,7 +95,6 @@ function getAxisTitleRotation(
 }
 
 export const getPreparedYAxis = ({
-    domainValues,
     height,
     boundsHeight,
     width,
@@ -106,21 +102,15 @@ export const getPreparedYAxis = ({
     yAxis,
     chartNumberFormat,
 }: {
-    domainValues?: AxisDomainValue[][];
     height: number;
     boundsHeight: number;
     width: number;
-    seriesData: PreparedSeries[];
+    seriesData: AxisSeriesData[];
     yAxis: ChartYAxis[] | undefined;
     chartNumberFormat?: ChartNumberFormat;
 }): Promise<PreparedYAxis[]> => {
     const axisByPlot: ChartYAxis[][] = [];
     const axisItems = yAxis || [{} as ChartYAxis];
-
-    const hasAxisRelatedSeries = seriesData.some(isAxisRelatedSeries);
-    if (!hasAxisRelatedSeries) {
-        return Promise.resolve([]);
-    }
 
     return Promise.all(
         axisItems.map(async (axisItem, axisIndex) => {
@@ -133,8 +123,8 @@ export const getPreparedYAxis = ({
             const defaultAxisPosition = firstPlotAxis ? 'left' : 'right';
             const axisPosition = get(axisItem, 'position', defaultAxisPosition);
 
-            const axisSeriesData = seriesData.filter((s) => get(s, 'yAxis', 0) === axisIndex);
-            const requirements = getSeriesAxisRequirements(axisSeriesData, 'y');
+            const axisSeriesData = seriesData[axisIndex];
+            const {requirements} = axisSeriesData;
             const defaultPadding = getAxisPaddingDefaults(requirements, boundsHeight);
 
             const isAxisVisible = axisItem.visible ?? true;
@@ -200,7 +190,7 @@ export const getPreparedYAxis = ({
                 }
             }
             const preparedAxis: PreparedYAxis = {
-                domainValues: domainValues?.[axisIndex],
+                hasFixedDomain: Boolean(requirements.fixedDomain),
                 type: axisType,
                 labels: {
                     enabled: labelsEnabled,
@@ -329,13 +319,11 @@ export const getPreparedYAxis = ({
 
             if (labelsEnabled) {
                 const scale = createYScale({
-                    domainValues: domainValues?.[axisIndex],
                     axis: preparedAxis,
                     boundsHeight,
                     series: axisSeriesData,
                 });
                 const {height: labelsHeight, width: labelsWidth} = await getYAxisLabelMaxWidth({
-                    domainValues: domainValues?.[axisIndex],
                     axis: preparedAxis,
                     seriesData: axisSeriesData,
                     scale,

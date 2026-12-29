@@ -12,6 +12,7 @@ import {getHoveredPlots} from '~core/utils/get-hovered-plots';
 
 import type {useHoverResetKey} from '../../hooks/useHoverResetKey';
 import type {PointPosition, TooltipDataChunk} from '../../types';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 
 interface Props {
     resetKey: ReturnType<typeof useHoverResetKey>;
@@ -52,6 +53,7 @@ export function useHoverGeometryRefresh({
     tooltipPinned,
     unpinTooltip,
 }: Props) {
+    const registry = React.useContext(SeriesRegistryContext);
     const hoverRef = React.useRef<HoverState>();
     const geometryRef = React.useRef({shapesBySeriesType, resetKey});
 
@@ -111,6 +113,7 @@ export function useHoverGeometryRefresh({
             }
 
             const chunks = getClosestPoints({
+                registry,
                 position: [x, y],
                 layerIndexes,
                 shapesBySeriesType,
@@ -153,6 +156,7 @@ export function useHoverGeometryRefresh({
     }, [
         resetKey,
         dispatcher,
+        registry,
         layerIndexes,
         shapesBySeriesType,
         boundsWidth,

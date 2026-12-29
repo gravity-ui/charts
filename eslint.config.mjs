@@ -1,3 +1,6 @@
+import {globSync} from 'node:fs';
+import {dirname, resolve} from 'node:path';
+
 import gravityBase from '@gravity-ui/eslint-config';
 import gravityClient from '@gravity-ui/eslint-config/client';
 import gravityImportOrder from '@gravity-ui/eslint-config/import-order';
@@ -14,6 +17,7 @@ export default [
             '**/node_modules/**',
             'storybook-static/**',
             'dist/**',
+            'packages/*/dist/**',
             'dist-docs/**',
             'docs/examples/dist/**',
             'playwright/.cache/**',
@@ -63,6 +67,7 @@ export default [
                         'multipleOf',
                         'minItems',
                         'minLength',
+                        'pattern',
                     ],
                 },
             ],
@@ -171,6 +176,20 @@ export default [
             },
         },
     },
+
+    ...globSync('packages/*/package.json', {cwd: import.meta.dirname}).map((file) => ({
+        files: [`${dirname(file)}/__tests__/**/*.{ts,tsx}`],
+        languageOptions: {sourceType: 'module'},
+        rules: {
+            'import/no-extraneous-dependencies': [
+                'error',
+                {
+                    includeTypes: true,
+                    packageDir: [import.meta.dirname, resolve(import.meta.dirname, dirname(file))],
+                },
+            ],
+        },
+    })),
 
     // Visual test files
     {

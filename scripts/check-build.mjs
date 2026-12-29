@@ -4,8 +4,9 @@
 // or a CommonJS file with ESM syntax fails here. CSS and JSON keysets are handled the way
 // bundlers handle them: Node cannot import CSS, and imports JSON only with an import attribute.
 // Both builds must export the same names.
+import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {createRequire, registerHooks} from 'node:module';
 import {resolve} from 'node:path';
 import {exit, stderr, stdout} from 'node:process';
@@ -66,6 +67,77 @@ if (onlyCjs.length || onlyEsm.length || !esm.includes('Chart')) {
     exit(1);
 }
 stdout.write('Both builds load and export the same names.\n');
+
+const coreCjs = require('@gravity-ui/charts/core');
+const coreEsm = await import('@gravity-ui/charts/core');
+assert.deepEqual(exportNames(coreCjs), exportNames(coreEsm));
+assert.equal(typeof coreEsm.defineSeriesPlugin, 'function');
+assert(!esm.includes('defineSeriesPlugin'));
+stdout.write('The core entry point exposes the same plugin API in ESM and CommonJS.\n');
+
+// Resolve published subpaths from a consumer outside this package's TS path aliases.
+const consumer = mkdtempSync(resolve(ROOT, '.charts-consumer-'));
+try {
+    writeFileSync(
+        resolve(consumer, 'package.json'),
+        JSON.stringify({name: 'consumer', type: 'module'}),
+    );
+    for (const dir of [ROOT, resolve(ROOT, 'packages/charts-boxplot')]) {
+        const {name} = require(resolve(dir, 'package.json'));
+        const target = resolve(consumer, 'node_modules', name);
+        cpSync(resolve(dir, 'dist'), resolve(target, 'dist'), {recursive: true});
+        cpSync(resolve(dir, 'package.json'), resolve(target, 'package.json'));
+    }
+    const entry = resolve(consumer, 'index.mjs');
+    writeFileSync(entry, "export {boxplotPlugin} from '@gravity-ui/charts-boxplot';");
+    const boxplot = await import(pathToFileURL(entry));
+    assert.equal(boxplot.boxplotPlugin.type, 'boxplot');
+    assert.equal(createRequire(entry)('@gravity-ui/charts-boxplot').boxplotPlugin.type, 'boxplot');
+
+    cpSync(resolve(ROOT, 'scripts/fixtures/plugin-consumer.tsx'), resolve(consumer, 'index.tsx'));
+    for (const resolution of ['node', 'bundler', 'node16']) {
+        execFileSync(
+            process.execPath,
+            [
+                require.resolve('typescript/bin/tsc'),
+                '--noEmit',
+                '--strict',
+                '--esModuleInterop',
+                '--jsx',
+                'react',
+                '--target',
+                'es2022',
+                '--moduleResolution',
+                resolution,
+                '--module',
+                resolution === 'node16' ? 'node16' : 'esnext',
+                'index.tsx',
+            ],
+            {cwd: consumer, stdio: 'inherit'},
+        );
+    }
+} finally {
+    rmSync(consumer, {recursive: true, force: true});
+}
+stdout.write('The published boxplot plugin loads and its chart config type-checks.\n');
+
+// Check cross-format descriptor identity against the published declarations.
+execFileSync(
+    process.execPath,
+    [
+        require.resolve('typescript/bin/tsc'),
+        '--noEmit',
+        '--strict',
+        '--module',
+        'nodenext',
+        '--target',
+        'es2022',
+        '--types',
+        'react',
+        'scripts/fixtures/plugin-interop.mts',
+    ],
+    {cwd: ROOT, stdio: 'inherit'},
+);
 
 // Use a fresh process without the CSS/JSON hooks above. The migration entry point must
 // resolve through package exports and work without loading React or chart plugins.

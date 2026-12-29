@@ -1,5 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type {
     BarXSeries,
     BarXSeriesData,
@@ -11,6 +13,7 @@ import type {
 import {getPreparedSeries} from '../../series/prepareSeries';
 import type {PreparedLegendOptions} from '../../series/types';
 import {getSortedSeriesData} from '../series/sorting';
+import {getSourcePoint} from '../source-point';
 
 const categories = ['a', 'b', 'c'];
 
@@ -29,13 +32,13 @@ function getLineSeries(yValues: (number | string)[], yAxis?: number): LineSeries
 
 function getXValues(xValues: (number | string)[], xAxis: ChartXAxis) {
     const series = getBarXSeries(xValues.map((x, index) => ({x, y: index + 1})));
-    const [result] = getSortedSeriesData({seriesData: [series], xAxis});
+    const [result] = getSortedSeriesData({registry, seriesData: [series], xAxis});
 
     return result.data.map((d) => get(d, 'x'));
 }
 
 function getYValues(series: LineSeries, yAxis: ChartAxis[]) {
-    const [result] = getSortedSeriesData({seriesData: [series], yAxis});
+    const [result] = getSortedSeriesData({registry, seriesData: [series], yAxis});
 
     return result.data.map((d) => get(d, 'y'));
 }
@@ -52,11 +55,13 @@ describe('getSortedSeriesData', () => {
             ],
         };
         const normalized = getSortedSeriesData({
+            registry,
             seriesData: [source],
             xAxis: {type: 'category', categories, order: 'reverse'},
         });
         expect(normalized[0].data.map((point) => get(point, 'x'))).toEqual([2, 0, 1]);
         const prepared = await getPreparedSeries({
+            registry,
             seriesData: normalized,
             seriesOptions: undefined,
             colors: ['black'],
@@ -69,6 +74,8 @@ describe('getSortedSeriesData', () => {
         ]);
         const area = prepared.find((series) => series.type === 'area');
         expect(area?.data[0]).toBe(normalized[0].data[1]);
+        expect(getSourcePoint(normalized[0].data[1])).toBe(source.data[1]);
+        expect(normalized[0].data[2]).toBe(source.data[2]);
         expect(source.data.map((point) => point.x)).toEqual([0, 2, 1]);
     });
     test.each<{title: string; xAxis: ChartXAxis; input: (number | string)[]; expected: unknown[]}>([
@@ -136,7 +143,7 @@ describe('getSortedSeriesData', () => {
             {x: 'b', y: 2},
         ]);
         const xAxis: ChartXAxis = {type: 'category', categories, order: 'reverse'};
-        const [result] = getSortedSeriesData({seriesData: [series], xAxis});
+        const [result] = getSortedSeriesData({registry, seriesData: [series], xAxis});
 
         expect(result.data[0]).toBe(series.data[0]);
         expect(result.data[1]).toBe(series.data[1]);
@@ -149,7 +156,7 @@ describe('getSortedSeriesData', () => {
             data: [{x: 0}, {x: 1, y: null}],
         };
         const yAxis: ChartAxis[] = [{type: 'category', categories}];
-        const [result] = getSortedSeriesData({seriesData: [series], yAxis});
+        const [result] = getSortedSeriesData({registry, seriesData: [series], yAxis});
 
         expect(result.data).toHaveLength(2);
         expect(result.data[0]).toBe(series.data[0]);
@@ -162,7 +169,7 @@ describe('getSortedSeriesData', () => {
             data: [{y: 1}, {x: null, y: 2}, {x: 'a', y: 3}],
         };
         const xAxis: ChartXAxis = {type: 'category', categories};
-        const [result] = getSortedSeriesData({seriesData: [series], xAxis});
+        const [result] = getSortedSeriesData({registry, seriesData: [series], xAxis});
 
         expect(result.data).toHaveLength(3);
         expect(result.data[0]).toBe(series.data[0]);

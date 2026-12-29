@@ -58,8 +58,8 @@ export type TooltipDataChunk<T = MeaningfulAny> = (
     closest?: boolean;
 };
 
-export interface ChartTooltipRendererArgs<T = MeaningfulAny> {
-    hovered: TooltipDataChunk<T>[];
+export interface ChartTooltipRendererArgs<T = MeaningfulAny, TExtra = never> {
+    hovered: (TooltipDataChunk<T> | TExtra)[];
     /** Plot lines that intersect with the current pointer position. */
     hoveredPlotLines?: AxisPlotLine[];
     /** Plot bands that contain the current pointer position. */
@@ -88,14 +88,15 @@ export interface ChartTooltipRendererArgs<T = MeaningfulAny> {
 
 export interface ChartTooltipTotalsAggregationArgs<
     T = MeaningfulAny,
-> extends ChartTooltipRendererArgs<T> {}
+    TExtra = never,
+> extends ChartTooltipRendererArgs<T, TExtra> {}
 
 export type ChartTooltipTotalsBuiltInAggregation =
     (typeof TOOLTIP_TOTALS_BUILT_IN_AGGREGATION)[keyof typeof TOOLTIP_TOTALS_BUILT_IN_AGGREGATION];
 
 export type ChartTooltipTotalsAggregationValue = number | string | undefined;
 
-export type ChartTooltipRowRendererArgs = {
+export type ChartTooltipRowRendererArgs<TExtra = never> = {
     id: string;
     name: string;
     active?: boolean;
@@ -114,7 +115,7 @@ export type ChartTooltipRowRendererArgs = {
     value: string | number | null | undefined;
     /** Display value; the default area-range row formats both boundaries independently. */
     formattedValue?: string;
-    hovered?: TooltipDataChunk<unknown>[];
+    hovered?: (TooltipDataChunk<unknown> | TExtra)[];
     /** All Y axes, for resolving coordinates of hovered series on different axes. */
     yAxes?: ChartYAxis[];
     /**
@@ -124,14 +125,14 @@ export type ChartTooltipRowRendererArgs = {
     className?: string;
 };
 
-export type ChartTooltipSortComparator<T = MeaningfulAny> = (
-    a: TooltipDataChunk<T>,
-    b: TooltipDataChunk<T>,
+export type ChartTooltipSortComparator<T = MeaningfulAny, TExtra = never> = (
+    a: TooltipDataChunk<T> | TExtra,
+    b: TooltipDataChunk<T> | TExtra,
 ) => number;
 
-type TooltipRowCellItemSourceFn<T = MeaningfulAny> = (args: {item: TooltipDataChunk<T>}) => unknown;
+type TooltipRowCellItemSourceFn<TExtra> = (args: {item: TooltipDataChunk | TExtra}) => unknown;
 
-export interface TooltipRowCellItem {
+export interface TooltipRowCellItem<TExtra = never> {
     /** Cell identifier; also used to resolve arguments for custom row renderers. */
     id: string;
     /**
@@ -139,7 +140,7 @@ export interface TooltipRowCellItem {
      * - Data field: `'data.fieldName'` — the lodash-style path `fieldName` in `chunk.data`.
      * - Series field: `'series.fieldName'` — the lodash-style path `fieldName` in `chunk.series`.
      */
-    source: string | TooltipRowCellItemSourceFn;
+    source: string | TooltipRowCellItemSourceFn<TExtra>;
     /**
      * Optional value format applied when the source resolves to a raw value.
      *
@@ -156,7 +157,7 @@ export interface ChartTooltipRowCells {
     items?: TooltipRowCellItem[];
 }
 
-export interface ChartTooltipRow {
+export interface ChartTooltipRow<TExtra = never> {
     /**
      * Custom renderer for a single tooltip row.
      *
@@ -166,17 +167,17 @@ export interface ChartTooltipRow {
      * the correct active/striped styles.
      * If a string is returned, it is parsed as HTML and must be a `<tr>…</tr>` element.
      */
-    renderer?: ((args: ChartTooltipRowRendererArgs) => RendererElement | string) | null;
+    renderer?: ((args: ChartTooltipRowRendererArgs<TExtra>) => RendererElement | string) | null;
     /**
      * Cells for this row. Supply the default rendering and values passed to custom row renderers.
      */
-    cells?: TooltipRowCellItem[];
+    cells?: TooltipRowCellItem<TExtra>[];
 }
 
-export interface ChartTooltip<T = MeaningfulAny> {
+export interface ChartTooltip<T = MeaningfulAny, TExtra = never> {
     enabled?: boolean;
     /** Specifies the renderer for the tooltip. If returned null default tooltip renderer will be used. */
-    renderer?: (args: ChartTooltipRendererArgs<T>) => RendererElement | null;
+    renderer?: (args: ChartTooltipRendererArgs<T, TExtra>) => RendererElement | null;
     /**
      * Custom renderer applied to each resolved tooltip row, including rows provided by plugins.
      * A row's `rows[].renderer` takes precedence.
@@ -201,12 +202,12 @@ export interface ChartTooltip<T = MeaningfulAny> {
      *   `<tr class="${className}"><td>${name}</td><td>${value}</td></tr>`
      * ```
      */
-    rowRenderer?: ((args: ChartTooltipRowRendererArgs) => RendererElement | string) | null;
+    rowRenderer?: ((args: ChartTooltipRowRendererArgs<TExtra>) => RendererElement | string) | null;
     /**
      * Explicit row definitions that replace the plugin-provided rows.
      * Each row can define cells and override `rowRenderer` with its own `renderer`.
      */
-    rows?: ChartTooltipRow[];
+    rows?: ChartTooltipRow<TExtra>[];
     pin?: {
         enabled?: boolean;
         modifierKey?: 'altKey' | 'metaKey';
@@ -244,7 +245,9 @@ export interface ChartTooltip<T = MeaningfulAny> {
          */
         aggregation?:
             | ChartTooltipTotalsBuiltInAggregation
-            | ((args: ChartTooltipTotalsAggregationArgs) => ChartTooltipTotalsAggregationValue);
+            | ((
+                  args: ChartTooltipTotalsAggregationArgs<MeaningfulAny, TExtra>,
+              ) => ChartTooltipTotalsAggregationValue);
         /**
          * Enables/disables the display of totals
          * @default false
@@ -286,7 +289,7 @@ export interface ChartTooltip<T = MeaningfulAny> {
                */
               direction?: 'asc' | 'desc';
           }
-        | ChartTooltipSortComparator<T>;
+        | ChartTooltipSortComparator<T, TExtra>;
     /**
      * Per-granularity display formats for the default datetime tooltip header.
      * Ignored when `headerFormat` is set.

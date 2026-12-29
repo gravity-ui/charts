@@ -5,7 +5,9 @@ import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import {createXScale} from '~core/scales/x-scale';
 import {createYScale} from '~core/scales/y-scale';
+import {prepareAxisSeries} from '~core/series/axis-data';
 import {getPreparedOptions} from '~core/series/prepare-options';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import {getVisibleSeries} from '~core/series/utils';
 import {getClosestPoints} from '~core/utils/get-closest-data';
@@ -59,13 +61,21 @@ async function prepareUnzoomedWaterfall(
         colors: [],
         legend: {enabled: false} as PreparedLegend,
     });
-    const xScale = createXScale({axis: xAxis, series, boundsWidth});
+    const xScale = createXScale({
+        axis: xAxis,
+        series: prepareAxisSeries(series, 'x', registry, xAxis),
+        boundsWidth,
+    });
     if (!xScale) throw new Error('X scale is unavailable');
-    const yScale = createYScale({axis: yAxis, series, boundsHeight: 200});
+    const yScale = createYScale({
+        axis: yAxis,
+        series: prepareAxisSeries(series, 'y', registry, yAxis),
+        boundsHeight: 200,
+    });
     const shapes = await prepareWaterfallData({
         series,
         intervals: getWaterfallIntervals(series),
-        seriesOptions: getPreparedOptions({waterfall: options.waterfall}),
+        seriesOptions: getPreparedOptions({waterfall: options.waterfall}, registry),
         boundsWidth,
         xAxis,
         xScale,
@@ -214,7 +224,7 @@ test('resolves totals without overwriting point values', async () => {
     const result = await prepareWaterfallData({
         series,
         intervals: getWaterfallIntervals(series),
-        seriesOptions: getPreparedOptions(),
+        seriesOptions: getPreparedOptions(undefined, registry),
         boundsWidth: 600,
         xAxis: {type: 'category', categories: data.map((d) => String(d.x))} as PreparedXAxis,
         xScale: scaleBand()
@@ -269,6 +279,7 @@ describe.each(['skip', 'zero'] as const)('calculated totals with nullMode %s', (
             expect(balance.data.y).toBe(total.y);
 
             const hovered = getClosestPoints({
+                registry,
                 position: [balance.x + balance.width / 2, balance.y + balance.height / 2],
                 shapesBySeriesType: new Map([['waterfall', shapes]]),
                 boundsWidth: 300,
@@ -317,7 +328,7 @@ test('keeps a zero-height label at the plot edge despite accumulated rounding', 
     const result = await prepareWaterfallData({
         series,
         intervals: getWaterfallIntervals(series),
-        seriesOptions: getPreparedOptions(),
+        seriesOptions: getPreparedOptions(undefined, registry),
         boundsWidth,
         xAxis: {type: 'category', categories} as PreparedXAxis,
         xScale: scaleBand().domain(categories).range([0, boundsWidth]),
@@ -353,25 +364,30 @@ test('a single column in a continuous X zoom uses its original Y interval for au
     const yAxis = {type: 'linear', padding: {min: 0, max: 0}} as PreparedYAxis;
     const zoomStateX: [number, number] = [0.5, 1.5];
     const {preparedShapesSeries} = getZoomedSeriesData({
+        registry,
         seriesData: series,
         xAxis,
         zoomState: {x: zoomStateX},
     });
     const xScale = createXScale({
         axis: xAxis,
-        series: preparedShapesSeries,
+        series: prepareAxisSeries(preparedShapesSeries, 'x', registry, xAxis),
         boundsWidth: 100,
         zoomStateX,
     });
     if (!xScale) throw new Error('X scale is unavailable');
-    const yScale = createYScale({axis: yAxis, series: preparedShapesSeries, boundsHeight: 200});
+    const yScale = createYScale({
+        axis: yAxis,
+        series: prepareAxisSeries(preparedShapesSeries, 'y', registry, yAxis),
+        boundsHeight: 200,
+    });
     expect(yScale?.domain()).toEqual([0, 100]);
 
     const waterfallSeries = preparedShapesSeries as PreparedWaterfallSeries[];
     const shapes = await prepareWaterfallData({
         series: waterfallSeries,
         intervals: getWaterfallIntervals(waterfallSeries),
-        seriesOptions: getPreparedOptions(),
+        seriesOptions: getPreparedOptions(undefined, registry),
         boundsWidth: 100,
         xAxis,
         xScale,
@@ -406,6 +422,7 @@ test('Y zoom tests column intervals for the current legend selection', () => {
     const [positive, negative, totals] = series;
     const getZoomedXValues = (activeLegendItems: string[]) => {
         const {preparedShapesSeries} = getZoomedSeriesData({
+            registry,
             seriesData: getVisibleSeries({preparedSeries: series, activeLegendItems}),
             zoomState: {y: [[115, 120]]},
         });

@@ -2,10 +2,12 @@ import isEqual from 'es-toolkit/compat/isEqual';
 
 import {DEFAULT_DATALABELS_STYLE} from '~core/constants';
 import {chartDataError} from '~core/i18n/errors';
+import type {RawSeriesPeer} from '~core/series/plugin';
 import {resolveValueFormatLang} from '~core/utils/format';
+import {isSeriesOfType} from '~core/utils/series-type-guards';
 
 import {CHART_ERROR_CODE, DEFAULT_LANG} from '../libs';
-import type {AreaSeries, BarXSeries, BarYSeries, ChartNumberFormat, ChartSeries} from '../types';
+import type {AreaSeries, BarXSeries, BarYSeries, ChartNumberFormat} from '../types';
 
 import type {PointStackLabelsOptions, StackLabelsOptions} from './stack-labels-types';
 
@@ -89,7 +91,7 @@ export function resolveStackLabelsOptions(
 
 export function validateStackLabelsOptions(args: {
     series: BarXSeries | BarYSeries | AreaSeries;
-    allSeries: readonly ChartSeries[];
+    allSeries: readonly RawSeriesPeer[];
     options?: StackLabelsOptions;
     chartNumberFormat?: ChartNumberFormat;
 }) {
@@ -104,12 +106,11 @@ export function validateStackLabelsOptions(args: {
     // Formats without `lang` render in the chart language, else in format-number's default.
     const renderedNumberFormat = {lang: chartNumberFormat?.lang ?? DEFAULT_LANG};
     const stacks = new Map<string, {name: string; options: StackLabelsOptions}>();
-    for (const item of allSeries) {
-        if (item.type !== series.type) {
+    for (const stacked of allSeries) {
+        if (!isSeriesOfType(stacked, series.type)) {
             continue;
         }
 
-        const stacked = item as typeof series;
         validateStackLabelsAggregation(stacked.stackLabels?.aggregation);
         validateStackLabelsMode(stacked.stackLabels?.mode);
         stacked.data.forEach(validatePointStackLabels);

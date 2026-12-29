@@ -4,6 +4,7 @@ import {dispatch} from 'd3-dispatch';
 import {curveLinear} from 'd3-shape';
 
 import {getPreparedOptions} from '~core/series/prepare-options';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedSeriesOptions} from '~core/series/types';
 import type {LinearGradient} from '~core/types';
 
@@ -166,7 +167,10 @@ describe('renderLine labels', () => {
         const cleanup = renderLine(
             {plot, labelsPlot, getCurveFactory: () => curveLinear},
             [data],
-            getPreparedOptions({line: {states: {inactive: {enabled: true, opacity: 0.2}}}}),
+            getPreparedOptions(
+                {line: {states: {inactive: {enabled: true, opacity: 0.2}}}},
+                registry,
+            ),
             dispatcher,
         );
         const line = plot.querySelector('path');

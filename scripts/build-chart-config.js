@@ -74,7 +74,7 @@ function getExternalDeclarationReferences(filePath, declaration) {
     return [...references];
 }
 
-function validateDeclaration(filePath, declaration) {
+function validateDeclaration(filePath, declaration, tsconfigFile = TSCONFIG_FILE) {
     const externalReferences = getExternalDeclarationReferences(filePath, declaration);
 
     if (externalReferences.length > 0) {
@@ -87,7 +87,7 @@ function validateDeclaration(filePath, declaration) {
         );
     }
 
-    const configFile = ts.readConfigFile(TSCONFIG_FILE, ts.sys.readFile);
+    const configFile = ts.readConfigFile(tsconfigFile, ts.sys.readFile);
 
     if (configFile.error) {
         throw new Error(
@@ -102,7 +102,7 @@ function validateDeclaration(filePath, declaration) {
     const config = ts.parseJsonConfigFileContent(
         configFile.config,
         ts.sys,
-        path.dirname(TSCONFIG_FILE),
+        path.dirname(tsconfigFile),
     );
 
     if (config.errors.length > 0) {
@@ -585,7 +585,29 @@ function addEnumValueDescriptions(schema) {
     walk(schema, []);
 }
 
-function normalizeSchema(schema) {
+// A plugin-only type parameter defaults to never for built-in charts. Keep their
+// published definition names and references stable when a type becomes generic.
+function normalizeEmptyTypeArguments(schema) {
+    const names = new Map();
+    for (const key of Object.keys(schema.definitions ?? {})) {
+        const name = key.replace(/<never>$/, '');
+        if (key !== name && !schema.definitions[name]) {
+            names.set(key, name);
+            schema.definitions[name] = schema.definitions[key];
+            delete schema.definitions[key];
+        }
+    }
+    if (names.size) {
+        visitSchema(schema, (node) => {
+            const name = names.get(getDefinitionName(node.$ref));
+            if (name) {
+                node.$ref = `#/definitions/${encodeURIComponent(name)}`;
+            }
+        });
+    }
+}
+
+function normalizeSchema(schema, packageJson = PACKAGE_JSON) {
     // Run normalizeSchemaNodes to a fixpoint: a definition that only becomes callback-only after
     // its own normalization wouldn't be detected by a single pass over its referencing nodes.
     let state;
@@ -595,6 +617,7 @@ function normalizeSchema(schema) {
         normalizeSchemaNodes(schema, schema, state);
         removeUnusedDefinitions(schema);
     } while (state.changed);
+    normalizeEmptyTypeArguments(schema);
     removeInvalidDefaults(schema);
     addEnumValueDescriptions(schema);
 
@@ -604,9 +627,9 @@ function normalizeSchema(schema) {
         }
     }
 
-    schema.$id = `${PACKAGE_JSON.name}/chart-config.schema.json@${PACKAGE_JSON.version}`;
+    schema.$id = `${packageJson.name}/chart-config.schema.json@${packageJson.version}`;
     schema.title = 'ChartConfig';
-    schema.version = PACKAGE_JSON.version;
+    schema.version = packageJson.version;
 
     return schema;
 }
@@ -682,11 +705,15 @@ function validateSchema(schema) {
     });
 }
 
-function generateChartConfigArtifacts() {
+function generateChartConfigArtifacts({
+    entryFile = ENTRY_FILE,
+    tsconfigFile = TSCONFIG_FILE,
+    packageJson = PACKAGE_JSON,
+} = {}) {
     const [declaration] = generateDtsBundle(
         [
             {
-                filePath: ENTRY_FILE,
+                filePath: entryFile,
                 libraries: {
                     inlinedLibraries: INLINED_DECLARATION_LIBRARIES,
                 },
@@ -696,21 +723,21 @@ function generateChartConfigArtifacts() {
                 },
             },
         ],
-        {preferredConfigPath: TSCONFIG_FILE},
+        {preferredConfigPath: tsconfigFile},
     );
 
-    validateDeclaration(DECLARATION_PATH, declaration);
+    validateDeclaration(DECLARATION_PATH, declaration, tsconfigFile);
 
     const schema = createGenerator({
         additionalProperties: false,
         functions: 'hide',
-        path: ENTRY_FILE,
+        path: entryFile,
         topRef: true,
-        tsconfig: TSCONFIG_FILE,
+        tsconfig: tsconfigFile,
         type: 'ChartConfig',
     }).createSchema('ChartConfig');
 
-    normalizeSchema(schema);
+    normalizeSchema(schema, packageJson);
     validateSchema(schema);
 
     return {declaration, schema};

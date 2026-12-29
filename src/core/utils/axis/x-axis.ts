@@ -1,6 +1,6 @@
-import type {ChartScale, PreparedAxis, PreparedSeries} from '../../../hooks';
-import type {AxisDomainValue} from '../../series/axis-contract';
-import {getAxisCoordinateValues} from '../../series/axis-domain';
+import type {AxisSeriesData} from '~core/series/axis-data';
+
+import type {ChartScale, PreparedAxis} from '../../../hooks';
 import {getSeriesAxisTicks} from '../../series/axis-policies';
 import {getMinSpaceBetween} from '../array';
 import {getScaleTicks} from '../ticks';
@@ -25,7 +25,7 @@ export function getAutomaticXAxisTickValues({
     axis: PreparedAxis;
     labelLineHeight: number;
     scale: ChartScale;
-    series?: PreparedSeries[];
+    series?: AxisSeriesData;
 }): TickValue[] {
     if ('ticks' in scale && typeof scale.ticks === 'function') {
         const range = scale.range();
@@ -34,22 +34,14 @@ export function getAutomaticXAxisTickValues({
             return [];
         }
 
-        let coordinates: AxisDomainValue[] | undefined;
-        const getCoordinates = () => {
-            coordinates ??= series ? getAxisCoordinateValues(series, 'x') : [];
-            return coordinates;
-        };
         const count = getTicksCountByPixelInterval({axis, axisWidth});
         const scaleTicksCount =
             count ??
             (series
-                ? Math.min(new Set(getCoordinates()).size, DEFAULT_TICKS_COUNT)
+                ? Math.min(new Set(series.getCoordinates()).size, DEFAULT_TICKS_COUNT)
                 : DEFAULT_TICKS_COUNT);
         const request = series
-            ? getSeriesAxisTicks(series, 'x', {
-                  getValues: getCoordinates,
-                  count,
-              })
+            ? getSeriesAxisTicks(series.groups, {getValues: () => series.getCoordinates(), count})
             : undefined;
         const dateTimeLabelFormats =
             axis.type === 'datetime' ? axis.labels.dateTimeLabelFormats : undefined;

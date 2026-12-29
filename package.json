@@ -25,6 +25,19 @@
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/cjs/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "core": [
+        "dist/cjs/core/public.d.ts"
+      ],
+      "chart-config.d.ts": [
+        "dist/config/chart-config.d.ts"
+      ],
+      "migration/v1": [
+        "dist/cjs/migration/v1/index.d.ts"
+      ]
+    }
+  },
   "exports": {
     "./package.json": "./package.json",
     "./chart-config.d.ts": "./dist/config/chart-config.d.ts",
@@ -37,6 +50,16 @@
       "require": {
         "types": "./dist/cjs/index.d.ts",
         "default": "./dist/cjs/index.js"
+      }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/esm/core/public.d.ts",
+        "default": "./dist/esm/core/public.js"
+      },
+      "require": {
+        "types": "./dist/cjs/core/public.d.ts",
+        "default": "./dist/cjs/core/public.js"
       }
     },
     "./migration/v1": {
@@ -83,7 +106,8 @@
     "test:build": "node scripts/check-build.mjs",
     "test:docs-examples": "playwright test --config docs/examples/playwright.config.ts",
     "clean": "gulp clean",
-    "build": "gulp",
+    "build": "gulp && npm run build:boxplot",
+    "build:boxplot": "npm run build --prefix packages/charts-boxplot",
     "size": "size-limit",
     "build:chart-config": "node scripts/build-chart-config.js",
     "start": "storybook dev -p 7007",

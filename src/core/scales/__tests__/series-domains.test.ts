@@ -1,3 +1,7 @@
+import {withAxisData} from '~core/scales/__tests__/helpers';
+import {prepareAxisSeries} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {createScales} from '../../../hooks/useAxisScales';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import {getPreparedSeries} from '../../series/prepareSeries';
@@ -18,6 +22,7 @@ const axis = {
 
 function prepare(seriesData: ChartSeries[]) {
     return getPreparedSeries({
+        registry,
         seriesData,
         seriesOptions: undefined,
         colors: ['black', 'gray', 'red'],
@@ -42,8 +47,7 @@ test.each([
     const scale = createYScale({
         axis: {...axis, type: 'datetime'},
         boundsHeight: 300,
-        series,
-        domainValues: values,
+        series: prepareAxisSeries(series, 'y', registry, axis, values),
     });
     expect(scale?.domain().map(Number)).toEqual(expected);
 });
@@ -63,8 +67,7 @@ test('datetime Y keeps explicit bounds when interpolated values are fractional',
         createYScale({
             axis: {...axis, type: 'datetime', min: 1001, max: 1002},
             boundsHeight: 300,
-            series,
-            domainValues: [1000.2, 1002.8],
+            series: prepareAxisSeries(series, 'y', registry, axis, [1000.2, 1002.8]),
         })
             ?.domain()
             .map(Number),
@@ -91,8 +94,16 @@ describe.each(['bar-x', 'bar-y'] as const)('%s position axis', (type) => {
                 const positionAxis = {...axis, type: axisType};
                 const scale =
                     type === 'bar-x'
-                        ? createXScale({axis: positionAxis, series, boundsWidth: 600})
-                        : createYScale({axis: positionAxis, series, boundsHeight: 600});
+                        ? createXScale({
+                              axis: positionAxis,
+                              series: prepareAxisSeries(series, 'x', registry, positionAxis),
+                              boundsWidth: 600,
+                          })
+                        : createYScale({
+                              axis: positionAxis,
+                              series: prepareAxisSeries(series, 'y', registry, positionAxis),
+                              boundsHeight: 600,
+                          });
                 expect(scale?.domain().map(Number)).toEqual([5, 55]);
             }
         },
@@ -121,13 +132,13 @@ test.each(['bar-x', 'bar-y', 'area'] as const)(
                     ? createXScale({
                           axis: options,
                           boundsWidth: 600,
-                          series,
+                          series: prepareAxisSeries(series, 'x', registry, options),
                           zoomStateX: zoom,
                       })
                     : createYScale({
                           axis: options,
                           boundsHeight: 300,
-                          series,
+                          series: prepareAxisSeries(series, 'y', registry, options),
                           zoomStateY: zoom,
                       });
             expect(makeScale()?.domain()).toEqual(values[0] > 0 ? [0, 40] : [-40, 0]);
@@ -156,7 +167,13 @@ test('merges the baseline with extrema from other plugins', async () => {
             ],
         },
     ]);
-    expect(createYScale({axis, boundsHeight: 300, series})?.domain()).toEqual([0, 200]);
+    expect(
+        createYScale({
+            axis,
+            boundsHeight: 300,
+            series: prepareAxisSeries(series, 'y', registry, axis),
+        })?.domain(),
+    ).toEqual([0, 200]);
 });
 
 test('keeps stack domains separate across axes and honors visibility and the all-hidden fallback', async () => {
@@ -180,33 +197,26 @@ test('keeps stack domains separate across axes and honors visibility and the all
             name: 'Other axis',
             stacking: 'normal',
             stackId: 'shared',
-            yAxis: 1,
+            yAxis: 2,
             data: [{x: 0, y: -100}],
         },
     ]);
     const makeDomains = () =>
-        createScales({
-            boundsWidth: 600,
-            boundsHeight: 300,
-            series,
-            xAxis: null,
-            yAxis: [axis, {...axis, plotIndex: 1}],
-            split: {plots: [], gap: 0},
-        }).yScale.map((scale) => scale?.domain());
-    expect(makeDomains()).toEqual([
-        [0, 50],
-        [-100, 0],
-    ]);
+        createScales(
+            withAxisData({
+                boundsWidth: 600,
+                boundsHeight: 300,
+                series,
+                xAxis: null,
+                yAxis: [axis, {...axis, position: 'right' as const}, {...axis, plotIndex: 1}],
+                split: {plots: [], gap: 0},
+            }),
+        ).yScale.map((scale) => scale?.domain());
+    expect(makeDomains()).toEqual([[0, 50], undefined, [-100, 0]]);
     series[1].visible = false;
-    expect(makeDomains()).toEqual([
-        [0, 20],
-        [-100, 0],
-    ]);
+    expect(makeDomains()).toEqual([[0, 20], undefined, [-100, 0]]);
     series[0].visible = false;
-    expect(makeDomains()).toEqual([
-        [0, 50],
-        [-100, 0],
-    ]);
+    expect(makeDomains()).toEqual([[0, 50], undefined, [-100, 0]]);
 });
 
 test('keeps the range-slider X domain stable across visibility and range changes', async () => {
@@ -237,11 +247,15 @@ test('keeps the range-slider X domain stable across visibility and range changes
         yAxis: [],
         split: {plots: [], gap: 0},
     };
-    expect(createScales(options).xScale?.domain()).toEqual([0, 30]);
+    expect(createScales(withAxisData(options)).xScale?.domain()).toEqual([0, 30]);
     expect(
-        createScales({...options, rangeSliderState: {min: 10, max: 20}}).xScale?.domain(),
+        createScales(
+            withAxisData({...options, rangeSliderState: {min: 10, max: 20}}),
+        ).xScale?.domain(),
     ).toEqual([10, 20]);
-    expect(createScales({...options, isRangeSlider: true}).xScale?.domain()).toEqual([0, 200]);
+    expect(createScales(withAxisData({...options, isRangeSlider: true})).xScale?.domain()).toEqual([
+        0, 200,
+    ]);
 });
 
 test.each(['bar-x', 'area', 'waterfall'] as const)(
@@ -258,10 +272,18 @@ test.each(['bar-x', 'area', 'waterfall'] as const)(
             },
         ]);
         const options = {...axis, type: 'logarithmic' as const};
-        const domain = createYScale({axis: options, boundsHeight: 300, series})?.domain();
+        const domain = createYScale({
+            axis: options,
+            boundsHeight: 300,
+            series: prepareAxisSeries(series, 'y', registry, options),
+        })?.domain();
         expect(domain).toEqual([1, type === 'waterfall' ? 110 : 100]);
         expect(
-            createYScale({axis: {...options, min: 5}, boundsHeight: 300, series})?.domain()[0],
+            createYScale({
+                axis: {...options, min: 5},
+                boundsHeight: 300,
+                series: prepareAxisSeries(series, 'y', registry),
+            })?.domain()[0],
         ).toBe(5);
     },
 );

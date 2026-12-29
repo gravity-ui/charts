@@ -2,6 +2,7 @@ import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import {getOnlyVisibleSeries} from '~core/utils';
 import {validateData} from '~core/validation';
@@ -156,6 +157,7 @@ function row({y, height}: PreparedXRangeData) {
 
 function zoom(chart: ReturnType<typeof prepareChart>, min: number) {
     const {preparedShapesSeries} = getZoomedSeriesData({
+        registry,
         seriesData: chart.series,
         zoomState: {x: [min, 8]},
     });
@@ -282,7 +284,7 @@ test.each([
         key === 'groupPadding'
             ? {data: [task], options: {'x-range': {groupPadding: value as number}}}
             : {data: [{...task, [key]: value}]};
-    expect(() => validateData({series: config})).toThrow(
+    expect(() => validateData({series: config}, registry)).toThrow(
         expect.objectContaining({
             code: CHART_ERROR_CODE.INVALID_DATA,
             message: expect.stringContaining(key),

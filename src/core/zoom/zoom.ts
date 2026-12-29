@@ -1,5 +1,7 @@
 import {group} from 'd3-array';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {RangeSliderState} from '../range-slider/types';
 import type {PreparedSeries, PreparedZoomableSeries} from '../series';
@@ -15,6 +17,7 @@ function isPreparedZoomableSeries(series: PreparedSeries): series is PreparedZoo
 }
 
 export function getZoomedSeriesData(args: {
+    registry: SeriesRegistry;
     seriesData: PreparedSeries[];
     zoomState: Partial<ZoomState>;
     xAxis?: ChartXAxis | PreparedXAxis | null;
@@ -28,7 +31,12 @@ export function getZoomedSeriesData(args: {
     const preparedShapesSeries: PreparedSeries[] = [];
     const groups = group(seriesData, (series) => series.type);
     for (const series of seriesData) {
-        if (!isPreparedZoomableSeries(series)) continue;
+        const plugin = getSeriesPlugin(series.type, args.registry);
+        if (!isPreparedZoomableSeries(series) || (!plugin.axes && !plugin.zoom?.filterData)) {
+            preparedSeries.push(series);
+            preparedShapesSeries.push(series);
+            continue;
+        }
         const yAxisIndex = 'yAxis' in series ? (series.yAxis ?? 0) : 0;
         const axis = yAxis?.[yAxisIndex];
         const viewport: DomainViewport = {
@@ -41,7 +49,7 @@ export function getZoomedSeriesData(args: {
             },
         };
         const selection =
-            getSeriesPlugin(series.type).zoom?.filterData?.({
+            plugin.zoom?.filterData?.({
                 series,
                 viewport,
                 seriesGroup: groups.get(series.type),

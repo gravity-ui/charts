@@ -21,6 +21,7 @@ import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
 import type {HoverHandler} from '../shapes/hover-state';
 import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../shapes/types';
+import type {LocalizedTooltipRows} from '../tooltip/localized-rows';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
 import type {FontResolver} from '../utils/font';
 import type {GradientGeometry} from '../utils/gradient-reference';
@@ -81,6 +82,9 @@ export interface PluginSeries {
     data: unknown[];
 }
 
+export type RawSeriesPeer = ChartSeries | PluginSeries;
+export type PreparedSeriesPeer = PreparedSeries | (BasePreparedSeries & {type: string});
+
 export interface PluginTooltipChunk<TType extends string = string> {
     data: unknown;
     series: ChartInteractionSeries<TType>;
@@ -129,10 +133,10 @@ export interface PrepareShapeDataArgs<
     /** Label layouts from layers prepared above this one, used for collision checks. */
     otherLayers?: ShapeLabels[];
     /**
-     * All visible prepared series, including other types and layers. Narrow by type before
+     * All visible prepared series, including other types and layers. Use isSeriesOfType before
      * accessing plugin-specific data. Every layer receives the same list in preparation order.
      */
-    allSeries?: readonly PreparedSeries[];
+    allSeries?: readonly (PreparedSeriesPeer | TSeries)[];
     /**
      * The chart's number format, for formats read only at shape time, such as stack labels from
      * `seriesOptions`: resolve them with `resolveValueFormatLang`. Formats of prepared series are
@@ -205,8 +209,8 @@ export interface RenderShapesArgs<
 export interface ValidateSeriesArgs<T = PluginSeries, TOptions = object> {
     /** The series being validated. */
     series: T;
-    /** All raw series in the chart. Narrow by type for collection-level checks. */
-    allSeries: readonly ChartSeries[];
+    /** All raw series in the chart. Use isSeriesOfType for collection-level checks. */
+    allSeries: readonly (RawSeriesPeer | T)[];
     seriesOptions?: TOptions;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
@@ -245,7 +249,10 @@ type PluginChunk<T extends SeriesPluginTypes> = PluginTypeValue<
 // ChartTooltipContent also accepts callers' chunks with minimal series metadata.
 type PluginDisplayChunk<T extends SeriesPluginTypes> =
     | PluginChunk<T>
-    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>;
+    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>
+    | (T['raw']['type'] extends ChartSeries['type']
+          ? never
+          : PluginTypeValue<T, 'tooltipChunk', never>);
 type PluginInteraction<T extends SeriesPluginTypes> = PluginTypeValue<
     T,
     'interaction',
@@ -296,9 +303,8 @@ export interface SeriesPluginLayers<
     TRenderData extends LayerRenderData = PluginRenderData<TTypes>,
 > {
     /**
-     * Selects the layer for one raw/prepared series occurrence. Equal keys share a layer.
-     * Omit to use series.type: all series of this plugin share one layer by default.
-     * Use stable, chart-unique layer keys; core rejects keys shared by different types.
+     * Equal keys share a layer within this series type. Keep keys stable across renders.
+     * By default, all series of this type share one layer.
      * Return seriesKey for an independent layer.
      * Core preserves member order and orders layers by their first occurrence.
      * TODO: Support line1 / [bar1.1 + bar1.2 stack] / line2 / bar2 by separating shared bar
@@ -396,14 +402,15 @@ export interface SeriesPluginTooltip<
      * Default tooltip row definitions for each data chunk.
      *
      * - Static array: every chunk renders the same set of rows.
-     * - Function: called per chunk, allowing conditional extra rows
-     *   (e.g. waterfall adds a "Subtotal" row for non-total bars).
+     * - Function: builds rows from the chunk.
+     * - Use `localizedTooltipRows` for labels from a plugin keyset.
      *
      * Each entry maps to one rendered `<tr>`. Explicit `tooltip.rows` replaces this list.
      */
     rows:
         | ReadonlyArray<TooltipRowDef<TDisplayChunk>>
-        | ((chunk: TDisplayChunk) => ReadonlyArray<TooltipRowDef<TDisplayChunk>>);
+        | ((chunk: TDisplayChunk) => ReadonlyArray<TooltipRowDef<TDisplayChunk>>)
+        | LocalizedTooltipRows<TDisplayChunk>;
 }
 
 type DataPoint<TData> = TData extends readonly (infer TPoint)[] ? TPoint : TData;
@@ -421,7 +428,7 @@ export interface SeriesPluginTooltipHeader<TChunk = TooltipDataChunk, TSeries = 
     axis?: 'x' | 'y';
     /** Require an explicit headerFormat before displaying this header. Defaults to false. */
     requiresFormat?: boolean;
-    /** Higher priorities win in mixed tooltips; ties keep the first hovered chunk. Defaults to 0. */
+    /** Higher priorities win. Ties prefer the closest chunk, then the first. Defaults to 0. */
     priority?: number;
 }
 

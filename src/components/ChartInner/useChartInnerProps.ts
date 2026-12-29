@@ -7,9 +7,10 @@ import {getPreparedRangeSlider} from '~core/axes/range-slider';
 import {DEFAULT_AXIS_TYPE, DEFAULT_PALETTE} from '~core/constants';
 import {getHorizontalAxisOffsets} from '~core/layout/chart-dimensions';
 import {getPreparedSeries} from '~core/series';
-import {collectYAxisDomainValues} from '~core/series/axis-domain';
+import type {AxisLayoutData} from '~core/series/axis-data';
 import {finalizePreparedLegend, getPreparedLegend} from '~core/series/prepare-legend';
 import {getPreparedOptions} from '~core/series/prepare-options';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {getActiveLegendItems, getAllLegendItems} from '~core/series/utils';
 import type {ShapesBySeriesType} from '~core/shapes/types';
 import {createIsOutsideBounds} from '~core/shapes/utils';
@@ -41,7 +42,8 @@ import type {
 } from '../../hooks';
 import type {PreparedChart, PreparedTitle} from '../../hooks/types';
 import type {GradientLayoutReference} from '../../hooks/useShapes/types';
-import type {ChartAxisType, ChartData, LegendConfig} from '../../types';
+import type {ChartAxisType, LegendConfig} from '../../types';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 import {getInitialRangeSliderState} from '../utils';
 
 import type {GradientReferenceCacheEntry} from './gradientReferenceCache';
@@ -103,8 +105,9 @@ function isRangeSliderChanged(previous: RangeSliderConfig | undefined, next: Ran
     );
 }
 
-type ChartState = {
-    preparation: ChartPreparation;
+interface ChartState {
+    axisData: AxisLayoutData;
+    preparation: ChartPreparation & {registry: SeriesRegistry};
     gradientReference?: GradientLayoutReference;
     allPreparedSeries: PreparedSeries[];
     boundsHeight: number;
@@ -128,7 +131,7 @@ type ChartState = {
     activeLegendItems: string[];
     preparedChart: PreparedChart | undefined;
     preparedTitle: PreparedTitle | undefined;
-};
+}
 
 export function useChartInnerProps(props: Props) {
     const {
@@ -153,9 +156,11 @@ export function useChartInnerProps(props: Props) {
         (version: number) => version + 1,
         0,
     );
-    const [chartState, setState] = React.useState<ChartState | null>(null);
-    const prevStateValue = React.useRef(chartState);
-    const previousChartData = React.useRef<ChartData | null>(null);
+    const registry = React.useContext(SeriesRegistryContext);
+    const [state, setState] = React.useState<ChartState | null>(null);
+    // Geometry from a previous descriptor cannot be interpreted by the new plugin.
+    const chartState = state?.preparation.registry === registry ? state : null;
+    const prevStateValue = React.useRef(state);
     const previousRangeSliderRef = React.useRef<RangeSliderConfig>();
     const currentRunRef = React.useRef(0);
     const gradientReferenceRef = React.useRef<GradientReferenceCacheEntry>();
@@ -168,6 +173,7 @@ export function useChartInnerProps(props: Props) {
             height,
             width,
             data,
+            registry,
             legendSelectionVersion,
             zoomState,
             rangeSliderState,
@@ -175,6 +181,7 @@ export function useChartInnerProps(props: Props) {
             dispatcher,
             htmlLayout,
             updateRangeSliderState,
+            updateZoomState,
             clipPathId,
             reflowId,
         }),
@@ -182,6 +189,7 @@ export function useChartInnerProps(props: Props) {
             height,
             width,
             data,
+            registry,
             legendSelectionVersion,
             zoomState,
             rangeSliderState,
@@ -189,6 +197,7 @@ export function useChartInnerProps(props: Props) {
             dispatcher,
             htmlLayout,
             updateRangeSliderState,
+            updateZoomState,
             clipPathId,
             reflowId,
         ],
@@ -227,6 +236,7 @@ export function useChartInnerProps(props: Props) {
             dispatcher,
             htmlLayout,
             updateRangeSliderState,
+            updateZoomState,
             clipPathId,
         } = preparation;
         currentRunRef.current++;
@@ -250,9 +260,9 @@ export function useChartInnerProps(props: Props) {
         }
 
         (async function () {
-            const chartDataChanged = !(
-                previousChartData.current && isDataEqual(previousChartData.current, data)
-            );
+            const previous = prevStateValue.current?.preparation;
+            const chartDataChanged =
+                previous?.registry !== registry || !isDataEqual(previous.data, data);
 
             const resolveFont = createFontResolver({svg: svgRef.current});
             const preparedTitle = await getPreparedTitle({
@@ -261,23 +271,38 @@ export function useChartInnerProps(props: Props) {
                 chartHeight: height,
                 chartMargin: data.chart?.margin,
             });
+            if (currentRunRef.current !== currentRun) {
+                return;
+            }
             const preparedChart = getPreparedChart({
+                registry,
                 chart: data.chart,
                 formats: data.formats,
                 seriesData: data.series.data,
                 preparedTitle,
             });
 
+            const zoomType = preparedChart.zoom?.type;
+            if (
+                (zoomState.x && !zoomType?.includes('x')) ||
+                (zoomState.y && !zoomType?.includes('y'))
+            ) {
+                updateZoomState({});
+                return;
+            }
+
             const colors = data.colors ?? DEFAULT_PALETTE;
             const normalizedSeriesData = getSortedSeriesData({
+                registry,
                 seriesData: data.series.data,
                 xAxis: data.xAxis,
                 yAxis: data.yAxis,
             });
             const normalizedXAxis = getNormalizedXAxis({xAxis: data.xAxis});
             const normalizedYAxis = getNormalizedYAxis({yAxis: data.yAxis});
-            const preparedSeriesOptions = getPreparedOptions(data.series.options);
+            const preparedSeriesOptions = getPreparedOptions(data.series.options, registry);
             const legendOptions = await getPreparedLegend({
+                registry,
                 legend: data.legend,
                 series: normalizedSeriesData,
                 chartWidth: width,
@@ -287,6 +312,7 @@ export function useChartInnerProps(props: Props) {
             let allPreparedSeries: PreparedSeries[];
             if (chartDataChanged) {
                 allPreparedSeries = await getPreparedSeries({
+                    registry,
                     seriesData: normalizedSeriesData,
                     seriesOptions: data.series.options,
                     preparedLegend: legendOptions,
@@ -334,16 +360,12 @@ export function useChartInnerProps(props: Props) {
             }
 
             const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({
+                registry,
                 seriesData: visiblePreparedSeries,
                 xAxis: normalizedXAxis,
                 yAxis: normalizedYAxis,
                 zoomState: effectiveZoomState,
             });
-            const axisSeries = preparedSeries.map((series, index) =>
-                Array.isArray(series.data) && series.data.length === 0
-                    ? preparedShapesSeries[index]
-                    : series,
-            );
 
             const {preparedLegend, legendConfig, legendItems} = await finalizePreparedLegend({
                 chartWidth: width,
@@ -357,24 +379,20 @@ export function useChartInnerProps(props: Props) {
                 xAxis,
                 yAxis,
                 split: preparedSplit,
+                axisData,
                 xScale,
                 yScale,
                 boundsWidth,
                 boundsHeight,
             } = await prepareAxisLayout({
+                registry,
                 resolveFont,
                 height,
                 preparedChart,
                 legendConfig,
                 preparedLegend,
-                preparedSeries: axisSeries,
-                yDomainValues: collectYAxisDomainValues({
-                    series: preparedShapesSeries,
-                    fallbackSeries: axisSeries,
-                    xAxis: normalizedXAxis,
-                    yAxis: normalizedYAxis,
-                    zoomState: effectiveZoomState,
-                }),
+                preparedSeries,
+                viewport: {series: preparedShapesSeries, zoomState: effectiveZoomState},
                 preparedSeriesOptions,
                 width,
                 xAxis: normalizedXAxis,
@@ -418,6 +436,7 @@ export function useChartInnerProps(props: Props) {
                 ) {
                     const reference = Object.keys(effectiveZoomState).length
                         ? await prepareGradientReference({
+                              registry,
                               resolveFont,
                               height,
                               width,
@@ -452,6 +471,7 @@ export function useChartInnerProps(props: Props) {
             };
 
             const {shapes, shapesBySeriesType, layerIndexes, rendering} = await getShapes({
+                registry,
                 resolveFont,
                 signal: controller.signal,
                 boundsWidth,
@@ -489,6 +509,7 @@ export function useChartInnerProps(props: Props) {
                 ? await getGradientReference()
                 : undefined;
             const newStateValue = {
+                axisData,
                 preparation,
                 gradientReference: activeGradientReference,
                 allPreparedSeries,
@@ -525,7 +546,6 @@ export function useChartInnerProps(props: Props) {
                     setState(newStateValue);
                     prevStateValue.current = newStateValue;
                 }
-                previousChartData.current = data;
             }
         })().catch((error: unknown) => {
             if (currentRunRef.current === currentRun) {
@@ -536,7 +556,7 @@ export function useChartInnerProps(props: Props) {
             controller.abort();
             currentRunRef.current++;
         };
-    }, [preparation, reportPreparationError]);
+    }, [preparation, registry, reportPreparationError]);
 
     // additional start
 
@@ -597,6 +617,7 @@ export function useChartInnerProps(props: Props) {
     const handleAttemptToSetZoomState = React.useCallback(
         (nextZoomState: Partial<ZoomState>) => {
             const {preparedShapesSeries: nextZoomedSeriesData} = getZoomedSeriesData({
+                registry,
                 seriesData: getVisibleSeries({
                     preparedSeries: chartState?.allPreparedSeries ?? [],
                     activeLegendItems,
@@ -612,7 +633,7 @@ export function useChartInnerProps(props: Props) {
                 updateZoomState(nextZoomState);
             }
         },
-        [chartState?.allPreparedSeries, activeLegendItems, updateZoomState, xAxis, yAxis],
+        [registry, chartState?.allPreparedSeries, activeLegendItems, updateZoomState, xAxis, yAxis],
     );
 
     useZoom({

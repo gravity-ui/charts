@@ -1,3 +1,5 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type {ChartSeries, LineSeries, ScatterSeries, WaterfallSeries} from '../../../types';
 import {getPreparedSeries, resolveSeriesNumberFormats} from '../prepareSeries';
 import type {PreparedLegendOptions} from '../types';
@@ -10,6 +12,7 @@ function getLine(series?: Partial<LineSeries>): LineSeries {
 
 async function prepare(series: ChartSeries) {
     return getPreparedSeries({
+        registry,
         seriesData: [series],
         seriesOptions: undefined,
         colors: ['#000', '#f00', '#0f0'],

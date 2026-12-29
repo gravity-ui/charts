@@ -2,6 +2,7 @@ export * from './area';
 export * from './area-range';
 export * from './bar-x';
 export * from './bar-y';
+export * from './boxplot';
 export * from './other';
 export * from './line';
 export * from './pie';

@@ -22,9 +22,14 @@ module.exports = {
     // Any node_modules, including docs/node_modules: docs tests load its typescript, which
     // takes minutes to transform.
     transformIgnorePatterns: [`/node_modules/(?!${esModules})`],
+    modulePathIgnorePatterns: ['<rootDir>/\\.tmp/', '<rootDir>/playwright/\\.cache(-docker)?/'],
     testMatch: ['**/*.test.[jt]s?(x)'],
     testPathIgnorePatterns: ['.visual.'],
     moduleNameMapper: {
+        '^(\\.{1,2}/.*)\\.js$': '$1',
+        '^@gravity-ui/charts/core$': '<rootDir>/src/core/public.ts',
+        '^@gravity-ui/charts-boxplot$': '<rootDir>/packages/charts-boxplot/src/index.ts',
+        '^@gravity-ui/charts$': '<rootDir>/src/index.ts',
         '\\.(css|scss)$': '<rootDir>/src/__mocks__/styleMock.js',
         '^~core/(.*)$': '<rootDir>/src/core/$1',
     },

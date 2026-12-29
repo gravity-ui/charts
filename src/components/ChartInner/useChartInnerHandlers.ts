@@ -21,6 +21,7 @@ import type {
     ChartYAxis,
     PointPosition,
 } from '../../types';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 
 import type {useChartInnerState} from './useChartInnerState';
 
@@ -51,6 +52,7 @@ interface Props {
 }
 
 export function useChartInnerHandlers(props: Props) {
+    const registry = React.useContext(SeriesRegistryContext);
     const {
         chartApi,
         clickMode,
@@ -99,6 +101,7 @@ export function useChartInnerHandlers(props: Props) {
             }
 
             const closest = getClosestPoints({
+                registry,
                 position: [x, y],
                 layerIndexes,
                 shapesBySeriesType,
@@ -142,6 +145,7 @@ export function useChartInnerHandlers(props: Props) {
             boundsOffsetTop,
             isOutsideBounds,
             dispatcher,
+            registry,
             layerIndexes,
             shapesBySeriesType,
             boundsHeight,
@@ -213,6 +217,7 @@ export function useChartInnerHandlers(props: Props) {
         }
 
         const items = getClosestPoints({
+            registry,
             position: [x, y],
             layerIndexes,
             shapesBySeriesType,

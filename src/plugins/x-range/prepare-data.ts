@@ -2,7 +2,6 @@ import type {ScaleBand, ScaleLinear, ScaleTime} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeries} from '~core/series/types';
 import {
     getDataCategoryValue,
     getLabelsSize,
@@ -26,7 +25,6 @@ interface PrepareXRangeDataArgs {
     resolveFont?: FontResolver;
     options: XRangePluginOptions['x-range'];
     series: PreparedXRangeSeries[];
-    allSeries?: readonly PreparedSeries[];
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];
@@ -53,7 +51,7 @@ export async function prepareXRangeData(
     }
 
     const categories = yAxis[0].categories ?? [];
-    const bandSize = getXRangeBandSize(series, yScale, yAxis[0], args.allSeries);
+    const bandSize = getXRangeBandSize(series, yScale, yAxis[0]);
     const project = createXRangeProjection(xAxis, xScale);
     const intervals: XRangeInterval[] = [];
 
