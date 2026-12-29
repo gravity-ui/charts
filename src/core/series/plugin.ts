@@ -82,6 +82,10 @@ export interface PluginSeries {
     data: unknown[];
 }
 
+// A chart may contain other external plugins whose descriptors are unknown to this one.
+export type RawSeriesPeer = ChartSeries | PluginSeries;
+export type PreparedSeriesPeer = PreparedSeries | (BasePreparedSeries & {type: string});
+
 export interface PluginTooltipChunk<TType extends string = string> {
     data: unknown;
     series: ChartInteractionSeries<TType>;
@@ -130,10 +134,10 @@ export interface PrepareShapeDataArgs<
     /** Label layouts from layers prepared above this one, used for collision checks. */
     otherLayers?: ShapeLabels[];
     /**
-     * All visible prepared series, including other types and layers. Narrow by type before
+     * All visible prepared series, including other types and layers. Use isSeriesOfType before
      * accessing plugin-specific data. Every layer receives the same list in preparation order.
      */
-    allSeries?: readonly PreparedSeries[];
+    allSeries?: readonly (PreparedSeriesPeer | TSeries)[];
     /**
      * The chart's number format, for formats read only at shape time, such as stack labels from
      * `seriesOptions`: resolve them with `resolveValueFormatLang`. Formats of prepared series are
@@ -206,8 +210,8 @@ export interface RenderShapesArgs<
 export interface ValidateSeriesArgs<T = PluginSeries, TOptions = object> {
     /** The series being validated. */
     series: T;
-    /** All raw series in the chart. Narrow by type for collection-level checks. */
-    allSeries: readonly ChartSeries[];
+    /** All raw series in the chart. Use isSeriesOfType for collection-level checks. */
+    allSeries: readonly (RawSeriesPeer | T)[];
     seriesOptions?: TOptions;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
@@ -265,6 +269,9 @@ export interface SeriesPluginSeries<TTypes extends SeriesPluginTypes = SeriesPlu
         TTypes['raw']['type'],
         keyof PluginOptions<TTypes>
     >];
+
+    /** Validate shared options once per type present in the chart. */
+    validateOptions?: (options: PluginOptions<TTypes>) => void;
 
     /**
      * Validates type-specific series config. Called once per series by `validateData`.

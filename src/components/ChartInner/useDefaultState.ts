@@ -12,6 +12,7 @@ import {getSvgScreenPoint} from '~core/utils/svg-screen-point';
 
 import type {PreparedXAxis, PreparedYAxis} from '../../hooks';
 import type {ChartFormats, ChartTooltip, ChartTooltipRendererArgs, ChartYAxis} from '../../types';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 
 type Props = {
     boundsHeight: number;
@@ -33,6 +34,7 @@ type Props = {
 };
 
 export function useDefaultState(props: Props) {
+    const registry = React.useContext(SeriesRegistryContext);
     const {
         boundsHeight,
         boundsOffsetLeft,
@@ -74,6 +76,7 @@ export function useDefaultState(props: Props) {
             }
 
             const closest = getClosestPoints({
+                registry,
                 position: [x, y],
                 layerIndexes,
                 shapesBySeriesType,
@@ -140,6 +143,7 @@ export function useDefaultState(props: Props) {
         defaultState,
         dispatcher,
         formats,
+        registry,
         layerIndexes,
         shapesBySeriesType,
         shapesReady,

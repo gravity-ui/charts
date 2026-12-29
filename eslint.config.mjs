@@ -67,6 +67,7 @@ export default [
                         'multipleOf',
                         'minItems',
                         'minLength',
+                        'pattern',
                     ],
                 },
             ],

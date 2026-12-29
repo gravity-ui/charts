@@ -24,7 +24,11 @@ export interface BoxplotStats {
 }
 
 export interface BoxplotSeriesData<T = unknown> extends BoxplotStats, BaseSeriesData<T> {
-    /** Category name or zero-based index in xAxis.categories. */
+    /**
+     * Category name or zero-based index in xAxis.categories.
+     * @minimum 0
+     * @multipleOf 1
+     */
     x: string | number;
     /** Label displayed above the upper whisker when data labels are enabled. Omit to hide it. */
     label?: string | number;
@@ -39,38 +43,98 @@ export interface BoxplotDataLabels extends BaseDataLabels {
 }
 
 export interface BoxplotSeries<T = unknown> extends BaseSeries<T> {
+    /** Distribution of values in one or more categories. */
     type: 'boxplot';
     name: string;
     data: BoxplotSeriesData<T>[];
     color?: string;
     legend?: BaseSeriesLegend;
-    /** Index of a linear Y axis. Defaults to 0. */
+    /**
+     * Index of a linear Y axis.
+     * @multipleOf 1
+     * @minimum 0
+     * @default 0
+     */
     yAxis?: number;
-    /** Corner radius in pixels. Set to zero to override the shared radius. */
+    /**
+     * Corner radius in pixels. Set to zero to override the shared radius.
+     * @minimum 0
+     */
     borderRadius?: number;
     dataLabels?: BoxplotDataLabels;
 }
 
 export interface BoxplotSeriesOptions {
-    /** Fraction of the category band reserved between groups. Defaults to 0.1. */
+    /**
+     * Fraction of the category band reserved between groups.
+     * @minimum 0
+     * @maximum 1
+     * @default 0.1
+     */
     groupPadding?: number;
-    /** Fraction of each slot reserved between boxes. Defaults to 0.2. */
+    /**
+     * Fraction of each slot reserved between boxes.
+     * @minimum 0
+     * @maximum 1
+     * @default 0.2
+     */
     barPadding?: number;
-    /** Maximum box width in pixels. Defaults to 50. */
+    /**
+     * Maximum box width in pixels.
+     * @minimum 1
+     * @default 50
+     */
     barMaxWidth?: number;
-    /** Stroke width in pixels. Defaults to 1. */
+    /**
+     * Stroke width in pixels.
+     * @minimum 0
+     * @default 1
+     */
     borderWidth?: number;
-    /** Radius in pixels for all four corners of the box. Defaults to 0. */
+    /**
+     * Radius in pixels for all four corners of the box.
+     * @minimum 0
+     * @default 0
+     */
     borderRadius?: number;
-    median?: {lineWidth?: number; lineColor?: string};
-    whiskers?: {
+    median?: {
+        /**
+         * @minimum 0
+         * @default 2
+         */
         lineWidth?: number;
-        /** Pixels or percentage of the rendered box width, capped at that width. Defaults to '50%'. */
+        lineColor?: string;
+    };
+    whiskers?: {
+        /**
+         * @minimum 0
+         * @default 1
+         */
+        lineWidth?: number;
+        /**
+         * Pixels or percentage of the rendered box width, capped at that width.
+         * @minimum 0
+         * @pattern ^(\d+(?:\.\d+)?|\.\d+)(px|%)$
+         * @default 50%
+         */
         capWidth?: number | string;
     };
     /** Every supplied outlier is drawn. The default marker is a circle of radius 3 px. */
-    outliers?: {marker?: Omit<PointMarkerOptions, 'enabled'>};
+    outliers?: {marker?: BoxplotMarker};
     states?: {hover?: BasicHoverState; inactive?: BasicInactiveState};
+}
+
+interface BoxplotMarker extends Omit<PointMarkerOptions, 'enabled'> {
+    /**
+     * @exclusiveMinimum 0
+     * @default 3
+     */
+    radius?: number;
+    /**
+     * @minimum 0
+     * @default 0
+     */
+    borderWidth?: number;
 }
 
 export interface BoxplotInteractionItem extends ChartInteractionItem<BoxplotSeriesData, 'boxplot'> {
@@ -79,6 +143,8 @@ export interface BoxplotInteractionItem extends ChartInteractionItem<BoxplotSeri
 }
 
 export interface BoxplotTooltipChunk {
+    closest?: boolean;
+    color?: string;
     series: ChartInteractionSeries<'boxplot'> & Pick<BoxplotSeries, 'color' | 'tooltip' | 'yAxis'>;
     data: BoxplotSeriesData;
     outlierIndex?: number;

@@ -5,7 +5,14 @@
   "license": "MIT",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
-  "types": "./dist/esm/index.d.ts",
+  "types": "./dist/cjs/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "chart-config.d.ts": [
+        "dist/config/chart-config.d.ts"
+      ]
+    }
+  },
   "files": [
     "dist"
   ],

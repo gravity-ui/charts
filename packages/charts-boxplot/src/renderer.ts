@@ -4,9 +4,11 @@ import {color} from 'd3-color';
 import {select} from 'd3-selection';
 import {symbol} from 'd3-shape';
 
+import {boxplotDefaults, getMarkerGeometry} from './defaults.js';
 import type {BoxplotInteractionItem} from './public-types.js';
-import {resolveOptions} from './series.js';
 import type {Box, BoxplotPlugin, Segment} from './types.js';
+
+const BOX_FILL_OPACITY = 0.24;
 
 const targets = new WeakMap<SVGGElement, InteractionElement<BoxplotInteractionItem>[]>();
 
@@ -29,15 +31,33 @@ export const render: BoxplotPlugin['layers']['render'] = ({
     plot.replaceChildren();
     const elements: InteractionElement<BoxplotInteractionItem>[] = [];
     targets.set(plot, elements);
-    const {marker, median, hover, inactive} = resolveOptions(seriesOptions.boxplot);
+    const options = seriesOptions.boxplot;
+    const marker = getMarkerGeometry(options);
+    const lineColor = options?.median?.lineColor ?? boxplotDefaults.median.lineColor;
+    const markerColor = options?.outliers?.marker?.color ?? 'currentColor';
+    const markerBorderColor = options?.outliers?.marker?.borderColor ?? 'currentColor';
+    const hover = {...boxplotDefaults.states.hover, ...options?.states?.hover};
+    const inactive = {...boxplotDefaults.states.inactive, ...options?.states?.inactive};
     const markerPath = symbol()
-        .type(getSymbol(marker.symbol))
+        .type(getSymbol(marker.symbolType))
         .size(Math.PI * marker.radius ** 2)();
+    const clips = new Set(renderData.map((box) => box.clip));
+    for (const clip of clips) {
+        if (!clip) continue;
+        select(plot)
+            .append('clipPath')
+            .attr('id', clip.id)
+            .append('rect')
+            .attr('y', clip.top)
+            .attr('width', clip.width)
+            .attr('height', clip.height);
+    }
     const groups = select(plot)
         .selectAll<SVGGElement, Box>('g')
         .data(renderData)
         .join('g')
         .attr('class', 'gcharts-boxplot__point')
+        .attr('clip-path', (box) => (box.clip ? `url(#${box.clip.id})` : null))
         .attr('color', (box) => box.color)
         .style('cursor', (box) => box.series.cursor);
     groups.each(function (box) {
@@ -63,18 +83,19 @@ export const render: BoxplotPlugin['layers']['render'] = ({
                     .node(),
             );
         }
-        if (box.height > 0) {
+        const {rect} = box;
+        if (rect.height > 0) {
             add(
                 group
                     .append('rect')
                     .attr('class', 'gcharts-boxplot__box')
-                    .attr('x', box.x - box.width / 2)
-                    .attr('y', Math.min(box.y.q1, box.y.q3))
-                    .attr('width', box.width)
-                    .attr('height', box.height)
-                    .attr('rx', box.radius)
+                    .attr('x', rect.x)
+                    .attr('y', rect.y)
+                    .attr('width', rect.width)
+                    .attr('height', rect.height)
+                    .attr('rx', rect.borderRadius[0])
                     .attr('fill', 'currentColor')
-                    .attr('fill-opacity', 0.24)
+                    .attr('fill-opacity', BOX_FILL_OPACITY)
                     .attr('stroke', 'currentColor')
                     .attr('stroke-width', box.borderWidth)
                     .node(),
@@ -87,7 +108,7 @@ export const render: BoxplotPlugin['layers']['render'] = ({
                     .attr('class', 'gcharts-boxplot__median')
                     .attr('d', line(box.median))
                     .attr('fill', 'none')
-                    .attr('stroke', median.lineColor)
+                    .attr('stroke', lineColor)
                     .attr('stroke-width', box.median.width)
                     .node(),
             );
@@ -99,9 +120,9 @@ export const render: BoxplotPlugin['layers']['render'] = ({
                     .attr('class', 'gcharts-boxplot__outlier')
                     .attr('d', markerPath)
                     .attr('transform', `translate(${box.x},${y})`)
-                    .attr('fill', marker.color ?? 'currentColor')
-                    .attr('stroke', marker.borderColor ?? 'currentColor')
-                    .attr('stroke-width', marker.borderWidth)
+                    .attr('fill', markerColor)
+                    .attr('stroke', markerBorderColor)
+                    .attr('stroke-width', marker.strokeWidth)
                     .node(),
                 index,
             );
@@ -114,7 +135,7 @@ export const render: BoxplotPlugin['layers']['render'] = ({
             box.svgLabels.map((label) => ({...label, id: box.series.id})),
         ),
         className: 'gcharts-boxplot__label',
-    }).attr('pointer-events', 'none');
+    });
 
     const handleHover = (
         items?: Array<{series: {id: string}; data: unknown; closest?: boolean}>,
@@ -123,7 +144,7 @@ export const render: BoxplotPlugin['layers']['render'] = ({
         const state = resolveSeriesHoverState(selected, inactive, (i) => i.data);
         if (hover.enabled)
             groups.attr('color', (box) =>
-                state?.isHovered(box.data)
+                selected?.series.id === box.series.id && state?.isHovered(box.data)
                     ? (color(box.color)?.brighter(hover.brightness).toString() ?? box.color)
                     : box.color,
             );

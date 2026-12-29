@@ -10,6 +10,7 @@ import {getPreparedSeries} from '~core/series';
 import {collectYAxisDomainValues} from '~core/series/axis-domain';
 import {finalizePreparedLegend, getPreparedLegend} from '~core/series/prepare-legend';
 import {getPreparedOptions} from '~core/series/prepare-options';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {getActiveLegendItems, getAllLegendItems} from '~core/series/utils';
 import type {ShapesBySeriesType} from '~core/shapes/types';
 import {createIsOutsideBounds} from '~core/shapes/utils';
@@ -41,7 +42,8 @@ import type {
 } from '../../hooks';
 import type {PreparedChart, PreparedTitle} from '../../hooks/types';
 import type {GradientLayoutReference} from '../../hooks/useShapes/types';
-import type {ChartAxisType, ChartData, LegendConfig} from '../../types';
+import type {ChartAxisType, LegendConfig} from '../../types';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 import {getInitialRangeSliderState} from '../utils';
 
 import type {GradientReferenceCacheEntry} from './gradientReferenceCache';
@@ -103,8 +105,8 @@ function isRangeSliderChanged(previous: RangeSliderConfig | undefined, next: Ran
     );
 }
 
-type ChartState = {
-    preparation: ChartPreparation;
+interface ChartState {
+    preparation: ChartPreparation & {registry: SeriesRegistry};
     gradientReference?: GradientLayoutReference;
     allPreparedSeries: PreparedSeries[];
     boundsHeight: number;
@@ -128,7 +130,7 @@ type ChartState = {
     activeLegendItems: string[];
     preparedChart: PreparedChart | undefined;
     preparedTitle: PreparedTitle | undefined;
-};
+}
 
 export function useChartInnerProps(props: Props) {
     const {
@@ -153,9 +155,11 @@ export function useChartInnerProps(props: Props) {
         (version: number) => version + 1,
         0,
     );
-    const [chartState, setState] = React.useState<ChartState | null>(null);
-    const prevStateValue = React.useRef(chartState);
-    const previousChartData = React.useRef<ChartData | null>(null);
+    const registry = React.useContext(SeriesRegistryContext);
+    const [state, setState] = React.useState<ChartState | null>(null);
+    // Geometry from a previous descriptor cannot be interpreted by the new plugin.
+    const chartState = state?.preparation.registry === registry ? state : null;
+    const prevStateValue = React.useRef(state);
     const previousRangeSliderRef = React.useRef<RangeSliderConfig>();
     const currentRunRef = React.useRef(0);
     const gradientReferenceRef = React.useRef<GradientReferenceCacheEntry>();
@@ -168,6 +172,7 @@ export function useChartInnerProps(props: Props) {
             height,
             width,
             data,
+            registry,
             legendSelectionVersion,
             zoomState,
             rangeSliderState,
@@ -182,6 +187,7 @@ export function useChartInnerProps(props: Props) {
             height,
             width,
             data,
+            registry,
             legendSelectionVersion,
             zoomState,
             rangeSliderState,
@@ -250,9 +256,9 @@ export function useChartInnerProps(props: Props) {
         }
 
         (async function () {
-            const chartDataChanged = !(
-                previousChartData.current && isDataEqual(previousChartData.current, data)
-            );
+            const previous = prevStateValue.current?.preparation;
+            const chartDataChanged =
+                previous?.registry !== preparation.registry || !isDataEqual(previous.data, data);
 
             const resolveFont = createFontResolver({svg: svgRef.current});
             const preparedTitle = await getPreparedTitle({
@@ -525,7 +531,6 @@ export function useChartInnerProps(props: Props) {
                     setState(newStateValue);
                     prevStateValue.current = newStateValue;
                 }
-                previousChartData.current = data;
             }
         })().catch((error: unknown) => {
             if (currentRunRef.current === currentRun) {

@@ -6,7 +6,7 @@ import type {Dispatch} from 'd3-dispatch';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
 import {getSeriesLayers} from '~core/series/layers';
-import {createShapeLookup, getSeriesPlugin} from '~core/series/seriesRegistry';
+import {deriveSeries, getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import type {ShapeLabels, ShapesBySeriesType} from '~core/shapes/types';
@@ -136,7 +136,6 @@ function resolveClipPathId(args: {
 }
 
 interface LookupBatch {
-    owner: PreparedSeries;
     type: string;
     items: readonly object[];
     start: number;
@@ -207,7 +206,7 @@ export async function getShapes(args: Args) {
         const states = await getGradientStates(reference, seriesOptions);
         visibleSeries = visibleSeries.map((item) => {
             const gradientState = states.get(item.id);
-            return gradientState ? {...item, gradientState} : item;
+            return gradientState ? deriveSeries(item, {...item, gradientState}) : item;
         });
     }
     const seriesLayers = getSeriesLayers(visibleSeries, (item) => item.id);
@@ -293,7 +292,6 @@ export async function getShapes(args: Args) {
         if (items.length) {
             insertLookupBatch(lookupBatches, index, {
                 type: seriesType,
-                owner: chartSeries[0],
                 items,
                 start: 0,
                 end: items.length,
@@ -319,10 +317,10 @@ export async function getShapes(args: Args) {
         }
     }
     const groups = new Map<string, object[]>();
-    for (const {type, items, start, end, owner} of lookupBatches) {
+    for (const {type, items, start, end} of lookupBatches) {
         let typeItems = groups.get(type);
         if (!typeItems) {
-            typeItems = createShapeLookup(owner);
+            typeItems = [];
             groups.set(type, typeItems);
         }
         for (let index = start; index < end; index++) typeItems.push(items[index]);

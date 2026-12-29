@@ -7,11 +7,12 @@ import {
     validateBarPadding,
     validateBoolean,
     validateObject,
+    validateSeriesLegend,
     validateString,
+    validateTextStyle,
     validateValueFormat,
 } from '@gravity-ui/charts/core';
 
-import type {BoxplotSeriesOptions} from './public-types.js';
 import {statistics} from './types.js';
 import type {BoxplotPlugin} from './types.js';
 
@@ -28,7 +29,10 @@ function numeric(value: number | undefined, path: string, min = 0, max = Infinit
     }
 }
 
-function validateOptions(options: BoxplotSeriesOptions) {
+export const validateOptions: NonNullable<BoxplotPlugin['series']['validateOptions']> = ({
+    boxplot: options,
+}) => {
+    if (options === undefined) return;
     validateObject(options, 'boxplot');
     validateBarPadding(options.groupPadding, 'groupPadding');
     validateBarPadding(options.barPadding);
@@ -62,11 +66,10 @@ function validateOptions(options: BoxplotSeriesOptions) {
     validateBoolean(states?.inactive?.enabled, 'boxplot.states.inactive.enabled');
     numeric(states?.hover?.brightness, 'boxplot.states.hover.brightness', -Infinity);
     numeric(states?.inactive?.opacity, 'boxplot.states.inactive.opacity', 0, 1);
-}
+};
 
 export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
     series,
-    seriesOptions,
     xAxis,
     yAxis,
 }) => {
@@ -76,8 +79,7 @@ export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
         xAxis?.type !== 'category' ||
         !Array.isArray(categories) ||
         !categories.length ||
-        categories.some((c) => typeof c !== 'string') ||
-        new Set(categories).size !== categories.length
+        categories.some((c) => typeof c !== 'string')
     ) {
         invalid(`${prefix}.xAxis`, 'a category axis with unique category names');
     }
@@ -90,11 +92,17 @@ export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
     )
         invalid(`${prefix}.yAxis`, 'the index of a linear Y axis');
     if (typeof series.name !== 'string') invalid('boxplot.name', 'a string');
-    if (seriesOptions?.boxplot !== undefined) validateOptions(seriesOptions.boxplot);
+    validateSeriesLegend(series.legend, `${prefix}.legend`);
     validateString(series.color, `${prefix}.color`);
+    validateBoolean(series.visible, `${prefix}.visible`);
+    validateString(series.cursor, `${prefix}.cursor`);
+    validateObject(series.tooltip, `${prefix}.tooltip`);
+    validateBoolean(series.tooltip?.enabled, `${prefix}.tooltip.enabled`);
+    validateValueFormat(series.tooltip?.valueFormat, `${prefix}.tooltip.valueFormat`);
     numeric(series.borderRadius, `${prefix}.borderRadius`);
     const labels = series.dataLabels;
     validateObject(labels, `${prefix}.dataLabels`);
+    validateTextStyle(labels?.style, `${prefix}.dataLabels.style`);
     validateBoolean(labels?.enabled, `${prefix}.dataLabels.enabled`);
     validateBoolean(labels?.html, `${prefix}.dataLabels.html`);
     validateBoolean(labels?.allowOverlap, `${prefix}.dataLabels.allowOverlap`);

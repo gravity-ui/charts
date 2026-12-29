@@ -2,7 +2,9 @@ import get from 'es-toolkit/compat/get';
 import isEmpty from 'es-toolkit/compat/isEmpty';
 
 import type {ChartAxis, ChartSeries, ChartSeriesData} from '../../../types';
+import {deriveSeries} from '../../series/seriesRegistry';
 import {getAxisCategories} from '../../utils';
+import {withSourcePoint} from '../source-point';
 
 function applyAxisCategoriesOrder<T extends ChartSeries>({
     series,
@@ -33,7 +35,7 @@ function applyAxisCategoriesOrder<T extends ChartSeries>({
             // in originalCategories and axisCategories don't match due to min/max constraints
             // applied to the corresponding axis
             if (newIndex !== undefined) {
-                newData = {...d, [key]: newIndex};
+                newData = newIndex === value ? d : withSourcePoint(d, {...d, [key]: newIndex});
             }
         } else if (typeof value === 'string') {
             // a category name does not depend on the axis order, so the point is kept as is
@@ -53,10 +55,7 @@ function applyAxisCategoriesOrder<T extends ChartSeries>({
         return acc;
     }, []);
 
-    return {
-        ...series,
-        data: newSeriesData,
-    };
+    return deriveSeries(series, {...series, data: newSeriesData});
 }
 
 export function getSortedSeriesData({

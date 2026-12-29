@@ -5,6 +5,7 @@ import {CHART_ERROR_CODE, ChartError, MAX_NUMBER_FORMAT_PRECISION} from '../../l
 import {DEFAULT_AXIS_TYPE} from '../constants';
 import {chartDataError} from '../i18n/errors';
 import type {ChartXAxis, ChartYAxis, ValueFormat} from '../types';
+import type {BaseSeriesLegend, BaseTextStyle} from '../types/chart/base';
 
 function invalid(message: string): never {
     throw new ChartError({code: CHART_ERROR_CODE.INVALID_DATA, message});
@@ -34,6 +35,31 @@ export function validateBoolean(value: unknown, path: string) {
 export function validateString(value: unknown, path: string) {
     if (value !== undefined && typeof value !== 'string') {
         invalid(`${path} must be a string`);
+    }
+}
+
+export function validateTextStyle(style: Partial<BaseTextStyle> | undefined, path: string) {
+    validateObject(style, path);
+    if (!style) return;
+    validateString(style.fontSize, `${path}.fontSize`);
+    validateString(style.fontColor, `${path}.fontColor`);
+    if (
+        style.fontWeight !== undefined &&
+        typeof style.fontWeight !== 'string' &&
+        !Number.isFinite(style.fontWeight)
+    ) {
+        invalid(`${path}.fontWeight must be a string or a finite number`);
+    }
+}
+
+export function validateSeriesLegend(legend: BaseSeriesLegend | undefined, path: string) {
+    validateEnabled(legend, path);
+    if (!legend) return;
+    validateString(legend.groupId, `${path}.groupId`);
+    validateString(legend.itemText, `${path}.itemText`);
+    validateTextStyle(legend.itemStyle, `${path}.itemStyle`);
+    if (legend.itemDistance !== undefined && !Number.isFinite(legend.itemDistance)) {
+        invalid(`${path}.itemDistance must be a finite number`);
     }
 }
 

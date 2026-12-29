@@ -8,7 +8,7 @@ import {render} from './renderer.js';
 import {axes, measureBounds, series} from './series.js';
 import type {BoxplotTypes} from './types.js';
 
-export * from './public-types.js';
+export type * from './public-types.js';
 export type {Keysets, PartialKeysets} from './i18n.js';
 
 export const boxplotPlugin: DefinedPlugin<BoxplotTypes> = defineSeriesPlugin<BoxplotTypes>({

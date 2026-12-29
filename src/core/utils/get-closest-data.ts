@@ -3,6 +3,7 @@ import get from 'es-toolkit/compat/get';
 import type {ChartInteractionItem, TooltipDataChunk} from '~core/types';
 
 import {findSeriesPlugin, getSeriesPlugin} from '../series/seriesRegistry';
+import type {SeriesRegistry} from '../series/seriesRegistry';
 import type {ShapesBySeriesType} from '../shapes/types';
 
 import {groupBy} from './array';
@@ -12,6 +13,7 @@ import type {GetTooltipDataResult, LayerIndexes, TooltipCandidate} from './toolt
 import {getClosestPointsByXValue, getSeriesLayer, isPointTooltipEnabled} from './tooltip-helpers';
 
 interface GetClosestPointsArgs {
+    registry?: SeriesRegistry;
     position: [number, number];
     shapesBySeriesType: ShapesBySeriesType;
     boundsHeight: number;
@@ -81,7 +83,7 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
     const contenders: Contender[] = [];
     const xLookupPoints: NonNullable<GetTooltipDataResult['xLookupPoints']> = [];
     const groups = [...shapesBySeriesType].flatMap(([type, data]) => {
-        const tooltip = findSeriesPlugin(type, data)?.tooltip;
+        const tooltip = findSeriesPlugin(type, args.registry)?.tooltip;
         return tooltip ? [{tooltip, data}] : [];
     });
     // With a single series type there is nothing to arbitrate between.
@@ -121,24 +123,27 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
         let winner = chunks.find((chunk) => chunk.closest);
         let contender = winner ? getContender(winner, winner.distance, layerIndexes) : undefined;
 
-        // A series on another X grid has no point in the column, but its shape may still be
-        // the nearest one: it then joins with the point nearest to the pointer on its own grid.
-        const columnSeries = new Set<string>(chunks.map((chunk) => get(chunk.series, 'id', '')));
-        for (const [id, points] of Object.entries(
-            groupBy(xLookupPoints, (p) => get(p.series, 'id', '')),
-        )) {
-            const {distance} = points[0];
-            if (columnSeries.has(id) || distance === undefined) {
-                continue;
-            }
-            const layer = getSeriesLayer(layerIndexes, points[0].series);
-            if (contender && !isCloser({chunk: contender.chunk, distance, layer}, contender)) {
-                continue;
-            }
-            const own = getClosestPointsByXValue(pointerX, pointerY, points).find((p) => p.closest);
-            if (own) {
-                winner = own;
-                contender = getContender(own, distance, layerIndexes);
+        if (measureDistance) {
+            // A series on another X grid has no point in the column, but its shape may still be
+            // the nearest one: it then joins with the point nearest to the pointer on its own grid.
+            const columnSeries = new Set<string>(
+                chunks.map((chunk) => get(chunk.series, 'id', '')),
+            );
+            for (const [id, points] of Object.entries(
+                groupBy(xLookupPoints, (p) => get(p.series, 'id', '')),
+            )) {
+                if (columnSeries.has(id)) continue;
+                // A continuous line can report a shared distance, while discrete shapes
+                // measure each point separately. Compare the candidate we would return.
+                const own = getClosestPointsByXValue(pointerX, pointerY, points).find(
+                    (p) => p.closest,
+                );
+                if (own?.distance === undefined) continue;
+                const candidate = getContender(own, own.distance, layerIndexes);
+                if (!contender || isCloser(candidate, contender)) {
+                    winner = own;
+                    contender = candidate;
+                }
             }
         }
 
@@ -167,7 +172,7 @@ interface GetChartClosestArgs extends GetClosestPointsArgs {
 export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem | null {
     if (args.mode === 'chart') {
         const candidates = [...args.shapesBySeriesType].flatMap(([type, data]) => {
-            const interaction = findSeriesPlugin(type, data)?.interaction;
+            const interaction = findSeriesPlugin(type, args.registry)?.interaction;
             return (
                 interaction?.prepareNearestData({
                     data,
@@ -183,7 +188,7 @@ export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem
     // Use the same candidate selection and eligibility as the tooltip in this mode.
     const selected = getClosestPoints(args).find((item) => item.closest);
     if (!selected) return null;
-    const plugin = getSeriesPlugin(selected.series);
+    const plugin = getSeriesPlugin(selected.series.type, args.registry);
     return toPublicInteractionItem(
         plugin.interaction?.getClosestItem?.(selected) ??
             ({

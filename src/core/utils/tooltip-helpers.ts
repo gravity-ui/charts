@@ -137,7 +137,9 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
     points: TPoint[],
     x: number,
     y: number,
+    layerIndexes?: LayerIndexes,
 ) {
+    let topLayer = -1;
     let shapeWinner: TPoint | undefined;
     let candidates: TPoint[] = [];
     let closestDistance = Infinity;
@@ -149,12 +151,14 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
                 (point.sourceX ?? point.x) - x,
                 Math.max(Math.min(point.y0, point.y1) - y, y - Math.max(point.y0, point.y1), 0),
             );
-        if (distance < closestDistance) {
+        const layer = getSeriesLayer(layerIndexes, point.series);
+        if (distance < closestDistance || (distance === closestDistance && layer > topLayer)) {
+            topLayer = layer;
             candidates = [];
             shapeWinner = undefined;
             closestDistance = distance;
         }
-        if (distance !== closestDistance) continue;
+        if (distance !== closestDistance || layer !== topLayer) continue;
         if (point.hitTest) {
             if (point.hitTest.priority > (shapeWinner?.hitTest?.priority ?? -Infinity)) {
                 shapeWinner = point;
@@ -200,7 +204,7 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
     const closestPoints = sort(groupedBySeries, (p) => p.y0);
 
     if (closestPoints.some((p) => p.hitTest)) {
-        const winner = getClosestHitTestPoint(closestPoints, x, y);
+        const winner = getClosestHitTestPoint(closestPoints, x, y, layerIndexes);
         return closestPoints.map((point) => ({...point, closest: point === winner}));
     }
 

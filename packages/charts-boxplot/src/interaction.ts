@@ -11,7 +11,7 @@ import {i18n} from './i18n.js';
 import type {BoxplotTooltipChunk} from './public-types.js';
 import {getTargetElements} from './renderer.js';
 import {statistics} from './types.js';
-import type {Box, BoxplotPlugin, Statistic} from './types.js';
+import type {Box, BoxplotPlugin, Segment, Statistic} from './types.js';
 
 export const interaction: BoxplotPlugin['interaction'] = {
     getTargetElements,
@@ -34,17 +34,15 @@ export const interaction: BoxplotPlugin['interaction'] = {
 };
 
 function hitTest(box: Box, point: [number, number]) {
-    const {x, y, width, height, radius, marker} = box;
-    const rect = {
-        x: x - width / 2,
-        y: Math.min(y.q1, y.q3),
-        width,
-        height,
-        borderRadius: [radius, radius, radius, radius],
-    };
+    const {x, rect, marker, clip} = box;
+    if (clip && (point[1] < clip.top || point[1] > clip.top + clip.height)) {
+        return {distance: Infinity};
+    }
     let distance =
-        height > 0 ? Math.max(0, getRectDistance(rect, ...point) - box.borderWidth / 2) : Infinity;
-    for (const segment of [...box.whiskers, box.median]) {
+        rect.height > 0
+            ? Math.max(0, getRectDistance(rect, ...point) - box.borderWidth / 2)
+            : Infinity;
+    function measureSegment(segment: Segment) {
         if (segment.width > 0)
             distance = Math.min(
                 distance,
@@ -58,16 +56,23 @@ function hitTest(box: Box, point: [number, number]) {
                 }),
             );
     }
-    let outlierIndex: number | undefined;
-    box.outliers.forEach((cy, index) => {
+    measureSegment(box.median);
+    box.whiskers.forEach(measureSegment);
+    // Later markers are painted on top. Skip contours whose bounds cannot win.
+    const {bounds} = marker;
+    const dx = Math.max(0, x - bounds.left - point[0], point[0] - x - bounds.right);
+    for (let index = box.outliers.length - 1; index >= 0; index--) {
+        const cy = box.outliers[index];
+        const dy = Math.max(0, cy - bounds.top - point[1], point[1] - cy - bounds.bottom);
+        if (dx * dx + dy * dy > distance * distance) continue;
         const d = getDistanceToSymbol({...marker, point, center: [x, cy]});
-        if (d <= distance) {
-            distance = d;
-            outlierIndex = index;
-        }
-    });
-    return {distance, outlierIndex};
+        if (d === 0) return {distance: 0, outlierIndex: index};
+        distance = Math.min(distance, d);
+    }
+    return {distance};
 }
+
+const tooltipStatistics = [...statistics].reverse();
 
 const rows = localizedTooltipRows(i18n, (chunk: BoxplotTooltipChunk, t) => {
     const result: TooltipRowDef<BoxplotTooltipChunk>[] = [
@@ -101,7 +106,7 @@ const rows = localizedTooltipRows(i18n, (chunk: BoxplotTooltipChunk, t) => {
             ],
         });
     };
-    for (const key of ['high', 'q3', 'median', 'q1', 'low'] as const) add(key, chunk.data[key]);
+    for (const key of tooltipStatistics) add(key, chunk.data[key]);
     const outlier =
         chunk.outlierIndex === undefined ? undefined : chunk.data.outliers?.[chunk.outlierIndex];
     if (outlier !== undefined) add('outlier', outlier);
@@ -118,11 +123,11 @@ export const tooltip: BoxplotPlugin['tooltip'] = {
                 color: box.color,
                 x: box.center,
                 sourceX: box.x,
-                y0: box.y.low,
-                y1: box.y.high,
+                y0: Math.min(box.y.low, box.y.high),
+                y1: Math.max(box.y.low, box.y.high),
                 hitTest: {distance, priority},
                 distance: measureDistance ? distance : undefined,
-                ...(distance === 0 && outlierIndex !== undefined ? {outlierIndex} : {}),
+                ...(outlierIndex === undefined ? {} : {outlierIndex}),
             };
         }),
     }),

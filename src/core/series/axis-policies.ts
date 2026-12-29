@@ -42,7 +42,7 @@ export function getSeriesAxis(series: {type: string}, direction: 'x' | 'y') {
 }
 
 export function getAxisSeriesGroups(
-    series: readonly UnknownSeries[],
+    series: readonly {type: string}[],
     direction: 'x' | 'y',
 ): AxisSeriesGroup<ChartSeries | PreparedSeries>[] {
     return Array.from(
@@ -117,7 +117,7 @@ export function mergeAxisRequirements<TSeries>(
 }
 
 export function getSeriesAxisRequirements(
-    series: readonly UnknownSeries[],
+    series: readonly {type: string}[],
     direction: 'x' | 'y',
     axisType?: ChartAxisType,
 ) {

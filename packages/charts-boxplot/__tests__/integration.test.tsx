@@ -1,13 +1,16 @@
 /** @jest-environment jsdom */
 import React from 'react';
 
-import {ChartTooltipContent} from '@gravity-ui/charts';
-import {CHART_ERROR_CODE} from '@gravity-ui/charts/core';
+import {Chart, ChartTooltipContent, getDefaultTooltipHeaderFormat} from '@gravity-ui/charts';
+import {CHART_ERROR_CODE, prepareLegendSymbol} from '@gravity-ui/charts/core';
 import {LangProvider, ThemeProvider} from '@gravity-ui/uikit';
 import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
-import {render, screen} from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
+import {dispatch} from 'd3-dispatch';
+import {scaleBand, scaleLinear} from 'd3-scale';
+import {select} from 'd3-selection';
 import {getAxisDomainValues} from '~core/series/axis-domain';
-import {bindSeriesPlugins} from '~core/series/seriesRegistry';
+import {bindSeries, createSeriesRegistry} from '~core/series/seriesRegistry';
 import type {ChartData} from '~core/types';
 import {validateData} from '~core/validation';
 
@@ -20,6 +23,11 @@ import type {
     PartialKeysets,
 } from '@gravity-ui/charts-boxplot';
 
+import {renderChart} from '../../../src/components/__tests__/utils';
+import {prepareData} from '../src/layout';
+import {render as drawBoxes} from '../src/renderer';
+import type {PreparedSeries} from '../src/types';
+
 const xAxis = {type: 'category' as const, categories: ['A', 'B']};
 const point: BoxplotSeriesData = {
     x: 0,
@@ -31,22 +39,25 @@ const point: BoxplotSeriesData = {
     outliers: [-4, 9, 9],
 };
 const raw: BoxplotSeries = {type: 'boxplot', name: 'Latency', data: [point]};
-const bind = bindSeriesPlugins([boxplotPlugin]);
+const registry = createSeriesRegistry([boxplotPlugin]);
 
 function validate(series: BoxplotSeries, options?: BoxplotSeriesOptions) {
     const data: BoxplotChartData = {
         xAxis,
-        series: {data: [series, {...raw, name: 'Control'}].map(bind), options: {boxplot: options}},
+        series: {data: [series, {...raw, name: 'Control'}], options: {boxplot: options}},
     };
-    validateData(data as ChartData);
+    validateData(data as ChartData, registry);
 }
 
 it('uses both whiskers and outliers for the Y domain without adding zero', () => {
     const outliers = [1, 8, 8];
-    const series = bind({
-        ...raw,
-        data: [{x: 0, low: 2, q1: 3, median: 4, q3: 5, high: 6, outliers}],
-    });
+    const series = bindSeries(
+        {
+            ...raw,
+            data: [{x: 0, low: 2, q1: 3, median: 4, q3: 5, high: 6, outliers}],
+        },
+        registry,
+    );
     expect(new Set(getAxisDomainValues([series], 'y'))).toEqual(new Set([1, 2, 6, 8]));
     expect(outliers).toEqual([1, 8, 8]);
 });
@@ -89,6 +100,38 @@ it.each([
 
 it('rejects the same category specified by both index and name', () => {
     expect(() => validate({...raw, data: [point, {...point, x: 'A'}]})).toThrow(/data\[1\]\.x/);
+});
+
+it('accepts a mixed chart when calculating the default tooltip header', () => {
+    const seriesData: BoxplotChartData['series']['data'] = [
+        raw,
+        {type: 'line', name: 'Target', data: [{x: 0, y: 1}]},
+    ];
+    expect(getDefaultTooltipHeaderFormat({seriesData, xAxis, plugins: [boxplotPlugin]})).toEqual(
+        getDefaultTooltipHeaderFormat({
+            seriesData: [seriesData[1]],
+            xAxis,
+            plugins: [boxplotPlugin],
+        }),
+    );
+});
+
+it.each([
+    {visible: 'yes'},
+    {legend: {enabled: 'false'}},
+    {legend: {groupId: 35}},
+    {legend: {itemText: []}},
+    {legend: {itemStyle: {fontWeight: false}}},
+    {dataLabels: {style: {fontSize: 42}}},
+    {dataLabels: {style: {fontColor: false}}},
+    {cursor: 5},
+    {tooltip: {enabled: 1}},
+    {tooltip: {valueFormat: {type: 'unknown'}}},
+    {dataLabels: {style: 'bold'}},
+])('rejects invalid series fields %j', (bad) => {
+    expect(() => validate({...raw, ...bad} as BoxplotSeries)).toThrow(
+        expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+    );
 });
 
 it('rejects an unknown Y axis', () => {
@@ -188,4 +231,65 @@ it('excludes boxplot medians from mixed-series tooltip totals', () => {
         </ThemeProvider>,
     );
     expect(totalFormatter).toHaveBeenCalledWith({value: 7});
+});
+
+it('only highlights the selected series when two boxes share their source point', async () => {
+    const bounds = {boundsWidth: 200, boundsHeight: 100, seriesOptions: {}};
+    const series = ['first', 'second'].map<PreparedSeries>((id) => ({
+        ...raw,
+        id,
+        type: 'boxplot',
+        categories: xAxis.categories,
+        yAxis: 0,
+        visible: true,
+        custom: undefined,
+        cursor: null,
+        tooltip: undefined,
+        color: '#444444',
+        borderRadius: 0,
+        dataLabels: {},
+        legend: {enabled: false, groupId: id, itemText: id, symbol: prepareLegendSymbol({})},
+    }));
+    const {renderData} = await prepareData({
+        ...bounds,
+        series,
+        xScale: scaleBand<string>().domain(xAxis.categories).range([0, 200]),
+        yScale: [scaleLinear().domain([-5, 10]).range([100, 0])],
+    });
+    const plot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const labelsPlot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const dispatcher = dispatch('hover-shape');
+    const dispose = drawBoxes({...bounds, renderData, plot, labelsPlot, dispatcher});
+    dispatcher.call('hover-shape', {}, [{series: series[0], data: point, closest: true}]);
+    const [first, second] = select(plot)
+        .selectAll<SVGGElement, unknown>('.gcharts-boxplot__point')
+        .nodes();
+    expect(first.getAttribute('color')).not.toBe(series[0].color);
+    expect(second.getAttribute('color')).toBe(series[1].color);
+    dispose?.();
+});
+
+it('can remove a plugin when replacing its series with a built-in series', async () => {
+    const axes = {
+        legend: {enabled: false},
+        xAxis: {...xAxis, labels: {enabled: false}},
+        yAxis: [{labels: {enabled: false}}],
+    };
+    const onReady = jest.fn();
+    const view = renderChart(
+        <Chart
+            data={{...axes, series: {data: [raw]}}}
+            plugins={[boxplotPlugin]}
+            onReady={onReady}
+        />,
+    );
+    await waitFor(() => expect(onReady).toHaveBeenCalled());
+    onReady.mockClear();
+    view.rerender(
+        <Chart
+            data={{...axes, series: {data: [{type: 'line', name: 'Target', data: [{x: 0, y: 1}]}]}}}
+            onReady={onReady}
+        />,
+    );
+    await waitFor(() => expect(onReady).toHaveBeenCalled());
 });

@@ -11,7 +11,7 @@ import type {
 import {getSeriesNames, resolveValueFormatLang} from '../utils';
 
 import {getSeriesLayers} from './layers';
-import {bindPreparedSeries, getSeriesPlugin} from './seriesRegistry';
+import {deriveSeries, getBoundPlugin, getSeriesPlugin} from './seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from './types';
 
 interface SeriesNumberFormats {
@@ -35,13 +35,13 @@ export function resolveSeriesNumberFormats<T extends SeriesNumberFormats>(
         return series;
     }
 
-    return {
+    return deriveSeries(series, {
         ...series,
         ...(format === dataLabels?.format ? undefined : {dataLabels: {...dataLabels, format}}),
         ...(valueFormat === tooltip?.valueFormat
             ? undefined
             : {tooltip: {...tooltip, valueFormat}}),
-    };
+    });
 }
 
 export const getPreparedSeries = async ({
@@ -84,7 +84,12 @@ export const getPreparedSeries = async ({
             yAxis,
             chartNumberFormat,
         });
-        acc.push(...bindPreparedSeries(prepared, layer.series[0]));
+        const source = layer.series[0];
+        if (getBoundPlugin(source)) {
+            acc.push(...prepared.map((item) => deriveSeries(source, {...item})));
+        } else {
+            acc.push(...prepared);
+        }
     }
 
     return acc;

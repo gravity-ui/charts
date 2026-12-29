@@ -7,6 +7,7 @@ import type {
     TooltipDataChunk,
 } from '../../types';
 import type {SeriesPluginTooltipHeader} from '../series/plugin';
+import type {SeriesRegistry} from '../series/seriesRegistry';
 import {getSeriesPlugin} from '../series/seriesRegistry';
 import type {PreparedSeries} from '../series/types';
 import {getMinSpaceBetween} from '../utils/array';
@@ -24,6 +25,7 @@ interface TooltipHeaderItem {
 }
 
 interface PrepareTooltipHeaderFormatArgs {
+    registry?: SeriesRegistry;
     seriesData: (ChartSeries | PreparedSeries)[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
@@ -34,7 +36,10 @@ export function getTooltipYAxis(series: TooltipSeries, yAxes?: ChartYAxis[]) {
     return yAxes?.[series.yAxis ?? 0] ?? yAxes?.[0];
 }
 
-export function getTooltipHeader<T extends TooltipHeaderItem>(items: T[]) {
+export function getTooltipHeader<T extends TooltipHeaderItem>(
+    items: T[],
+    registry?: SeriesRegistry,
+) {
     let selected:
         | {
               item: T;
@@ -42,7 +47,7 @@ export function getTooltipHeader<T extends TooltipHeaderItem>(items: T[]) {
           }
         | undefined;
     for (const item of items) {
-        const header = getSeriesPlugin(item.series).tooltip?.header;
+        const header = getSeriesPlugin(item.series.type, registry).tooltip?.header;
         if (header && (!selected || (header.priority ?? 0) > (selected.header.priority ?? 0))) {
             selected = {item, header};
         }
@@ -53,6 +58,7 @@ export function getTooltipHeader<T extends TooltipHeaderItem>(items: T[]) {
 /** Cache full-series date intervals outside hover updates; select the format using hovered headers. */
 export function prepareTooltipHeaderFormat({
     seriesData,
+    registry,
     xAxis,
     yAxes,
     dateTimeLabelFormats,
@@ -72,7 +78,7 @@ export function prepareTooltipHeaderFormat({
 
     for (const series of seriesData) {
         if (series.visible === false) continue;
-        const header = getSeriesPlugin(series).tooltip?.header;
+        const header = getSeriesPlugin(series.type, registry).tooltip?.header;
         if (!header) continue;
         const data = Array.isArray(series.data) ? series.data : [series.data];
         const points = data.filter((point) =>
@@ -117,7 +123,7 @@ export function prepareTooltipHeaderFormat({
     }
 
     return (items: TooltipHeaderItem[] = eligibleItems) => {
-        const selected = getTooltipHeader(items);
+        const selected = getTooltipHeader(items, registry);
         if (!selected?.header.axis || selected.header.requiresFormat) return undefined;
         return formats.get(getAxisKey(selected.item.series, selected.header.axis));
     };

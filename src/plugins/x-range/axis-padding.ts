@@ -5,7 +5,7 @@ import type {PreparedYAxis} from '~core/axes/types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '~core/scales/axis-padding';
 import type {ChartScale, ChartScaleLinear, ChartScaleTime} from '~core/scales/types';
 import {getSeriesAxisRequirements} from '~core/series/axis-policies';
-import type {PreparedSeries} from '~core/series/types';
+import type {PreparedSeriesPeer} from '~core/series/plugin';
 import {getBandSize} from '~core/utils/band-size';
 
 import type {PreparedXRangeSeries} from './prepared-series';
@@ -32,7 +32,7 @@ export function getXRangeBandSize(
     series: PreparedXRangeSeries[],
     scale: ChartScale,
     axis: PreparedYAxis,
-    allSeries: readonly PreparedSeries[] = series,
+    allSeries: readonly PreparedSeriesPeer[] = series,
 ) {
     if ('bandwidth' in scale) {
         return scale.bandwidth();

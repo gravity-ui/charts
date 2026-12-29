@@ -5,12 +5,8 @@ import type {
     ChartSeries,
     ChartSeriesOptions,
     ChartTooltip,
-    ChartTooltipRendererArgs,
-    ChartTooltipRowRendererArgs,
-    ChartTooltipTotalsAggregationValue,
-    ChartTooltipTotalsBuiltInAggregation,
+    MeaningfulAny,
     TooltipDataChunk,
-    TooltipRowCellItem,
 } from '../../types';
 
 import type {PluginSeries, PluginTooltipChunk, SeriesPlugin, SeriesPluginTypes} from './plugin';
@@ -64,41 +60,9 @@ type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) e
     ? I
     : never;
 
-export type PluginChunk<P extends readonly ChartPlugin[]> =
-    | TooltipDataChunk
-    | (Types<P>['tooltipChunk'] & {closest?: boolean});
+type ExtraChunk<P extends readonly ChartPlugin[]> = Types<P>['tooltipChunk'] & {closest?: boolean};
 
-interface RendererArgs<Chunk> extends Omit<ChartTooltipRendererArgs, 'hovered'> {
-    hovered: Chunk[];
-}
-
-type TooltipWithPlugins<Chunk> = Omit<
-    ChartTooltip,
-    'renderer' | 'rowRenderer' | 'sorting' | 'totals' | 'rows'
-> & {
-    renderer?: (args: RendererArgs<Chunk>) => ReturnType<NonNullable<ChartTooltip['renderer']>>;
-    rowRenderer?:
-        | ((
-              args: Omit<ChartTooltipRowRendererArgs, 'hovered'> & {hovered?: Chunk[]},
-          ) => ReturnType<NonNullable<ChartTooltip['rowRenderer']>>)
-        | null;
-    sorting?:
-        | Exclude<ChartTooltip['sorting'], (...args: never[]) => unknown>
-        | ((a: Chunk, b: Chunk) => number);
-    totals?: Omit<NonNullable<ChartTooltip['totals']>, 'aggregation'> & {
-        aggregation?:
-            | ChartTooltipTotalsBuiltInAggregation
-            | ((args: RendererArgs<Chunk>) => ChartTooltipTotalsAggregationValue);
-    };
-    rows?: Array<{
-        renderer?: TooltipWithPlugins<Chunk>['rowRenderer'];
-        cells?: Array<
-            Omit<TooltipRowCellItem, 'source'> & {
-                source: string | ((args: {item: Chunk}) => unknown);
-            }
-        >;
-    }>;
-};
+export type PluginChunk<P extends readonly ChartPlugin[]> = TooltipDataChunk | ExtraChunk<P>;
 
 /** Built-in configuration plus only the series supplied to this chart. */
 export type ChartDataWithPlugins<P extends readonly ChartPlugin[]> = Omit<
@@ -109,20 +73,9 @@ export type ChartDataWithPlugins<P extends readonly ChartPlugin[]> = Omit<
         data: (ChartSeries | Types<P>['raw'])[];
         options?: ChartSeriesOptions & UnionToIntersection<Options<Types<P>>>;
     };
-    tooltip?: TooltipWithPlugins<PluginChunk<P>>;
-    chart?: Omit<ChartOptions, 'events'> & {
-        events?: Omit<
-            NonNullable<
-                ChartOptions<
-                    Types<P>['interaction'] | ChartInteractionItem<object, ChartSeries['type']>
-                >['events']
-            >,
-            'pointermove'
-        > & {
-            pointermove?: (
-                args: RendererArgs<PluginChunk<P>> | undefined,
-                event: PointerEvent,
-            ) => void;
-        };
-    };
+    tooltip?: ChartTooltip<MeaningfulAny, ExtraChunk<P>>;
+    chart?: ChartOptions<
+        Types<P>['interaction'] | ChartInteractionItem<object, ChartSeries['type']>,
+        ExtraChunk<P>
+    >;
 };

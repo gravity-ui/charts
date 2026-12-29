@@ -4,7 +4,7 @@ import isNil from 'es-toolkit/compat/isNil';
 
 import type {ChartDataWithPlugins, ChartPlugin, PluginChunk} from '~core/series/external';
 import {resolveSeriesNumberFormats} from '~core/series/prepareSeries';
-import {bindSeriesPlugins} from '~core/series/seriesRegistry';
+import {createSeriesRegistry} from '~core/series/seriesRegistry';
 
 import type {
     ChartFormats,
@@ -15,6 +15,7 @@ import type {
     ChartYAxis,
     TooltipDataChunk,
 } from '../../types';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 
 import {DefaultTooltipContent} from './DefaultTooltipContent';
 import type {HoveredValue} from './DefaultTooltipContent/utils';
@@ -154,23 +155,25 @@ interface TooltipComponent extends React.NamedExoticComponent<ChartTooltipConten
 export const ChartTooltipContent = React.memo(
     ({plugins, ...props}: ChartTooltipContentProps & {plugins?: readonly ChartPlugin[]}) => {
         const numberFormat = props.formats?.number;
-        // Standalone tooltips receive series that haven't been bound by Chart.
-        const hovered = React.useMemo(() => {
-            const chunks = resolveHoveredNumberFormats(props.hovered, numberFormat);
-            if (!plugins?.length || !chunks) return chunks;
-            const bind = bindSeriesPlugins(plugins);
-            return chunks.map(
-                (chunk) => ({...chunk, series: bind(chunk.series)}) as TooltipDataChunk,
-            );
-        }, [props.hovered, numberFormat, plugins]);
+        const inherited = React.useContext(SeriesRegistryContext);
+        const registry = React.useMemo(
+            () => (plugins ? createSeriesRegistry(plugins) : inherited),
+            [plugins, inherited],
+        );
+        const hovered = React.useMemo(
+            () => resolveHoveredNumberFormats(props.hovered, numberFormat),
+            [props.hovered, numberFormat],
+        );
 
         return (
-            <TooltipContent
-                {...props}
-                hovered={hovered}
-                yAxes={props.yAxes ?? (props.yAxis ? [props.yAxis] : undefined)}
-                hoveredValues={undefined}
-            />
+            <SeriesRegistryContext.Provider value={registry}>
+                <TooltipContent
+                    {...props}
+                    hovered={hovered}
+                    yAxes={props.yAxes ?? (props.yAxis ? [props.yAxis] : undefined)}
+                    hoveredValues={undefined}
+                />
+            </SeriesRegistryContext.Provider>
         );
     },
 ) as TooltipComponent;

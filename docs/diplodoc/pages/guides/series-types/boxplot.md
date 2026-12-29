@@ -42,6 +42,12 @@ Use the optional `outliers` array for values strictly below `low` or above `high
 
 In the example, two Tier 5 creatures have a speed of 11. Both values appear in `outliers`, so their markers overlap.
 
+{% note info %}
+
+Boxplot does not support drag-to-zoom. Including it in a mixed chart disables drag-to-zoom for the whole chart.
+
+{% endnote %}
+
 ## Series options
 
 ### Grouping and spacing
@@ -89,6 +95,7 @@ To add a language, import the plugin before registering its translations. This e
 
 ```ts
 import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
+import '@gravity-ui/charts-boxplot';
 import type {PartialKeysets} from '@gravity-ui/charts-boxplot';
 
 addLanguageKeysets<PartialKeysets>('es', {

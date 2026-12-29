@@ -31,7 +31,7 @@ The example below compares creature speeds across seven tiers in Heroes of Might
 
 {% note info %}
 
-If you render `ChartTooltipContent` separately, pass it the same `plugins` array as `Chart`.
+Pass the same `plugins` array to standalone `ChartTooltipContent` and to `getDefaultTooltipHeaderFormat({seriesData, plugins})`.
 
 {% endnote %}
 

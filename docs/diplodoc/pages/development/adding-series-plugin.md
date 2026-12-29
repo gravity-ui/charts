@@ -155,6 +155,8 @@ Define defaults in the plugin’s `defaults.ts` and assign them to `series.optio
 
 Layer preparation and rendering receive options with the nested defaults merged in. Handle a missing namespace when the plugin has no defaults.
 
+For checks across series, `series.validate` receives all raw series in `allSeries`. In `layers.prepareData`, `allSeries` contains the visible prepared series. Both lists can include other external plugins. Use `isSeriesOfType(item, 'sample')` from `@gravity-ui/charts/core` to narrow an entry before reading fields specific to your plugin.
+
 ## 4. Add capabilities as needed
 
 Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.

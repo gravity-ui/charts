@@ -25,6 +25,19 @@
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/cjs/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "core": [
+        "dist/cjs/core/public.d.ts"
+      ],
+      "chart-config.d.ts": [
+        "dist/config/chart-config.d.ts"
+      ],
+      "migration/v1": [
+        "dist/cjs/migration/v1/index.d.ts"
+      ]
+    }
+  },
   "exports": {
     "./package.json": "./package.json",
     "./chart-config.d.ts": "./dist/config/chart-config.d.ts",

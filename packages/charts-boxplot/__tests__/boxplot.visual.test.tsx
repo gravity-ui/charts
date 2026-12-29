@@ -180,3 +180,140 @@ test('keeps targets when the tooltip is disabled and replaces the old layer', as
     await expect(label).toHaveCount(0);
     await expect(marker).toHaveCount(0);
 });
+
+const sample = {x: 0, low: 2, q1: 3, median: 5, q3: 7, high: 8, label: 'Sample'};
+const distribution = {
+    type: 'boxplot' as const,
+    name: 'Range',
+    dataLabels: {enabled: true, padding: 0},
+    data: [sample],
+};
+const target = {
+    type: 'line' as const,
+    name: 'Target',
+    data: [
+        {x: 0, y: 5},
+        {x: 1, y: 5},
+    ],
+};
+
+test('preserves the source point after category reordering in targets and both closest modes', async ({
+    mount,
+}) => {
+    const component = await mount(
+        <BoxplotTestStory
+            data={{
+                xAxis: {...data.xAxis, order: 'reverse'},
+                series: {data: [{...distribution, data: [sample, {...sample, x: 1}]}]},
+            }}
+        />,
+    );
+    await component
+        .locator('.gcharts-boxplot__box')
+        .first()
+        .click({position: {x: 10, y: 10}});
+    await expect(component.locator('output')).toHaveAttribute('data-source-matches', 'true');
+});
+
+for (const order of [undefined, 'reverse'] as const) {
+    test(`places a zero-padding label above the painted whisker in ${order ?? 'normal'} order`, async ({
+        mount,
+    }) => {
+        const component = await mount(
+            <BoxplotTestStory
+                data={{
+                    xAxis: data.xAxis,
+                    yAxis: [{min: 0, max: 10, order}],
+                    series: {data: [distribution], options: {boxplot: {whiskers: {lineWidth: 12}}}},
+                }}
+            />,
+        );
+        await expect(component.locator('.gcharts-boxplot__label')).toBeVisible();
+        const label = await getLocatorBoundingBox(component.locator('.gcharts-boxplot__label'));
+        const paintedTop = await component
+            .locator('.gcharts-boxplot__whiskers')
+            .evaluate((element: SVGPathElement) => {
+                const {x, y} = element.getBBox();
+                const halfStroke = parseFloat(getComputedStyle(element).strokeWidth) / 2;
+                return new DOMPoint(x, y - halfStroke).matrixTransform(
+                    element.getScreenCTM() ?? undefined,
+                ).y;
+            });
+        expect(label.y + label.height).toBeLessThanOrEqual(paintedTop + 1);
+    });
+}
+
+test('clips outliers to their assigned plot and keeps labels out of the gap', async ({
+    mount,
+    page,
+}) => {
+    const component = await mount(
+        <BoxplotTestStory
+            data={{
+                xAxis: data.xAxis,
+                split: {enable: true, gap: 30, plots: [{}, {}]},
+                yAxis: [
+                    {min: 0, max: 10, plotIndex: 0},
+                    {min: 0, max: 10, plotIndex: 1},
+                ],
+                series: {
+                    data: [
+                        {...distribution, yAxis: 1, data: [{...sample, high: 10, outliers: [18]}]},
+                        target,
+                    ],
+                },
+            }}
+        />,
+    );
+    const marker = component.locator('.gcharts-boxplot__outlier');
+    await expect(marker).toHaveCount(1);
+    const {x, y, width, height} = await getLocatorBoundingBox(marker);
+    await page.mouse.click(x + width / 2, y + height / 2);
+    await expect(component.locator('output')).toHaveText('{"hits":[],"nearest":"Target"}');
+    await expect(component.locator('.gcharts-boxplot__label')).toHaveCount(0);
+});
+
+for (const top of [target, distribution]) {
+    test(`prefers the upper ${top.type} layer when both shapes are hit`, async ({mount, page}) => {
+        const component = await mount(
+            <BoxplotTestStory
+                data={{
+                    xAxis: data.xAxis,
+                    yAxis: [{min: 0, max: 10}],
+                    series: {data: [top === target ? distribution : target, top]},
+                }}
+            />,
+        );
+        const box = await getLocatorBoundingBox(component.locator('.gcharts-boxplot__box'));
+        await page.mouse.click(box.x + box.width / 2 + 1, box.y + box.height / 2);
+        await expect(component.locator('output')).toContainText(`"nearest":"${top.name}"`);
+    });
+}
+
+test('a clipped outlier cannot hide a label in another plot', async ({mount}) => {
+    const component = await mount(
+        <BoxplotTestStory
+            data={{
+                xAxis: data.xAxis,
+                split: {enable: true, gap: 30, plots: [{}, {}]},
+                yAxis: [
+                    {min: 0, max: 10, plotIndex: 0},
+                    {min: 0, max: 10, plotIndex: 1},
+                ],
+                series: {
+                    options: {boxplot: {outliers: {marker: {radius: 18}}}},
+                    data: [
+                        {...distribution, data: [{...sample, high: 7}]},
+                        {
+                            type: 'boxplot',
+                            name: 'Lower',
+                            yAxis: 1,
+                            data: [{...sample, outliers: [20]}],
+                        },
+                    ],
+                },
+            }}
+        />,
+    );
+    await expect(component.locator('.gcharts-boxplot__label')).toHaveText('Sample');
+});

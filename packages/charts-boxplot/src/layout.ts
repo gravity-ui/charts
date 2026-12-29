@@ -1,12 +1,13 @@
 import {
-    MIN_BAR_GAP,
     calculateNumericProperty,
     getBarBandContentSize,
-    getBarWidth,
+    getStrokedBarLayout,
+    getSymbolBounds,
+    getUniqId,
 } from '@gravity-ui/charts/core';
 
+import {boxplotDefaults, getMarkerGeometry, getStrokeWidths} from './defaults.js';
 import {layoutLabels} from './labels.js';
-import {resolveOptions} from './series.js';
 import type {Box, BoxplotPlugin, Segment} from './types.js';
 
 function horizontal(x: number, y: number, length: number, width: number): Segment {
@@ -14,7 +15,7 @@ function horizontal(x: number, y: number, length: number, width: number): Segmen
 }
 
 // Shorten the median to the chord of the rounded rectangle at its actual Y.
-function medianWidth(width: number, height: number, radius: number, offset: number) {
+function getMedianLength(width: number, height: number, radius: number, offset: number) {
     const dy = Math.max(0, radius - Math.min(offset, height - offset));
     return width - 2 * (radius - Math.sqrt(Math.max(0, radius ** 2 - dy ** 2)));
 }
@@ -24,25 +25,49 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
     const renderData: Box[] = [];
     if (!xScale || !('bandwidth' in xScale) || !yScale || boundsWidth <= 0 || boundsHeight <= 0)
         return {renderData};
-    const options = resolveOptions(seriesOptions.boxplot);
-    const group = getBarBandContentSize(xScale.step(), options.groupPadding);
+    const options = seriesOptions.boxplot;
+    const {
+        groupPadding = boxplotDefaults.groupPadding,
+        barPadding = boxplotDefaults.barPadding,
+        barMaxWidth = boxplotDefaults.barMaxWidth,
+    } = options ?? {};
+    const group = getBarBandContentSize(xScale.step(), groupPadding);
     if (group <= 0) return {renderData};
+    const geometry = getMarkerGeometry(options);
+    const marker = {...geometry, bounds: getSymbolBounds(geometry)};
+    const {whiskerWidth, medianWidth, borderWidth: requestedBorderWidth} = getStrokeWidths(options);
+    const capWidth = options?.whiskers?.capWidth ?? boxplotDefaults.whiskers.capWidth;
+    const clips =
+        split && split.plots.length > 1
+            ? split.plots.map(({top, height}) => ({
+                  id: getUniqId(),
+                  top,
+                  height,
+                  width: boundsWidth,
+              }))
+            : undefined;
     const counts = new Map<number, number>();
     const indexes = new Map<number, number>();
     for (const item of series) counts.set(item.yAxis, (counts.get(item.yAxis) ?? 0) + 1);
     for (const item of series) {
         const scale = yScale[item.yAxis];
         if (!scale || 'bandwidth' in scale) continue;
-        const top = split?.plots[yAxis?.[item.yAxis]?.plotIndex ?? 0]?.top ?? 0;
+        const plotIndex = yAxis?.[item.yAxis]?.plotIndex ?? 0;
+        const plot = split?.plots[plotIndex];
+        if (plot && plot.height <= 0) continue;
+        const top = plot?.top ?? 0;
+        const clip = clips?.[plotIndex];
         const project = (value: number) => scale(value) + top;
         const count = counts.get(item.yAxis) ?? 1;
         const index = indexes.get(item.yAxis) ?? 0;
         indexes.set(item.yAxis, index + 1);
-        const slot = group / count;
-        const width = Math.min(slot, getBarWidth(slot, options.barPadding, options.barMaxWidth));
-        const gap = Math.min(slot - width, Math.max(MIN_BAR_GAP, slot * options.barPadding));
-        const offset = (index - (count - 1) / 2) * (width + gap);
-        const {lineWidth, capWidth} = options.whiskers;
+        const {width, step, borderWidth} = getStrokedBarLayout(
+            group / count,
+            barPadding,
+            barMaxWidth,
+            requestedBorderWidth,
+        );
+        const offset = (index - (count - 1) / 2) * step;
         const cap = Math.min(width, calculateNumericProperty({value: capWidth, base: width}) ?? 0);
 
         for (const data of item.data) {
@@ -58,17 +83,24 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
                 low: project(data.low),
             };
             const height = Math.abs(y.q1 - y.q3);
-            const radius = Math.min(item.borderRadius, width / 2, height / 2);
-            const length = medianWidth(width, height, radius, Math.abs(y.median - y.q3));
+            // A median on a quartile needs a visible chord even on a fully rounded box.
+            const offsetY = Math.abs(y.median - y.q3);
+            const minChord = offsetY === 0 || offsetY === height ? medianWidth : 0;
+            const radius = Math.min(
+                item.borderRadius,
+                Math.max(0, width - minChord) / 2,
+                height / 2,
+            );
+            const length = getMedianLength(width, height, radius, offsetY);
             const whiskers: Segment[] = [];
-            if (lineWidth > 0 && data.low !== data.high) {
+            if (whiskerWidth > 0 && data.low !== data.high) {
                 for (const [end, edge] of [
                     [y.high, y.q3],
                     [y.low, y.q1],
                 ]) {
                     if (end !== edge)
-                        whiskers.push({start: [x, edge], end: [x, end], width: lineWidth});
-                    if (cap > 0) whiskers.push(horizontal(x, end, cap, lineWidth));
+                        whiskers.push({start: [x, edge], end: [x, end], width: whiskerWidth});
+                    if (cap > 0) whiskers.push(horizontal(x, end, cap, whiskerWidth));
                 }
             }
             renderData.push({
@@ -78,13 +110,18 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
                 x,
                 center,
                 y,
-                width,
-                height,
-                radius,
+                rect: {
+                    x: x - width / 2,
+                    y: Math.min(y.q1, y.q3),
+                    width,
+                    height,
+                    borderRadius: [radius, radius, radius, radius],
+                },
                 whiskers,
-                borderWidth: options.borderWidth,
-                median: horizontal(x, y.median, length, options.median.lineWidth),
-                marker: options.marker,
+                borderWidth,
+                clip,
+                median: horizontal(x, y.median, length, medianWidth),
+                marker,
                 outliers: data.outliers?.map(project) ?? [],
                 svgLabels: [],
                 htmlLabels: [],

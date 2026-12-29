@@ -41,7 +41,24 @@ it('ships standalone declarations and validates mixed boxplot and line configura
         },
     };
     expect(validate(config)).toBe(true);
-    for (const changes of [{label: false}, {median: undefined}, {outliers: [null]}]) {
+    for (const boxplot of [
+        {groupPadding: 1.1},
+        {barPadding: -0.5},
+        {barMaxWidth: 0},
+        {borderRadius: -1},
+        {whiskers: {capWidth: '12pt'}},
+        {whiskers: {capWidth: -1}},
+        {outliers: {marker: {radius: 0}}},
+    ]) {
+        expect(validate({...config, series: {...config.series, options: {boxplot}}})).toBe(false);
+    }
+    for (const changes of [
+        {x: 0.1},
+        {x: -1},
+        {label: false},
+        {median: undefined},
+        {outliers: [null]},
+    ]) {
         expect(
             validate({
                 ...config,

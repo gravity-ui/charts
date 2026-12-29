@@ -1,9 +1,4 @@
 import {
-    DEFAULT_BAR_BAND_PADDING,
-    DEFAULT_BAR_MAX_WIDTH,
-    DEFAULT_BAR_PADDING,
-    DEFAULT_HOVER_STATE,
-    DEFAULT_INACTIVE_STATE,
     getDefaultValueFormat,
     getDomainPoints,
     getSymbolBounds,
@@ -12,38 +7,14 @@ import {
     resolveValueFormatLang,
 } from '@gravity-ui/charts/core';
 
-import type {BoxplotSeriesOptions} from './public-types.js';
+import {boxplotDefaults, getMarkerGeometry, getStrokeWidths} from './defaults.js';
 import type {BoxplotPlugin, PreparedSeries} from './types.js';
-import {validate} from './validate.js';
-
-const defaults = {
-    groupPadding: DEFAULT_BAR_BAND_PADDING,
-    barPadding: DEFAULT_BAR_PADDING,
-    barMaxWidth: DEFAULT_BAR_MAX_WIDTH,
-    borderWidth: 1,
-    borderRadius: 0,
-    median: {lineWidth: 2, lineColor: 'var(--g-color-text-primary)'},
-    whiskers: {lineWidth: 1, capWidth: '50%'},
-    outliers: {marker: {radius: 3, borderWidth: 0, symbol: 'circle'}},
-    states: {hover: DEFAULT_HOVER_STATE, inactive: DEFAULT_INACTIVE_STATE},
-} satisfies BoxplotSeriesOptions;
-
-export function resolveOptions(options?: BoxplotSeriesOptions) {
-    const marker = {...defaults.outliers.marker, ...options?.outliers?.marker};
-    return {
-        ...defaults,
-        ...options,
-        median: {...defaults.median, ...options?.median},
-        whiskers: {...defaults.whiskers, ...options?.whiskers},
-        marker: {...marker, symbolType: marker.symbol, strokeWidth: marker.borderWidth},
-        hover: {...defaults.states.hover, ...options?.states?.hover},
-        inactive: {...defaults.states.inactive, ...options?.states?.inactive},
-    };
-}
+import {validate, validateOptions} from './validate.js';
 
 export const series: BoxplotPlugin['series'] = {
-    optionsDefaults: defaults,
+    optionsDefaults: boxplotDefaults,
     validate,
+    validateOptions,
     prepare: ({
         series: items,
         legend,
@@ -75,7 +46,7 @@ export const series: BoxplotPlugin['series'] = {
                 borderRadius:
                     item.borderRadius ??
                     seriesOptions?.boxplot?.borderRadius ??
-                    defaults.borderRadius,
+                    boxplotDefaults.borderRadius,
                 dataLabels: item.dataLabels ?? {},
                 legend: {
                     enabled: item.legend?.enabled ?? legend.enabled,
@@ -110,10 +81,10 @@ export const measureBounds: BoxplotPlugin['measureBounds'] = ({
     seriesOptions,
 }) => {
     if (!('bandwidth' in xScale)) return [];
-    const options = resolveOptions(seriesOptions?.boxplot);
-    const marker = getSymbolBounds(options.marker);
-    const extent =
-        Math.max(options.whiskers.lineWidth, options.median.lineWidth, options.borderWidth) / 2;
+    const options = seriesOptions?.boxplot;
+    const marker = getSymbolBounds(getMarkerGeometry(options));
+    const {whiskerWidth, medianWidth, borderWidth} = getStrokeWidths(options);
+    const extent = Math.max(whiskerWidth, medianWidth, borderWidth) / 2;
     return items.flatMap((item) => {
         const scale = yScale[item.yAxis];
         if (!scale || 'bandwidth' in scale) return [];

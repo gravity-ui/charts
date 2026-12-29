@@ -22,6 +22,7 @@ import type {
     ValueFormat,
 } from '../../../types';
 import {block} from '../../../utils';
+import {SeriesRegistryContext} from '../../SeriesRegistryContext';
 
 import {Row} from './Row';
 import {RowWithAggregation} from './RowWithAggregation';
@@ -80,6 +81,7 @@ export const DefaultTooltipContent = ({
     formats,
     qa,
 }: Props) => {
+    const registry = React.useContext(SeriesRegistryContext);
     const numberFormat = formats?.number;
     const {t} = i18n.useTranslation();
     const [visibleRows, setVisibleRows] = React.useState<number | undefined>();
@@ -88,6 +90,7 @@ export const DefaultTooltipContent = ({
     const contentRowsRef = React.useRef<HTMLDivElement>(null);
     const resolvedYAxes = yAxes ?? (yAxis ? [yAxis] : undefined);
     const measureValue = getMeasureValue({
+        registry,
         data: hovered,
         xAxis,
         yAxes: resolvedYAxes,
@@ -95,7 +98,7 @@ export const DefaultTooltipContent = ({
         numberFormat,
     });
     const hoveredValues =
-        preparedHoveredValues ?? getHoveredValues({hovered, xAxis, yAxes: resolvedYAxes});
+        preparedHoveredValues ?? getHoveredValues({registry, hovered, xAxis, yAxes: resolvedYAxes});
     const prevHoveredValues = usePrevious(hoveredValues);
     const visibleHovered = pinned || !visibleRows ? hovered : hovered.slice(0, visibleRows);
     const restHoveredValues = pinned || !visibleRows ? [] : hoveredValues.slice(visibleRows);
@@ -187,7 +190,7 @@ export const DefaultTooltipContent = ({
                     numberFormat,
                 );
 
-                const plugin = series?.type ? getSeriesPlugin(series) : undefined;
+                const plugin = series?.type ? getSeriesPlugin(series.type, registry) : undefined;
                 const valueFormatContext =
                     plugin?.tooltip?.getValueFormatContext?.(seriesItem) ?? {};
 

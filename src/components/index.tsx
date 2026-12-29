@@ -6,7 +6,7 @@ import debounce from 'es-toolkit/compat/debounce';
 
 import {i18n as errorsI18n, translateChartError} from '~core/i18n/errors';
 import type {ChartDataWithPlugins, ChartPlugin} from '~core/series/external';
-import {bindSeriesPlugins} from '~core/series/seriesRegistry';
+import {bindSeries, createSeriesRegistry} from '~core/series/seriesRegistry';
 import {validateData} from '~core/validation';
 
 import '../plugins';
@@ -14,6 +14,7 @@ import type {ChartApi, ChartData, ChartInteractionItem, MeaningfulAny} from '../
 
 import {ChartInner} from './ChartInner';
 import type {ChartInnerRef, ChartPreparation} from './ChartInner/types';
+import {SeriesRegistryContext} from './SeriesRegistryContext';
 
 export {ChartTooltipContent} from './Tooltip/ChartTooltipContent';
 export type {ChartTooltipContentProps} from './Tooltip/ChartTooltipContent';
@@ -83,6 +84,7 @@ interface ChartComponent extends React.ForwardRefExoticComponent<
 
 function ChartContentComponent(props: ChartProps, forwardedRef: React.ForwardedRef<ChartRef>) {
     const {data, onResize, onReady} = props;
+    const registry = React.useContext(SeriesRegistryContext);
     const {t} = errorsI18n.useTranslation();
     const innerRef = React.useRef<ChartInnerRef>(null);
     const validatedData = React.useRef<ChartData>();
@@ -119,7 +121,7 @@ function ChartContentComponent(props: ChartProps, forwardedRef: React.ForwardedR
 
     if (validatedData.current !== data) {
         try {
-            validateData(data);
+            validateData(data, registry);
         } catch (error) {
             throw translateChartError(error, t);
         }
@@ -329,18 +331,23 @@ export const Chart = React.forwardRef<ChartRef, ChartProps & {plugins?: readonly
                 ? previous
                 : plugins;
         if (stable !== previous) setPrevious(stable);
+        const registry = React.useMemo(() => createSeriesRegistry(stable), [stable]);
         const data = React.useMemo(() => {
-            if (!stable?.length) return props.data;
-            const bind = bindSeriesPlugins(stable);
+            if (!registry.size) return props.data;
             const {series} = props.data;
             if (!Array.isArray(series?.data)) return props.data;
-            return {...props.data, series: {...series, data: series.data.map(bind)}};
-        }, [props.data, stable]);
+            return {
+                ...props.data,
+                series: {...series, data: series.data.map((item) => bindSeries(item, registry))},
+            };
+        }, [props.data, registry]);
         // Without `lang` the provider passes the parent language through, so the chart is not
         // remounted when the deprecated prop is set or unset.
         return (
             <LangProvider lang={props.lang}>
-                <ChartContent {...props} data={data} ref={forwardedRef} />
+                <SeriesRegistryContext.Provider value={registry}>
+                    <ChartContent {...props} data={data} ref={forwardedRef} />
+                </SeriesRegistryContext.Provider>
             </LangProvider>
         );
     },

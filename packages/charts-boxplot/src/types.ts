@@ -1,9 +1,9 @@
 import type {
     BasePreparedSeries,
-    PointMarkerOptions,
     SeriesPlugin,
     SeriesShapeData,
     SvgLabel,
+    getSymbolBounds,
 } from '@gravity-ui/charts/core';
 
 import type {
@@ -38,18 +38,13 @@ export interface Box extends SeriesShapeData {
     color: string;
     x: number;
     center: number;
+    clip?: {id: string; top: number; height: number; width: number};
     y: Record<Statistic, number>;
-    width: number;
-    height: number;
-    radius: number;
+    rect: {x: number; y: number; width: number; height: number; borderRadius: number[]};
     borderWidth: number;
     whiskers: Segment[];
     median: Segment;
-    marker: {
-        radius: number;
-        strokeWidth: number;
-        symbolType: NonNullable<PointMarkerOptions['symbol']>;
-    };
+    marker: Parameters<typeof getSymbolBounds>[0] & {bounds: ReturnType<typeof getSymbolBounds>};
     outliers: number[];
     svgLabels: SvgLabel[];
 }
