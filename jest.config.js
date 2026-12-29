@@ -26,7 +26,7 @@ module.exports = {
     testPathIgnorePatterns: ['.visual.'],
     moduleNameMapper: {
         '^(\\.{1,2}/.*)\\.js$': '$1',
-        '^@gravity-ui/charts/plugin$': '<rootDir>/src/plugin.ts',
+        '^@gravity-ui/charts/core$': '<rootDir>/src/core/public.ts',
         '^@gravity-ui/charts-boxplot$': '<rootDir>/packages/charts-boxplot/src/index.ts',
         '^@gravity-ui/charts$': '<rootDir>/src/index.ts',
         '\\.(css|scss)$': '<rootDir>/src/__mocks__/styleMock.js',

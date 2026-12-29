@@ -6,7 +6,7 @@ Keep the series implementation in `src/plugins/<type>/`. Define its config, poin
 
 {% note info %}
 
-The steps below add a built-in series. For an external package, import `defineSeriesPlugin` and the lifecycle types from `@gravity-ui/charts/plugin`. Call `defineSeriesPlugin<MyTypes>(descriptor)` and export the result from your package. Skip built-in registration and the changes to the shared series unions.
+The steps below add a built-in series. For an external package, import `defineSeriesPlugin` and the lifecycle types from `@gravity-ui/charts/core`. Call `defineSeriesPlugin<MyTypes>(descriptor)` and export the result from your package. Skip built-in registration and the changes to the shared series unions.
 
 See [Series plugins](../integrations/series-plugins.md) for how to use an external plugin in an application.
 

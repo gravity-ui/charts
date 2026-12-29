@@ -1,4 +1,4 @@
-import {prepareLegendSymbol} from '@gravity-ui/charts/plugin';
+import {prepareLegendSymbol} from '@gravity-ui/charts/core';
 import {scaleBand, scaleLinear} from 'd3-scale';
 
 import {tooltip} from '../src/interaction';

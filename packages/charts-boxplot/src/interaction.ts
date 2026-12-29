@@ -3,8 +3,8 @@ import {
     getDistanceToSymbol,
     getRectDistance,
     getTooltipColorSymbol,
-} from '@gravity-ui/charts/plugin';
-import type {TooltipRowDef} from '@gravity-ui/charts/plugin';
+} from '@gravity-ui/charts/core';
+import type {TooltipRowDef} from '@gravity-ui/charts/core';
 
 import type {BoxplotTooltipChunk} from './public-types.js';
 import {getTargetElements} from './renderer.js';

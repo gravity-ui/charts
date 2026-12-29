@@ -6,8 +6,8 @@ import {render, screen} from '@testing-library/react';
 
 import {Chart, ChartTooltipContent} from '@gravity-ui/charts';
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
-import {CHART_ERROR_CODE, defineSeriesPlugin} from '@gravity-ui/charts/plugin';
-import type {BasePreparedSeries} from '@gravity-ui/charts/plugin';
+import {CHART_ERROR_CODE, defineSeriesPlugin} from '@gravity-ui/charts/core';
+import type {BasePreparedSeries} from '@gravity-ui/charts/core';
 import {boxplotPlugin} from '@gravity-ui/charts-boxplot';
 import type {
     BoxplotChartData,

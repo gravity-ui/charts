@@ -9,7 +9,7 @@ import {
     validateObject,
     validateString,
     validateValueFormat,
-} from '@gravity-ui/charts/plugin';
+} from '@gravity-ui/charts/core';
 
 import type {BoxplotSeriesOptions} from './public-types.js';
 import {statistics} from './types.js';

@@ -4,7 +4,7 @@ import type {
     SeriesPlugin,
     SeriesShapeData,
     SvgLabel,
-} from '@gravity-ui/charts/plugin';
+} from '@gravity-ui/charts/core';
 
 import type {
     BoxplotDataLabels,

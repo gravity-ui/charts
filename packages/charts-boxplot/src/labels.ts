@@ -4,7 +4,7 @@ import {
     createLabelMeasurer,
     getFormattedValue,
     getSymbolBounds,
-} from '@gravity-ui/charts/plugin';
+} from '@gravity-ui/charts/core';
 
 import type {Box, BoxplotPlugin} from './types.js';
 

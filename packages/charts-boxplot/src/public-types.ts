@@ -8,7 +8,7 @@ import type {
     ChartInteractionItem,
     ChartInteractionSeries,
 } from '@gravity-ui/charts';
-import type {PointMarkerOptions} from '@gravity-ui/charts/plugin';
+import type {PointMarkerOptions} from '@gravity-ui/charts/core';
 
 /** Values supplied by the data source, ordered low ≤ q1 ≤ median ≤ q3 ≤ high. */
 export interface BoxplotStats {

@@ -10,7 +10,7 @@ import {
     getUniqId,
     prepareLegendSymbol,
     resolveValueFormatLang,
-} from '@gravity-ui/charts/plugin';
+} from '@gravity-ui/charts/core';
 
 import type {BoxplotSeriesOptions} from './public-types.js';
 import type {BoxplotPlugin, PreparedSeries} from './types.js';

@@ -1,5 +1,5 @@
-import {getSymbol, renderDataLabels, resolveSeriesHoverState} from '@gravity-ui/charts/plugin';
-import type {InteractionElement} from '@gravity-ui/charts/plugin';
+import {getSymbol, renderDataLabels, resolveSeriesHoverState} from '@gravity-ui/charts/core';
+import type {InteractionElement} from '@gravity-ui/charts/core';
 import {color} from 'd3-color';
 import {select} from 'd3-selection';
 import {symbol} from 'd3-shape';

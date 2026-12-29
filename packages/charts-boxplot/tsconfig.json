@@ -6,7 +6,7 @@
     "declaration": true,
     "paths": {
       "@gravity-ui/charts": ["../../dist/esm/index.d.ts"],
-      "@gravity-ui/charts/plugin": ["../../dist/esm/plugin.d.ts"]
+      "@gravity-ui/charts/core": ["../../dist/esm/core/public.d.ts"]
     }
   },
   "include": ["src/**/*.ts"]

@@ -3,7 +3,7 @@ import {
     calculateNumericProperty,
     getBarBandContentSize,
     getBarWidth,
-} from '@gravity-ui/charts/plugin';
+} from '@gravity-ui/charts/core';
 
 import {layoutLabels} from './labels.js';
 import {resolveOptions} from './series.js';

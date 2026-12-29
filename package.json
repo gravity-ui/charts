@@ -39,14 +39,14 @@
         "default": "./dist/cjs/index.js"
       }
     },
-    "./plugin": {
+    "./core": {
       "import": {
-        "types": "./dist/esm/plugin.d.ts",
-        "default": "./dist/esm/plugin.js"
+        "types": "./dist/esm/core/public.d.ts",
+        "default": "./dist/esm/core/public.js"
       },
       "require": {
-        "types": "./dist/cjs/plugin.d.ts",
-        "default": "./dist/cjs/plugin.js"
+        "types": "./dist/cjs/core/public.d.ts",
+        "default": "./dist/cjs/core/public.js"
       }
     },
     "./migration/v1": {

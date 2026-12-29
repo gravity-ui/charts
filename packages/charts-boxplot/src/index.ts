@@ -1,6 +1,6 @@
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
-import {defineSeriesPlugin} from '@gravity-ui/charts/plugin';
-import type {DefinedPlugin} from '@gravity-ui/charts/plugin';
+import {defineSeriesPlugin} from '@gravity-ui/charts/core';
+import type {DefinedPlugin} from '@gravity-ui/charts/core';
 
 import {interaction, tooltip} from './interaction.js';
 import {prepareData} from './layout.js';
