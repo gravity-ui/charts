@@ -10,11 +10,13 @@ Boxplot is distributed separately from `@gravity-ui/charts`. [Connect the `@grav
 
 ## When to use
 
-Use a box plot to compare typical values and variability across groups. For example, two services can have similar median response times even if one has a much wider spread.
+Use a box plot to compare groups when a single average would hide how much the values vary.
 
 ## Example
 
-Search has the lowest median response time at 18 ms. Hover over the dot above its upper whisker to see the 48 ms request alongside the five summary values.
+Each box shows the speed of 18 creatures from one tier in Heroes of Might and Magic III, including base and upgraded forms from nine factions. Tiers 2 through 5 share a median speed of 6. Tier 7 has the widest spread and a median of 11.
+
+Hover over the dot above Tier 3 to see the Dragon Fly’s speed of 13 alongside the five summary values.
 
 <div data-chart-example="series-types/boxplot"></div>
 
@@ -29,7 +31,7 @@ Calculate the statistics before passing the data to the chart. Each point needs 
 - `median` is the middle value.
 
 ```js
-{x: 'Search', low: 10, q1: 14, median: 18, q3: 22, high: 28, outliers: [48]}
+{x: 'Tier 3', low: 3, q1: 5, median: 6, q3: 7, high: 9, outliers: [13]}
 ```
 
 If `q1` and `q3` coincide, the median remains visible as a line.
@@ -38,11 +40,13 @@ If `q1` and `q3` coincide, the median remains visible as a line.
 
 Use the optional `outliers` array for values strictly below `low` or above `high`. Each value adds a marker and contributes to the automatic Y range. Omit the array or pass `[]` to draw no markers.
 
+In the example, two Tier 5 creatures have a speed of 11. Both values appear in `outliers`, so their markers overlap.
+
 ## Series options
 
 ### Grouping and spacing
 
-Add one series per group to compare boxes side by side, for example before and after a release. Visible series on the same Y axis appear in input order. A missing point leaves an empty slot. Hiding a series through the [legend](../legend.md) frees its slot in every category.
+Add one series per group to compare boxes side by side, for example base and upgraded creatures. Visible series on the same Y axis appear in input order. A missing point leaves an empty slot. Hiding a series through the [legend](../legend.md) frees its slot in every category.
 
 Set spacing and width in `series.options.boxplot`.
 
@@ -66,7 +70,7 @@ Use `series.options.boxplot` to style all boxes.
 Set `dataLabels.enabled: true` on the series and provide a string or number in each point’s `label`. For example, you can show the sample size above the upper whisker.
 
 ```js
-{x: 'Search', low: 10, q1: 14, median: 18, q3: 22, high: 28, label: 'n = 120'}
+{x: 'Tier 3', low: 3, q1: 5, median: 6, q3: 7, high: 9, label: 'n = 18'}
 ```
 
 The chart skips the label if you omit `label` or if it doesn’t fit above the whisker. You can override `dataLabels.enabled` on individual points.

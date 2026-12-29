@@ -20,12 +20,12 @@ Pass `boxplotPlugin` to the `plugins` prop on `Chart`. You can now use `type: 'b
 import {Chart} from '@gravity-ui/charts';
 import {boxplotPlugin, type BoxplotChartData} from '@gravity-ui/charts-boxplot';
 
-export function ResponseTimes({data}: {data: BoxplotChartData}) {
+export function CreatureSpeed({data}: {data: BoxplotChartData}) {
   return <Chart data={data} plugins={[boxplotPlugin]} />;
 }
 ```
 
-The example below compares response times for three endpoints. Open **Code** to see the complete configuration, including the [five values for each box](../guides/series-types/boxplot.md#data).
+The example below compares creature speeds across seven tiers in Heroes of Might and Magic III. Open **Code** to see the complete configuration, including the [five values for each box](../guides/series-types/boxplot.md#data).
 
 <div data-chart-example="series-types/boxplot"></div>
 
@@ -37,7 +37,7 @@ If you render `ChartTooltipContent` separately, pass it the same `plugins` array
 
 ## Use multiple series
 
-Pass each plugin once, even if several series use it. For example, to compare response times before and after a release, add two `boxplot` series to the configuration and keep `plugins={[boxplotPlugin]}`.
+Pass each plugin once, even if several series use it. For example, to compare base and upgraded creatures, add two `boxplot` series to the configuration and keep `plugins={[boxplotPlugin]}`.
 
 To combine plugins, add them to the same array. Each plugin must use a distinct series type that doesn’t conflict with a built-in type. Use `ChartDataWithPlugins` to keep the TypeScript configuration type in sync with the array.
 

@@ -1,6 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/react';
 
-import {boxplotBasicData} from '../__data__';
+import {boxplotBasicData, boxplotFactionData, boxplotGroupedData} from '../__data__';
 
 import {Boxplot} from './Boxplot';
 
@@ -30,40 +30,13 @@ export const Basic: Story = {
 };
 
 export const Grouped: Story = {
-    args: {
-        data: {
-            ...boxplotBasicData,
-            legend: {enabled: true},
-            series: {
-                data: [
-                    {...boxplotBasicData.series.data[0], name: 'Before release'},
-                    {
-                        type: 'boxplot',
-                        name: 'After release',
-                        data: [
-                            {
-                                x: 'Search',
-                                low: 7,
-                                q1: 10,
-                                median: 13,
-                                q3: 15,
-                                high: 21,
-                                outliers: [35],
-                            },
-                            {x: 'Details', low: 13, q1: 16, median: 22, q3: 27, high: 31},
-                            {x: 'Checkout', low: 9, q1: 12, median: 16, q3: 21, high: 29},
-                        ],
-                    },
-                ],
-            },
-        },
-    },
+    args: {data: boxplotGroupedData},
 };
 
 export const Customization: Story = {
     args: {
         data: {
-            ...boxplotBasicData,
+            ...boxplotFactionData,
             series: {
                 options: {
                     boxplot: {
@@ -74,24 +47,37 @@ export const Customization: Story = {
                         outliers: {marker: {radius: 5, symbol: 'diamond', color: '#AC406C'}},
                     },
                 },
-                data: boxplotBasicData.series.data,
+                data: boxplotFactionData.series.data,
             },
         },
     },
 };
 
+const whiskerLabels = new Map([
+    ['Castle', 'Angel'],
+    ['Rampart', 'Silver Pegasus'],
+    ['Stronghold', 'Thunderbird'],
+]);
+
 export const DataLabels: Story = {
+    parameters: {
+        docs: {
+            description: {
+                story: 'Labels identify selected creatures whose speed matches the upper whisker.',
+            },
+        },
+    },
     args: {
         data: {
-            ...boxplotBasicData,
+            ...boxplotFactionData,
             series: {
                 data: [
                     {
-                        ...boxplotBasicData.series.data[0],
+                        ...boxplotFactionData.series.data[0],
                         dataLabels: {enabled: true},
-                        data: boxplotBasicData.series.data[0].data.map((point) => ({
+                        data: boxplotFactionData.series.data[0].data.map((point) => ({
                             ...point,
-                            label: `Median: ${point.median} ms`,
+                            label: whiskerLabels.get(String(point.x)),
                         })),
                     },
                 ],
