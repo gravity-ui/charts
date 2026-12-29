@@ -2,6 +2,7 @@ import get from 'es-toolkit/compat/get';
 import isEmpty from 'es-toolkit/compat/isEmpty';
 
 import type {ChartAxis, ChartSeries, ChartSeriesData} from '../../../types';
+import {deriveSeries} from '../../series/seriesRegistry';
 import {getAxisCategories} from '../../utils';
 
 function applyAxisCategoriesOrder<T extends ChartSeries>({
@@ -53,10 +54,7 @@ function applyAxisCategoriesOrder<T extends ChartSeries>({
         return acc;
     }, []);
 
-    return {
-        ...series,
-        data: newSeriesData,
-    };
+    return deriveSeries(series, {...series, data: newSeriesData});
 }
 
 export function getSortedSeriesData({

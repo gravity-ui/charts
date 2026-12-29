@@ -3,6 +3,7 @@ import get from 'es-toolkit/compat/get';
 import type {ChartInteractionItem, TooltipDataChunk} from '~core/types';
 
 import {findSeriesPlugin, getSeriesPlugin} from '../series/seriesRegistry';
+import type {SeriesRegistry} from '../series/seriesRegistry';
 import type {ShapesBySeriesType} from '../shapes/types';
 
 import {groupBy} from './array';
@@ -12,6 +13,7 @@ import type {GetTooltipDataResult, LayerIndexes, TooltipCandidate} from './toolt
 import {getClosestPointsByXValue, getSeriesLayer, isPointTooltipEnabled} from './tooltip-helpers';
 
 interface GetClosestPointsArgs {
+    registry?: SeriesRegistry;
     position: [number, number];
     shapesBySeriesType: ShapesBySeriesType;
     boundsHeight: number;
@@ -81,7 +83,7 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
     const contenders: Contender[] = [];
     const xLookupPoints: NonNullable<GetTooltipDataResult['xLookupPoints']> = [];
     const groups = [...shapesBySeriesType].flatMap(([type, data]) => {
-        const tooltip = findSeriesPlugin(type)?.tooltip;
+        const tooltip = findSeriesPlugin(type, args.registry)?.tooltip;
         return tooltip ? [{tooltip, data}] : [];
     });
     // With a single series type there is nothing to arbitrate between.
@@ -167,7 +169,7 @@ interface GetChartClosestArgs extends GetClosestPointsArgs {
 export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem | null {
     if (args.mode === 'chart') {
         const candidates = [...args.shapesBySeriesType].flatMap(([type, data]) => {
-            const interaction = findSeriesPlugin(type)?.interaction;
+            const interaction = findSeriesPlugin(type, args.registry)?.interaction;
             return (
                 interaction?.prepareNearestData({
                     data,
@@ -183,7 +185,7 @@ export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem
     // Use the same candidate selection and eligibility as the tooltip in this mode.
     const selected = getClosestPoints(args).find((item) => item.closest);
     if (!selected) return null;
-    const plugin = getSeriesPlugin(selected.series.type);
+    const plugin = getSeriesPlugin(selected.series.type, args.registry);
     return toPublicInteractionItem(
         plugin.interaction?.getClosestItem?.(selected) ??
             ({

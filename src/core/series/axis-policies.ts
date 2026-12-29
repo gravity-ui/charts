@@ -36,13 +36,13 @@ interface AxisTickOptions {
 const scalarAxis: SeriesAxis<ChartSeries | PreparedSeries> = {};
 
 export function getSeriesAxis(series: {type: string}, direction: 'x' | 'y') {
-    const axes = getSeriesPlugin(series.type).axes;
+    const axes = getSeriesPlugin(series).axes;
     if (!axes) return undefined;
     return axes === true ? scalarAxis : (axes[direction] ?? scalarAxis);
 }
 
 export function getAxisSeriesGroups(
-    series: readonly UnknownSeries[],
+    series: readonly {type: string}[],
     direction: 'x' | 'y',
 ): AxisSeriesGroup<ChartSeries | PreparedSeries>[] {
     return Array.from(
@@ -117,7 +117,7 @@ export function mergeAxisRequirements<TSeries>(
 }
 
 export function getSeriesAxisRequirements(
-    series: readonly UnknownSeries[],
+    series: readonly {type: string}[],
     direction: 'x' | 'y',
     axisType?: ChartAxisType,
 ) {

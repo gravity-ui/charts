@@ -6,7 +6,7 @@ Keep the series implementation in `src/plugins/<type>/`. Define its config, poin
 
 {% note info %}
 
-This guide covers adding a type to this repository. External registration and selective imports are not yet supported.
+The walkthrough adds a built-in series. To ship a series separately, follow [Connect an external plugin](#external-plugin).
 
 {% endnote %}
 
@@ -152,6 +152,32 @@ Define defaults in the plugin’s `defaults.ts` and assign them to `series.optio
 `series.validate` and `series.prepare` receive the raw user options, which may be absent. Use `series.validate` to check supplied values and `series.prepare` to resolve preparation fallbacks.
 
 Layer preparation and rendering receive options with the nested defaults merged in. Handle a missing namespace when the plugin has no defaults.
+
+### Connect an external plugin {#external-plugin}
+
+In your package, define a series with a unique literal `type` and a `data` array. Use the same preparation and rendering steps as above. Import `defineSeriesPlugin`, `BasePreparedSeries`, `prepareLegendSymbol`, and `getUniqId` from `@gravity-ui/charts/core`.
+
+Export the descriptor with `defineSeriesPlugin<SampleTypes>(descriptor)`, where `SampleTypes` maps `raw`, `prepared`, and `shape` to your types. Skip built-in registration and the changes to the shared series unions.
+
+In your application, pass the descriptor to each chart that uses it. The chart accepts the supplied series alongside the built-in types.
+
+```tsx
+import {Chart, type ChartDataWithPlugins} from '@gravity-ui/charts';
+import {samplePlugin} from './sample';
+
+const plugins = [samplePlugin] as const;
+const data: ChartDataWithPlugins<typeof plugins> = {
+  series: {data: [{type: 'sample', data: [{at: 40, amount: 30}]}]},
+};
+
+export function SampleChart() {
+  return <Chart data={data} plugins={plugins} />;
+}
+```
+
+Pass the same list to standalone `ChartTooltipContent` and `getDefaultTooltipHeaderFormat`. Each type must be unique within the chart, including built-in types.
+
+When checking other series in `allSeries`, use `isSeriesOfType(item, 'sample')` from `@gravity-ui/charts/core` before reading type-specific fields. The list contains raw series in `series.validate` and visible prepared series in `layers.prepareData`.
 
 ## 4. Add capabilities as needed
 

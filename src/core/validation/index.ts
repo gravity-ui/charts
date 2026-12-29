@@ -5,7 +5,8 @@ import type {ChartData, ChartInteractionItem, ChartTooltip, MeaningfulAny} from 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../constants';
 import {chartDataError} from '../i18n/errors';
-import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
+import type {SeriesRegistry} from '../series/seriesRegistry';
+import {findSeriesPlugin, getRegisteredSeriesTypes} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
 import {validateLocale, validateObject} from './helpers';
@@ -58,6 +59,7 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
 
 export function validateData<TItem extends ChartInteractionItem>(
     data?: ChartData<MeaningfulAny, TItem>,
+    plugins?: SeriesRegistry,
 ) {
     if (
         isEmpty(data) ||
@@ -110,13 +112,14 @@ export function validateData<TItem extends ChartInteractionItem>(
     }
 
     data.series.data.forEach((series) => {
-        if (!hasSeriesPlugin(series.type)) {
+        const plugin = findSeriesPlugin(series.type, plugins);
+        if (!plugin) {
             throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-type', {
-                types: getRegisteredSeriesTypes().join(', '),
+                types: [...getRegisteredSeriesTypes(), ...(plugins?.keys() ?? [])].join(', '),
             });
         }
 
-        getSeriesPlugin(series.type).series.validate?.({
+        plugin.series.validate?.({
             series,
             allSeries: data.series.data,
             seriesOptions: data.series.options,

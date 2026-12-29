@@ -81,6 +81,9 @@ export interface PluginSeries {
     data: unknown[];
 }
 
+export type RawSeriesPeer = ChartSeries | PluginSeries;
+export type PreparedSeriesPeer = PreparedSeries | (BasePreparedSeries & {type: string});
+
 export interface PluginTooltipChunk<TType extends string = string> {
     data: unknown;
     series: ChartInteractionSeries<TType>;
@@ -129,10 +132,10 @@ export interface PrepareShapeDataArgs<
     /** Label layouts from layers prepared above this one, used for collision checks. */
     otherLayers?: ShapeLabels[];
     /**
-     * All visible prepared series, including other types and layers. Narrow by type before
+     * All visible prepared series, including other types and layers. Use isSeriesOfType before
      * accessing plugin-specific data. Every layer receives the same list in preparation order.
      */
-    allSeries?: readonly PreparedSeries[];
+    allSeries?: readonly (PreparedSeriesPeer | TSeries)[];
     /**
      * The chart's number format, for formats read only at shape time, such as stack labels from
      * `seriesOptions`: resolve them with `resolveValueFormatLang`. Formats of prepared series are
@@ -205,8 +208,8 @@ export interface RenderShapesArgs<
 export interface ValidateSeriesArgs<T = PluginSeries, TOptions = object> {
     /** The series being validated. */
     series: T;
-    /** All raw series in the chart. Narrow by type for collection-level checks. */
-    allSeries: readonly ChartSeries[];
+    /** All raw series in the chart. Use isSeriesOfType for collection-level checks. */
+    allSeries: readonly (RawSeriesPeer | T)[];
     seriesOptions?: TOptions;
     xAxis?: ChartXAxis;
     yAxis?: ChartYAxis[];
@@ -245,7 +248,10 @@ type PluginChunk<T extends SeriesPluginTypes> = PluginTypeValue<
 // ChartTooltipContent also accepts callers' chunks with minimal series metadata.
 type PluginDisplayChunk<T extends SeriesPluginTypes> =
     | PluginChunk<T>
-    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>;
+    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>
+    | (T['raw']['type'] extends ChartSeries['type']
+          ? never
+          : PluginTypeValue<T, 'tooltipChunk', never>);
 type PluginInteraction<T extends SeriesPluginTypes> = PluginTypeValue<
     T,
     'interaction',

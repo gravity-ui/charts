@@ -1,8 +1,10 @@
 import {chartDataError} from '~core/i18n/errors';
+import type {RawSeriesPeer} from '~core/series/plugin';
 import {getSeriesStackId} from '~core/series/utils';
+import {isSeriesOfType} from '~core/utils/series-type-guards';
 
 import {CHART_ERROR_CODE} from '../../libs';
-import type {ChartSeries, SeriesInterpolation} from '../../types';
+import type {SeriesInterpolation} from '../../types';
 import {validateInterpolation} from '../interpolation/validation';
 
 import type {AreaSeries} from './public-types';
@@ -21,7 +23,7 @@ function getNormalizedInterpolationKey(interpolation?: SeriesInterpolation) {
     }
 }
 
-export function validateAreaInterpolation(series: AreaSeries, allSeries: readonly ChartSeries[]) {
+export function validateAreaInterpolation(series: AreaSeries, allSeries: readonly RawSeriesPeer[]) {
     validateInterpolation({series});
     if (!series.stacking && !series.stackId) {
         return;
@@ -31,7 +33,7 @@ export function validateAreaInterpolation(series: AreaSeries, allSeries: readonl
     const interpolation = getNormalizedInterpolationKey(series.interpolation);
     for (const other of allSeries) {
         if (
-            other.type !== 'area' ||
+            !isSeriesOfType(other, 'area') ||
             (other.yAxis ?? 0) !== (series.yAxis ?? 0) ||
             getSeriesStackId(other) !== stackId
         ) {

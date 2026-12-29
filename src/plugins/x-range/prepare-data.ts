@@ -2,7 +2,7 @@ import type {ScaleBand, ScaleLinear, ScaleTime} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
-import type {PreparedSeries} from '~core/series/types';
+import type {PreparedSeriesPeer} from '~core/series/plugin';
 import {
     getDataCategoryValue,
     getLabelsSize,
@@ -26,7 +26,7 @@ interface PrepareXRangeDataArgs {
     resolveFont?: FontResolver;
     options: XRangePluginOptions['x-range'];
     series: PreparedXRangeSeries[];
-    allSeries?: readonly PreparedSeries[];
+    allSeries?: readonly PreparedSeriesPeer[];
     xAxis: PreparedXAxis;
     xScale: ChartScale;
     yAxis: PreparedYAxis[];

@@ -1,4 +1,4 @@
-import {ChartError} from '../../libs';
+import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {
     ChartInteractionItem,
     ChartSeries,
@@ -6,6 +6,7 @@ import type {
     TooltipDataChunk,
 } from '../../types';
 
+import type {ChartPlugin} from './external';
 import type {
     LayerRenderData,
     SeriesPlugin,
@@ -87,20 +88,74 @@ export function registerSeriesPlugin<TTypes extends SeriesPluginTypes>(
     registry.set(plugin.type, plugin as unknown as RegisteredSeriesPlugin);
 }
 
-export function findSeriesPlugin(type: string): RegisteredSeriesPlugin | undefined {
-    return registry.get(type);
+export type SeriesRegistry = ReadonlyMap<string, RegisteredSeriesPlugin>;
+
+export function createSeriesRegistry(plugins: readonly ChartPlugin[] = []): SeriesRegistry {
+    const local = new Map<string, RegisteredSeriesPlugin>();
+    for (const plugin of plugins) {
+        const type = plugin?.type;
+        if (
+            typeof type !== 'string' ||
+            !type.trim() ||
+            registry.has(type) ||
+            local.has(type) ||
+            type === 'dataLabels' ||
+            type in Object.prototype ||
+            type === 'prototype'
+        ) {
+            throw new ChartError({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: `Invalid or duplicate series plugin: "${type}"`,
+            });
+        }
+        local.set(type, plugin as unknown as RegisteredSeriesPlugin);
+    }
+    return local;
 }
 
-export function getSeriesPlugin(type: string): RegisteredSeriesPlugin {
-    const plugin = findSeriesPlugin(type);
+// A series copied to another chart must not carry its plugin with it.
+const bindings = new WeakMap<object, RegisteredSeriesPlugin>();
+
+export function getBoundPlugin(owner: object) {
+    return bindings.get(owner);
+}
+
+export function bindSeries<T extends {type: string}>(series: T, plugins: SeriesRegistry): T {
+    const plugin = plugins.get(series.type);
+    if (!plugin) {
+        return series;
+    }
+    const copy = {...series};
+    bindings.set(copy, plugin);
+    return copy;
+}
+
+export function deriveSeries<T extends object>(source: object, copy: T): T {
+    const plugin = bindings.get(source);
+    if (plugin) {
+        bindings.set(copy, plugin);
+    }
+    return copy;
+}
+
+export function findSeriesPlugin(
+    type: string,
+    plugins?: SeriesRegistry,
+): RegisteredSeriesPlugin | undefined {
+    return plugins?.get(type) ?? registry.get(type);
+}
+
+export function getSeriesPlugin(
+    series: string | {type: string},
+    plugins?: SeriesRegistry,
+): RegisteredSeriesPlugin {
+    const type = typeof series === 'string' ? series : series.type;
+    const bound = !plugins && typeof series !== 'string' ? getBoundPlugin(series) : undefined;
+    const plugin = bound?.type === type ? bound : findSeriesPlugin(type, plugins);
     if (!plugin) {
         throw new ChartError({message: `Unknown series type: "${type}"`});
     }
     return plugin;
-}
-
-export function hasSeriesPlugin(type: string): boolean {
-    return registry.has(type);
 }
 
 export function getRegisteredSeriesTypes(): string[] {

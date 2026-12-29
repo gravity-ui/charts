@@ -5,6 +5,7 @@ import isEqual from 'es-toolkit/compat/isEqual';
 
 import type {PreparedSeries} from '~core/series/types';
 
+import {SeriesRegistryContext} from '../../components/SeriesRegistryContext';
 import {getPreparedHovered} from '../../components/Tooltip/DefaultTooltipContent/utils';
 import type {HoveredValue} from '../../components/Tooltip/DefaultTooltipContent/utils';
 import type {
@@ -38,6 +39,7 @@ interface TooltipState {
 }
 
 export const useTooltip = ({dispatcher, tooltip, seriesData, xAxis, yAxis}: Args) => {
+    const registry = React.useContext(SeriesRegistryContext);
     const resetKey = useHoverResetKey({seriesData, xAxis, yAxes: yAxis ?? []});
     const [
         {
@@ -73,6 +75,7 @@ export const useTooltip = ({dispatcher, tooltip, seriesData, xAxis, yAxis}: Args
                     },
                 ) => {
                     const preparedHovered = getPreparedHovered({
+                        registry,
                         hovered: nextHovered ?? [],
                         sorting: tooltip?.sorting,
                         xAxis,
@@ -103,7 +106,7 @@ export const useTooltip = ({dispatcher, tooltip, seriesData, xAxis, yAxis}: Args
                 dispatcher.on('hover-shape.tooltip', null);
             }
         };
-    }, [resetKey, dispatcher, tooltip, xAxis, yAxis]);
+    }, [resetKey, dispatcher, tooltip, xAxis, yAxis, registry]);
     return {
         hovered,
         hoveredValues,

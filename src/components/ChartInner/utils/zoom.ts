@@ -14,7 +14,7 @@ export function getZoomType(args: {
 }): ZoomType | undefined {
     const {seriesData, zoomType} = args;
     const possibleZoomTypes: ZoomType[][] = seriesData.map((s) => {
-        return getSeriesPlugin(s.type).zoom?.types ?? [];
+        return getSeriesPlugin(s).zoom?.types ?? [];
     });
     const availableZoomTypes = intersection(...possibleZoomTypes) as ZoomType[];
 
@@ -24,7 +24,7 @@ export function getZoomType(args: {
 
     const possibleDefaultZoomTypes: ZoomType[] = seriesData
         .map((s) => {
-            return getSeriesPlugin(s.type).zoom?.defaultType;
+            return getSeriesPlugin(s).zoom?.defaultType;
         })
         .filter(Boolean) as ZoomType[];
     const availableDefaultZoomTypes = intersection(

@@ -4,7 +4,7 @@ import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {RangeSliderState} from '../range-slider/types';
 import type {PreparedSeries, PreparedZoomableSeries} from '../series';
 import type {DomainViewport} from '../series/axis-contract';
-import {getSeriesPlugin} from '../series/seriesRegistry';
+import {deriveSeries, getSeriesPlugin} from '../series/seriesRegistry';
 import type {ChartXAxis, ChartYAxis} from '../types';
 
 import {filterPoints} from './filter-data';
@@ -41,16 +41,20 @@ export function getZoomedSeriesData(args: {
             },
         };
         const selection =
-            getSeriesPlugin(series.type).zoom?.filterData?.({
+            getSeriesPlugin(series).zoom?.filterData?.({
                 series,
                 viewport,
                 seriesGroup: groups.get(series.type),
             }) ?? filterPoints<unknown>(series.data, viewport);
-        preparedSeries.push({...series, data: selection.data} as PreparedSeries);
-        preparedShapesSeries.push({
-            ...series,
-            data: selection.shapeData ?? selection.data,
-        } as PreparedSeries);
+        preparedSeries.push(
+            deriveSeries(series, {...series, data: selection.data} as PreparedSeries),
+        );
+        preparedShapesSeries.push(
+            deriveSeries(series, {
+                ...series,
+                data: selection.shapeData ?? selection.data,
+            } as PreparedSeries),
+        );
     }
     return {preparedSeries, preparedShapesSeries};
 }

@@ -2,7 +2,9 @@ import React from 'react';
 
 import isNil from 'es-toolkit/compat/isNil';
 
+import type {ChartDataWithPlugins, ChartPlugin, PluginChunk} from '~core/series/external';
 import {resolveSeriesNumberFormats} from '~core/series/prepareSeries';
+import {createSeriesRegistry} from '~core/series/seriesRegistry';
 
 import type {
     ChartFormats,
@@ -13,6 +15,7 @@ import type {
     ChartYAxis,
     TooltipDataChunk,
 } from '../../types';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 
 import {DefaultTooltipContent} from './DefaultTooltipContent';
 import type {HoveredValue} from './DefaultTooltipContent/utils';
@@ -132,22 +135,47 @@ function resolveHoveredNumberFormats(
     return resolved.some((chunk, index) => chunk !== hovered[index]) ? resolved : hovered;
 }
 
-export const ChartTooltipContent = React.memo((props: ChartTooltipContentProps) => {
-    const numberFormat = props.formats?.number;
-    // Chunks built outside a chart carry raw series: a plugin cell `source` formats with them.
-    const hovered = React.useMemo(
-        () => resolveHoveredNumberFormats(props.hovered, numberFormat),
-        [props.hovered, numberFormat],
-    );
+type PluginTooltipProps<P extends readonly ChartPlugin[]> = Omit<
+    ChartTooltipContentProps,
+    'hovered' | 'renderer' | 'rows' | 'rowRenderer' | 'totals'
+> &
+    Pick<
+        NonNullable<ChartDataWithPlugins<NoInfer<P>>['tooltip']>,
+        'renderer' | 'rows' | 'rowRenderer' | 'totals'
+    > & {
+        plugins: P;
+        hovered?: PluginChunk<NoInfer<P>>[];
+    };
 
-    return (
-        <TooltipContent
-            {...props}
-            hovered={hovered}
-            yAxes={props.yAxes ?? (props.yAxis ? [props.yAxis] : undefined)}
-            hoveredValues={undefined}
-        />
-    );
-});
+interface TooltipComponent extends React.NamedExoticComponent<ChartTooltipContentProps> {
+    <const P extends readonly ChartPlugin[]>(props: PluginTooltipProps<P>): React.ReactNode;
+    (props: ChartTooltipContentProps): React.ReactNode;
+}
+
+export const ChartTooltipContent = React.memo(
+    ({plugins, ...props}: ChartTooltipContentProps & {plugins?: readonly ChartPlugin[]}) => {
+        const numberFormat = props.formats?.number;
+        const inherited = React.useContext(SeriesRegistryContext);
+        const registry = React.useMemo(
+            () => (plugins ? createSeriesRegistry(plugins) : inherited),
+            [plugins, inherited],
+        );
+        const hovered = React.useMemo(
+            () => resolveHoveredNumberFormats(props.hovered, numberFormat),
+            [props.hovered, numberFormat],
+        );
+
+        return (
+            <SeriesRegistryContext.Provider value={registry}>
+                <TooltipContent
+                    {...props}
+                    hovered={hovered}
+                    yAxes={props.yAxes ?? (props.yAxis ? [props.yAxis] : undefined)}
+                    hoveredValues={undefined}
+                />
+            </SeriesRegistryContext.Provider>
+        );
+    },
+) as TooltipComponent;
 
 ChartTooltipContent.displayName = 'ChartTooltipContent';

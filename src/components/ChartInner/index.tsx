@@ -22,6 +22,7 @@ import {Legend} from '../Legend';
 import {LegendTooltip} from '../LegendTooltip';
 import {PlotTitle} from '../PlotTitle';
 import {RangeSlider} from '../RangeSlider';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 import {Title} from '../Title';
 import {Tooltip} from '../Tooltip';
 
@@ -48,6 +49,7 @@ function ChartInnerComponent(
     props: ChartInnerProps,
     forwardedRef: React.ForwardedRef<ChartInnerRef>,
 ) {
+    const registry = React.useContext(SeriesRegistryContext);
     const {width, height, data, onReady, onCommitted, chartApi} = props;
     const readyRef = React.useRef(false);
     const resetZoomButtonRef = React.useRef<HTMLButtonElement | null>(null);
@@ -123,6 +125,7 @@ function ChartInnerComponent(
             !preparedTooltip.enabled || preparedTooltip.headerFormat
                 ? undefined
                 : prepareTooltipHeaderFormat({
+                      registry,
                       seriesData: getVisibleSeries({
                           preparedSeries: allPreparedSeries ?? [],
                           activeLegendItems,
@@ -132,6 +135,7 @@ function ChartInnerComponent(
                       dateTimeLabelFormats: preparedTooltip.dateTimeLabelFormats,
                   }),
         [
+            registry,
             allPreparedSeries,
             activeLegendItems,
             data.xAxis,
@@ -210,6 +214,7 @@ function ChartInnerComponent(
                     return null;
                 }
                 return getChartClosest({
+                    registry,
                     position,
                     shapesBySeriesType,
                     boundsWidth,
@@ -221,6 +226,7 @@ function ChartInnerComponent(
             },
         }),
         [
+            registry,
             hasFailed,
             shapesReady,
             hasPlotArea,

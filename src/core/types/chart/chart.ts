@@ -1,3 +1,5 @@
+import type {MeaningfulAny} from '../misc';
+
 import type {ChartInteractionItem, ChartLegacyClickData} from './interaction';
 import type {ChartTooltipRendererArgs} from './tooltip';
 import type {ChartZoom} from './zoom';
@@ -9,7 +11,10 @@ export interface ChartMargin {
     left: number;
 }
 
-export interface ChartOptions<TItem extends ChartInteractionItem = ChartInteractionItem> {
+export interface ChartOptions<
+    TItem extends ChartInteractionItem = ChartInteractionItem,
+    TExtra = never,
+> {
     margin?: Partial<ChartMargin>;
     events?: {
         /**
@@ -26,7 +31,10 @@ export interface ChartOptions<TItem extends ChartInteractionItem = ChartInteract
          * @param legacyEvent Deprecated second argument; use data.event for the native event.
          */
         click?: (data: ChartLegacyClickData<TItem>, legacyEvent: PointerEvent) => void;
-        pointermove?: (data: ChartTooltipRendererArgs | undefined, event: PointerEvent) => void;
+        pointermove?: (
+            data: ChartTooltipRendererArgs<MeaningfulAny, TExtra> | undefined,
+            event: PointerEvent,
+        ) => void;
     };
     /**
      * Configuration options for chart zooming functionality.
