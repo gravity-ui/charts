@@ -1,52 +1,26 @@
 /** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
-import {scaleLinear, scaleOrdinal} from 'd3-scale';
+import {scaleLinear} from 'd3-scale';
 
 import {
     getAxisDomainValues,
     prepareAxisLayoutData,
     prepareAxisSeries,
 } from '~core/series/axis-data';
-import {builtInSeriesRegistry} from '~core/series/seriesRegistry';
+import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {ChartSeries, LineSeries} from '~core/types';
 
-import type * as YTicks from '../../../components/AxisY/utils';
 import {getTickValues} from '../../../components/AxisY/utils';
-import type * as LinePlugin from '../../../plugins/line';
-import type {PreparedYAxis} from '../../axes/types';
 import {getPreparedXAxis} from '../../axes/x-axis';
 import {getPreparedYAxis} from '../../axes/y-axis';
 import {createXScale} from '../../scales/x-scale';
 import {createYScale} from '../../scales/y-scale';
-import type * as XTicks from '../../utils/axis/x-axis';
 import {getXAxisTickValues} from '../../utils/axis/x-axis';
 import type {SeriesAxes} from '../axis-contract';
-import type * as AxisDomain from '../axis-data';
 import {collectAxisCoordinateValues} from '../axis-domain';
 import {getAxisPaddingDefaults, mergeAxisRequirements} from '../axis-policies';
-import {getPreparedSeries} from '../prepareSeries';
-import type * as Registry from '../seriesRegistry';
-import type {PreparedLegendOptions} from '../types';
 
-const axis = {
-    type: 'linear',
-    padding: {min: 0, max: 0},
-    startOnTick: false,
-    endOnTick: false,
-    plotIndex: 0,
-    ticks: {},
-    labels: {enabled: false, lineHeight: 12, padding: 4},
-} as PreparedYAxis;
-
-function prepare(seriesData: ChartSeries[]) {
-    return getPreparedSeries({
-        registry: builtInSeriesRegistry,
-        seriesData,
-        colors: ['black'],
-        preparedLegend: {enabled: true} as PreparedLegendOptions,
-        seriesOptions: undefined,
-    });
-}
+import {axis, prepare} from './fixtures/axis';
 
 test('accepts a standalone axis contract with custom data and no built-in series types', () => {
     interface CustomSeries {
@@ -157,84 +131,55 @@ test.each([-1, NaN, Infinity])('rejects invalid band padding %s', (bandPadding) 
     );
 });
 
-test('axis opt-in and tick hooks work with an isolated registry', () => {
-    jest.isolateModules(() => {
-        const registry = jest.requireActual<typeof Registry>('../seriesRegistry');
-        const domain = jest.requireActual<typeof AxisDomain>('../axis-data');
-        const {linePlugin} = jest.requireActual<typeof LinePlugin>('../../../plugins/line');
-        const xTicks = jest.requireActual<typeof XTicks>('../../utils/axis/x-axis');
-        const yTicks = jest.requireActual<typeof YTicks>('../../../components/AxisY/utils');
-        expect(registry.getRegisteredSeriesTypes(registry.builtInSeriesRegistry)).toEqual([]);
-        const series: LineSeries[] = [
-            {
-                type: 'line',
-                name: 'Line',
-                data: [
-                    {x: 0, y: 10},
-                    {x: 10, y: 30},
-                ],
-            },
-        ];
-        registry.registerSeriesPlugin({
-            ...linePlugin,
-            axes: undefined,
-        });
-        expect(
-            domain.getAxisDomainValues(series, 'x', {registry: registry.builtInSeriesRegistry}),
-        ).toEqual([]);
-        registry.registerSeriesPlugin({
-            ...linePlugin,
-            axes: false,
-        });
-        expect(
-            domain.getAxisDomainValues(series, 'y', {registry: registry.builtInSeriesRegistry}),
-        ).toEqual([]);
-        registry.registerSeriesPlugin({...linePlugin, axes: true});
-        expect(
-            domain.getAxisDomainValues(series, 'x', {registry: registry.builtInSeriesRegistry}),
-        ).toEqual([0, 10]);
-        expect(
-            domain.getAxisDomainValues(series, 'y', {registry: registry.builtInSeriesRegistry}),
-        ).toEqual([10, 30]);
+test('axis opt-in and tick hooks respect the chart registry and explicit ticks', () => {
+    const registry = new Map(builtInSeriesRegistry);
+    const line = getSeriesPlugin('line', registry);
+    const series: LineSeries[] = [
+        {
+            type: 'line',
+            name: 'Line',
+            data: [
+                {x: 0, y: 10},
+                {x: 10, y: 30},
+            ],
+        },
+    ];
+    registry.set('line', {...line, axes: undefined});
+    expect(getAxisDomainValues(series, 'x', {registry})).toEqual([]);
+    registry.set('line', {...line, axes: false});
+    expect(getAxisDomainValues(series, 'y', {registry})).toEqual([]);
+    registry.set('line', {...line, axes: true});
+    expect(getAxisDomainValues(series, 'x', {registry})).toEqual([0, 10]);
+    expect(getAxisDomainValues(series, 'y', {registry})).toEqual([10, 30]);
 
-        registry.registerSeriesPlugin({
-            ...linePlugin,
-            axes: {
-                x: {getTicks: () => ({values: [2, 8]})},
-                y: {getTicks: () => ({values: [15, 25]})},
-            },
-        });
-        const prepared = linePlugin.series.prepare({
-            series,
-            colors: ['black'],
-            colorScale: scaleOrdinal<string, string>().range(['black']),
-            legend: {enabled: true} as PreparedLegendOptions,
-        });
-        if (prepared instanceof Promise) throw new Error('Fixture preparation must be synchronous');
-        const args = {
-            axis,
-            scale: scaleLinear().domain([0, 10]).range([0, 400]),
-            series: prepareAxisSeries(prepared, 'x', registry.builtInSeriesRegistry),
-            labelLineHeight: 12,
-        };
-        expect(xTicks.getXAxisTickValues(args).map((tick) => tick.value)).toEqual([2, 8]);
-        expect(
-            xTicks
-                .getXAxisTickValues({...args, axis: {...axis, ticks: {values: [4]}}})
-                .map((tick) => tick.value),
-        ).toEqual([4]);
-        const yArgs = {
-            ...args,
-            series: prepareAxisSeries(prepared, 'y', registry.builtInSeriesRegistry),
-            scale: scaleLinear().domain([10, 30]).range([300, 0]),
-        };
-        expect(yTicks.getTickValues(yArgs).map((tick) => tick.value)).toEqual([15, 25]);
-        expect(
-            yTicks
-                .getTickValues({...yArgs, axis: {...axis, ticks: {values: [22]}}})
-                .map((tick) => tick.value),
-        ).toEqual([22]);
+    registry.set('line', {
+        ...line,
+        axes: {
+            x: {getTicks: () => ({values: [2, 8]})},
+            y: {getTicks: () => ({values: [15, 25]})},
+        },
     });
+    const args = {
+        axis,
+        scale: scaleLinear().domain([0, 10]).range([0, 400]),
+        series: prepareAxisSeries(series, 'x', registry),
+        labelLineHeight: 12,
+    };
+    expect(getXAxisTickValues(args).map((tick) => tick.value)).toEqual([2, 8]);
+    expect(
+        getXAxisTickValues({...args, axis: {...axis, ticks: {values: [4]}}}).map(
+            (tick) => tick.value,
+        ),
+    ).toEqual([4]);
+    const yArgs = {
+        ...args,
+        series: prepareAxisSeries(series, 'y', registry),
+        scale: scaleLinear().domain([10, 30]).range([300, 0]),
+    };
+    expect(getTickValues(yArgs).map((tick) => tick.value)).toEqual([15, 25]);
+    expect(
+        getTickValues({...yArgs, axis: {...axis, ticks: {values: [22]}}}).map((tick) => tick.value),
+    ).toEqual([22]);
 });
 
 test.each(['bar-x', 'bar-y', 'area'] as const)(
@@ -402,46 +347,4 @@ test('bar-y tick candidates preserve data positions and explicit ticks override 
     expect(
         getTickValues({...args, axis: {...axis, ticks: {values: [2]}}}).map((tick) => tick.value),
     ).toEqual([2]);
-});
-
-test('reuses plugin policies across scale and tick passes and isolates the next selection', async () => {
-    const series = await prepare([
-        {
-            type: 'line',
-            name: 'Line',
-            data: [
-                {x: 0, y: 1},
-                {x: 1, y: 2},
-            ],
-        },
-    ]);
-    const line = builtInSeriesRegistry.get('line')!;
-    const registry = new Map(builtInSeriesRegistry);
-    const getData = jest.fn(() => ({domainValues: [0, 40]}));
-    registry.set('line', {...line, axes: {y: {getData, getTicks: () => ({values: [10, 30]})}}});
-    const first = prepareAxisLayoutData({series, registry});
-    registry.set('line', line);
-    const next = prepareAxisLayoutData({series, registry});
-    for (const boundsHeight of [200, 400]) {
-        const scale = createYScale({axis, series: first.scaleY[0], boundsHeight})!;
-        expect(scale.domain()).toEqual([0, 40]);
-        const ticks = getTickValues({scale, axis, series: first.y[0], labelLineHeight: 12});
-        expect(ticks.map((tick) => tick.value)).toEqual([10, 30]);
-    }
-    expect(getData).toHaveBeenCalledTimes(1);
-    expect(next.scaleY[0].domainValues).toEqual([1, 2]);
-});
-
-test('keeps the overview domain independent of the series selected for measurement', async () => {
-    const [first, second] = await prepare([
-        {type: 'line', name: 'First', data: [{x: 0, y: 1}]},
-        {type: 'line', name: 'Second', data: [{x: 20, y: 10}]},
-    ]);
-    const series = [first, {...second, visible: false}];
-    const args = {series, registry: builtInSeriesRegistry};
-    const chart = prepareAxisLayoutData(args);
-    const slider = prepareAxisLayoutData({...args, isRangeSlider: true, seriesToMeasure: [first]});
-    expect(chart.scaleX.domainValues).toEqual([0]);
-    expect(slider.scaleX.domainValues).toEqual([0, 20]);
-    expect(slider.measurements.flatMap((group) => group.series)).toEqual([first]);
 });

@@ -17,7 +17,7 @@ import type {PluginSeries, PluginTooltipChunk, SeriesPlugin, SeriesPluginTypes} 
 // is consumed by an ESM application (and vice versa).
 declare const pluginTypes: '__gravityChartsPluginTypes';
 
-/** An external series descriptor. Pass the same object to each Chart that uses this type. */
+/** An external series descriptor. Reuse it across renders of a chart to preserve its selection. */
 export interface ChartPlugin {
     readonly type: string;
     readonly [pluginTypes]:

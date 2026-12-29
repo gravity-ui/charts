@@ -64,11 +64,7 @@ function domains(
     const data = prepareAxisLayoutData({
         registry,
         viewport: {series: selection.preparedShapesSeries, zoomState},
-        series: selection.preparedSeries.map((item, index) =>
-            Array.isArray(item.data) && item.data.length === 0
-                ? selection.preparedShapesSeries[index]
-                : item,
-        ),
+        series: selection.preparedSeries,
         xAxis,
         yAxis,
     });

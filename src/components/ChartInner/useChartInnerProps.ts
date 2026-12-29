@@ -351,14 +351,6 @@ export function useChartInnerProps(props: Props) {
                 yAxis: normalizedYAxis,
                 zoomState: effectiveZoomState,
             });
-            const axisSeries =
-                preparedSeries === preparedShapesSeries
-                    ? preparedSeries
-                    : preparedSeries.map((series, index) =>
-                          Array.isArray(series.data) && series.data.length === 0
-                              ? preparedShapesSeries[index]
-                              : series,
-                      );
 
             const {preparedLegend, legendConfig, legendItems} = await finalizePreparedLegend({
                 chartWidth: width,
@@ -384,7 +376,7 @@ export function useChartInnerProps(props: Props) {
                 preparedChart,
                 legendConfig,
                 preparedLegend,
-                preparedSeries: axisSeries,
+                preparedSeries,
                 viewport: {series: preparedShapesSeries, zoomState: effectiveZoomState},
                 preparedSeriesOptions,
                 width,
