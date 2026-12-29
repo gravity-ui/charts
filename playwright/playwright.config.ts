@@ -54,6 +54,10 @@ const config: PlaywrightTestConfig = {
                 alias: {
                     '~core': pathFromRoot('src/core'),
                     '@gravity-ui/charts/migration/v1': pathFromRoot('src/migration/v1/index.ts'),
+                    '@gravity-ui/charts/plugin': pathFromRoot('src/plugin.ts'),
+                    '@gravity-ui/charts-boxplot': pathFromRoot(
+                        'packages/charts-boxplot/src/index.ts',
+                    ),
                     '@gravity-ui/charts': pathFromRoot('src/index.ts'),
                 },
             },

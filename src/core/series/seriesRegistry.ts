@@ -1,4 +1,4 @@
-import {ChartError} from '../../libs';
+import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import type {
     ChartInteractionItem,
     ChartSeries,
@@ -6,6 +6,7 @@ import type {
     TooltipDataChunk,
 } from '../../types';
 
+import type {ChartPlugin} from './external';
 import type {
     LayerRenderData,
     SeriesPlugin,
@@ -87,12 +88,59 @@ export function registerSeriesPlugin<TTypes extends SeriesPluginTypes>(
     registry.set(plugin.type, plugin as unknown as RegisteredSeriesPlugin);
 }
 
-export function findSeriesPlugin(type: string): RegisteredSeriesPlugin | undefined {
-    return registry.get(type);
+// A binding travels with immutable chart-owned series copies, including through
+// asynchronous preparation, zoom and legend spreads. Never attach it to caller data.
+const binding = Symbol('series plugin');
+
+export function getBoundPlugin(owner?: object): RegisteredSeriesPlugin | undefined {
+    return (owner as {[binding]?: RegisteredSeriesPlugin} | undefined)?.[binding];
 }
 
-export function getSeriesPlugin(type: string): RegisteredSeriesPlugin {
-    const plugin = findSeriesPlugin(type);
+export function bindSeriesPlugins(plugins: readonly ChartPlugin[]) {
+    const local = new Map<string, RegisteredSeriesPlugin>();
+    for (const plugin of plugins) {
+        const type = plugin?.type;
+        if (
+            typeof type !== 'string' ||
+            !type.trim() ||
+            registry.has(type) ||
+            local.has(type) ||
+            type === 'dataLabels' ||
+            type in Object.prototype ||
+            type === 'prototype'
+        ) {
+            throw new ChartError({
+                code: CHART_ERROR_CODE.INVALID_DATA,
+                message: `Invalid or duplicate series plugin: "${type}"`,
+            });
+        }
+        local.set(type, plugin as unknown as RegisteredSeriesPlugin);
+    }
+    return <T extends {type: string}>(series: T): T => {
+        const plugin = local.get(series.type);
+        return plugin ? {...series, [binding]: plugin} : series;
+    };
+}
+
+export function bindPreparedSeries<T extends object>(items: T[], source: object): T[] {
+    const plugin = getBoundPlugin(source);
+    return plugin ? items.map((item) => ({...item, [binding]: plugin})) : items;
+}
+
+/** Lookup groups contain opaque geometry. Only the owning plugin can interpret it. */
+export function createShapeLookup(source: object): object[] {
+    const plugin = getBoundPlugin(source);
+    return plugin ? Object.assign([] as object[], {[binding]: plugin}) : [];
+}
+
+export function findSeriesPlugin(type: string, owner?: object): RegisteredSeriesPlugin | undefined {
+    const bound = getBoundPlugin(owner);
+    return bound?.type === type ? bound : registry.get(type);
+}
+
+export function getSeriesPlugin(series: string | {type: string}): RegisteredSeriesPlugin {
+    const type = typeof series === 'string' ? series : series.type;
+    const plugin = typeof series === 'string' ? registry.get(type) : findSeriesPlugin(type, series);
     if (!plugin) {
         throw new ChartError({message: `Unknown series type: "${type}"`});
     }

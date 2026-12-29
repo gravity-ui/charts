@@ -36,7 +36,7 @@ interface AxisTickOptions {
 const scalarAxis: SeriesAxis<ChartSeries | PreparedSeries> = {};
 
 export function getSeriesAxis(series: {type: string}, direction: 'x' | 'y') {
-    const axes = getSeriesPlugin(series.type).axes;
+    const axes = getSeriesPlugin(series).axes;
     if (!axes) return undefined;
     return axes === true ? scalarAxis : (axes[direction] ?? scalarAxis);
 }

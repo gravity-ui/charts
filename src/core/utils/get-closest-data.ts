@@ -81,7 +81,7 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
     const contenders: Contender[] = [];
     const xLookupPoints: NonNullable<GetTooltipDataResult['xLookupPoints']> = [];
     const groups = [...shapesBySeriesType].flatMap(([type, data]) => {
-        const tooltip = findSeriesPlugin(type)?.tooltip;
+        const tooltip = findSeriesPlugin(type, data)?.tooltip;
         return tooltip ? [{tooltip, data}] : [];
     });
     // With a single series type there is nothing to arbitrate between.
@@ -167,7 +167,7 @@ interface GetChartClosestArgs extends GetClosestPointsArgs {
 export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem | null {
     if (args.mode === 'chart') {
         const candidates = [...args.shapesBySeriesType].flatMap(([type, data]) => {
-            const interaction = findSeriesPlugin(type)?.interaction;
+            const interaction = findSeriesPlugin(type, data)?.interaction;
             return (
                 interaction?.prepareNearestData({
                     data,
@@ -183,7 +183,7 @@ export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem
     // Use the same candidate selection and eligibility as the tooltip in this mode.
     const selected = getClosestPoints(args).find((item) => item.closest);
     if (!selected) return null;
-    const plugin = getSeriesPlugin(selected.series.type);
+    const plugin = getSeriesPlugin(selected.series);
     return toPublicInteractionItem(
         plugin.interaction?.getClosestItem?.(selected) ??
             ({

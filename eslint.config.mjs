@@ -14,6 +14,7 @@ export default [
             '**/node_modules/**',
             'storybook-static/**',
             'dist/**',
+            'packages/*/dist/**',
             'dist-docs/**',
             'docs/examples/dist/**',
             'playwright/.cache/**',

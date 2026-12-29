@@ -276,7 +276,7 @@ export function useChartInnerProps(props: Props) {
             });
             const normalizedXAxis = getNormalizedXAxis({xAxis: data.xAxis});
             const normalizedYAxis = getNormalizedYAxis({yAxis: data.yAxis});
-            const preparedSeriesOptions = getPreparedOptions(data.series.options);
+            const preparedSeriesOptions = getPreparedOptions(data.series.options, data.series.data);
             const legendOptions = await getPreparedLegend({
                 legend: data.legend,
                 series: normalizedSeriesData,

@@ -11,7 +11,7 @@ import type {
 import {getSeriesNames, resolveValueFormatLang} from '../utils';
 
 import {getSeriesLayers} from './layers';
-import {getSeriesPlugin} from './seriesRegistry';
+import {bindPreparedSeries, getSeriesPlugin} from './seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from './types';
 
 interface SeriesNumberFormats {
@@ -71,21 +71,20 @@ export const getPreparedSeries = async ({
 
     const layers = getSeriesLayers(seriesData, (item, index) => `${item.type}_${index}`);
     for (const layer of layers) {
-        const plugin = getSeriesPlugin(layer.series[0].type);
-        acc.push(
-            ...(await plugin.series.prepare({
-                series: layer.series.map((series) =>
-                    resolveSeriesNumberFormats(series, chartNumberFormat),
-                ),
-                seriesOptions,
-                legend: preparedLegend,
-                colorScale,
-                colors,
-                xAxis,
-                yAxis,
-                chartNumberFormat,
-            })),
-        );
+        const plugin = getSeriesPlugin(layer.series[0]);
+        const prepared = await plugin.series.prepare({
+            series: layer.series.map((series) =>
+                resolveSeriesNumberFormats(series, chartNumberFormat),
+            ),
+            seriesOptions,
+            legend: preparedLegend,
+            colorScale,
+            colors,
+            xAxis,
+            yAxis,
+            chartNumberFormat,
+        });
+        acc.push(...bindPreparedSeries(prepared, layer.series[0]));
     }
 
     return acc;

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {Divider} from '@gravity-ui/uikit';
+import {Divider, useLang} from '@gravity-ui/uikit';
 import get from 'es-toolkit/compat/get';
 import isEqual from 'es-toolkit/compat/isEqual';
 import toPath from 'es-toolkit/compat/toPath';
@@ -82,6 +82,7 @@ export const DefaultTooltipContent = ({
 }: Props) => {
     const numberFormat = formats?.number;
     const {t} = i18n.useTranslation();
+    const {lang} = useLang();
     const [visibleRows, setVisibleRows] = React.useState<number | undefined>();
     const [maxContentRowsHeight, setMaxContentRowsHeight] = React.useState<number | undefined>();
     const [scrollBarWidth, setScrollBarWidth] = React.useState<number>(0);
@@ -187,13 +188,13 @@ export const DefaultTooltipContent = ({
                     numberFormat,
                 );
 
-                const plugin = series?.type ? getSeriesPlugin(series.type) : undefined;
+                const plugin = series?.type ? getSeriesPlugin(series) : undefined;
                 const valueFormatContext =
                     plugin?.tooltip?.getValueFormatContext?.(seriesItem) ?? {};
 
                 let tooltipRows = rows ?? plugin?.tooltip?.rows ?? [];
                 if (typeof tooltipRows === 'function') {
-                    tooltipRows = tooltipRows(seriesItem);
+                    tooltipRows = tooltipRows(seriesItem, lang);
                 }
 
                 return tooltipRows.map((row, rowIndex) => {
@@ -321,27 +322,32 @@ export const DefaultTooltipContent = ({
                     {t('label_more', {count: restHoveredValues.length})}
                 </div>
             )}
-            {totals?.enabled && hovered.length > 1 && (
-                <React.Fragment>
-                    <Divider className={b('content-row-totals-divider')} />
-                    <RowWithAggregation
-                        aggregation={getPreparedAggregation({
-                            hovered,
-                            totals,
-                            xAxis,
-                            yAxis,
-                            yAxes: resolvedYAxes,
-                            valueFormat,
-                            formats,
-                        })}
-                        label={totals.label}
-                        style={{marginRight: scrollBarWidth}}
-                        values={hoveredValues}
-                        valueFormat={totals.valueFormat ?? valueFormat}
-                        numberFormat={numberFormat}
-                    />
-                </React.Fragment>
-            )}
+            {totals?.enabled &&
+                hovered.length > 1 &&
+                (typeof totals.aggregation === 'function' ||
+                    hovered.some(
+                        ({series}) => !getSeriesPlugin(series).tooltip?.excludeFromTotals,
+                    )) && (
+                    <React.Fragment>
+                        <Divider className={b('content-row-totals-divider')} />
+                        <RowWithAggregation
+                            aggregation={getPreparedAggregation({
+                                hovered,
+                                totals,
+                                xAxis,
+                                yAxis,
+                                yAxes: resolvedYAxes,
+                                valueFormat,
+                                formats,
+                            })}
+                            label={totals.label}
+                            style={{marginRight: scrollBarWidth}}
+                            values={hoveredValues}
+                            valueFormat={totals.valueFormat ?? valueFormat}
+                            numberFormat={numberFormat}
+                        />
+                    </React.Fragment>
+                )}
         </div>
     );
 };

@@ -21,6 +21,12 @@ const config: StorybookConfig = {
         viteConfig.resolve ??= {};
         viteConfig.resolve.alias = {
             ...((viteConfig.resolve.alias as Record<string, string>) ?? {}),
+            '@gravity-ui/charts/plugin': path.resolve(__dirname, '../src/plugin.ts'),
+            '@gravity-ui/charts-boxplot': path.resolve(
+                __dirname,
+                '../packages/charts-boxplot/src/index.ts',
+            ),
+            '@gravity-ui/charts': path.resolve(__dirname, '../src/index.ts'),
             '~core': path.resolve(__dirname, '../src/core'),
         };
         return viteConfig;

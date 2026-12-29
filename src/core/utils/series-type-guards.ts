@@ -11,5 +11,5 @@ export interface UnknownSeries {
  * @returns `true` if the series should be drawn with axes, `false` otherwise.
  */
 export function isAxisRelatedSeries(series: UnknownSeries) {
-    return Boolean(getSeriesPlugin(series.type).axes);
+    return Boolean(getSeriesPlugin(series).axes);
 }

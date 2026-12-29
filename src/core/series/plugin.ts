@@ -245,7 +245,10 @@ type PluginChunk<T extends SeriesPluginTypes> = PluginTypeValue<
 // ChartTooltipContent also accepts callers' chunks with minimal series metadata.
 type PluginDisplayChunk<T extends SeriesPluginTypes> =
     | PluginChunk<T>
-    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>;
+    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>
+    | (T['raw']['type'] extends ChartSeries['type']
+          ? never
+          : PluginTypeValue<T, 'tooltipChunk', never>);
 type PluginInteraction<T extends SeriesPluginTypes> = PluginTypeValue<
     T,
     'interaction',
@@ -256,6 +259,8 @@ type PluginFormatContext<T> = PluginTypeValue<T, 'formatContext', CustomFormatCo
     CustomFormatContext;
 
 export interface SeriesPluginSeries<TTypes extends SeriesPluginTypes = SeriesPluginTypes> {
+    /** Accept an empty array alongside series with data. An entirely empty chart still raises NO_DATA. */
+    allowEmptyData?: boolean;
     /** Defaults for this plugin's namespace in series.options; user options are merged over them. */
     optionsDefaults?: PluginOptions<TTypes>[Extract<
         TTypes['raw']['type'],
@@ -382,6 +387,8 @@ export interface SeriesPluginTooltip<
      * Omit to use the point's scalar value, or its Y value for axis-based points.
      */
     getValue?: (args: GetTooltipValueArgs<TDisplayChunk>) => AxisDomainValue;
+    /** Suppress the built-in total when all hovered series lack a scalar measure. */
+    excludeFromTotals?: boolean;
 
     /** Omit for series without a tooltip header. */
     header?: SeriesPluginTooltipHeader<TDisplayChunk, THeaderSeries>;
@@ -403,7 +410,7 @@ export interface SeriesPluginTooltip<
      */
     rows:
         | ReadonlyArray<TooltipRowDef<TDisplayChunk>>
-        | ((chunk: TDisplayChunk) => ReadonlyArray<TooltipRowDef<TDisplayChunk>>);
+        | ((chunk: TDisplayChunk, lang?: string) => ReadonlyArray<TooltipRowDef<TDisplayChunk>>);
 }
 
 type DataPoint<TData> = TData extends readonly (infer TPoint)[] ? TPoint : TData;

@@ -5,7 +5,7 @@ import type {ChartData, ChartInteractionItem, ChartTooltip, MeaningfulAny} from 
 import {CHART_ERROR_CODE, ChartError} from '../../libs';
 import {TOOLTIP_TOTALS_BUILT_IN_AGGREGATION} from '../constants';
 import {chartDataError} from '../i18n/errors';
-import {getRegisteredSeriesTypes, getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
+import {findSeriesPlugin, getRegisteredSeriesTypes} from '../series/seriesRegistry';
 import {parseNonNegativeSize} from '../utils/math';
 
 import {validateLocale, validateObject} from './helpers';
@@ -102,7 +102,13 @@ export function validateData<TItem extends ChartInteractionItem>(
     validateAxes({xAxis: data.xAxis, yAxis: data.yAxis});
     validateTooltip({tooltip: data.tooltip});
 
-    if (data.series.data.some((s) => isEmpty(s.data))) {
+    if (
+        data.series.data.some(
+            (s) =>
+                isEmpty(s.data) &&
+                !(Array.isArray(s.data) && findSeriesPlugin(s.type, s)?.series.allowEmptyData),
+        )
+    ) {
         throw new ChartError({
             code: CHART_ERROR_CODE.INVALID_DATA,
             message: 'You should specify data for all series',
@@ -110,13 +116,14 @@ export function validateData<TItem extends ChartInteractionItem>(
     }
 
     data.series.data.forEach((series) => {
-        if (!hasSeriesPlugin(series.type)) {
+        const plugin = findSeriesPlugin(series.type, series);
+        if (!plugin) {
             throw chartDataError(CHART_ERROR_CODE.INVALID_DATA, 'label_invalid-series-type', {
                 types: getRegisteredSeriesTypes().join(', '),
             });
         }
 
-        getSeriesPlugin(series.type).series.validate?.({
+        plugin.series.validate?.({
             series,
             allSeries: data.series.data,
             seriesOptions: data.series.options,

@@ -39,6 +39,16 @@
         "default": "./dist/cjs/index.js"
       }
     },
+    "./plugin": {
+      "import": {
+        "types": "./dist/esm/plugin.d.ts",
+        "default": "./dist/esm/plugin.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plugin.d.ts",
+        "default": "./dist/cjs/plugin.js"
+      }
+    },
     "./migration/v1": {
       "import": {
         "types": "./dist/esm/migration/v1/index.d.ts",
@@ -83,7 +93,8 @@
     "test:build": "node scripts/check-build.mjs",
     "test:docs-examples": "playwright test --config docs/examples/playwright.config.ts",
     "clean": "gulp clean",
-    "build": "gulp",
+    "build": "gulp && npm run build:boxplot",
+    "build:boxplot": "npm run build --prefix packages/charts-boxplot",
     "size": "size-limit",
     "build:chart-config": "node scripts/build-chart-config.js",
     "start": "storybook dev -p 7007",

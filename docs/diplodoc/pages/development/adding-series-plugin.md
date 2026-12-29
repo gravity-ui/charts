@@ -6,7 +6,9 @@ Keep the series implementation in `src/plugins/<type>/`. Define its config, poin
 
 {% note info %}
 
-This guide covers adding a type to this repository. External registration and selective imports are not yet supported.
+The steps below add a built-in series. For an external package, import `defineSeriesPlugin` and the lifecycle types from `@gravity-ui/charts/plugin`. Call `defineSeriesPlugin<MyTypes>(descriptor)` and export the result from your package. Skip built-in registration and the changes to the shared series unions.
+
+Consumers pass the descriptors in the `plugins` prop of `Chart` or `ChartTooltipContent` and type the configuration as `ChartDataWithPlugins<typeof plugins>`. Use a constant tuple for multiple plugins. Each type must be unique within the chart, including the built-in types. See [Boxplot](../guides/series-types/boxplot.md) for an example.
 
 {% endnote %}
 

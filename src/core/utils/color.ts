@@ -11,7 +11,7 @@ export function getDomainForContinuousColorScale(args: {
     let min = Infinity;
     let max = -Infinity;
     for (const s of series) {
-        const getValue = getSeriesPlugin(s.type).colorScale?.getValue;
+        const getValue = getSeriesPlugin(s).colorScale?.getValue;
 
         if (!getValue) {
             throw Error(

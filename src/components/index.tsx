@@ -5,6 +5,8 @@ import type {DebouncedFunc} from 'es-toolkit/compat';
 import debounce from 'es-toolkit/compat/debounce';
 
 import {i18n as errorsI18n, translateChartError} from '~core/i18n/errors';
+import type {ChartDataWithPlugins, ChartPlugin} from '~core/series/external';
+import {bindSeriesPlugins} from '~core/series/seriesRegistry';
 import {validateData} from '~core/validation';
 
 import '../plugins';
@@ -67,6 +69,13 @@ export interface ChartProps<TItem extends ChartInteractionItem = ChartInteractio
 interface ChartComponent extends React.ForwardRefExoticComponent<
     ChartProps & React.RefAttributes<ChartRef>
 > {
+    <const P extends readonly ChartPlugin[]>(
+        props: Omit<ChartProps, 'data'> &
+            React.RefAttributes<ChartRef> & {
+                plugins: P;
+                data: ChartDataWithPlugins<NoInfer<P>>;
+            },
+    ): React.ReactNode;
     <TItem extends ChartInteractionItem>(
         props: ChartProps<TItem> & React.RefAttributes<ChartRef>,
     ): React.ReactNode;
@@ -310,12 +319,29 @@ function ChartContentComponent(props: ChartProps, forwardedRef: React.ForwardedR
 
 const ChartContent = React.forwardRef(ChartContentComponent);
 
-export const Chart = React.forwardRef<ChartRef, ChartProps>(function Chart(props, forwardedRef) {
-    // Without `lang` the provider passes the parent language through, so the chart is not
-    // remounted when the deprecated prop is set or unset.
-    return (
-        <LangProvider lang={props.lang}>
-            <ChartContent {...props} ref={forwardedRef} />
-        </LangProvider>
-    );
-}) as ChartComponent;
+export const Chart = React.forwardRef<ChartRef, ChartProps & {plugins?: readonly ChartPlugin[]}>(
+    function ChartComponentWithPlugins({plugins, ...props}, forwardedRef) {
+        // Preserve preparation and selection when JSX recreates the list with the same descriptors.
+        const [previous, setPrevious] = React.useState(plugins);
+        const stable =
+            previous?.length === plugins?.length &&
+            !plugins?.some((plugin, index) => plugin !== previous?.[index])
+                ? previous
+                : plugins;
+        if (stable !== previous) setPrevious(stable);
+        const data = React.useMemo(() => {
+            if (!stable?.length) return props.data;
+            const bind = bindSeriesPlugins(stable);
+            const {series} = props.data;
+            if (!Array.isArray(series?.data)) return props.data;
+            return {...props.data, series: {...series, data: series.data.map(bind)}};
+        }, [props.data, stable]);
+        // Without `lang` the provider passes the parent language through, so the chart is not
+        // remounted when the deprecated prop is set or unset.
+        return (
+            <LangProvider lang={props.lang}>
+                <ChartContent {...props} data={data} ref={forwardedRef} />
+            </LangProvider>
+        );
+    },
+) as ChartComponent;

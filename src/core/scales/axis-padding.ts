@@ -364,8 +364,8 @@ export function applyAxisPadding(
     const measuredSeries = (args.seriesToMeasure ?? visibleSeries).filter(
         (s) => fitX || fitY['yAxis' in s ? s.yAxis : 0],
     );
-    for (const [type, items] of group(measuredSeries, (s) => s.type)) {
-        const contribution = getSeriesPlugin(type).measureBounds?.({
+    for (const items of group(measuredSeries, (s) => s.type).values()) {
+        const contribution = getSeriesPlugin(items[0]).measureBounds?.({
             ...args,
             series: items,
             expandableAxes,

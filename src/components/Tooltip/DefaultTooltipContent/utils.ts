@@ -69,8 +69,7 @@ export function getHoveredValues(args: {
     const {hovered, xAxis, yAxes} = args;
 
     return hovered.map((item) => {
-        const getValue =
-            getSeriesPlugin(item.series.type).tooltip?.getValue ?? getDefaultTooltipValue;
+        const getValue = getSeriesPlugin(item.series).tooltip?.getValue ?? getDefaultTooltipValue;
         return getValue({item, xAxis, yAxis: getTooltipYAxis(item.series, yAxes)});
     });
 }

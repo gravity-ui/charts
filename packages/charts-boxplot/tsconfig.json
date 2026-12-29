@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist/esm",
+    "declaration": true,
+    "paths": {
+      "@gravity-ui/charts": ["../../dist/esm/index.d.ts"],
+      "@gravity-ui/charts/plugin": ["../../dist/esm/plugin.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

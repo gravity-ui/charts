@@ -42,7 +42,7 @@ export function getTooltipHeader<T extends TooltipHeaderItem>(items: T[]) {
           }
         | undefined;
     for (const item of items) {
-        const header = getSeriesPlugin(item.series.type).tooltip?.header;
+        const header = getSeriesPlugin(item.series).tooltip?.header;
         if (header && (!selected || (header.priority ?? 0) > (selected.header.priority ?? 0))) {
             selected = {item, header};
         }
@@ -72,7 +72,7 @@ export function prepareTooltipHeaderFormat({
 
     for (const series of seriesData) {
         if (series.visible === false) continue;
-        const header = getSeriesPlugin(series.type).tooltip?.header;
+        const header = getSeriesPlugin(series).tooltip?.header;
         if (!header) continue;
         const data = Array.isArray(series.data) ? series.data : [series.data];
         const points = data.filter((point) =>

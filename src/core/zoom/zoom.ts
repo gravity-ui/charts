@@ -41,7 +41,7 @@ export function getZoomedSeriesData(args: {
             },
         };
         const selection =
-            getSeriesPlugin(series.type).zoom?.filterData?.({
+            getSeriesPlugin(series).zoom?.filterData?.({
                 series,
                 viewport,
                 seriesGroup: groups.get(series.type),

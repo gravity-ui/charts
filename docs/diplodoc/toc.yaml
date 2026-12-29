@@ -54,6 +54,8 @@ items:
             href: ./pages/guides/series-types/bar-x.md
           - name: Bar-Y
             href: ./pages/guides/series-types/bar-y.md
+          - name: Boxplot
+            href: ./pages/guides/series-types/boxplot.md
           - name: Scatter
             href: ./pages/guides/series-types/scatter.md
           - name: Heatmap
