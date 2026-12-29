@@ -36,6 +36,8 @@ items:
         href: ./pages/development/adding-series-plugin.md
   - name: Integrations
     items:
+      - name: Series plugins
+        href: ./pages/integrations/series-plugins.md
       - name: Chart config tooling
         href: ./pages/integrations/chart-config.md
   - name: Guides

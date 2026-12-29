@@ -1,57 +1,76 @@
 # Boxplot series
 
-Use a box plot to compare distributions across categories. In this example, Search has the lowest median response time. One request took 48 ms, well above the upper whisker at 28 ms.
+A box plot helps you compare the center and spread of values across categories. The box spans the middle 50% of observations, and the line inside marks the median. Whiskers extend to the lower and upper limits you supply. Individual markers show outliers beyond those limits.
+
+{% note info %}
+
+Boxplot is distributed separately from `@gravity-ui/charts`. [Connect the `@gravity-ui/charts-boxplot` plugin](../../integrations/series-plugins.md#connect-a-plugin) to use this series.
+
+{% endnote %}
+
+## When to use
+
+Use a box plot to compare typical values and variability across groups. For example, two services can have similar median response times even if one has a much wider spread.
 
 ## Example
 
+Search has the lowest median response time at 18 ms. Hover over the dot above its upper whisker to see the 48 ms request alongside the five summary values.
+
 <div data-chart-example="series-types/boxplot"></div>
 
-## Connect the plugin
+## Data
 
-Install `@gravity-ui/charts-boxplot` alongside `@gravity-ui/charts`. Pass the plugin to each chart that uses the series. The data can be loaded from JSON.
+Set `type: 'boxplot'`. Use a [category X axis](../axes/axis-types.md) with unique names and a linear Y axis. Each series can supply one box per category. Set `x` to the category name or its zero-based index.
 
-```tsx
-import {Chart} from '@gravity-ui/charts';
-import {boxplotPlugin, type BoxplotChartData} from '@gravity-ui/charts-boxplot';
+Calculate the statistics before passing the data to the chart. Each point needs five finite numbers that satisfy `low ≤ q1 ≤ median ≤ q3 ≤ high`.
 
-const data: BoxplotChartData = {
-  xAxis: {type: 'category', categories: ['Search']},
-  series: {
-    data: [
-      {
-        type: 'boxplot',
-        name: 'Response time',
-        data: [{x: 'Search', low: 10, q1: 14, median: 18, q3: 22, high: 28}],
-      },
-    ],
-  },
-};
+- `low` and `high` are the lower and upper whisker endpoints.
+- `q1` and `q3` are the first and third quartiles.
+- `median` is the middle value.
 
-<Chart data={data} plugins={[boxplotPlugin]} />;
+```js
+{x: 'Search', low: 10, q1: 14, median: 18, q3: 22, high: 28, outliers: [48]}
 ```
 
-Compute the statistics in your data source. Each point needs five finite numbers in ascending order, with ties allowed. The box spans `q1` to `q3`, the line marks `median` and the whiskers end at `low` and `high`. When both quartiles coincide, the line remains visible.
+If `q1` and `q3` coincide, the median remains visible as a line.
 
-Use a category X axis with unique names. Set `x` to a name or its zero-based index. Supply at most one point per category in a series. Use a linear Y axis and select it with `series.data[i].yAxis` if you have several.
+### Outliers
 
-## Compare groups
+Use the optional `outliers` array for values strictly below `low` or above `high`. Each value adds a marker and contributes to the automatic Y range. Omit the array or pass `[]` to draw no markers.
 
-Add one series per group. Visible series on the same axis get adjacent slots in input order. Omit a point to leave its slot empty. Hiding a series through the legend frees its slot in every category.
+## Series options
 
-Set these options under `series.options.boxplot`.
+### Grouping and spacing
 
-- `groupPadding` and `barPadding` reserve space between groups and boxes as fractions from 0 to 1. The defaults are 0.1 and 0.2.
-- `barMaxWidth` caps the width at 50 px by default.
-- `borderWidth` and `borderRadius` set the box outline and corner radius in pixels. An individual series can override `borderRadius`, including with zero.
-- `median.lineColor` and `median.lineWidth` style the median.
-- `whiskers.lineWidth` styles the stems and caps. Set `whiskers.capWidth` in pixels or as a percentage of the box width. Caps span at most the width of the box. The default is `'50%'`.
+Add one series per group to compare boxes side by side, for example before and after a release. Visible series on the same Y axis appear in input order. A missing point leaves an empty slot. Hiding a series through the [legend](../legend.md) frees its slot in every category.
 
-## Label a statistic
+Set spacing and width in `series.options.boxplot`.
 
-Set `dataLabels.enabled` on the series to show the median beside each box. Select `low`, `q1`, `median`, `q3` or `high` with `dataLabels.statistic`. Whisker labels appear beyond the caps when space permits. You can override visibility on each point.
+- `groupPadding` reserves space between categories (default `0.1`).
+- `barPadding` reserves space between boxes in a category (default `0.2`).
+- `barMaxWidth` limits the width of each box in pixels (default `50`, minimum `1`).
 
-## Show outliers
+Both padding values range from 0 to 1.
 
-Add `outliers` to the point as an array of numbers strictly below `low` or above `high`. Every value contributes to the automatic Y range. Omit the field or pass an empty array to draw no markers. Use `series.options.boxplot.outliers.marker` to set the symbol, radius, fill color and border.
+### Appearance
 
-Hover over a marker to see its value alongside the five statistics. In tooltip chunks and click targets, `outlierIndex` identifies the value in the original array. Coincident markers produce separate targets in paint order, topmost first. Pass the same `plugins` list to `ChartTooltipContent` when rendering a tooltip independently.
+Use `series.options.boxplot` to style all boxes.
+
+- `borderWidth` and `borderRadius` set the outline width and corner radius in pixels. Set `borderRadius` on a series to override the shared radius. Use `0` for square corners.
+- `median.lineColor` and `median.lineWidth` style the median line.
+- `whiskers.lineWidth` sets the stroke width of the whiskers and caps. Set `whiskers.capWidth` in pixels or as a percentage of the box width (default `'50%'`). Caps cannot exceed the box width.
+- `outliers.marker` sets the marker symbol, radius, fill color and border.
+
+## Data labels
+
+Set `dataLabels.enabled: true` on a series to show the median beside each box. Use `dataLabels.statistic` to select `low`, `q1`, `median`, `q3` or `high`. Whisker labels appear beyond the caps when space permits. You can override label visibility on individual points.
+
+## Tooltip
+
+The [tooltip](../tooltip.md) shows the five summary values for each series in the category. Hovering over an outlier adds its value to the corresponding series.
+
+In tooltip chunks and [click targets](../chart-interactions.md), `outlierIndex` identifies the marker in the original `outliers` array. Coincident markers produce separate targets, topmost first.
+
+## API reference
+
+The [plugin types](https://github.com/gravity-ui/charts/blob/main/packages/charts-boxplot/src/public-types.ts) define `BoxplotSeries`, `BoxplotSeriesData` and `BoxplotSeriesOptions`.

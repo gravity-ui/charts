@@ -20,7 +20,7 @@ Set options on the individual series. For types that expose shared defaults, use
 
 Axis-based series use the chart’s `xAxis` and `yAxis`; `series.yAxis` selects a Y axis by index. Types such as pie and treemap define their own layout. See [Axis types](../axes/axis-types.md).
 
-External series also need a plugin on the chart. See [Boxplot](boxplot.md) for a working example.
+Some series, such as [Boxplot](boxplot.md), come in separate packages. See [Series plugins](../../integrations/series-plugins.md) for installation and setup.
 
 ## Combine series
 

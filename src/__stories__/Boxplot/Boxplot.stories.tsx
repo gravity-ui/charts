@@ -1,69 +1,45 @@
-import React from 'react';
-
 import type {Meta, StoryObj} from '@storybook/react';
 
-import {Chart} from '@gravity-ui/charts';
-import {boxplotPlugin} from '@gravity-ui/charts-boxplot';
-import type {BoxplotChartData} from '@gravity-ui/charts-boxplot';
+import {boxplotBasicData} from '../__data__';
 
-function Boxplot({data}: {data: BoxplotChartData}) {
-    return (
-        <div style={{height: 360}}>
-            <Chart data={data} plugins={[boxplotPlugin]} />
-        </div>
-    );
-}
+import {Boxplot} from './Boxplot';
 
-export default {title: 'Boxplot', component: Boxplot} satisfies Meta<typeof Boxplot>;
+const meta: Meta<typeof Boxplot> = {
+    title: 'Additional visualizations/Boxplot',
+    component: Boxplot,
+    tags: ['autodocs'],
+    parameters: {
+        docs: {
+            description: {
+                component: `A box plot compares distributions across categories. Each box shows the middle half of the values, with a line at the median. Whiskers show the lower and upper bounds, and dots mark outliers.
 
-export const Grouped: StoryObj<typeof Boxplot> = {
+Boxplot is not included in \`@gravity-ui/charts\`. Install \`@gravity-ui/charts-boxplot\` and pass \`plugins={[boxplotPlugin]}\` to \`Chart\`.
+
+Supply the quartiles, median, whisker endpoints and any outliers for each category.`,
+            },
+        },
+    },
+};
+
+export default meta;
+
+type Story = StoryObj<typeof Boxplot>;
+
+export const Basic: Story = {
+    args: {data: boxplotBasicData},
+};
+
+export const Grouped: Story = {
     args: {
         data: {
-            xAxis: {type: 'category', categories: ['Search', 'Details']},
-            yAxis: [{type: 'linear', title: {text: 'Response time, ms'}}],
+            ...boxplotBasicData,
             legend: {enabled: true},
-            tooltip: {enabled: true, valueFormat: {type: 'number', precision: 1}},
             series: {
-                options: {
-                    boxplot: {
-                        groupPadding: 0.15,
-                        barPadding: 0.25,
-                        barMaxWidth: 44,
-                        borderWidth: 1,
-                        borderRadius: 4,
-                        median: {lineWidth: 2, lineColor: '#182138'},
-                        whiskers: {lineWidth: 1, capWidth: '60%'},
-                        outliers: {marker: {radius: 4, symbol: 'circle'}},
-                        states: {hover: {enabled: true}, inactive: {enabled: true, opacity: 0.4}},
-                    },
-                },
                 data: [
-                    {
-                        type: 'boxplot',
-                        name: 'Before release',
-                        yAxis: 0,
-                        color: '#2471B9',
-                        legend: {groupId: 'before'},
-                        dataLabels: {enabled: true, statistic: 'median'},
-                        data: [
-                            {
-                                x: 'Search',
-                                low: 10,
-                                q1: 14,
-                                median: 18,
-                                q3: 22,
-                                high: 28,
-                                outliers: [48],
-                                custom: {id: 'search'},
-                            },
-                            {x: 'Details', low: 15, q1: 21, median: 26, q3: 34, high: 45},
-                        ],
-                    },
+                    {...boxplotBasicData.series.data[0], name: 'Before release'},
                     {
                         type: 'boxplot',
                         name: 'After release',
-                        color: '#AC406C',
-                        legend: {groupId: 'after'},
                         data: [
                             {
                                 x: 'Search',
@@ -75,6 +51,7 @@ export const Grouped: StoryObj<typeof Boxplot> = {
                                 outliers: [35],
                             },
                             {x: 'Details', low: 13, q1: 16, median: 22, q3: 27, high: 31},
+                            {x: 'Checkout', low: 9, q1: 12, median: 16, q3: 21, high: 29},
                         ],
                     },
                 ],
@@ -83,18 +60,52 @@ export const Grouped: StoryObj<typeof Boxplot> = {
     },
 };
 
-export const TiedQuartiles: StoryObj<typeof Boxplot> = {
+export const Customization: Story = {
+    args: {
+        data: {
+            ...boxplotBasicData,
+            series: {
+                options: {
+                    boxplot: {
+                        borderRadius: 6,
+                        borderWidth: 2,
+                        median: {lineWidth: 3, lineColor: '#AC406C'},
+                        whiskers: {lineWidth: 2, capWidth: '70%'},
+                        outliers: {marker: {radius: 5, symbol: 'diamond', color: '#AC406C'}},
+                    },
+                },
+                data: boxplotBasicData.series.data,
+            },
+        },
+    },
+};
+
+export const DataLabels: Story = {
+    args: {
+        data: {
+            ...boxplotBasicData,
+            series: {
+                data: [
+                    {
+                        ...boxplotBasicData.series.data[0],
+                        dataLabels: {enabled: true, statistic: 'median'},
+                    },
+                ],
+            },
+        },
+    },
+};
+
+export const TiedQuartiles: Story = {
     args: {
         data: {
             xAxis: {type: 'category', categories: ['North', 'West', 'South', 'East']},
             yAxis: [{title: {text: 'Temperature, °C'}}],
             series: {
-                options: {boxplot: {outliers: {marker: {symbol: 'diamond', radius: 4}}}},
                 data: [
                     {
                         type: 'boxplot',
                         name: 'Morning temperature',
-                        dataLabels: {enabled: true, statistic: 'high'},
                         data: [
                             {x: 0, low: -8, q1: -2, median: -2, q3: -2, high: 0, outliers: [-11]},
                             {x: 1, low: 2, q1: 2, median: 2, q3: 2, high: 2},

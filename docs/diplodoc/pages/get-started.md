@@ -11,6 +11,8 @@
 npm install @gravity-ui/uikit @gravity-ui/charts
 ```
 
+For additional chart types, see [Series plugins](integrations/series-plugins.md). Each plugin has its own package.
+
 ## Styles
 
 Import the styles from `@gravity-ui/uikit` in your entry point:

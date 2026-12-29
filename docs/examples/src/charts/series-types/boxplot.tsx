@@ -10,12 +10,10 @@ const data: BoxplotChartData = {
     xAxis: {type: 'category', categories: ['Search', 'Details', 'Checkout']},
     yAxis: [{title: {text: 'Response time, ms'}}],
     series: {
-        options: {boxplot: {borderRadius: 4}},
         data: [
             {
                 type: 'boxplot',
                 name: 'Response time',
-                dataLabels: {enabled: true},
                 data: [
                     {x: 'Search', low: 10, q1: 14, median: 18, q3: 22, high: 28, outliers: [48]},
                     {x: 'Details', low: 15, q1: 21, median: 26, q3: 34, high: 45},
