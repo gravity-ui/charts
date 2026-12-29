@@ -1,4 +1,4 @@
-import {extent, group} from 'd3-array';
+import {extent} from 'd3-array';
 import get from 'es-toolkit/compat/get';
 
 import {getDatetimeDomain} from '../scales/datetime-domain';
@@ -12,7 +12,7 @@ import type {PreparedSeries} from './types';
 
 export interface DomainOptions {
     viewport?: DomainViewport;
-    fallbackSeries?: readonly (ChartSeries | PreparedSeries)[];
+    fallbackGroups?: readonly AxisSeriesGroup<ChartSeries | PreparedSeries>[];
 }
 
 interface ScalarAxisPoint {
@@ -29,14 +29,20 @@ export function collectAxisCoordinateValues<TSeries>(
 ): AxisDomainValue[] {
     const values: AxisDomainValue[] = [];
     for (const {series: items, axis} of groups) {
-        if (!axis) continue;
+        if (!axis) {
+            continue;
+        }
         const contribution = axis.getData?.({series: items, axis: direction})?.values;
         if (contribution) {
-            for (const value of contribution) values.push(value);
+            for (const value of contribution) {
+                values.push(value);
+            }
         } else {
             for (const item of items) {
                 const data: unknown = get(item, 'data');
-                if (!Array.isArray(data)) continue;
+                if (!Array.isArray(data)) {
+                    continue;
+                }
                 for (const point of data as readonly (ScalarAxisPoint | undefined)[]) {
                     const value = point?.[direction];
                     values.push(
@@ -48,7 +54,9 @@ export function collectAxisCoordinateValues<TSeries>(
             }
         }
     }
-    if (!categories) return values;
+    if (!categories) {
+        return values;
+    }
     return values.map((value) => {
         const category = typeof value === 'number' ? categories[value] : value;
         if (category === undefined || category === null) {
@@ -64,9 +72,11 @@ export function collectAxisDomainValues(
     options?: DomainOptions,
 ): AxisDomainValue[] {
     const values: AxisDomainValue[] = [];
-    const fallbackGroups = options?.fallbackSeries
-        ? group(options.fallbackSeries, (item) => item.type)
-        : undefined;
+    const fallbackGroups = options?.fallbackGroups;
+    const fallbackByType =
+        fallbackGroups && fallbackGroups !== groups
+            ? new Map(fallbackGroups.map(({series}) => [series[0]?.type, series]))
+            : undefined;
     for (const {series: items, axis: seriesAxis} of groups) {
         if (!seriesAxis || !items.length) {
             continue;
@@ -79,7 +89,7 @@ export function collectAxisDomainValues(
         const contribution =
             axisData?.domainValues ?? (fallbackGroups ? undefined : axisData?.values);
         if (contribution === undefined) {
-            const fallback = fallbackGroups ? (fallbackGroups.get(items[0].type) ?? []) : items;
+            const fallback = fallbackByType ? (fallbackByType.get(items[0].type) ?? []) : items;
             const coordinates = collectAxisCoordinateValues(
                 [{series: fallback, axis: seriesAxis}],
                 axis,
@@ -88,11 +98,12 @@ export function collectAxisDomainValues(
                 values.push(value);
             }
         } else {
-            for (const value of contribution) values.push(value);
+            for (const value of contribution) {
+                values.push(value);
+            }
         }
     }
 
-    // Preserve the existing asymmetry: only X contributions exclude null values.
     return [...new Set(axis === 'x' ? values.filter((value) => value !== null) : values)];
 }
 

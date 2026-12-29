@@ -75,6 +75,7 @@ export async function getAxes(props: UseAxesProps) {
         width,
         boundsWidth: estimatedBoundsWidth,
         seriesData: axisData.x,
+        scaleSeries: viewport ? axisData.scaleX : axisData.x,
         labelBounds: {leftOverflow: axisOffsets.left, rightOverflow: axisOffsets.right},
         chartNumberFormat: preparedChart.formats.number,
     });

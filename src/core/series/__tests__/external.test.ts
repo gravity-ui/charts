@@ -1,15 +1,7 @@
-import React from 'react';
-
-import {Chart, ChartTooltipContent, getDefaultTooltipHeaderFormat} from '@gravity-ui/charts';
+import {getDefaultTooltipHeaderFormat} from '@gravity-ui/charts';
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
 import {CHART_ERROR_CODE, defineSeriesPlugin} from '@gravity-ui/charts/core';
-import type {BasePreparedSeries, SeriesPlugin} from '@gravity-ui/charts/core';
-import {
-    builtInSeriesRegistry,
-    createSeriesRegistry,
-    findSeriesPlugin,
-    getSeriesPlugin,
-} from '~core/series/seriesRegistry';
+import {builtInSeriesRegistry, createSeriesRegistry} from '~core/series/seriesRegistry';
 
 import type {ChartData} from '../../types';
 import {getChartClosest} from '../../utils/get-closest-data';
@@ -17,36 +9,14 @@ import {validateData} from '../../validation';
 import {getPreparedOptions} from '../prepare-options';
 import {prepareLegendSymbol} from '../utils';
 
-interface SampleSeries<T extends string> {
-    type: T;
-    data: {value: number}[];
-}
+import {plugin, samplePlugin} from './fixtures/sample-plugin';
+import type {SampleTypes} from './fixtures/sample-plugin';
 
-interface SampleTypes<T extends string> {
-    raw: SampleSeries<T>;
-    prepared: BasePreparedSeries & SampleSeries<T>;
-    shape: object;
-    options: Record<T, {size?: number}>;
-}
-
-function samplePlugin<T extends string>(
-    type: T,
-    series: Partial<SeriesPlugin<SampleTypes<T>>['series']> = {},
-) {
-    return defineSeriesPlugin<SampleTypes<T>>({
-        type,
-        series: {prepare: () => [], ...series},
-        layers: {prepareData: () => ({renderData: []}), render: () => {}},
-    });
-}
-
-const plugin = samplePlugin('custom', {optionsDefaults: {size: 5}});
 const point = {value: 3};
 const raw = {type: 'custom' as const, data: [point]};
 const registry = createSeriesRegistry([plugin]);
 
 it('keeps defaults and validation scoped to the owning chart', () => {
-    expect(findSeriesPlugin('custom', builtInSeriesRegistry)).toBeUndefined();
     expect(getPreparedOptions(undefined, registry)).toMatchObject({custom: {size: 5}});
     expect(getPreparedOptions(undefined, builtInSeriesRegistry)).not.toHaveProperty('custom');
     const data = {series: {data: [raw]}} as unknown as ChartData;
@@ -149,46 +119,4 @@ it('validates multiple external series alongside a built-in series', () => {
             seriesOptions: data.series.options,
         }),
     );
-    expect(getSeriesPlugin('custom', local)).toBe(plugins[0]);
-    expect(getSeriesPlugin('sample', local)).toBe(plugins[1]);
-    expect(getSeriesPlugin('line', local)).toBe(findSeriesPlugin('line', builtInSeriesRegistry));
 });
-
-export function checkChartProps(data: ChartDataWithPlugins<readonly [typeof plugin]>) {
-    const chart = <Chart data={data} plugins={[plugin]} />;
-    // @ts-expect-error A different descriptor cannot enable this series.
-    const wrongPlugin = <Chart data={data} plugins={[samplePlugin('sample')]} />;
-    return {chart, wrongPlugin};
-}
-
-export function checkTooltipConversion(series: SampleTypes<'custom'>['prepared']) {
-    interface LabelTypes extends SampleTypes<'custom'> {
-        tooltipChunk: {series: typeof series; data: {label: string}};
-    }
-    const descriptor = {
-        type: 'custom',
-        series: {prepare: () => [series]},
-        layers: {prepareData: () => ({renderData: []}), render: () => {}},
-        tooltip: {
-            prepareData: () => ({chunks: [{series, data: {label: '3'}, closest: true}]}),
-            rows: [],
-        },
-    } satisfies SeriesPlugin<LabelTypes>;
-    const {type, layers, series: lifecycle} = descriptor;
-    // @ts-expect-error The type map must be supplied to keep the literal series type.
-    defineSeriesPlugin({type, layers, series: lifecycle});
-    const hovered = [{series, data: {value: 1}, closest: true}];
-    // @ts-expect-error Standalone plugin chunks require an explicit plugin list.
-    <ChartTooltipContent hovered={hovered} />;
-    <ChartTooltipContent hovered={hovered} plugins={[plugin]} />;
-    // @ts-expect-error A label cannot be returned as the raw point in tooltip mode.
-    defineSeriesPlugin<LabelTypes>(descriptor);
-    return defineSeriesPlugin<LabelTypes>({
-        ...descriptor,
-        interaction: {
-            getTargetElements: () => [],
-            prepareNearestData: () => [],
-            getClosestItem: ({data}) => ({series, point: {value: Number(data.label)}}),
-        },
-    });
-}

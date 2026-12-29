@@ -186,6 +186,7 @@ export async function setXAxisLabelSettings({
 export const getPreparedXAxis = async ({
     xAxis,
     seriesData,
+    scaleSeries = seriesData,
     width,
     boundsWidth,
     labelBounds,
@@ -193,6 +194,7 @@ export const getPreparedXAxis = async ({
 }: {
     xAxis?: ChartXAxis;
     seriesData: AxisSeriesData;
+    scaleSeries?: AxisSeriesData;
     width: number;
     boundsWidth: number;
     labelBounds?: XAxisLabelBounds;
@@ -357,7 +359,7 @@ export const getPreparedXAxis = async ({
     if (isLabelsEnabled) {
         await setXAxisLabelSettings({
             axis: preparedXAxis,
-            scale: createXScale({axis: preparedXAxis, series: seriesData, boundsWidth}),
+            scale: createXScale({axis: preparedXAxis, series: scaleSeries, boundsWidth}),
             seriesData,
             width: boundsWidth,
             axisLabels: xAxis?.labels,

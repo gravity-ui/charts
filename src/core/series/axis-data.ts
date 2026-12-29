@@ -41,7 +41,6 @@ function getAxisSeriesGroups(
     );
 }
 
-/** Merge plugin contributions without changing group order or point values. */
 export function getAxisDomainValues(
     series: readonly UnknownSeries[],
     axis: 'x' | 'y',
@@ -67,7 +66,20 @@ export function prepareAxisSeries(
     axis?: Pick<ChartAxis, 'type'>,
     domainValues?: AxisDomainValue[],
 ): AxisSeriesData {
-    const groups = getAxisSeriesGroups(series, direction, registry);
+    return prepareAxisGroups(
+        getAxisSeriesGroups(series, direction, registry),
+        direction,
+        axis,
+        domainValues,
+    );
+}
+
+function prepareAxisGroups(
+    groups: AxisSeriesData['groups'],
+    direction: 'x' | 'y',
+    axis?: Pick<ChartAxis, 'type'>,
+    domainValues?: AxisDomainValue[],
+): AxisSeriesData {
     let coordinates: AxisDomainValue[] | undefined;
     return {
         groups,
@@ -96,7 +108,7 @@ interface BoundsGroup {
 export interface AxisLayoutData {
     x: AxisSeriesData;
     y: AxisSeriesData[];
-    /** Scale domains may include hidden series, unlike the visible groups used for labels. */
+    /** Scale domains may include hidden series or neighbours used for interpolation. */
     scaleX: AxisSeriesData;
     scaleY: AxisSeriesData[];
     measurements: BoundsGroup[];
@@ -107,6 +119,28 @@ export interface AxisViewport {
     /** Shapes may include neighbours outside the zoom window for interpolation. */
     series: PreparedSeries[];
     zoomState: Partial<ZoomState>;
+}
+
+function getDomainSeries(samples: PreparedSeries[], viewport?: AxisViewport) {
+    if (!viewport || samples === viewport.series) {
+        return samples;
+    }
+    // A segment can cross the zoom window without a sample inside. Its neighbours
+    // keep the scale defined but must not increase the X tick count.
+    let result: PreparedSeries[] | undefined;
+    for (const [index, item] of samples.entries()) {
+        const shape = viewport.series[index];
+        if (
+            Array.isArray(item.data) &&
+            !item.data.length &&
+            Array.isArray(shape?.data) &&
+            shape.data.length
+        ) {
+            result ??= samples.slice();
+            result[index] = shape;
+        }
+    }
+    return result ?? samples;
 }
 
 function groupByYAxis(series: PreparedSeries[]) {
@@ -122,14 +156,20 @@ export function prepareAxisLayoutData(args: {
     isRangeSlider?: boolean;
     seriesToMeasure?: PreparedSeries[];
 }): AxisLayoutData {
-    const {series, registry, xAxis, yAxis = [{}], viewport} = args;
+    const {series: samples, registry, xAxis, yAxis = [{}], viewport} = args;
+    const series = getDomainSeries(samples, viewport);
     const visible = series.filter((item) => item.visible);
-    const x = prepareAxisSeries(visible, 'x', registry, xAxis ?? undefined);
+    const tickSeries = samples === series ? visible : samples.filter((item) => item.visible);
+    const x = prepareAxisSeries(tickSeries, 'x', registry, xAxis ?? undefined);
     // The overview keeps its full X domain when legend items are hidden.
-    const scaleX =
+    const scaleSeries =
         (!visible.length || args.isRangeSlider) && visible.length !== series.length
-            ? prepareAxisSeries(series, 'x', registry, xAxis ?? undefined)
-            : x;
+            ? series
+            : visible;
+    const scaleX =
+        scaleSeries === tickSeries
+            ? x
+            : prepareAxisSeries(scaleSeries, 'x', registry, xAxis ?? undefined);
     const assigned = groupByYAxis(series);
     const shapes =
         viewport && (viewport.series === series ? assigned : groupByYAxis(viewport.series));
@@ -139,14 +179,24 @@ export function prepareAxisLayoutData(args: {
     for (const [index, axis] of yAxis.entries()) {
         const items = assigned.get(index) ?? [];
         const selected = items.filter((item) => item.visible);
+        const groups = getAxisSeriesGroups(selected, 'y', registry);
+        // An axis with no visible series still needs a grid when another axis is visible.
+        const scaleGroups =
+            !selected.length && items.length ? getAxisSeriesGroups(items, 'y', registry) : groups;
         let domain: AxisDomainValue[] | undefined;
         if (shapes && viewport) {
             const shapeSeries = shapes.get(index) ?? [];
-            const visibleShapes =
-                shapeSeries === items ? selected : shapeSeries.filter((item) => item.visible);
-            domain = getAxisDomainValues(visibleShapes.length ? visibleShapes : shapeSeries, 'y', {
-                registry,
-                fallbackSeries: selected.length ? selected : items,
+            let shapeGroups = scaleGroups;
+            if (shapeSeries !== items) {
+                const visibleShapes = shapeSeries.filter((item) => item.visible);
+                shapeGroups = getAxisSeriesGroups(
+                    visibleShapes.length ? visibleShapes : shapeSeries,
+                    'y',
+                    registry,
+                );
+            }
+            domain = collectAxisDomainValues(shapeGroups, 'y', {
+                fallbackGroups: scaleGroups,
                 viewport: {
                     x: {
                         type: xAxis?.type ?? 'linear',
@@ -161,13 +211,10 @@ export function prepareAxisLayoutData(args: {
                 },
             });
         }
-        const data = prepareAxisSeries(selected, 'y', registry, axis, domain);
+        const data = prepareAxisGroups(groups, 'y', axis, domain);
         y.push(data);
-        // Keep the grid when the legend hides every series assigned to this axis.
         scaleY.push(
-            !selected.length && items.length
-                ? prepareAxisSeries(items, 'y', registry, axis, domain)
-                : data,
+            scaleGroups === groups ? data : prepareAxisGroups(scaleGroups, 'y', axis, domain),
         );
     }
     const measurements: BoundsGroup[] = [];

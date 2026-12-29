@@ -1,9 +1,6 @@
-import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 
-import type * as LinePlugin from '../../../plugins/line';
-import type * as Preparation from '../prepare-options';
 import {getPreparedOptions} from '../prepare-options';
-import type * as Registry from '../seriesRegistry';
 
 it('merges shared user options independently and preserves plugin defaults', () => {
     const common = {states: {hover: {enabled: false}}};
@@ -18,7 +15,9 @@ it('merges shared user options independently and preserves plugin defaults', () 
     expect(options.line?.states?.hover).toEqual({enabled: false, brightness: 0.3});
     expect(options.line).not.toHaveProperty('barPadding');
     expect(common).toEqual({states: {hover: {enabled: false}}});
-    if (!options['bar-x']) throw new Error('Missing bar-x defaults');
+    if (!options['bar-x']) {
+        throw new Error('Missing bar-x defaults');
+    }
     options['bar-x'].barPadding = 0.8;
     expect(getPreparedOptions(undefined, registry)['bar-x']).toMatchObject({
         barPadding: 0.2,
@@ -42,17 +41,9 @@ it('preserves the x-range width limit when overriding its padding', () => {
 });
 
 it('reads defaults from the registered plugin', () => {
-    jest.isolateModules(() => {
-        const {registerSeriesPlugin, builtInSeriesRegistry: isolated} =
-            jest.requireActual<typeof Registry>('../seriesRegistry');
-        const {getPreparedOptions: prepareOptions} =
-            jest.requireActual<typeof Preparation>('../prepare-options');
-        const {linePlugin} = jest.requireActual<typeof LinePlugin>('../../../plugins/line');
-        registerSeriesPlugin({
-            ...linePlugin,
-            series: {...linePlugin.series, optionsDefaults: {lineWidth: 7}},
-        });
-
-        expect(prepareOptions(undefined, isolated)).toEqual({line: {lineWidth: 7}});
-    });
+    const line = getSeriesPlugin('line', registry);
+    const local = new Map([
+        ['line', {...line, series: {...line.series, optionsDefaults: {lineWidth: 7}}}],
+    ]);
+    expect(getPreparedOptions(undefined, local)).toEqual({line: {lineWidth: 7}});
 });
