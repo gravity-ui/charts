@@ -211,6 +211,7 @@ function ChartInnerComponent(
                 }
                 return getChartClosest({
                     position,
+                    xAxis,
                     shapesBySeriesType,
                     boundsWidth,
                     boundsHeight,
@@ -229,6 +230,7 @@ function ChartInnerComponent(
             boundsHeight,
             preparedSeries,
             layerIndexes,
+            xAxis,
             width,
             height,
             data,

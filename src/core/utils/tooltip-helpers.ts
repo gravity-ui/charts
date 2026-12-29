@@ -38,6 +38,8 @@ export interface ShapePoint<TData = ChartSeriesData, TSeries = PreparedSeries> {
 export type TooltipCandidate<TChunk = TooltipDataChunk> = TChunk & {
     distance?: number;
     closest?: boolean;
+    /** Resolves this row at another series' X without changing the active point. */
+    getChunkAtX?: (matches: (data: ChartSeriesData) => boolean) => TChunk | undefined;
 };
 
 export interface GetTooltipDataArgs<TShapeData = unknown> {

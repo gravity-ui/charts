@@ -321,16 +321,39 @@ describe('getClosestPoints with mixed series types', () => {
         const [bar] = await prepareBarXData({...prepareArgs, series, seriesOptions: {}});
         const [line] = await prepareLine([
             [150, 300],
+            [150.25, 200],
             [170, 250],
         ]);
-        const hovered = getClosestPoints({
-            ...BOUNDS,
-            position: [170, 100],
-            shapesBySeriesType: lookupData([bar, line]),
-            layerIndexes: getLayers(bar.series.id, line.series.id),
-        });
-        expect(getTooltipHeader(hovered)?.item.data).toBe(bar.data);
-        expect(hovered.map((item) => get(item.data, 'x'))).toEqual([150, 150]);
+        for (const y of [bar.y + 1, bar.y - 1]) {
+            const hovered = getClosestPoints({
+                ...BOUNDS,
+                position: [170, y],
+                shapesBySeriesType: lookupData([bar, line]),
+                layerIndexes: getLayers(bar.series.id, line.series.id),
+            });
+            expect(getTooltipHeader(hovered)?.item.data).toBe(bar.data);
+            expect(hovered.map((item) => get(item.data, 'x'))).toEqual([150, 150]);
+        }
+    });
+
+    test('keeps the line and scatter rows aligned when the active series changes', async () => {
+        const [line] = await prepareLine([
+            [150, 300],
+            [170, 250],
+        ]);
+        const scatter = await prepareScatter([
+            {x: 150, y: 100, radius: 25},
+            {x: 170, y: 20},
+        ]);
+        const shapesBySeriesType = lookupData([line, ...scatter]);
+        for (const [y, expected] of [
+            [100, 150],
+            [250, 170],
+        ]) {
+            const hovered = getClosestPoints({...BOUNDS, position: [170, y], shapesBySeriesType});
+            expect(get(getTooltipHeader(hovered)?.item.data, 'x')).toBe(expected);
+            expect(hovered.map((item) => get(item.data, 'x'))).toEqual([expected, expected]);
+        }
     });
 
     test.each(['line', 'bar-x'])(
@@ -507,7 +530,7 @@ describe('getClosestPoints with mixed series types', () => {
         ]);
     });
 
-    test('does not expose the internal distance', async () => {
+    test('does not expose internal tooltip selection fields', async () => {
         const line = await prepareLine(linePoints);
         const scatter = await prepareScatter(scatterPoints);
         const hovered = getClosestPoints({
@@ -516,7 +539,9 @@ describe('getClosestPoints with mixed series types', () => {
             layerIndexes: new Map(),
             ...BOUNDS,
         });
-        expect(hovered.every((item) => !('distance' in item))).toBe(true);
+        expect(hovered.every((item) => !('distance' in item) && !('getChunkAtX' in item))).toBe(
+            true,
+        );
     });
 });
 
