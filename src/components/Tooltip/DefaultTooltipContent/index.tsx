@@ -322,32 +322,27 @@ export const DefaultTooltipContent = ({
                     {t('label_more', {count: restHoveredValues.length})}
                 </div>
             )}
-            {totals?.enabled &&
-                hovered.length > 1 &&
-                (typeof totals.aggregation === 'function' ||
-                    hovered.some(
-                        ({series}) => !getSeriesPlugin(series).tooltip?.excludeFromTotals,
-                    )) && (
-                    <React.Fragment>
-                        <Divider className={b('content-row-totals-divider')} />
-                        <RowWithAggregation
-                            aggregation={getPreparedAggregation({
-                                hovered,
-                                totals,
-                                xAxis,
-                                yAxis,
-                                yAxes: resolvedYAxes,
-                                valueFormat,
-                                formats,
-                            })}
-                            label={totals.label}
-                            style={{marginRight: scrollBarWidth}}
-                            values={hoveredValues}
-                            valueFormat={totals.valueFormat ?? valueFormat}
-                            numberFormat={numberFormat}
-                        />
-                    </React.Fragment>
-                )}
+            {totals?.enabled && hovered.length > 1 && (
+                <React.Fragment>
+                    <Divider className={b('content-row-totals-divider')} />
+                    <RowWithAggregation
+                        aggregation={getPreparedAggregation({
+                            hovered,
+                            totals,
+                            xAxis,
+                            yAxis,
+                            yAxes: resolvedYAxes,
+                            valueFormat,
+                            formats,
+                        })}
+                        label={totals.label}
+                        style={{marginRight: scrollBarWidth}}
+                        values={hoveredValues}
+                        valueFormat={totals.valueFormat ?? valueFormat}
+                        numberFormat={numberFormat}
+                    />
+                </React.Fragment>
+            )}
         </div>
     );
 };

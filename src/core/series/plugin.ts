@@ -385,8 +385,6 @@ export interface SeriesPluginTooltip<
      * Omit to use the point's scalar value, or its Y value for axis-based points.
      */
     getValue?: (args: GetTooltipValueArgs<TDisplayChunk>) => AxisDomainValue;
-    /** Suppress the built-in total when all hovered series lack a scalar measure. */
-    excludeFromTotals?: boolean;
 
     /** Omit for series without a tooltip header. */
     header?: SeriesPluginTooltipHeader<TDisplayChunk, THeaderSeries>;

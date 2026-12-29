@@ -187,6 +187,25 @@ it('renders public chunks with the chart language, category and per-series numbe
     expect(Object.getOwnPropertySymbols(chunk.series)).toHaveLength(0);
 });
 
+it('uses the built-in tooltip sum without adding boxplot medians', () => {
+    const totalFormatter = jest.fn(({value}) => String(value));
+    const hovered = ['Control', 'Treatment'].map((name) => ({
+        series: {type: 'boxplot' as const, id: name, name},
+        data: {...point, median: 1},
+    }));
+    render(
+        <ThemeProvider>
+            <ChartTooltipContent
+                plugins={[boxplotPlugin]}
+                xAxis={xAxis}
+                hovered={hovered}
+                totals={{enabled: true, valueFormat: {type: 'custom', formatter: totalFormatter}}}
+            />
+        </ThemeProvider>,
+    );
+    expect(totalFormatter).toHaveBeenCalledWith({value: 0});
+});
+
 // Compile-only checks for the component overload. Runtime validation is covered above.
 export function checkChartProps(data: BoxplotChartData) {
     const plugins = [boxplotPlugin];

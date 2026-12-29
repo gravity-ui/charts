@@ -144,7 +144,6 @@ export const tooltip: BoxplotPlugin['tooltip'] = {
         }),
     }),
     getValue: () => undefined,
-    excludeFromTotals: true,
     header: {
         axis: 'x',
         getValue: ({item, xAxis}) =>
