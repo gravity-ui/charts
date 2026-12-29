@@ -161,7 +161,9 @@ export function getChartTargets(
             seen.set(result.series.id, points);
         }
         const parts = points.get(result.point) ?? new Set();
-        if (parts.has(part)) return [];
+        if (parts.has(part)) {
+            return [];
+        }
         parts.add(part);
         points.set(result.point, parts);
         return [result];

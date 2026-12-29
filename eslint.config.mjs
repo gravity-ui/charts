@@ -177,7 +177,6 @@ export default [
         },
     },
 
-    // Each package's tests can use its own dependencies and the shared test tools.
     ...globSync('packages/*/package.json', {cwd: import.meta.dirname}).map((file) => ({
         files: [`${dirname(file)}/__tests__/**/*.{ts,tsx}`],
         languageOptions: {sourceType: 'module'},

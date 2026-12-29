@@ -111,7 +111,6 @@ export function validateData<TItem extends ChartInteractionItem>(
         });
     }
 
-    const checkedOptions = new Set<string>();
     data.series.data.forEach((series) => {
         const plugin = findSeriesPlugin(series.type, plugins);
         if (!plugin) {
@@ -120,10 +119,6 @@ export function validateData<TItem extends ChartInteractionItem>(
             });
         }
 
-        if (plugin.series.validateOptions && !checkedOptions.has(series.type)) {
-            plugin.series.validateOptions(data.series.options ?? {});
-            checkedOptions.add(series.type);
-        }
         plugin.series.validate?.({
             series,
             allSeries: data.series.data,

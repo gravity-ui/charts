@@ -18,7 +18,9 @@ export function validateBarGrouping(args: {
 
     const stacks = new Map<string, BarSeries>();
     for (const bar of allSeries) {
-        if (!isSeriesOfType(bar, series.type)) continue;
+        if (!isSeriesOfType(bar, series.type)) {
+            continue;
+        }
         const grouping = bar.grouping ?? true;
         // Non-stacked overlays have independent layout keys even with an explicit stackId.
         if (!bar.stacking && (!bar.stackId || !grouping)) continue;

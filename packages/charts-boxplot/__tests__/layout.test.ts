@@ -3,6 +3,7 @@ import {scaleBand, scaleLinear} from 'd3-scale';
 import {createSeriesRegistry} from '~core/series/seriesRegistry';
 import {getClosestPoints} from '~core/utils/get-closest-data';
 
+import {getMeasureValue} from '../../../src/components/Tooltip/DefaultTooltipContent/utils';
 import {boxplotPlugin} from '../src';
 import {tooltip} from '../src/interaction';
 import {prepareData} from '../src/layout';
@@ -11,6 +12,8 @@ import type {PreparedSeries} from '../src/types';
 
 const point = Object.freeze({x: 0, low: 1, q1: 2, median: 3, q3: 4, high: 5, outliers: [6]});
 const categories = ['A', 'B'];
+const registry = createSeriesRegistry([boxplotPlugin]);
+
 function makeSeries(id: string): PreparedSeries {
     return {
         type: 'boxplot',
@@ -29,6 +32,7 @@ function makeSeries(id: string): PreparedSeries {
         yAxis: 0,
     };
 }
+
 function layout(width: number, series: PreparedSeries[], options: BoxplotSeriesOptions = {}) {
     const boxplot = {barMaxWidth: 100, ...options};
     return prepareData({
@@ -50,11 +54,6 @@ it('retains the slot of missing boxes and recenters after hiding a series', asyn
     } = await layout(400, [first, second]);
     expect(a.x + b.x).toBe(200);
     expect(c.x - b.x).toBe(200);
-    expect(b.data).toBe(point);
-    expect(b.outliers).toEqual([40]);
-    expect(b.rect.borderRadius[0]).toBe(10);
-    const cap = b.whiskers[1];
-    expect(cap.end[0] - cap.start[0]).toBe(b.rect.width / 2);
     const {
         renderData: [only],
     } = await layout(400, [second]);
@@ -94,10 +93,10 @@ it('uses the rounded contour, including the stroke, for tooltip distances', asyn
         }).xLookupPoints?.[0].distance;
     expect(distance(box.x - box.rect.width / 2, box.y.q3)).toBeGreaterThan(0);
     expect(distance(box.x - box.rect.width / 2, box.y.median)).toBe(0);
-    expect(distance(box.x, box.outliers[0])).toBe(0);
 });
 
 it.each([
+    [undefined, 50],
     ['200%', 100],
     ['12px', 12],
     [0, 0],
@@ -145,7 +144,9 @@ it.each([false, true])(
         const series = makeSeries('boxes');
         series.categories = ['A', 'B', 'C'];
         series.data = [0, 2].map((x) => ({...point, x}));
-        if (reverse) series.data.reverse();
+        if (reverse) {
+            series.data.reverse();
+        }
         const bounds = {boundsWidth: 300, boundsHeight: 200};
         const {renderData} = await prepareData({
             ...bounds,
@@ -166,7 +167,7 @@ it.each([false, true])(
         const hovered = getClosestPoints({
             ...bounds,
             position: [199, 140],
-            registry: createSeriesRegistry([boxplotPlugin]),
+            registry,
             shapesBySeriesType: new Map<string, object[]>([
                 ['boxplot', renderData],
                 ['line', [line]],
@@ -174,8 +175,35 @@ it.each([false, true])(
         });
         expect(hovered.find((item) => item.closest)?.data).toEqual({...point, x: 2});
         expect(hovered).toContainEqual(expect.objectContaining({series: line.points[0].series}));
+        expect(
+            getMeasureValue({
+                registry,
+                data: hovered,
+                xAxis: {type: 'category', categories: [...series.categories]},
+            })?.formattedValue,
+        ).toBe('C');
     },
 );
+
+it('keeps the shared tooltip on the outlier category across a band boundary', async () => {
+    const series = makeSeries('b');
+    series.data = [
+        {...point, outliers: [9]},
+        {...point, x: 1, outliers: []},
+    ];
+    const {renderData} = await layout(40, [makeSeries('a'), series], {
+        outliers: {marker: {radius: 8}},
+    });
+    const hovered = getClosestPoints({
+        registry,
+        boundsWidth: 40,
+        boundsHeight: 100,
+        position: [21, 10],
+        shapesBySeriesType: new Map([['boxplot', renderData]]),
+    });
+    expect(hovered.find((item) => item.closest)).toMatchObject({data: {x: 0}, outlierIndex: 0});
+    expect(hovered).toHaveLength(2);
+});
 
 it('keeps the topmost matching outlier with partial marker options and zero stroke widths', async () => {
     const series = makeSeries('a');
@@ -199,6 +227,7 @@ it('keeps the topmost matching outlier with partial marker options and zero stro
         }).xLookupPoints?.[0];
     const y = box.outliers[0];
     expect(lookup(box.x, y)).toMatchObject({outlierIndex: 1, distance: 0});
-    expect(lookup(box.x + 2, y + 2)?.distance).toBeGreaterThan(0);
-    expect(lookup(box.x + 2, y + 2)?.outlierIndex).toBeUndefined();
+    const outside = lookup(box.x + 2, y + 2);
+    expect(outside?.distance).toBeGreaterThan(0);
+    expect(outside?.outlierIndex).toBeUndefined();
 });

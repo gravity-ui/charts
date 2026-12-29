@@ -43,7 +43,9 @@ export const render: BoxplotPlugin['layers']['render'] = ({
         .size(Math.PI * marker.radius ** 2)();
     const clips = new Set(renderData.map((box) => box.clip));
     for (const clip of clips) {
-        if (!clip) continue;
+        if (!clip) {
+            continue;
+        }
         select(plot)
             .append('clipPath')
             .attr('id', clip.id)
@@ -64,12 +66,13 @@ export const render: BoxplotPlugin['layers']['render'] = ({
         const group = select(this);
         const item = {series: box.series, point: box.data};
         function add(element: SVGGeometryElement | null, part?: number) {
-            if (element)
+            if (element) {
                 elements.push({
                     element,
                     item: part === undefined ? item : {...item, outlierIndex: part},
                     part,
                 });
+            }
         }
         if (box.whiskers.length) {
             add(
@@ -142,12 +145,13 @@ export const render: BoxplotPlugin['layers']['render'] = ({
     ) => {
         const selected = items?.find((i) => i.closest) ?? items?.[0];
         const state = resolveSeriesHoverState(selected, inactive, (i) => i.data);
-        if (hover.enabled)
+        if (hover.enabled) {
             groups.attr('color', (box) =>
                 selected?.series.id === box.series.id && state?.isHovered(box.data)
                     ? (color(box.color)?.brighter(hover.brightness).toString() ?? box.color)
                     : box.color,
             );
+        }
         if (inactive.enabled) {
             const opacity = (id: string) => (state && !state.isActive(id) ? inactive.opacity : 1);
             groups.attr('opacity', (box) => opacity(box.series.id));

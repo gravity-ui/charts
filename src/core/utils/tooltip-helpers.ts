@@ -22,8 +22,8 @@ export interface ShapePoint<TData = ChartSeriesData, TSeries = PreparedSeries> {
      */
     distance?: number;
     /**
-     * Distance to the painted contour of this point and its paint order among the points of
-     * its group; set by plugins whose shapes of one X column overlap (bar overlays).
+     * Distance to this point's contour and its paint order. A direct hit selects the
+     * point's X column even when the shape extends into a neighboring column.
      */
     hitTest?: {distance: number; priority: number};
 }
@@ -158,7 +158,9 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
             shapeWinner = undefined;
             closestDistance = distance;
         }
-        if (distance !== closestDistance || layer !== topLayer) continue;
+        if (distance !== closestDistance || layer !== topLayer) {
+            continue;
+        }
         if (point.hitTest) {
             if (point.hitTest.priority > (shapeWinner?.hitTest?.priority ?? -Infinity)) {
                 shapeWinner = point;
@@ -167,11 +169,32 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
             candidates.push(point);
         }
     }
-    if (shapeWinner) candidates.push(shapeWinner);
+    if (shapeWinner) {
+        if (!candidates.length) {
+            return shapeWinner;
+        }
+        candidates.push(shapeWinner);
+    }
     // Paint order is comparable only among hit-tested shapes. Preserve Y selection
     // for mixed candidates, including a line point at the edge of a bar.
     const sorted = sort(candidates, (point) => point.y0);
     return sorted[getClosestYIndex(sorted, y)] ?? points[0];
+}
+
+function getClosestColumnX<TPoint extends ShapePoint<unknown, object>>(
+    x: number,
+    y: number,
+    points: TPoint[],
+    layerIndexes?: LayerIndexes,
+): number | undefined {
+    const hits = points.filter((point) => point.hitTest?.distance === 0);
+    if (hits.length) {
+        return getClosestHitTestPoint(hits, x, y, layerIndexes).x;
+    }
+
+    const sorted = sort(points, (p) => p.x);
+    const closestXIndex = bisector<TPoint, number>((p) => p.x).center(sorted, x);
+    return sorted[closestXIndex]?.x;
 }
 
 export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, object>>(
@@ -180,14 +203,12 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
     points: TPoint[],
     layerIndexes?: LayerIndexes,
 ): Array<TPoint & {closest: boolean}> {
-    const sorted = sort(points, (p) => p.x);
-    const closestXIndex = bisector<TPoint, number>((p) => p.x).center(sorted, x);
-
-    if (sorted.length === 0 || closestXIndex === -1) {
+    const columnX = getClosestColumnX(x, y, points, layerIndexes);
+    if (columnX === undefined) {
         return [];
     }
 
-    const closestX = Math.round(sorted[closestXIndex].x);
+    const closestX = Math.round(columnX);
     const filtered = points.filter((p) => Math.round(p.x) === closestX);
 
     const groupedBySeries = Object.values(groupBy(filtered, (p) => get(p.series, 'id'))).map(

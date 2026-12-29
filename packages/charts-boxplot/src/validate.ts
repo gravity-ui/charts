@@ -13,6 +13,7 @@ import {
     validateValueFormat,
 } from '@gravity-ui/charts/core';
 
+import type {BoxplotSeriesOptions} from './public-types.js';
 import {statistics} from './types.js';
 import type {BoxplotPlugin} from './types.js';
 
@@ -29,10 +30,7 @@ function numeric(value: number | undefined, path: string, min = 0, max = Infinit
     }
 }
 
-export const validateOptions: NonNullable<BoxplotPlugin['series']['validateOptions']> = ({
-    boxplot: options,
-}) => {
-    if (options === undefined) return;
+function validateOptions(options: BoxplotSeriesOptions) {
     validateObject(options, 'boxplot');
     validateBarPadding(options.groupPadding, 'groupPadding');
     validateBarPadding(options.barPadding);
@@ -45,8 +43,9 @@ export const validateOptions: NonNullable<BoxplotPlugin['series']['validateOptio
     validateObject(options.whiskers, 'boxplot.whiskers');
     numeric(options.whiskers?.lineWidth, 'boxplot.whiskers.lineWidth');
     const cap = options.whiskers?.capWidth;
-    if (cap !== undefined && !parseNonNegativeSize(cap))
+    if (cap !== undefined && !parseNonNegativeSize(cap)) {
         invalid('boxplot.whiskers.capWidth', 'a nonnegative pixel or percentage size');
+    }
     validateObject(options.outliers, 'boxplot.outliers');
     const marker = options.outliers?.marker;
     validateObject(marker, 'boxplot.outliers.marker');
@@ -56,8 +55,12 @@ export const validateOptions: NonNullable<BoxplotPlugin['series']['validateOptio
     }
     validateString(marker?.borderColor, 'boxplot.outliers.marker.borderColor');
     validateString(marker?.color, 'boxplot.outliers.marker.color');
-    if (marker?.symbol !== undefined && !Object.values<string>(SymbolType).includes(marker.symbol))
+    if (
+        marker?.symbol !== undefined &&
+        !Object.values<string>(SymbolType).includes(marker.symbol)
+    ) {
         invalid('boxplot.outliers.marker.symbol', 'a supported symbol');
+    }
     const states = options.states;
     validateObject(states, 'boxplot.states');
     validateObject(states?.hover, 'boxplot.states.hover');
@@ -66,10 +69,11 @@ export const validateOptions: NonNullable<BoxplotPlugin['series']['validateOptio
     validateBoolean(states?.inactive?.enabled, 'boxplot.states.inactive.enabled');
     numeric(states?.hover?.brightness, 'boxplot.states.hover.brightness', -Infinity);
     numeric(states?.inactive?.opacity, 'boxplot.states.inactive.opacity', 0, 1);
-};
+}
 
 export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
     series,
+    seriesOptions,
     xAxis,
     yAxis,
 }) => {
@@ -89,9 +93,15 @@ export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
         axis < 0 ||
         axis >= (yAxis?.length || 1) ||
         (yAxis?.[axis]?.type ?? 'linear') !== 'linear'
-    )
+    ) {
         invalid(`${prefix}.yAxis`, 'the index of a linear Y axis');
-    if (typeof series.name !== 'string') invalid('boxplot.name', 'a string');
+    }
+    if (typeof series.name !== 'string') {
+        invalid('boxplot.name', 'a string');
+    }
+    if (seriesOptions?.boxplot !== undefined) {
+        validateOptions(seriesOptions.boxplot);
+    }
     validateSeriesLegend(series.legend, `${prefix}.legend`);
     validateString(series.color, `${prefix}.color`);
     validateBoolean(series.visible, `${prefix}.visible`);
@@ -108,16 +118,24 @@ export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
     validateBoolean(labels?.allowOverlap, `${prefix}.dataLabels.allowOverlap`);
     validateValueFormat(labels?.format, `${prefix}.dataLabels.format`);
     numeric(labels?.padding, `${prefix}.dataLabels.padding`);
-    if (!Array.isArray(series.data)) invalid(`${prefix}.data`, 'an array');
+    if (!Array.isArray(series.data)) {
+        invalid(`${prefix}.data`, 'an array');
+    }
     const available = new Set(categories);
     for (const [index, point] of series.data.entries()) {
         const path = `${prefix}.data[${index}]`;
-        if (!point) invalid(path, 'a box');
+        if (!point) {
+            invalid(path, 'a box');
+        }
         let category: string | undefined;
-        if (typeof point.x === 'string') category = point.x;
-        else if (Number.isInteger(point.x)) category = categories[point.x];
-        if (category === undefined || !available.delete(category))
+        if (typeof point.x === 'string') {
+            category = point.x;
+        } else if (Number.isInteger(point.x)) {
+            category = categories[point.x];
+        }
+        if (category === undefined || !available.delete(category)) {
             invalid(`${path}.x`, 'a unique category name or index');
+        }
         if (
             point.label !== undefined &&
             typeof point.label !== 'string' &&
@@ -133,15 +151,19 @@ export const validate: NonNullable<BoxplotPlugin['series']['validate']> = ({
         let previous = -Infinity;
         for (const key of statistics) {
             const value = point[key];
-            if (!Number.isFinite(value) || value < previous)
+            if (!Number.isFinite(value) || value < previous) {
                 invalid(`${path}.${key}`, 'finite with low ≤ q1 ≤ median ≤ q3 ≤ high');
+            }
             previous = value;
         }
         if (point.outliers !== undefined) {
-            if (!Array.isArray(point.outliers)) invalid(`${path}.outliers`, 'an array');
+            if (!Array.isArray(point.outliers)) {
+                invalid(`${path}.outliers`, 'an array');
+            }
             for (const [i, value] of point.outliers.entries()) {
-                if (!Number.isFinite(value) || (value >= point.low && value <= point.high))
+                if (!Number.isFinite(value) || (value >= point.low && value <= point.high)) {
                     invalid(`${path}.outliers[${i}]`, 'finite and outside [low, high]');
+                }
             }
         }
     }

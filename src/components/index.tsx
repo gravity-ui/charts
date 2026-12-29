@@ -330,12 +330,18 @@ export const Chart = React.forwardRef<ChartRef, ChartProps & {plugins?: readonly
             !plugins?.some((plugin, index) => plugin !== previous?.[index])
                 ? previous
                 : plugins;
-        if (stable !== previous) setPrevious(stable);
+        if (stable !== previous) {
+            setPrevious(stable);
+        }
         const registry = React.useMemo(() => createSeriesRegistry(stable), [stable]);
         const data = React.useMemo(() => {
-            if (!registry.size) return props.data;
+            if (!registry.size) {
+                return props.data;
+            }
             const {series} = props.data;
-            if (!Array.isArray(series?.data)) return props.data;
+            if (!Array.isArray(series?.data)) {
+                return props.data;
+            }
             return {
                 ...props.data,
                 series: {...series, data: series.data.map((item) => bindSeries(item, registry))},

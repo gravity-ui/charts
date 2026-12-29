@@ -113,8 +113,7 @@ export function createSeriesRegistry(plugins: readonly ChartPlugin[] = []): Seri
     return local;
 }
 
-// Bind only fresh chart-owned copies. Spreading a series into another chart's config
-// must never carry an executable descriptor along with the user's fields.
+// A series copied to another chart must not carry its plugin with it.
 const bindings = new WeakMap<object, RegisteredSeriesPlugin>();
 
 export function getBoundPlugin(owner: object) {
@@ -123,16 +122,19 @@ export function getBoundPlugin(owner: object) {
 
 export function bindSeries<T extends {type: string}>(series: T, plugins: SeriesRegistry): T {
     const plugin = plugins.get(series.type);
-    if (!plugin) return series;
+    if (!plugin) {
+        return series;
+    }
     const copy = {...series};
     bindings.set(copy, plugin);
     return copy;
 }
 
-/** Preserve the owner when core derives a new raw or prepared series. */
 export function deriveSeries<T extends object>(source: object, copy: T): T {
     const plugin = bindings.get(source);
-    if (plugin) bindings.set(copy, plugin);
+    if (plugin) {
+        bindings.set(copy, plugin);
+    }
     return copy;
 }
 

@@ -14,8 +14,7 @@ function horizontal(x: number, y: number, length: number, width: number): Segmen
     return {start: [x - length / 2, y], end: [x + length / 2, y], width};
 }
 
-// Shorten the median to the chord of the rounded rectangle at its actual Y.
-function getMedianLength(width: number, height: number, radius: number, offset: number) {
+function getMedianChordLength(width: number, height: number, radius: number, offset: number) {
     const dy = Math.max(0, radius - Math.min(offset, height - offset));
     return width - 2 * (radius - Math.sqrt(Math.max(0, radius ** 2 - dy ** 2)));
 }
@@ -23,8 +22,9 @@ function getMedianLength(width: number, height: number, radius: number, offset: 
 export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) => {
     const {series, xScale, yScale, seriesOptions, split, yAxis, boundsWidth, boundsHeight} = args;
     const renderData: Box[] = [];
-    if (!xScale || !('bandwidth' in xScale) || !yScale || boundsWidth <= 0 || boundsHeight <= 0)
+    if (!xScale || !('bandwidth' in xScale) || !yScale || boundsWidth <= 0 || boundsHeight <= 0) {
         return {renderData};
+    }
     const options = seriesOptions.boxplot;
     const {
         groupPadding = boxplotDefaults.groupPadding,
@@ -32,7 +32,9 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
         barMaxWidth = boxplotDefaults.barMaxWidth,
     } = options ?? {};
     const group = getBarBandContentSize(xScale.step(), groupPadding);
-    if (group <= 0) return {renderData};
+    if (group <= 0) {
+        return {renderData};
+    }
     const geometry = getMarkerGeometry(options);
     const marker = {...geometry, bounds: getSymbolBounds(geometry)};
     const {whiskerWidth, medianWidth, borderWidth: requestedBorderWidth} = getStrokeWidths(options);
@@ -51,10 +53,14 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
     for (const item of series) counts.set(item.yAxis, (counts.get(item.yAxis) ?? 0) + 1);
     for (const item of series) {
         const scale = yScale[item.yAxis];
-        if (!scale || 'bandwidth' in scale) continue;
+        if (!scale || 'bandwidth' in scale) {
+            continue;
+        }
         const plotIndex = yAxis?.[item.yAxis]?.plotIndex ?? 0;
         const plot = split?.plots[plotIndex];
-        if (plot && plot.height <= 0) continue;
+        if (plot && plot.height <= 0) {
+            continue;
+        }
         const top = plot?.top ?? 0;
         const clip = clips?.[plotIndex];
         const project = (value: number) => scale(value) + top;
@@ -72,7 +78,9 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
 
         for (const data of item.data) {
             const start = xScale(typeof data.x === 'number' ? item.categories[data.x] : data.x);
-            if (start === undefined) continue;
+            if (start === undefined) {
+                continue;
+            }
             const center = start + xScale.bandwidth() / 2;
             const x = center + offset;
             const y = {
@@ -91,16 +99,19 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
                 Math.max(0, width - minChord) / 2,
                 height / 2,
             );
-            const length = getMedianLength(width, height, radius, offsetY);
+            const length = getMedianChordLength(width, height, radius, offsetY);
             const whiskers: Segment[] = [];
             if (whiskerWidth > 0 && data.low !== data.high) {
                 for (const [end, edge] of [
                     [y.high, y.q3],
                     [y.low, y.q1],
                 ]) {
-                    if (end !== edge)
+                    if (end !== edge) {
                         whiskers.push({start: [x, edge], end: [x, end], width: whiskerWidth});
-                    if (cap > 0) whiskers.push(horizontal(x, end, cap, whiskerWidth));
+                    }
+                    if (cap > 0) {
+                        whiskers.push(horizontal(x, end, cap, whiskerWidth));
+                    }
                 }
             }
             renderData.push({
@@ -131,6 +142,8 @@ export const prepareData: BoxplotPlugin['layers']['prepareData'] = async (args) 
             });
         }
     }
-    if (!args.isRangeSlider) await layoutLabels(renderData, args);
+    if (!args.isRangeSlider) {
+        await layoutLabels(renderData, args);
+    }
     return {renderData};
 };

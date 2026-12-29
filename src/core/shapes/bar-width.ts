@@ -27,7 +27,9 @@ export function getStrokedBarLayout(
     maxWidth: number,
     stroke: number,
 ) {
-    if (slot <= 0) return {width: 0, borderWidth: 0, step: 0};
+    if (slot <= 0) {
+        return {width: 0, borderWidth: 0, step: 0};
+    }
     const borderWidth = stroke < slot ? stroke : 0;
     const width = Math.min(slot - borderWidth, getBarWidth(slot, padding, maxWidth));
     const gap = Math.max(borderWidth, MIN_BAR_GAP, slot * padding);

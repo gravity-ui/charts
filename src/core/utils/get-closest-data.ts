@@ -124,21 +124,22 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
         let contender = winner ? getContender(winner, winner.distance, layerIndexes) : undefined;
 
         if (measureDistance) {
-            // A series on another X grid has no point in the column, but its shape may still be
-            // the nearest one: it then joins with the point nearest to the pointer on its own grid.
+            // A series missing from this column can still have the closest shape.
             const columnSeries = new Set<string>(
                 chunks.map((chunk) => get(chunk.series, 'id', '')),
             );
             for (const [id, points] of Object.entries(
                 groupBy(xLookupPoints, (p) => get(p.series, 'id', '')),
             )) {
-                if (columnSeries.has(id)) continue;
-                // A continuous line can report a shared distance, while discrete shapes
-                // measure each point separately. Compare the candidate we would return.
+                if (columnSeries.has(id)) {
+                    continue;
+                }
                 const own = getClosestPointsByXValue(pointerX, pointerY, points).find(
                     (p) => p.closest,
                 );
-                if (own?.distance === undefined) continue;
+                if (own?.distance === undefined) {
+                    continue;
+                }
                 const candidate = getContender(own, own.distance, layerIndexes);
                 if (!contender || isCloser(candidate, contender)) {
                     winner = own;

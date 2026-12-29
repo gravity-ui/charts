@@ -600,7 +600,9 @@ function normalizeEmptyTypeArguments(schema) {
     if (names.size) {
         visitSchema(schema, (node) => {
             const name = names.get(getDefinitionName(node.$ref));
-            if (name) node.$ref = `#/definitions/${encodeURIComponent(name)}`;
+            if (name) {
+                node.$ref = `#/definitions/${encodeURIComponent(name)}`;
+            }
         });
     }
 }

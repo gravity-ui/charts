@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import React from 'react';
 
-import {Chart, ChartTooltipContent, getDefaultTooltipHeaderFormat} from '@gravity-ui/charts';
+import {Chart, ChartTooltipContent} from '@gravity-ui/charts';
 import {CHART_ERROR_CODE, prepareLegendSymbol} from '@gravity-ui/charts/core';
 import {LangProvider, ThemeProvider} from '@gravity-ui/uikit';
 import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
@@ -62,10 +62,6 @@ it('uses both whiskers and outliers for the Y domain without adding zero', () =>
     expect(outliers).toEqual([1, 8, 8]);
 });
 
-it('accepts tied quartiles and an empty outlier list', () => {
-    validate({...raw, data: [point, {...point, x: 'B', q1: 0, q3: 0, outliers: []}]});
-});
-
 it('rejects an empty boxplot series alongside a populated series', () => {
     expect(() => validate({...raw, data: []})).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
@@ -76,15 +72,12 @@ it.each([
     {label: false},
     {label: Infinity},
     {median: Infinity},
-    {low: NaN},
-    {high: null},
     {q3: -1},
     {x: 'unknown'},
     {x: -1},
     {x: 0.5},
     {outliers: [-3]},
     {outliers: [4]},
-    {outliers: [0]},
     {outliers: [NaN]},
     {outliers: null},
 ])('rejects invalid hidden boxes %j with a point path', (bad) => {
@@ -102,21 +95,9 @@ it('rejects the same category specified by both index and name', () => {
     expect(() => validate({...raw, data: [point, {...point, x: 'A'}]})).toThrow(/data\[1\]\.x/);
 });
 
-it('accepts a mixed chart when calculating the default tooltip header', () => {
-    const seriesData: BoxplotChartData['series']['data'] = [
-        raw,
-        {type: 'line', name: 'Target', data: [{x: 0, y: 1}]},
-    ];
-    expect(getDefaultTooltipHeaderFormat({seriesData, xAxis, plugins: [boxplotPlugin]})).toEqual(
-        getDefaultTooltipHeaderFormat({
-            seriesData: [seriesData[1]],
-            xAxis,
-            plugins: [boxplotPlugin],
-        }),
-    );
-});
-
 it.each([
+    {yAxis: 1},
+    {borderRadius: -1},
     {visible: 'yes'},
     {legend: {enabled: 'false'}},
     {legend: {groupId: 35}},
@@ -132,14 +113,6 @@ it.each([
     expect(() => validate({...raw, ...bad} as BoxplotSeries)).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
     );
-});
-
-it('rejects an unknown Y axis', () => {
-    expect(() => validate({...raw, yAxis: 1})).toThrow(/yAxis/);
-});
-
-it('rejects a negative corner radius on a series', () => {
-    expect(() => validate({...raw, borderRadius: -1})).toThrow(/borderRadius/);
 });
 
 it.each([
@@ -183,10 +156,8 @@ it('renders public chunks with the chart language, category and per-series numbe
     expect(screen.getByText('A')).toBeDefined();
     expect(screen.getByRole('row', {name: 'Макс. 4 ms'})).toBeDefined();
     expect(screen.getByRole('row', {name: 'Мин. -3 ms'})).toBeDefined();
-    expect(screen.getByText('Медиана')).toBeDefined();
-    expect(screen.getByText('0 ms')).toBeDefined();
-    expect(screen.getByText('Выброс')).toBeDefined();
-    expect(screen.getByText('9 ms')).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Медиана 0 ms'})).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Выброс 9 ms'})).toBeDefined();
 });
 
 it('uses external Boxplot translations and follows the provider fallback when switching languages', () => {

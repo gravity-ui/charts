@@ -18,7 +18,9 @@ export const getPreparedOptions = (
     }
     for (const item of series) {
         const plugin = getBoundPlugin(item);
-        if (plugin?.series.optionsDefaults) defaults[item.type] = plugin.series.optionsDefaults;
+        if (plugin?.series.optionsDefaults) {
+            defaults[item.type] = plugin.series.optionsDefaults;
+        }
     }
     return merge({}, defaults, options);
 };

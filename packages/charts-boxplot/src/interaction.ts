@@ -43,7 +43,7 @@ function hitTest(box: Box, point: [number, number]) {
             ? Math.max(0, getRectDistance(rect, ...point) - box.borderWidth / 2)
             : Infinity;
     function measureSegment(segment: Segment) {
-        if (segment.width > 0)
+        if (segment.width > 0) {
             distance = Math.min(
                 distance,
                 getDistanceToStrokedSegment({
@@ -55,18 +55,23 @@ function hitTest(box: Box, point: [number, number]) {
                     endCap: 'butt',
                 }),
             );
+        }
     }
     measureSegment(box.median);
     box.whiskers.forEach(measureSegment);
-    // Later markers are painted on top. Skip contours whose bounds cannot win.
+    // Search in reverse paint order so the topmost marker wins.
     const {bounds} = marker;
     const dx = Math.max(0, x - bounds.left - point[0], point[0] - x - bounds.right);
     for (let index = box.outliers.length - 1; index >= 0; index--) {
         const cy = box.outliers[index];
         const dy = Math.max(0, cy - bounds.top - point[1], point[1] - cy - bounds.bottom);
-        if (dx * dx + dy * dy > distance * distance) continue;
+        if (dx * dx + dy * dy > distance * distance) {
+            continue;
+        }
         const d = getDistanceToSymbol({...marker, point, center: [x, cy]});
-        if (d === 0) return {distance: 0, outlierIndex: index};
+        if (d === 0) {
+            return {distance: 0, outlierIndex: index};
+        }
         distance = Math.min(distance, d);
     }
     return {distance};
@@ -109,7 +114,9 @@ const rows = localizedTooltipRows(i18n, (chunk: BoxplotTooltipChunk, t) => {
     for (const key of tooltipStatistics) add(key, chunk.data[key]);
     const outlier =
         chunk.outlierIndex === undefined ? undefined : chunk.data.outliers?.[chunk.outlierIndex];
-    if (outlier !== undefined) add('outlier', outlier);
+    if (outlier !== undefined) {
+        add('outlier', outlier);
+    }
     return result;
 });
 

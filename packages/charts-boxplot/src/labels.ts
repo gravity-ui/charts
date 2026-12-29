@@ -21,7 +21,9 @@ function obstacles(box: Box) {
         });
     }
     for (const {start, end, width: stroke} of [...whiskers, median]) {
-        if (!stroke) continue;
+        if (!stroke) {
+            continue;
+        }
         // A butt cap ends at the endpoint. Only expand perpendicular to the segment.
         const dx = start[0] === end[0] ? stroke : 0;
         const dy = start[1] === end[1] ? stroke : 0;
@@ -59,7 +61,9 @@ export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
     const hasLabel = (box: Box) =>
         box.data.label !== undefined &&
         (box.data.dataLabels?.enabled ?? box.series.dataLabels.enabled);
-    if (!boxes.some(hasLabel)) return;
+    if (!boxes.some(hasLabel)) {
+        return;
+    }
     const geometry = boxes.map(obstacles);
     const painted = geometry.flatMap(({rects}) => rects.filter(({size}) => size.height > 0));
     const labels = getLayerLabelRects(args.otherLayers ?? []);
@@ -72,7 +76,9 @@ export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
         ]),
     );
     for (const {box, top: paintedTop} of geometry) {
-        if (!hasLabel(box)) continue;
+        if (!hasLabel(box)) {
+            continue;
+        }
         const {
             padding = DEFAULT_DATALABELS_PADDING,
             html,
@@ -80,7 +86,9 @@ export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
             allowOverlap,
         } = box.series.dataLabels;
         const content = getFormattedValue({value: box.data.label, format});
-        if (!content) continue;
+        if (!content) {
+            continue;
+        }
         const style = styles.get(box.series.id) ?? DEFAULT_DATALABELS_STYLE;
         const {width, height, hangingOffset} = await measure(content, style, Boolean(html));
         const x = box.x - width / 2;
@@ -97,8 +105,9 @@ export async function layoutLabels(boxes: Box[], args: LayoutArgs) {
             args.isOutsideBounds?.(x + width, y + height) ||
             painted.some((g) => isLabelsOverlapping(rect, g)) ||
             (!allowOverlap && labels.some((l) => isLabelsOverlapping(rect, l)))
-        )
+        ) {
             continue;
+        }
         labels.push(rect);
         if (html) {
             box.htmlLabels.push({

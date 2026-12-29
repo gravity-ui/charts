@@ -9,12 +9,11 @@ import {
 
 import {boxplotDefaults, getMarkerGeometry, getStrokeWidths} from './defaults.js';
 import type {BoxplotPlugin, PreparedSeries} from './types.js';
-import {validate, validateOptions} from './validate.js';
+import {validate} from './validate.js';
 
 export const series: BoxplotPlugin['series'] = {
     optionsDefaults: boxplotDefaults,
     validate,
-    validateOptions,
     prepare: ({
         series: items,
         legend,
@@ -80,17 +79,23 @@ export const measureBounds: BoxplotPlugin['measureBounds'] = ({
     yScale,
     seriesOptions,
 }) => {
-    if (!('bandwidth' in xScale)) return [];
+    if (!('bandwidth' in xScale)) {
+        return [];
+    }
     const options = seriesOptions?.boxplot;
     const marker = getSymbolBounds(getMarkerGeometry(options));
     const {whiskerWidth, medianWidth, borderWidth} = getStrokeWidths(options);
     const extent = Math.max(whiskerWidth, medianWidth, borderWidth) / 2;
     return items.flatMap((item) => {
         const scale = yScale[item.yAxis];
-        if (!scale || 'bandwidth' in scale) return [];
+        if (!scale || 'bandwidth' in scale) {
+            return [];
+        }
         return item.data.flatMap((point) => {
             const start = xScale(typeof point.x === 'number' ? item.categories[point.x] : point.x);
-            if (start === undefined) return [];
+            if (start === undefined) {
+                return [];
+            }
             const anchor = {
                 x: start + xScale.bandwidth() / 2,
                 yAxis: item.yAxis,

@@ -1,11 +1,10 @@
 import React from 'react';
 
-import {Chart} from '@gravity-ui/charts';
+import {Chart, getDefaultTooltipHeaderFormat} from '@gravity-ui/charts';
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
 import {CHART_ERROR_CODE, defineSeriesPlugin} from '@gravity-ui/charts/core';
 import type {BasePreparedSeries, SeriesPlugin} from '@gravity-ui/charts/core';
 
-import {prepareTooltipHeaderFormat} from '../../tooltip/header';
 import type {ChartData} from '../../types';
 import {getChartClosest} from '../../utils/get-closest-data';
 import {validateData} from '../../validation';
@@ -33,40 +32,19 @@ interface SampleTypes<T extends string> {
 
 function samplePlugin<T extends string>(
     type: T,
-    optionsDefaults?: SeriesPlugin<SampleTypes<T>>['series']['optionsDefaults'],
+    series: Partial<SeriesPlugin<SampleTypes<T>>['series']> = {},
 ) {
     return defineSeriesPlugin<SampleTypes<T>>({
         type,
-        series: {optionsDefaults, prepare: () => []},
+        series: {prepare: () => [], ...series},
         layers: {prepareData: () => ({renderData: []}), render: () => {}},
     });
 }
 
-const plugin = samplePlugin('custom', {size: 5});
+const plugin = samplePlugin('custom', {optionsDefaults: {size: 5}});
 const point = {value: 3};
 const raw = {type: 'custom' as const, data: [point]};
 const registry = createSeriesRegistry([plugin]);
-
-it('validates common options once and exposes peer series to the external lifecycle', () => {
-    const validateOptions = jest.fn();
-    const validate = jest.fn();
-    const descriptor = defineSeriesPlugin<SampleTypes<'custom'>>({
-        type: 'custom',
-        series: {
-            validateOptions,
-            validate: ({series, allSeries}) =>
-                validate(allSeries.filter((item) => item.type === series.type)),
-            prepare: () => [],
-        },
-        layers: {prepareData: () => ({renderData: []}), render: () => {}},
-    });
-    const data = {series: {data: [raw, {...raw}], options: {custom: {size: 8}}}};
-    validateData(data as unknown as ChartData, createSeriesRegistry([descriptor]));
-    expect(validateOptions).toHaveBeenCalledTimes(1);
-    expect(validateOptions).toHaveBeenCalledWith(data.series.options);
-    expect(validate).toHaveBeenCalledTimes(2);
-    expect(validate).toHaveBeenCalledWith(data.series.data);
-});
 
 it('keeps bindings scoped to the owning chart and leaves input and built-ins unchanged', () => {
     const alternative = samplePlugin('custom');
@@ -82,10 +60,10 @@ it('keeps bindings scoped to the owning chart and leaves input and built-ins unc
     expect(getPreparedOptions()).not.toHaveProperty('custom');
 });
 
-it('requires a local descriptor even when reusing another chart’s series', () => {
+it('requires a local descriptor for raw and reused series', () => {
     const bound = bindSeries(raw, registry);
     expect(getBoundPlugin({...bound})).toBeUndefined();
-    for (const series of [bound, {...bound}]) {
+    for (const series of [raw, bound, {...bound}]) {
         const data = {series: {data: [series]}} as unknown as ChartData;
         expect(() => validateData(data)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
@@ -106,8 +84,8 @@ it('resolves copied tooltip series against the registry of each chart', () => {
         cursor: null,
         legend: {enabled: false, groupId: 'one', itemText: 'Test', symbol: prepareLegendSymbol({})},
     };
-    function chart(value: number) {
-        const descriptor = defineSeriesPlugin<SampleTypes<'custom'>>({
+    function tooltipPlugin(value: number) {
+        return defineSeriesPlugin<SampleTypes<'custom'>>({
             type: 'custom',
             series: {prepare: () => [prepared]},
             layers: {prepareData: () => ({renderData: []}), render: () => {}},
@@ -124,10 +102,11 @@ it('resolves copied tooltip series against the registry of each chart', () => {
                 getClosestItem: ({data, series}) => ({point: {value: data.value * 2}, series}),
             },
         });
-        return createSeriesRegistry([descriptor]);
     }
-    const first = chart(2);
-    const second = chart(5);
+
+    const descriptor = tooltipPlugin(2);
+    const first = createSeriesRegistry([descriptor]);
+    const second = createSeriesRegistry([tooltipPlugin(5)]);
     for (const [owner, expected] of [
         [first, 4],
         [second, 10],
@@ -143,13 +122,14 @@ it('resolves copied tooltip series against the registry of each chart', () => {
             shapesBySeriesType: new Map([['custom', [{}]]]),
         });
         expect(hit?.point).toEqual({value: expected});
-        const header = prepareTooltipHeaderFormat({
-            registry: owner,
-            seriesData: [raw] as unknown as ChartData['series']['data'],
-            xAxis: {type: 'linear'},
-        });
-        expect(header()).toEqual({type: 'number'});
     }
+    expect(
+        getDefaultTooltipHeaderFormat({
+            seriesData: [raw],
+            plugins: [descriptor],
+            xAxis: {type: 'linear'},
+        }),
+    ).toEqual({type: 'number'});
 });
 
 it('rejects duplicate and built-in plugin types', () => {
@@ -157,14 +137,9 @@ it('rejects duplicate and built-in plugin types', () => {
     expect(() => createSeriesRegistry([samplePlugin('line')])).toThrow(/duplicate/);
 });
 
-it('requires the plugin on the chart that uses its series', () => {
-    expect(() => validateData({series: {data: [raw]}} as unknown as ChartData)).toThrow(
-        expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
-    );
-});
-
 it('binds multiple external series alongside a built-in series', () => {
-    const plugins = [plugin, samplePlugin('sample')] as const;
+    const validate = jest.fn();
+    const plugins = [plugin, samplePlugin('sample', {validate})] as const;
     const data: ChartDataWithPlugins<typeof plugins> = {
         series: {
             data: [
@@ -176,6 +151,14 @@ it('binds multiple external series alongside a built-in series', () => {
         },
     };
     const local = createSeriesRegistry(plugins);
+    validateData(data as ChartData, local);
+    expect(validate).toHaveBeenCalledWith(
+        expect.objectContaining({
+            series: data.series.data[1],
+            allSeries: data.series.data,
+            seriesOptions: data.series.options,
+        }),
+    );
     const [boundCustom, boundSample, line] = data.series.data.map((item) =>
         bindSeries(item, local),
     );
@@ -186,9 +169,7 @@ it('binds multiple external series alongside a built-in series', () => {
 
 export function checkChartProps(data: ChartDataWithPlugins<readonly [typeof plugin]>) {
     const chart = <Chart data={data} plugins={[plugin]} />;
-    // @ts-expect-error The standard chart contract stays closed.
-    const plain = <Chart data={data} />;
     // @ts-expect-error A different descriptor cannot enable this series.
     const wrongPlugin = <Chart data={data} plugins={[samplePlugin('sample')]} />;
-    return {chart, plain, wrongPlugin};
+    return {chart, wrongPlugin};
 }

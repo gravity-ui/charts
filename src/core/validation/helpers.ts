@@ -40,7 +40,9 @@ export function validateString(value: unknown, path: string) {
 
 export function validateTextStyle(style: Partial<BaseTextStyle> | undefined, path: string) {
     validateObject(style, path);
-    if (!style) return;
+    if (!style) {
+        return;
+    }
     validateString(style.fontSize, `${path}.fontSize`);
     validateString(style.fontColor, `${path}.fontColor`);
     if (
@@ -54,7 +56,9 @@ export function validateTextStyle(style: Partial<BaseTextStyle> | undefined, pat
 
 export function validateSeriesLegend(legend: BaseSeriesLegend | undefined, path: string) {
     validateEnabled(legend, path);
-    if (!legend) return;
+    if (!legend) {
+        return;
+    }
     validateString(legend.groupId, `${path}.groupId`);
     validateString(legend.itemText, `${path}.itemText`);
     validateTextStyle(legend.itemStyle, `${path}.itemStyle`);

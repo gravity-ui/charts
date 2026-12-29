@@ -82,7 +82,6 @@ export interface PluginSeries {
     data: unknown[];
 }
 
-// A chart may contain other external plugins whose descriptors are unknown to this one.
 export type RawSeriesPeer = ChartSeries | PluginSeries;
 export type PreparedSeriesPeer = PreparedSeries | (BasePreparedSeries & {type: string});
 
@@ -270,9 +269,6 @@ export interface SeriesPluginSeries<TTypes extends SeriesPluginTypes = SeriesPlu
         keyof PluginOptions<TTypes>
     >];
 
-    /** Validate shared options once per type present in the chart. */
-    validateOptions?: (options: PluginOptions<TTypes>) => void;
-
     /**
      * Validates type-specific series config. Called once per series by `validateData`.
      * Should throw a `ChartError` on invalid input. Omit for types that need no validation.
@@ -433,7 +429,7 @@ export interface SeriesPluginTooltipHeader<TChunk = TooltipDataChunk, TSeries = 
     axis?: 'x' | 'y';
     /** Require an explicit headerFormat before displaying this header. Defaults to false. */
     requiresFormat?: boolean;
-    /** Higher priorities win in mixed tooltips; ties keep the first hovered chunk. Defaults to 0. */
+    /** Higher priorities win. Ties prefer the closest chunk, then the first. Defaults to 0. */
     priority?: number;
 }
 

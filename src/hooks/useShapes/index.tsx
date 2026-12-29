@@ -61,8 +61,9 @@ function captureGradientStates(reference: GradientLayoutReference, geometry: Gra
             !getSeriesPlugin(item).layers.prepareGradientGeometry ||
             !('yAxis' in item) ||
             !reference.xScale
-        )
+        ) {
             continue;
+        }
         const yScale = reference.yScale?.[item.yAxis];
         if (!yScale) continue;
         const shape = geometryById.get(item.id);
