@@ -1,8 +1,8 @@
-import {builtInSeriesRegistry} from '~core/series/seriesRegistry';
 import * as seriesRegistry from '~core/series/seriesRegistry';
 
 import type {ChartYAxis, TooltipDataChunk, TooltipDataChunkLine} from '../../../../types';
-import {getHoveredValues, getMeasureValue, getPreparedHovered} from '../utils';
+
+import {getHoveredValues, getMeasureValue, getPreparedHovered} from './built-in';
 
 function makeChunk(name: string, y: number, yAxis?: number): TooltipDataChunkLine {
     const series = {type: 'line' as const, id: name, name, ...(yAxis === undefined ? {} : {yAxis})};
@@ -18,16 +18,9 @@ it('resolves and sorts category indices using each series Y axis', () => {
         {type: 'category', categories: ['Zebra']},
         {type: 'category', categories: ['Bee', 'Ant']},
     ];
+    expect(getHoveredValues({hovered: [first, second], yAxes})).toEqual(['Zebra', 'Ant']);
     expect(
-        getHoveredValues({registry: builtInSeriesRegistry, hovered: [first, second], yAxes}),
-    ).toEqual(['Zebra', 'Ant']);
-    expect(
-        getPreparedHovered({
-            registry: builtInSeriesRegistry,
-            hovered: [first, second],
-            yAxes,
-            sorting: {key: 'value'},
-        }).hovered,
+        getPreparedHovered({hovered: [first, second], yAxes, sorting: {key: 'value'}}).hovered,
     ).toEqual([second, first]);
     expect(first.data.y).toBe(0);
     expect(second.data.y).toBe(1);
@@ -39,29 +32,20 @@ it('keeps continuous values and resolves secondary categories in mixed-axis char
         {type: 'category', categories: ['First', 'Second']},
     ];
     const hovered = [makeChunk('Primary', 10), makeChunk('Secondary', 1, 1)];
-    expect(getHoveredValues({registry: builtInSeriesRegistry, hovered, yAxes})).toEqual([
-        10,
-        'Second',
-    ]);
-    expect(
-        getHoveredValues({
-            registry: builtInSeriesRegistry,
-            hovered: [hovered[0]],
-            yAxes: [yAxes[0]],
-        }),
-    ).toEqual([10]);
+    expect(getHoveredValues({hovered, yAxes})).toEqual([10, 'Second']);
+    expect(getHoveredValues({hovered: [hovered[0]], yAxes: [yAxes[0]]})).toEqual([10]);
 });
 
 it.each([undefined, null, 1, -1, 0.5, NaN])('falls back to axis 0 for index %s', (index) => {
     const hovered = [makeChunk('Primary', 0, index as number | undefined)];
     const yAxes: ChartYAxis[] = [{type: 'category', categories: ['First']}];
-    expect(getHoveredValues({registry: builtInSeriesRegistry, hovered, yAxes})).toEqual(['First']);
+    expect(getHoveredValues({hovered, yAxes})).toEqual(['First']);
 });
 
 it('keeps raw values when no Y axes are supplied', () => {
     const hovered = [makeChunk('Primary', 0, 1)];
-    expect(getHoveredValues({registry: builtInSeriesRegistry, hovered, yAxes: []})).toEqual([0]);
-    expect(getHoveredValues({registry: builtInSeriesRegistry, hovered})).toEqual([0]);
+    expect(getHoveredValues({hovered, yAxes: []})).toEqual([0]);
+    expect(getHoveredValues({hovered})).toEqual([0]);
 });
 
 it('keeps ordinary scatter category resolution when cluster values are overridden', () => {
@@ -83,19 +67,12 @@ it('keeps ordinary scatter category resolution when cluster values are overridde
         {type: 'category', categories: ['Legacy']},
         {type: 'category', categories: ['First', 'Second']},
     ];
-    expect(getHoveredValues({registry: builtInSeriesRegistry, hovered, yAxes})).toEqual([
-        'Second',
-        'Legacy',
-        undefined,
+    expect(getHoveredValues({hovered, yAxes})).toEqual(['Second', 'Legacy', undefined]);
+    expect(getPreparedHovered({hovered, yAxes, sorting: {key: 'value'}}).hovered).toEqual([
+        hovered[2],
+        hovered[1],
+        hovered[0],
     ]);
-    expect(
-        getPreparedHovered({
-            registry: builtInSeriesRegistry,
-            hovered,
-            yAxes,
-            sorting: {key: 'value'},
-        }).hovered,
-    ).toEqual([hovered[2], hovered[1], hovered[0]]);
 });
 
 it.each([
@@ -109,21 +86,9 @@ it.each([
     const chunks = [makeChunk('Two', 2), makeChunk('Ten', 10), makeChunk('Category', 0, 1)];
     const hovered = indices.map((index) => chunks[index]);
     const yAxes: ChartYAxis[] = [{type: 'linear'}, {type: 'category', categories: ['1x']}];
+    expect(getPreparedHovered({hovered, yAxes, sorting: {key: 'value'}}).hovered).toEqual(chunks);
     expect(
-        getPreparedHovered({
-            registry: builtInSeriesRegistry,
-            hovered,
-            yAxes,
-            sorting: {key: 'value'},
-        }).hovered,
-    ).toEqual(chunks);
-    expect(
-        getPreparedHovered({
-            registry: builtInSeriesRegistry,
-            hovered,
-            yAxes,
-            sorting: {key: 'value', direction: 'desc'},
-        }).hovered,
+        getPreparedHovered({hovered, yAxes, sorting: {key: 'value', direction: 'desc'}}).hovered,
     ).toEqual([chunks[2], chunks[1], chunks[0]]);
     expect(hovered).toEqual(indices.map((index) => chunks[index]));
 });
@@ -144,7 +109,6 @@ it.each(['bar-y', 'x-range'] as const)(
             {type: 'category', categories: ['Other', 'Aardvark']},
         ];
         const data = getPreparedHovered({
-            registry: builtInSeriesRegistry,
             hovered: [horizontal, other],
             yAxes,
             sorting: {key: 'value'},
@@ -153,12 +117,7 @@ it.each(['bar-y', 'x-range'] as const)(
         for (const hovered of [data, [...data].reverse()]) {
             const formatter = jest.fn(({value}) => String(value));
             expect(
-                getMeasureValue({
-                    registry: builtInSeriesRegistry,
-                    data: hovered,
-                    yAxes,
-                    headerFormat: {type: 'custom', formatter},
-                }),
+                getMeasureValue({data: hovered, yAxes, headerFormat: {type: 'custom', formatter}}),
             ).toEqual({value: 'Correct', formattedValue: 'Correct'});
             expect(formatter).toHaveBeenCalledTimes(1);
         }
@@ -182,9 +141,7 @@ it.each([
             {type: 'linear'},
             {type: 'category', categories: ['First', 'Second']},
         ];
-        expect(
-            getPreparedHovered({registry: builtInSeriesRegistry, hovered, yAxes, sorting}),
-        ).toEqual({
+        expect(getPreparedHovered({hovered, yAxes, sorting})).toEqual({
             hovered: order.map((index) => hovered[index]),
             values,
         });
@@ -212,12 +169,7 @@ it('orders missing values, NaN, numbers and labels without a mixed-type comparis
         {...makeChunk('Undefined', 0), data: {x: 0, y: undefined}},
     ];
     const yAxes: ChartYAxis[] = [{type: 'linear'}, {type: 'category', categories: ['1x']}];
-    const sorted = getPreparedHovered({
-        registry: builtInSeriesRegistry,
-        hovered,
-        yAxes,
-        sorting: {key: 'value'},
-    }).hovered;
+    const sorted = getPreparedHovered({hovered, yAxes, sorting: {key: 'value'}}).hovered;
     expect(sorted).toEqual([
         hovered[4],
         hovered[5],
@@ -227,11 +179,6 @@ it('orders missing values, NaN, numbers and labels without a mixed-type comparis
         hovered[1],
     ]);
     expect(
-        getPreparedHovered({
-            registry: builtInSeriesRegistry,
-            hovered,
-            yAxes,
-            sorting: {key: 'value', direction: 'desc'},
-        }).hovered,
+        getPreparedHovered({hovered, yAxes, sorting: {key: 'value', direction: 'desc'}}).hovered,
     ).toEqual([hovered[1], hovered[0], hovered[2], hovered[3], hovered[4], hovered[5]]);
 });

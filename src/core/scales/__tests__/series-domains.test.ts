@@ -1,12 +1,10 @@
 import {withAxisData} from '~core/scales/__tests__/helpers';
+import {prepare} from '~core/series/__tests__/fixtures/axis';
 import {prepareAxisSeries} from '~core/series/axis-data';
 import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 
 import {createScales} from '../../../hooks/useAxisScales';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
-import {getPreparedSeries} from '../../series/prepareSeries';
-import type {PreparedLegendOptions} from '../../series/types';
-import type {ChartSeries} from '../../types';
 import {createXScale} from '../x-scale';
 import {createYScale} from '../y-scale';
 
@@ -19,16 +17,6 @@ const axis = {
     ticks: {},
     labels: {lineHeight: 12, padding: 4},
 } as PreparedYAxis;
-
-function prepare(seriesData: ChartSeries[]) {
-    return getPreparedSeries({
-        registry,
-        seriesData,
-        seriesOptions: undefined,
-        colors: ['black', 'gray', 'red'],
-        preparedLegend: {enabled: true} as PreparedLegendOptions,
-    });
-}
 
 test.each([
     {values: [1000.2, 1000.4], expected: [1000, 1001]},

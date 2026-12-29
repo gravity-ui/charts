@@ -267,18 +267,19 @@ test('heatmap grid constraints are local to its Y axis and explicit padding stil
         {type: 'line', name: 'Line', yAxis: 1, data: [{x: 0, y: 10}]},
         {type: 'heatmap', name: 'Cells', data: [{x: 0, y: 1, value: 5}]},
     ]);
+    const axisData = prepareAxisLayoutData({
+        series,
+        registry: builtInSeriesRegistry,
+        yAxis: [{}, {}],
+    });
     const xAxis = await getPreparedXAxis({
-        seriesData: prepareAxisSeries(series, 'x', builtInSeriesRegistry),
+        seriesData: axisData.x,
         width: 400,
         boundsWidth: 350,
         xAxis: {grid: {enabled: true}, padding: {max: '10%'}},
     });
     const yAxes = await getPreparedYAxis({
-        seriesData: prepareAxisLayoutData({
-            series: series,
-            registry: builtInSeriesRegistry,
-            yAxis: [{}, {}],
-        }).y,
+        seriesData: axisData.y,
         width: 400,
         height: 300,
         boundsHeight: 250,
@@ -287,8 +288,8 @@ test('heatmap grid constraints are local to its Y axis and explicit padding stil
             {grid: {enabled: true}, plotIndex: 1},
         ],
     });
-    expect(xAxis?.grid.enabled).toBe(false);
-    expect(xAxis?.padding?.max).toBe('10%');
+    expect(xAxis.grid.enabled).toBe(false);
+    expect(xAxis.padding?.max).toBe('10%');
     expect(yAxes.map((item) => item.grid.enabled)).toEqual([false, true]);
     expect(yAxes.map((item) => item.padding?.max)).toEqual(['10%', '5%']);
 });

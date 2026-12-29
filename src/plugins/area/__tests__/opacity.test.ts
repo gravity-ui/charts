@@ -1,5 +1,4 @@
-import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {CHART_ERROR_CODE} from '../../../libs';
 import type {ChartData} from '../../../types';
@@ -15,11 +14,11 @@ function config(opacity: unknown): ChartData {
 
 describe('series.options.area.opacity', () => {
     test.each([undefined, 0, 0.4, 1])('accepts %s', (opacity) => {
-        expect(() => validateData(config(opacity), registry)).not.toThrow();
+        expect(() => validateData(config(opacity))).not.toThrow();
     });
 
     test.each([-0.1, 1.1, NaN, Infinity, -Infinity, null, '0.4'])('rejects %s', (opacity) => {
-        expect(() => validateData(config(opacity), registry)).toThrow(
+        expect(() => validateData(config(opacity))).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });

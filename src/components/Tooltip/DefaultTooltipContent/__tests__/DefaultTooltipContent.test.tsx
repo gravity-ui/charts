@@ -33,7 +33,8 @@ import type {
     WaterfallSeriesData,
 } from '../../../../types';
 import {DefaultTooltipContent} from '../index';
-import {getPreparedHovered} from '../utils';
+
+import {getPreparedHovered} from './built-in';
 
 registerSeriesPlugin(areaPlugin);
 registerSeriesPlugin(barXPlugin);
@@ -268,7 +269,7 @@ describe('DefaultTooltipContent — plugin aggregate values', () => {
             },
             makeLineChunk('Comparison', 25),
         ];
-        const prepared = getPreparedHovered({registry, hovered, sorting: {key: 'value'}});
+        const prepared = getPreparedHovered({hovered, sorting: {key: 'value'}});
 
         renderTooltip(
             <DefaultTooltipContent
@@ -605,7 +606,6 @@ describe('DefaultTooltipContent — scatter cluster values', () => {
             makeLineChunk('Line', 2),
         ];
         const prepared = getPreparedHovered({
-            registry,
             hovered,
             yAxes: [{type: 'linear'}],
             sorting: {key: 'value', direction},

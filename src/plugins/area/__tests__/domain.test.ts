@@ -1,31 +1,13 @@
 import type {PreparedYAxis} from '~core/axes/types';
 import {createYScale} from '~core/scales/y-scale';
+import {axis, prepare} from '~core/series/__tests__/fixtures/axis';
 import {prepareAxisLayoutData} from '~core/series/axis-data';
-import {getPreparedSeries} from '~core/series/prepareSeries';
 import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
-import type {PreparedLegendOptions, PreparedSeries} from '~core/series/types';
+import type {PreparedSeries} from '~core/series/types';
 import type {AreaSeries, ChartXAxis, ChartYAxis} from '~core/types';
 import {getZoomedSeriesData} from '~core/zoom/zoom';
 
 import {getAreaAxisData} from '../domain';
-
-const axis = {
-    type: 'linear',
-    padding: {min: 0, max: 0},
-    startOnTick: false,
-    endOnTick: false,
-    plotIndex: 0,
-} as PreparedYAxis;
-
-function prepare(seriesData: AreaSeries[]) {
-    return getPreparedSeries({
-        registry,
-        seriesData,
-        colors: ['black'],
-        seriesOptions: undefined,
-        preparedLegend: {enabled: false} as PreparedLegendOptions,
-    });
-}
 
 function sparseStack(anchor: number, sign = 1): AreaSeries[] {
     return [
