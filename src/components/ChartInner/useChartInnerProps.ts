@@ -181,6 +181,7 @@ export function useChartInnerProps(props: Props) {
             dispatcher,
             htmlLayout,
             updateRangeSliderState,
+            updateZoomState,
             clipPathId,
             reflowId,
         }),
@@ -196,6 +197,7 @@ export function useChartInnerProps(props: Props) {
             dispatcher,
             htmlLayout,
             updateRangeSliderState,
+            updateZoomState,
             clipPathId,
             reflowId,
         ],
@@ -234,6 +236,7 @@ export function useChartInnerProps(props: Props) {
             dispatcher,
             htmlLayout,
             updateRangeSliderState,
+            updateZoomState,
             clipPathId,
         } = preparation;
         currentRunRef.current++;
@@ -268,6 +271,9 @@ export function useChartInnerProps(props: Props) {
                 chartHeight: height,
                 chartMargin: data.chart?.margin,
             });
+            if (currentRunRef.current !== currentRun) {
+                return;
+            }
             const preparedChart = getPreparedChart({
                 registry,
                 chart: data.chart,
@@ -275,6 +281,15 @@ export function useChartInnerProps(props: Props) {
                 seriesData: data.series.data,
                 preparedTitle,
             });
+
+            const zoomType = preparedChart.zoom?.type;
+            if (
+                (zoomState.x && !zoomType?.includes('x')) ||
+                (zoomState.y && !zoomType?.includes('y'))
+            ) {
+                updateZoomState({});
+                return;
+            }
 
             const colors = data.colors ?? DEFAULT_PALETTE;
             const normalizedSeriesData = getSortedSeriesData({

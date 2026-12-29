@@ -48,48 +48,37 @@ export const createScales = (args: Args) => {
         zoomState,
     } = args;
     const axisHeight = getAxisHeight({boundsHeight, split});
-    let index = 0;
-    const yScale = clusterYAxes(yAxis).reduce(
-        (acc, cluster) => {
-            const [primaryAxis, secondaryAxis] = cluster;
-            const primaryAxisScale = createYScale({
-                axis: primaryAxis,
-                boundsHeight: axisHeight,
-                series: axisData.scaleY[index],
-                zoomStateY: zoomState?.y?.[index],
-            });
-            acc.push(primaryAxisScale);
-            index += 1;
-
-            let primaryTicksCount: number | undefined;
-
-            if (primaryAxisScale && secondaryAxis && !isRangeSlider) {
-                primaryTicksCount = getAutomaticTickValues({
-                    axis: primaryAxis,
-                    scale: primaryAxisScale,
-                    labelLineHeight: primaryAxis.labels.lineHeight,
-                    series: axisData.scaleY[index - 1],
-                }).length;
-            }
-
-            const secondaryAxisScale = secondaryAxis
-                ? createYScale({
-                      axis: secondaryAxis,
-                      boundsHeight: axisHeight,
-                      primaryAxis,
-                      primaryTicksCount,
-                      series: axisData.scaleY[index],
-                      zoomStateY: zoomState?.y?.[index],
-                  })
+    const yScale: (ChartScale | undefined)[] = new Array(yAxis.length);
+    for (const [primary, secondary] of clusterYAxes(yAxis)) {
+        const primaryAxis = yAxis[primary];
+        const primaryScale = createYScale({
+            axis: primaryAxis,
+            boundsHeight: axisHeight,
+            series: axisData.scaleY[primary],
+            zoomStateY: zoomState?.y?.[primary],
+        });
+        yScale[primary] = primaryScale;
+        if (secondary === undefined) {
+            continue;
+        }
+        const primaryTicksCount =
+            primaryScale && !isRangeSlider
+                ? getAutomaticTickValues({
+                      axis: primaryAxis,
+                      scale: primaryScale,
+                      labelLineHeight: primaryAxis.labels.lineHeight,
+                      series: axisData.scaleY[primary],
+                  }).length
                 : undefined;
-            if (secondaryAxisScale) {
-                acc.push(secondaryAxisScale);
-                index += 1;
-            }
-            return acc;
-        },
-        [] as (ChartScale | undefined)[],
-    );
+        yScale[secondary] = createYScale({
+            axis: yAxis[secondary],
+            boundsHeight: axisHeight,
+            primaryAxis,
+            primaryTicksCount,
+            series: axisData.scaleY[secondary],
+            zoomStateY: zoomState?.y?.[secondary],
+        });
+    }
 
     const scales = {
         xScale: xAxis

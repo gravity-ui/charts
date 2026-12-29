@@ -5,7 +5,6 @@ import type {UnknownSeries} from '../utils/series-type-guards';
 import type {ZoomState} from '../zoom/types';
 
 import type {AxisDomainValue, SeriesAxis} from './axis-contract';
-import type {DomainOptions} from './axis-domain';
 import {
     collectAxisCoordinateValues,
     collectAxisDomainValues,
@@ -41,26 +40,17 @@ function getAxisSeriesGroups(
     );
 }
 
-export function getAxisDomainValues(
-    series: readonly UnknownSeries[],
-    axis: 'x' | 'y',
-    {registry, ...options}: DomainOptions & {registry: SeriesRegistry},
-): AxisDomainValue[] {
-    return collectAxisDomainValues(getAxisSeriesGroups(series, axis, registry), axis, options);
-}
-
 export interface AxisSeriesData {
     groups: AxisSeriesGroup<ChartSeries | PreparedSeries>[];
     requirements: AxisRequirements;
     hasBaseline: boolean;
-    viewportDomain?: AxisDomainValue[];
     readonly domainValues: AxisDomainValue[];
     getCoordinates(categories?: readonly string[]): AxisDomainValue[];
 }
 
 /** Resolve the policies once per selection. Tick counts and pixel padding still depend on layout. */
 export function prepareAxisSeries(
-    series: (ChartSeries | PreparedSeries)[],
+    series: readonly UnknownSeries[],
     direction: 'x' | 'y',
     registry: SeriesRegistry,
     axis?: Pick<ChartAxis, 'type'>,
@@ -85,7 +75,6 @@ function prepareAxisGroups(
         groups,
         requirements: mergeAxisRequirements(groups, direction, axis?.type),
         hasBaseline: groups.some((item) => item.axis?.baseline === 0),
-        viewportDomain: domainValues,
         get domainValues() {
             domainValues ??= collectAxisDomainValues(groups, direction);
             return domainValues;

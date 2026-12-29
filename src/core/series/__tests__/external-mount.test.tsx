@@ -133,11 +133,14 @@ it('isolates two charts with shared input and inherits the registry in tooltip r
     expect(await screen.findByText('Size 5')).toBeTruthy();
 });
 
-it('does not apply axis categories to pixel coordinates in an axis-free layer', async () => {
+it.each([
+    {type: 'category' as const, categories: ['A', 'B']},
+    {type: 'linear' as const, rangeSlider: {enabled: true, defaultRange: {size: 0.5}}},
+])('keeps pixel coordinates in an axis-free layer with a $type X axis', async (xAxis) => {
     const {plugin, draw} = makePlugin(3, false);
     const data: Data = {
         legend: {enabled: false},
-        xAxis: {type: 'category', categories: ['A', 'B']},
+        xAxis,
         series: {
             data: [
                 raw,

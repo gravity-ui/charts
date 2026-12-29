@@ -1,3 +1,4 @@
+import {group} from 'd3-array';
 import get from 'es-toolkit/compat/get';
 
 import type {AxisSeriesData} from '~core/series/axis-data';
@@ -47,33 +48,11 @@ export function checkIsPointDomain(domain: [number, number]) {
     return domain[0] === domain[1];
 }
 
-export function clusterYAxes(yAxes: PreparedYAxis[]): [PreparedYAxis, PreparedYAxis?][] {
-    if (yAxes.length <= 1) {
-        return yAxes.map((axis) => [axis]);
-    }
-
-    const clusters: Record<number, PreparedYAxis[]> = {};
-    yAxes.forEach((axis) => {
-        const plotIndex = axis.plotIndex ?? 0;
-        if (!clusters[plotIndex]) {
-            clusters[plotIndex] = [];
-        }
-        clusters[plotIndex].push(axis);
-    });
-
-    return Object.values(clusters).map((cluster) => {
-        if (cluster.length <= 1) {
-            return [cluster[0]];
-        }
-
-        const leftAxis = cluster.find((a) => a.position === 'left');
-        const secondaryAxis = cluster.find((a) => a !== leftAxis);
-
-        if (leftAxis) {
-            return [leftAxis, secondaryAxis];
-        }
-
-        return [cluster[0], cluster[1]];
+export function clusterYAxes(yAxes: PreparedYAxis[]): [number, number?][] {
+    const plots = group(yAxes.keys(), (index) => yAxes[index].plotIndex ?? 0);
+    return Array.from(plots.values(), (indices) => {
+        const primary = indices.find((index) => yAxes[index].position === 'left') ?? indices[0];
+        return [primary, indices.find((index) => index !== primary)];
     });
 }
 

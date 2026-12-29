@@ -31,7 +31,12 @@ export function getZoomedSeriesData(args: {
     const preparedShapesSeries: PreparedSeries[] = [];
     const groups = group(seriesData, (series) => series.type);
     for (const series of seriesData) {
-        if (!isPreparedZoomableSeries(series)) continue;
+        const plugin = getSeriesPlugin(series.type, args.registry);
+        if (!isPreparedZoomableSeries(series) || (!plugin.axes && !plugin.zoom?.filterData)) {
+            preparedSeries.push(series);
+            preparedShapesSeries.push(series);
+            continue;
+        }
         const yAxisIndex = 'yAxis' in series ? (series.yAxis ?? 0) : 0;
         const axis = yAxis?.[yAxisIndex];
         const viewport: DomainViewport = {
@@ -44,7 +49,7 @@ export function getZoomedSeriesData(args: {
             },
         };
         const selection =
-            getSeriesPlugin(series.type, args.registry).zoom?.filterData?.({
+            plugin.zoom?.filterData?.({
                 series,
                 viewport,
                 seriesGroup: groups.get(series.type),

@@ -246,7 +246,7 @@ describe('Chart number format', () => {
         expect(await screen.findByText(RU_GROUPED)).toBeDefined();
         expect(screen.queryByText('1,000K')).toBeNull();
         // The X axis has no format of its own and follows the chart.
-        expect(screen.getByText('0.5')).toBeDefined();
+        expect(await screen.findByText('0.5')).toBeDefined();
     });
 
     const BYTES_LABELS: Record<Lang, string> = {ru: '1,5 КБ', en: '1.5 KB'};

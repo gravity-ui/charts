@@ -376,25 +376,25 @@ export function applyAxisPadding({
             previousDomain !== undefined &&
             xScale.domain().some((value, index) => Number(value) !== previousDomain[index]);
     }
-    const primaryAxes = new Map<PreparedYAxis, PreparedYAxis>();
-    for (const [primary, secondary] of clusterYAxes(yAxis)) {
-        if (secondary) primaryAxes.set(secondary, primary);
-    }
     const changedAxes = new Set<PreparedYAxis>();
-    yAxis.forEach((axis, index) => {
+    function fitYAxis(index: number, primaryIndex = index) {
         const scale = yScale[index];
-        if (!scale || fixedY[index]) return;
-        const primary = primaryAxes.get(axis);
-        const primaryIndex = primary ? yAxis.indexOf(primary) : -1;
+        if (!scale || fixedY[index]) {
+            return;
+        }
+        const axis = yAxis[index];
+        const primary = yAxis[primaryIndex];
         const primaryScale = yScale[primaryIndex];
         const syncWithPrimary =
-            primary &&
+            index !== primaryIndex &&
             primaryScale &&
             axis.min === undefined &&
             axis.max === undefined &&
             shouldSyncAxisWithPrimary(axis, primary);
         const syncTicks = Boolean(syncWithPrimary && changedAxes.has(primary));
-        if (!fitY[index] && !syncTicks) return;
+        if (!fitY[index] && !syncTicks) {
+            return;
+        }
         const primaryTicksCount = syncWithPrimary
             ? getAutomaticTickValues({
                   axis: primary,
@@ -413,8 +413,15 @@ export function applyAxisPadding({
             primaryTicksCount,
             syncTicks,
         });
-        if (scale.domain().some((value, i) => Number(value) !== previousDomain[i]))
+        if (scale.domain().some((value, i) => Number(value) !== previousDomain[i])) {
             changedAxes.add(axis);
-    });
+        }
+    }
+    for (const [primary, secondary] of clusterYAxes(yAxis)) {
+        fitYAxis(primary);
+        if (secondary !== undefined) {
+            fitYAxis(secondary, primary);
+        }
+    }
     return {xGeometryAdjusted, changedYAxes: changedAxes};
 }

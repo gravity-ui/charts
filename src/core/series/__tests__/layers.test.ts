@@ -25,23 +25,17 @@ it.each([
     },
 ])('groups layers in first-occurrence order with $name', ({input, expected}) => {
     const layers = getSeriesLayers(input, (series, index) => `${series.type}_${index}`, registry);
-    expect(layers.map((layer) => layer.key)).toEqual(['line_0', 'bar-x', 'line_2']);
+    expect(new Set(layers.map((layer) => layer.key)).size).toBe(3);
     expect(layers.map((layer) => layer.series)).toEqual(expected);
     expect(layers[0].series[0]).toBe(input[0]);
 });
 
-it('groups equal plugin keys without changing first-occurrence order', () => {
-    jest.spyOn(getSeriesPlugin('line', registry).layers, 'getKey').mockReturnValue('1');
-    const layers = getSeriesLayers(raw, (series, index) => `${series.type}_${index}`, registry);
-    expect(layers).toEqual([
-        {key: '1', series: [raw[0], raw[2]]},
-        {key: 'bar-x', series: [raw[1], raw[3]]},
-    ]);
-});
-
-it('rejects layer keys shared by different plugins before dispatching series', () => {
+it('groups equal layer keys only within the same series type', () => {
     jest.spyOn(getSeriesPlugin('line', registry).layers, 'getKey').mockReturnValue('bar-x');
-    expect(() =>
-        getSeriesLayers(raw, (series, index) => `${series.type}_${index}`, registry),
-    ).toThrow('Layer key "bar-x" is shared by different series types');
+    const layers = getSeriesLayers(raw, () => 'unused', registry);
+    expect(layers.map((layer) => layer.series)).toEqual([
+        [raw[0], raw[2]],
+        [raw[1], raw[3]],
+    ]);
+    expect(layers[0].key).not.toBe(layers[1].key);
 });

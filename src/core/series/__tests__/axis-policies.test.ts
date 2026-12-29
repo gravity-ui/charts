@@ -2,11 +2,7 @@
 
 import {scaleLinear} from 'd3-scale';
 
-import {
-    getAxisDomainValues,
-    prepareAxisLayoutData,
-    prepareAxisSeries,
-} from '~core/series/axis-data';
+import {prepareAxisLayoutData, prepareAxisSeries} from '~core/series/axis-data';
 import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
 import type {ChartSeries, LineSeries} from '~core/types';
 
@@ -103,13 +99,10 @@ test('scalar defaults preserve coordinates independently from stacked domain con
         },
         {type: 'pie', data: [{name: 'Slice', value: 1000}]},
     ];
-    expect(prepareAxisSeries(series, 'y', builtInSeriesRegistry).getCoordinates()).toEqual([
-        20, 30,
-    ]);
-    expect(getAxisDomainValues(series, 'y', {registry: builtInSeriesRegistry})).toEqual([50]);
-    expect(
-        prepareAxisSeries(series, 'y', builtInSeriesRegistry).requirements.fixedDomain,
-    ).toBeUndefined();
+    const y = prepareAxisSeries(series, 'y', builtInSeriesRegistry);
+    expect(y.getCoordinates()).toEqual([20, 30]);
+    expect(y.domainValues).toEqual([50]);
+    expect(y.requirements.fixedDomain).toBeUndefined();
 });
 
 test('padding defaults compare resolved sizes and preserve original units', () => {
@@ -145,12 +138,12 @@ test('axis opt-in and tick hooks respect the chart registry and explicit ticks',
         },
     ];
     registry.set('line', {...line, axes: undefined});
-    expect(getAxisDomainValues(series, 'x', {registry})).toEqual([]);
+    expect(prepareAxisSeries(series, 'x', registry).domainValues).toEqual([]);
     registry.set('line', {...line, axes: false});
-    expect(getAxisDomainValues(series, 'y', {registry})).toEqual([]);
+    expect(prepareAxisSeries(series, 'y', registry).domainValues).toEqual([]);
     registry.set('line', {...line, axes: true});
-    expect(getAxisDomainValues(series, 'x', {registry})).toEqual([0, 10]);
-    expect(getAxisDomainValues(series, 'y', {registry})).toEqual([10, 30]);
+    expect(prepareAxisSeries(series, 'x', registry).domainValues).toEqual([0, 10]);
+    expect(prepareAxisSeries(series, 'y', registry).domainValues).toEqual([10, 30]);
 
     registry.set('line', {
         ...line,

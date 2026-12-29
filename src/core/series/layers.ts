@@ -1,6 +1,5 @@
 import {group} from 'd3-array';
 
-import {ChartError} from '../../libs';
 import type {ChartSeries} from '../../types';
 
 import {getSeriesPlugin} from './seriesRegistry';
@@ -17,20 +16,12 @@ export function getSeriesLayers<TSeries extends ChartSeries | PreparedSeries>(
     getSeriesKey: (series: TSeries, index: number) => string,
     registry: SeriesRegistry,
 ): SeriesLayer<TSeries>[] {
-    const layers = group(
-        series,
-        (item, index) =>
-            getSeriesPlugin(item.type, registry).layers.getKey?.({
-                series: item,
-                seriesKey: getSeriesKey(item, index),
-            }) ?? item.type,
-    );
-    return Array.from(layers, ([key, items]) => {
-        if (items.some((item) => item.type !== items[0].type)) {
-            throw new ChartError({
-                message: `Layer key "${key}" is shared by different series types`,
-            });
-        }
-        return {key, series: items};
+    const layers = group(series, (item, index) => {
+        const key = getSeriesPlugin(item.type, registry).layers.getKey?.({
+            series: item,
+            seriesKey: getSeriesKey(item, index),
+        });
+        return JSON.stringify([item.type, key]);
     });
+    return Array.from(layers, ([key, items]) => ({key, series: items}));
 }
