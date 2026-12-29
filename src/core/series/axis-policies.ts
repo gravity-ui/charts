@@ -3,6 +3,7 @@ import type {ChartAxisPadding, ChartAxisType, ChartSeries} from '../types';
 import {calculateNumericProperty, parseNonNegativeSize} from '../utils/math';
 
 import type {
+    AxisData,
     AxisDomainValue,
     AxisTickRequest,
     FixedAxisDomain,
@@ -14,6 +15,7 @@ import type {PreparedSeries} from './types';
 export interface AxisSeriesGroup<TSeries> {
     series: readonly TSeries[];
     axis?: SeriesAxis<TSeries>;
+    unfilteredData?: Partial<Record<'x' | 'y', AxisData>>;
 }
 
 export interface AxisRequirements {

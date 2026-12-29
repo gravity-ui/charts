@@ -14,30 +14,20 @@ export function getZoomType(args: {
     seriesData: ChartSeries[];
     zoomType?: ZoomType;
 }): ZoomType | undefined {
-    const {seriesData, zoomType} = args;
-    const possibleZoomTypes: ZoomType[][] = seriesData.map((s) => {
-        return getSeriesPlugin(s.type, args.registry).zoom?.types ?? [];
-    });
-    const availableZoomTypes = intersection(...possibleZoomTypes) as ZoomType[];
+    const {registry, seriesData, zoomType} = args;
+    const types = new Set(seriesData.map((series) => series.type));
+    const options = Array.from(types, (type) => getSeriesPlugin(type, registry).zoom);
+    const available = intersection<ZoomType>(...options.map((zoom) => zoom?.types ?? []));
 
-    if (zoomType && availableZoomTypes.includes(zoomType)) {
+    if (zoomType && available.includes(zoomType)) {
         return zoomType;
     }
 
-    const possibleDefaultZoomTypes: ZoomType[] = seriesData
-        .map((s) => {
-            return getSeriesPlugin(s.type, args.registry).zoom?.defaultType;
-        })
-        .filter(Boolean) as ZoomType[];
-    const availableDefaultZoomTypes = intersection(
-        possibleDefaultZoomTypes,
-        ...possibleZoomTypes,
-    ) as ZoomType[];
-
-    if (availableDefaultZoomTypes.length) {
-        return availableDefaultZoomTypes[0];
+    for (const zoom of options) {
+        if (zoom?.defaultType && available.includes(zoom.defaultType)) {
+            return zoom.defaultType;
+        }
     }
-
     return undefined;
 }
 

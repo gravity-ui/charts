@@ -10,8 +10,8 @@ import {collectAxisDomainValues} from '../axis-domain';
 it('groups contributions once per plugin, retaining series order, references and axis direction', () => {
     const registry = new Map(builtInSeriesRegistry);
     const line = getSeriesPlugin('line', registry);
-    const getValues = jest.fn(({axis}: GetAxisDataArgs<unknown>) => ({
-        domainValues: axis === 'x' ? [8, 12] : [],
+    const getValues = jest.fn(({axis, viewport: view}: GetAxisDataArgs<unknown>) => ({
+        domainValues: view?.[axis].range ?? (axis === 'x' ? [8, 12] : []),
     }));
     registry.set('line', {
         ...line,
@@ -31,13 +31,16 @@ it('groups contributions once per plugin, retaining series order, references and
     };
     const x = prepareAxisSeries(series, 'x', registry);
     const y = prepareAxisSeries(series, 'y', registry);
-    expect(collectAxisDomainValues(x.groups, 'x', {viewport})).toEqual([8, 12, -10, 20]);
+    expect(collectAxisDomainValues(x.groups, 'x', {viewport})).toEqual([3, 9, -10, 20]);
     expect(getValues).toHaveBeenCalledTimes(1);
     const args = getValues.mock.calls[0][0];
     expect(args.series[0]).toBe(series[0]);
     expect(args.series[1]).toBe(series[2]);
     expect(args.axis).toBe('x');
     expect(args.viewport).toBe(viewport);
+    expect(x.domainValues).toEqual([8, 12, -10, 20]);
+    expect(x.getCoordinates()).toEqual([100, 200, -10, 20]);
+    expect(getValues).toHaveBeenCalledTimes(2);
     expect(x.hasBaseline).toBe(true);
     expect(y.hasBaseline).toBe(false);
     expect(y.domainValues).toEqual([1]);

@@ -21,6 +21,22 @@ interface ScalarAxisPoint {
     category?: string;
 }
 
+function getAxisData<TSeries>(
+    group: AxisSeriesGroup<TSeries>,
+    axis: 'x' | 'y',
+    viewport?: DomainViewport,
+) {
+    const {series, axis: policy, unfilteredData} = group;
+    if (!policy?.getData) {
+        return undefined;
+    }
+    if (viewport || !unfilteredData) {
+        return policy.getData({series, axis, viewport});
+    }
+    unfilteredData[axis] ??= policy.getData({series, axis}) ?? {};
+    return unfilteredData[axis];
+}
+
 /** Coordinates for category selection and tick counts, independent of stacks and geometry extents. */
 export function collectAxisCoordinateValues<TSeries>(
     groups: readonly AxisSeriesGroup<TSeries>[],
@@ -28,17 +44,17 @@ export function collectAxisCoordinateValues<TSeries>(
     categories?: readonly string[],
 ): AxisDomainValue[] {
     const values: AxisDomainValue[] = [];
-    for (const {series: items, axis} of groups) {
-        if (!axis) {
+    for (const group of groups) {
+        if (!group.axis) {
             continue;
         }
-        const contribution = axis.getData?.({series: items, axis: direction})?.values;
+        const contribution = getAxisData(group, direction)?.values;
         if (contribution) {
             for (const value of contribution) {
                 values.push(value);
             }
         } else {
-            for (const item of items) {
+            for (const item of group.series) {
                 const data: unknown = get(item, 'data');
                 if (!Array.isArray(data)) {
                     continue;
@@ -75,32 +91,24 @@ export function collectAxisDomainValues(
     const fallbackGroups = options?.fallbackGroups;
     const fallbackByType =
         fallbackGroups && fallbackGroups !== groups
-            ? new Map(fallbackGroups.map(({series}) => [series[0]?.type, series]))
+            ? new Map(fallbackGroups.map((group) => [group.series[0]?.type, group]))
             : undefined;
-    for (const {series: items, axis: seriesAxis} of groups) {
+    for (const group of groups) {
+        const {series: items, axis: seriesAxis} = group;
         if (!seriesAxis || !items.length) {
             continue;
         }
-        const axisData = seriesAxis.getData?.({
-            series: items,
-            axis,
-            viewport: options?.viewport,
-        });
-        const contribution =
+        const axisData = getAxisData(group, axis, options?.viewport);
+        let contribution =
             axisData?.domainValues ?? (fallbackGroups ? undefined : axisData?.values);
         if (contribution === undefined) {
-            const fallback = fallbackByType ? (fallbackByType.get(items[0].type) ?? []) : items;
-            const coordinates = collectAxisCoordinateValues(
-                [{series: fallback, axis: seriesAxis}],
-                axis,
-            );
-            for (const value of coordinates) {
-                values.push(value);
-            }
-        } else {
-            for (const value of contribution) {
-                values.push(value);
-            }
+            const fallback = fallbackByType
+                ? (fallbackByType.get(items[0].type) ?? {series: [], axis: seriesAxis})
+                : group;
+            contribution = collectAxisCoordinateValues([fallback], axis);
+        }
+        for (const value of contribution) {
+            values.push(value);
         }
     }
 

@@ -1,6 +1,7 @@
 import {group} from 'd3-array';
 
 import type {ChartAxis, ChartSeries, ChartXAxis, ChartYAxis} from '../types';
+import {isAxisRelatedSeries} from '../utils/series-type-guards';
 import type {UnknownSeries} from '../utils/series-type-guards';
 import type {ZoomState} from '../zoom/types';
 
@@ -18,8 +19,8 @@ import type {PreparedSeries} from './types';
 
 const scalarAxis: SeriesAxis<ChartSeries | PreparedSeries> = {};
 
-function getSeriesAxis(series: {type: string}, direction: 'x' | 'y', registry: SeriesRegistry) {
-    const axes = getSeriesPlugin(series.type, registry).axes;
+function getSeriesAxis(type: string, direction: 'x' | 'y', registry: SeriesRegistry) {
+    const axes = getSeriesPlugin(type, registry).axes;
     if (!axes) {
         return undefined;
     }
@@ -33,9 +34,10 @@ function getAxisSeriesGroups(
 ): AxisSeriesGroup<ChartSeries | PreparedSeries>[] {
     return Array.from(
         group(series, (item) => item.type),
-        ([, items]) => ({
+        ([type, items]) => ({
             series: items as (ChartSeries | PreparedSeries)[],
-            axis: getSeriesAxis(items[0], direction, registry),
+            axis: getSeriesAxis(type, direction, registry),
+            unfilteredData: {},
         }),
     );
 }
@@ -219,8 +221,6 @@ export function prepareAxisLayoutData(args: {
         scaleX,
         scaleY,
         measurements,
-        hasAxisRelatedSeries: series.some((item) =>
-            Boolean(getSeriesPlugin(item.type, registry).axes),
-        ),
+        hasAxisRelatedSeries: series.some((item) => isAxisRelatedSeries(item, registry)),
     };
 }
