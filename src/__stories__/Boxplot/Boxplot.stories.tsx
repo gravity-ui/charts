@@ -85,26 +85,3 @@ export const DataLabels: Story = {
         },
     },
 };
-
-export const TiedQuartiles: Story = {
-    args: {
-        data: {
-            xAxis: {type: 'category', categories: ['North', 'West', 'South', 'East']},
-            yAxis: [{title: {text: 'Temperature, °C'}}],
-            series: {
-                data: [
-                    {
-                        type: 'boxplot',
-                        name: 'Morning temperature',
-                        data: [
-                            {x: 0, low: -8, q1: -2, median: -2, q3: -2, high: 0, outliers: [-11]},
-                            {x: 1, low: 2, q1: 2, median: 2, q3: 2, high: 2},
-                            {x: 2, low: 2, q1: 4, median: 6, q3: 8, high: 9, outliers: [13]},
-                            {x: 3, low: -4, q1: -2, median: 0, q3: 2, high: 4},
-                        ],
-                    },
-                ],
-            },
-        },
-    },
-};

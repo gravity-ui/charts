@@ -65,6 +65,7 @@ test('grouped boxes, shared tooltip and coincident outliers', async ({mount, pag
     await marker.hover();
     await expect(page.getByText('Upper whisker', {exact: true})).toHaveCount(2);
     await expect(page.getByText('Outlier', {exact: true})).toBeVisible();
+    await expect(page.locator('.gcharts-tooltip__content-rows-table')).toHaveScreenshot();
     await marker.click();
     await expect(component.locator('output')).toHaveText('{"hits":[1,0],"nearest":1}');
     const first = await getLocatorBoundingBox(boxes.first());

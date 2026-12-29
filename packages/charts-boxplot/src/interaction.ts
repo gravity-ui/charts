@@ -105,6 +105,7 @@ function rows(chunk: BoxplotTooltipChunk, lang?: string) {
                     width: '16px',
                 },
                 {id: 'name', source: 'series.name'},
+                {id: 'space', source: () => ''},
             ],
         },
     ];
