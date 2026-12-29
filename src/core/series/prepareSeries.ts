@@ -55,7 +55,7 @@ export const getPreparedSeries = async ({
     yAxis,
     chartNumberFormat,
 }: {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     seriesData: ChartData['series']['data'];
     seriesOptions: ChartData['series']['options'];
     colors: string[];

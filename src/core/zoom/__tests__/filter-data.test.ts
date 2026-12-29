@@ -1,3 +1,5 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type {DomainViewport} from '../../series/axis-contract';
 import {getDomainPoints} from '../../series/domain-points';
 import {getPreparedSeries} from '../../series/prepareSeries';
@@ -150,12 +152,14 @@ test.each<LineSelectionCase>([
     },
 ])('line selection retains geometry only for a visible path: $title', async (args) => {
     const series = await getPreparedSeries({
+        registry,
         seriesData: [args.series],
         seriesOptions: undefined,
         colors: ['black'],
         preparedLegend: {enabled: false} as PreparedLegendOptions,
     });
     const selection = getZoomedSeriesData({
+        registry,
         seriesData: series,
         zoomState: args.zoomState,
         xAxis: args.xAxis,
@@ -191,6 +195,7 @@ test.each(['area', 'area-range'] as const)(
                       ],
                   };
         const series = await getPreparedSeries({
+            registry,
             seriesData: [source],
             colors: ['black'],
             seriesOptions: undefined,
@@ -200,7 +205,7 @@ test.each(['area', 'area-range'] as const)(
             {x: [20, 30], y: [[4, 6]]},
             {x: [4, 6], y: [[20, 30]]},
         ] satisfies Partial<ZoomState>[]) {
-            const selection = getZoomedSeriesData({seriesData: series, zoomState});
+            const selection = getZoomedSeriesData({registry, seriesData: series, zoomState});
             expect(selection.preparedSeries[0].data).toEqual([]);
             expect(selection.preparedShapesSeries[0].data).toEqual([]);
         }
@@ -213,12 +218,14 @@ test('area-range keeps X crossings when the band overlaps Y away from its lower 
         {x: 10, y0: 0, y1: 10},
     ];
     const series = await getPreparedSeries({
+        registry,
         seriesData: [{type: 'area-range', name: 'Band', data}],
         colors: ['black'],
         seriesOptions: undefined,
         preparedLegend: {enabled: false} as PreparedLegendOptions,
     });
     const selection = getZoomedSeriesData({
+        registry,
         seriesData: series,
         zoomState: {x: [4, 6], y: [[4, 6]]},
     });
@@ -253,12 +260,17 @@ test.each(['area', 'area-range'] as const)(
                           ],
                       };
             const series = await getPreparedSeries({
+                registry,
                 seriesData: [source],
                 seriesOptions: undefined,
                 colors: ['black'],
                 preparedLegend: {enabled: false} as PreparedLegendOptions,
             });
-            const selection = getZoomedSeriesData({seriesData: series, zoomState: {x: [2, 4]}});
+            const selection = getZoomedSeriesData({
+                registry,
+                seriesData: series,
+                zoomState: {x: [2, 4]},
+            });
             expect(selection.preparedSeries[0].data).toEqual([]);
             const anchors = selection.preparedShapesSeries[0].data;
             if (!Array.isArray(anchors)) throw new Error('Expected point data');
@@ -375,12 +387,13 @@ test('domain selection supports Y-only filtering and passes the axis to interval
 test('connect preprocessing retains crossing geometry and leaves missing raw fields untouched', async () => {
     const data = [{x: -5, y: 20}, {x: 1}, {x: 20, y: 80}];
     const series = await getPreparedSeries({
+        registry,
         seriesData: [{type: 'line', name: 'Line', nullMode: 'connect', data}],
         seriesOptions: undefined,
         colors: ['black'],
         preparedLegend: {enabled: false} as PreparedLegendOptions,
     });
-    const result = getZoomedSeriesData({seriesData: series, zoomState: {x: [2, 4]}});
+    const result = getZoomedSeriesData({registry, seriesData: series, zoomState: {x: [2, 4]}});
     expect(result.preparedSeries[0].data).toEqual([]);
     expect(result.preparedShapesSeries[0].data).toEqual([data[0], data[2]]);
     expect(data[1]).toEqual({x: 1});
@@ -392,11 +405,12 @@ test('x-range keeps legacy endpoint selection rather than changing interval-over
         {x0: 0, x1: 2, y: 1},
     ];
     const series = await getPreparedSeries({
+        registry,
         seriesData: [{type: 'x-range', name: 'Intervals', data}],
         seriesOptions: undefined,
         colors: ['black'],
         preparedLegend: {enabled: false} as PreparedLegendOptions,
     });
-    const result = getZoomedSeriesData({seriesData: series, zoomState: {x: [2, 4]}});
+    const result = getZoomedSeriesData({registry, seriesData: series, zoomState: {x: [2, 4]}});
     expect(result.preparedSeries[0].data).toEqual([data[1]]);
 });

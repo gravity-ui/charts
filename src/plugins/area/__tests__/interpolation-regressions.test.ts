@@ -3,6 +3,8 @@ import {scaleBand, scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import {createXScale} from '~core/scales/x-scale';
+import {prepareAxisSeries} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import {getClosestPoints} from '~core/utils/get-closest-data';
 
@@ -107,6 +109,7 @@ test.each([
     const lower = area([low, high], {name: 'Lower', stacking, interpolation});
 
     const hovered = getClosestPoints({
+        registry,
         shapesBySeriesType: new Map([['area', project([upper, lower])]]),
         // The nearest observation is on the right, while the step still holds the left values.
         position: [160, 200],
@@ -279,7 +282,11 @@ test.each(['monotone', 'step'] as const)(
                 ],
             }),
         ]);
-        const xScale = createXScale({axis: xAxis, boundsWidth: 300, series: args.series});
+        const xScale = createXScale({
+            axis: xAxis,
+            boundsWidth: 300,
+            series: prepareAxisSeries(args.series, 'x', registry, xAxis),
+        });
         if (!xScale) {
             throw new Error('Expected a category scale');
         }

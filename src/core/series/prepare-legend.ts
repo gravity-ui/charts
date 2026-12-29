@@ -37,7 +37,7 @@ interface LegendSymbolMetrics {
 /** Resolve legend options before series preparation; finalizePreparedLegend computes row geometry and height. */
 export async function getPreparedLegend(args: {
     legend: ChartData['legend'];
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     series: ChartData['series']['data'];
     chartWidth: number;
     // Use resolved chart margins before legend and axis space is deducted.

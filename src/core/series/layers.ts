@@ -15,7 +15,7 @@ interface SeriesLayer<TSeries> {
 export function getSeriesLayers<TSeries extends ChartSeries | PreparedSeries>(
     series: readonly TSeries[],
     getSeriesKey: (series: TSeries, index: number) => string,
-    registry?: SeriesRegistry,
+    registry: SeriesRegistry,
 ): SeriesLayer<TSeries>[] {
     const layers = group(
         series,

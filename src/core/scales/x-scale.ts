@@ -3,16 +3,13 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
-import type {SeriesRegistry} from '~core/series/seriesRegistry';
+import type {AxisSeriesData} from '~core/series/axis-data';
 
 import type {PreparedAxis} from '../axes/types';
 import {DEFAULT_AXIS_TYPE} from '../constants';
 import type {RangeSliderState} from '../range-slider/types';
-import type {PreparedSeries} from '../series';
-import {hasAxisBaseline} from '../series/axis-domain';
-import {getSeriesAxisRequirements} from '../series/axis-policies';
 import type {ChartAxis, ChartAxisType} from '../types';
-import {getDomainDataXBySeries, getEffectiveXRange} from '../utils';
+import {getEffectiveXRange} from '../utils';
 import {getBandSize} from '../utils/band-size';
 
 import {getDomainPadding, getPaddedDomain} from './axis-padding-options';
@@ -38,18 +35,12 @@ function getXScaleRange({boundsWidth, hasZoomX}: {boundsWidth: number; hasZoomX?
 export function createXScale(args: {
     axis: PreparedAxis | ChartAxis;
     boundsWidth: number;
-    registry?: SeriesRegistry;
-    series: PreparedSeries[];
+    series: AxisSeriesData;
     rangeSliderState?: RangeSliderState;
     zoomStateX?: [number, number];
 }) {
     const {axis, boundsWidth, series, rangeSliderState, zoomStateX} = args;
-    const requirements = getSeriesAxisRequirements(
-        series,
-        'x',
-        axis.type ?? DEFAULT_AXIS_TYPE,
-        args.registry,
-    );
+    const {requirements} = series;
 
     const effectiveX = getEffectiveXRange(zoomStateX, rangeSliderState);
     const effectiveXMin = effectiveX?.[0];
@@ -83,7 +74,7 @@ export function createXScale(args: {
     switch (xType) {
         case 'linear':
         case 'logarithmic': {
-            const domainData = getDomainDataXBySeries(series, args.registry);
+            const domainData = series.domainValues;
             const {hasNumberAndNullValues, hasOnlyNullValues} = validateArrayData(domainData);
 
             if (hasOnlyNullValues || domainData.length === 0) {
@@ -105,7 +96,7 @@ export function createXScale(args: {
                 const isPointDomain = requirements.centerSingleValue
                     ? checkIsPointDomain([xMinDomain, xMaxDomain])
                     : false;
-                const hasBaseline = hasAxisBaseline(series, 'x', args.registry);
+                const hasBaseline = series.hasBaseline;
                 let xMin: number;
                 let xMax: number;
 
@@ -133,7 +124,7 @@ export function createXScale(args: {
                     if (domainData.length > 1) {
                         const bandWidth = getBandSize({
                             scale: scale as AxisScale<AxisDomain>,
-                            domain: domainData as AxisDomain[],
+                            domain: domainData,
                         });
 
                         offsetMin += bandWidth * requirements.bandPadding;
@@ -183,8 +174,6 @@ export function createXScale(args: {
         case 'category': {
             if (xCategories) {
                 const filteredCategories = filterCategoriesByVisibleSeries({
-                    registry: args.registry,
-                    axisDirection: 'x',
                     categories: xCategories,
                     series,
                 });
@@ -195,8 +184,7 @@ export function createXScale(args: {
         }
         case 'datetime': {
             let domain: [number, number] | null = null;
-            const domainData =
-                get(axis, 'timestamps') || getDomainDataXBySeries(series, args.registry);
+            const domainData = get(axis, 'timestamps') || series.domainValues;
             const {hasNumberAndNullValues, hasOnlyNullValues} = validateArrayData(domainData);
 
             if (hasOnlyNullValues || domainData.length === 0) {
@@ -224,7 +212,7 @@ export function createXScale(args: {
                     if (domainData.length > 1) {
                         const bandWidth = getBandSize({
                             scale: scale as AxisScale<AxisDomain>,
-                            domain: domainData as AxisDomain[],
+                            domain: domainData,
                         });
 
                         offsetMin += bandWidth * requirements.bandPadding;

@@ -17,7 +17,7 @@ function isPreparedZoomableSeries(series: PreparedSeries): series is PreparedZoo
 }
 
 export function getZoomedSeriesData(args: {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     seriesData: PreparedSeries[];
     zoomState: Partial<ZoomState>;
     xAxis?: ChartXAxis | PreparedXAxis | null;

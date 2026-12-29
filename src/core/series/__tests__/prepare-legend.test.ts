@@ -1,3 +1,6 @@
+import {prepareAxisLayoutData} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type {ChartData, ChartLegend} from '../../../types';
 import {getChartDimensions} from '../../layout/chart-dimensions';
 import {finalizePreparedLegend, getPreparedLegend} from '../prepare-legend';
@@ -40,6 +43,7 @@ async function prepareLegend(
     }: PrepareLegendOptions = {},
 ) {
     const preparedLegend = await getPreparedLegend({
+        registry,
         legend,
         series: seriesData,
         chartWidth: width,
@@ -47,6 +51,7 @@ async function prepareLegend(
     });
     const resolvedWidthBeforeLayout = preparedLegend.resolvedWidth;
     const series = await getPreparedSeries({
+        registry,
         seriesData,
         seriesOptions: undefined,
         colors: ['red'],
@@ -110,7 +115,8 @@ describe.each(['left', 'right', 'top', 'bottom'] as const)(
                         width: chartWidth,
                         margin: chartMargin,
                         preparedLegend,
-                        preparedSeries: series,
+                        hasAxisRelatedSeries: prepareAxisLayoutData({series: series, registry})
+                            .hasAxisRelatedSeries,
                         preparedXAxis: null,
                         preparedYAxis: null,
                         legendConfig,
@@ -170,7 +176,8 @@ describe.each(['left', 'right', 'top', 'bottom'] as const)(
                     width: chartWidth,
                     margin: chartMargin,
                     preparedLegend,
-                    preparedSeries: series,
+                    hasAxisRelatedSeries: prepareAxisLayoutData({series: series, registry})
+                        .hasAxisRelatedSeries,
                     preparedXAxis: null,
                     preparedYAxis: null,
                     legendConfig,
@@ -963,7 +970,8 @@ describe('discrete legend row spacing', () => {
                     width: chartWidth,
                     margin: chartMargin,
                     preparedLegend,
-                    preparedSeries: series,
+                    hasAxisRelatedSeries: prepareAxisLayoutData({series: series, registry})
+                        .hasAxisRelatedSeries,
                     preparedXAxis: null,
                     preparedYAxis: null,
                     legendConfig,

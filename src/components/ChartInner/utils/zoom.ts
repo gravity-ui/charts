@@ -10,7 +10,7 @@ import type {PreparedZoom} from '../../../hooks/types';
 import type {ChartBrush, ChartSeries, ChartZoom} from '../../../types';
 
 export function getZoomType(args: {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     seriesData: ChartSeries[];
     zoomType?: ZoomType;
 }): ZoomType | undefined {
@@ -43,7 +43,7 @@ export function getZoomType(args: {
 
 export function getPreparedZoom(args: {
     zoom?: ChartZoom;
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     seriesData: ChartSeries[];
 }): PreparedZoom | null {
     const {zoom, seriesData} = args;

@@ -1,16 +1,11 @@
-import {group} from 'd3-array';
 import {scaleLinear} from 'd3-scale';
 
 import {getAutomaticTickValues} from '../../components/AxisY/utils';
 import type {PreparedAxis, PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {PreparedSplit} from '../layout/split-types';
-import type {AxisDomainValue} from '../series/axis-contract';
-import {getSeriesAxisRequirements} from '../series/axis-policies';
-import {getSeriesPlugin} from '../series/seriesRegistry';
-import type {SeriesRegistry} from '../series/seriesRegistry';
+import type {AxisLayoutData, AxisSeriesData} from '../series/axis-data';
 import type {PreparedSeries, PreparedSeriesOptions} from '../series/types';
 import type {ChartMargin} from '../types';
-import {getOnlyVisibleSeries} from '../utils';
 import {getTicksCountByPixelInterval, shouldSyncAxisWithPrimary} from '../utils/axis/common';
 import type {FontResolver} from '../utils/font';
 import {calculateNumericProperty} from '../utils/math';
@@ -95,12 +90,10 @@ function hasPadding(axis: PreparedAxis) {
 }
 
 function fitAxis(args: {
-    domainValues?: AxisDomainValue[];
     axis: PreparedAxis;
     direction: 'x' | 'y';
     scale: ChartScale;
-    registry?: SeriesRegistry;
-    series: PreparedSeries[];
+    series: AxisSeriesData;
     points: AxisPaddingPoint[];
     primaryTicksCount?: number;
     syncTicks?: boolean;
@@ -294,8 +287,6 @@ function fitAxis(args: {
             // Use the same tick thinning as the rendered Y axis. A generic nice()
             // alone may choose an end tick that gets dropped on a short chart.
             const tickArgs = {
-                registry: args.registry,
-                domainValues: args.domainValues,
                 axis,
                 range: [range[0], range[1]] as [number, number],
                 scale: candidate as ChartScaleLinear,
@@ -332,30 +323,22 @@ function fitAxis(args: {
 
 /** Expands free axis boundaries and reports which axes need label measurement. */
 export function applyAxisPadding({
-    registry,
+    axisData,
     ...args
-}: PrepareAxisPaddingArgs & {
-    registry?: SeriesRegistry;
+}: Omit<PrepareAxisPaddingArgs, 'series'> & {
+    axisData: AxisLayoutData;
     fixedX?: boolean;
     fixedY?: boolean[];
-    domainValues?: AxisDomainValue[][];
-    seriesToMeasure?: PreparedSeries[];
 }) {
-    const {xAxis, yAxis, xScale, yScale, series} = args;
+    const {xAxis, yAxis, xScale, yScale} = args;
     if ((args.fixedX || !canFit(xAxis)) && !yAxis.some(canFit)) {
         return {xGeometryAdjusted: false};
     }
-    const visibleSeries = getOnlyVisibleSeries(series);
-    const xSeries = visibleSeries.length ? visibleSeries : series;
-    const ySeries = yAxis.map((_, index) => {
-        const items = series.filter((s) => ('yAxis' in s ? s.yAxis : 0) === index);
-        const visible = getOnlyVisibleSeries(items);
-        return visible.length ? visible : items;
-    });
-    const isFixed = (items: PreparedSeries[], direction: 'x' | 'y') =>
-        Boolean(getSeriesAxisRequirements(items, direction, undefined, registry).fixedDomain);
-    const fixedY = ySeries.map((items, index) => args.fixedY?.[index] || isFixed(items, 'y'));
-    const fitX = !args.fixedX && canFit(xAxis) && !isFixed(xSeries, 'x');
+    const {scaleX: xSeries, scaleY: ySeries} = axisData;
+    const fixedY = ySeries.map(
+        (data, index) => args.fixedY?.[index] || Boolean(data.requirements.fixedDomain),
+    );
+    const fitX = !args.fixedX && canFit(xAxis) && !xSeries.requirements.fixedDomain;
     const fitY = yAxis.map((axis, index) => !fixedY[index] && canFit(axis));
     if (!fitX && !fitY.some(Boolean)) {
         return {xGeometryAdjusted: false};
@@ -366,11 +349,12 @@ export function applyAxisPadding({
         x: fitX ? getExpandableEdges(xAxis) : undefined,
         y: yAxis.map((axis, index) => (fitY[index] ? getExpandableEdges(axis) : undefined)),
     };
-    const measuredSeries = (args.seriesToMeasure ?? visibleSeries).filter(
-        (s) => fitX || fitY['yAxis' in s ? s.yAxis : 0],
-    );
-    for (const items of group(measuredSeries, (s) => s.type).values()) {
-        const contribution = getSeriesPlugin(items[0].type, registry).measureBounds?.({
+    for (const {series, measureBounds} of axisData.measurements) {
+        const items = fitX ? series : series.filter((s) => fitY['yAxis' in s ? s.yAxis : 0]);
+        if (!items.length) {
+            continue;
+        }
+        const contribution = measureBounds({
             ...args,
             series: items,
             expandableAxes,
@@ -387,7 +371,7 @@ export function applyAxisPadding({
         )
             ? xScale.domain().map(Number)
             : undefined;
-        fitAxis({registry, axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
+        fitAxis({axis: xAxis, direction: 'x', scale: xScale, series: xSeries, points});
         xGeometryAdjusted =
             previousDomain !== undefined &&
             xScale.domain().some((value, index) => Number(value) !== previousDomain[index]);
@@ -413,8 +397,6 @@ export function applyAxisPadding({
         if (!fitY[index] && !syncTicks) return;
         const primaryTicksCount = syncWithPrimary
             ? getAutomaticTickValues({
-                  registry,
-                  domainValues: args.domainValues?.[primaryIndex],
                   axis: primary,
                   scale: primaryScale,
                   labelLineHeight: primary.labels.lineHeight,
@@ -423,8 +405,6 @@ export function applyAxisPadding({
             : undefined;
         const previousDomain = scale.domain().map(Number);
         fitAxis({
-            registry,
-            domainValues: args.domainValues?.[index],
             axis,
             direction: 'y',
             scale,

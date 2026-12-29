@@ -9,7 +9,7 @@ import {render, screen, waitFor} from '@testing-library/react';
 import {dispatch} from 'd3-dispatch';
 import {scaleBand, scaleLinear} from 'd3-scale';
 import {select} from 'd3-selection';
-import {getAxisDomainValues} from '~core/series/axis-domain';
+import {getAxisDomainValues} from '~core/series/axis-data';
 import {createSeriesRegistry} from '~core/series/seriesRegistry';
 import type {ChartData} from '~core/types';
 import {validateData} from '~core/validation';

@@ -2,7 +2,7 @@ import {getUniqId} from '@gravity-ui/uikit';
 import type {AxisDomain, AxisScale} from 'd3-axis';
 import {select} from 'd3-selection';
 
-import type {SeriesRegistry} from '~core/series/seriesRegistry';
+import type {AxisSeriesData} from '~core/series/axis-data';
 import {
     calculateNumericProperty,
     formatAxisTickLabel,
@@ -16,7 +16,7 @@ import {hideOverlappingTickLabels} from '~core/utils/axis/label-collision';
 import {getXAxisTickValues} from '~core/utils/axis/x-axis';
 import {getXAxisLabelGeometry} from '~core/utils/axis/x-axis-label';
 
-import type {ChartScale, PreparedAxis, PreparedSeries, PreparedSplit} from '../../hooks';
+import type {ChartScale, PreparedAxis, PreparedSplit} from '../../hooks';
 import type {HtmlItem} from '../../types';
 import type {TextRowData} from '../types';
 import {getMultilineTitleContentRows} from '../utils/axis-title';
@@ -35,7 +35,6 @@ import type {
 } from './types';
 
 export async function prepareXAxisData({
-    registry,
     axis,
     boundsOffsetLeft,
     boundsOffsetRight,
@@ -56,8 +55,7 @@ export async function prepareXAxisData({
     chartMarginRight: number;
     height: number;
     scale: ChartScale;
-    registry?: SeriesRegistry;
-    series: PreparedSeries[];
+    series: AxisSeriesData;
     split: PreparedSplit | undefined;
     yAxis: PreparedAxis[];
 }): Promise<AxisXData[]> {
@@ -91,7 +89,7 @@ export async function prepareXAxisData({
         const getTextSize = getTextSizeFn({style: axis.labels.style});
         const labelLineHeight = (await getTextSize('Tmp')).height;
 
-        let values = getXAxisTickValues({registry, scale, axis, labelLineHeight, series});
+        let values = getXAxisTickValues({scale, axis, labelLineHeight, series});
         let tickStep = getMinSpaceBetween(values as {value: unknown}[], (d) => Number(d.value));
 
         if (
@@ -120,7 +118,6 @@ export async function prepareXAxisData({
 
             if (maxLabelWidth > currentSpacing) {
                 values = getXAxisTickValues({
-                    registry,
                     scale,
                     axis,
                     labelLineHeight: maxLabelWidth,

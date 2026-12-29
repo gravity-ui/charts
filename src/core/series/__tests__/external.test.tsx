@@ -4,12 +4,17 @@ import {Chart, ChartTooltipContent, getDefaultTooltipHeaderFormat} from '@gravit
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
 import {CHART_ERROR_CODE, defineSeriesPlugin} from '@gravity-ui/charts/core';
 import type {BasePreparedSeries, SeriesPlugin} from '@gravity-ui/charts/core';
+import {
+    builtInSeriesRegistry,
+    createSeriesRegistry,
+    findSeriesPlugin,
+    getSeriesPlugin,
+} from '~core/series/seriesRegistry';
 
 import type {ChartData} from '../../types';
 import {getChartClosest} from '../../utils/get-closest-data';
 import {validateData} from '../../validation';
 import {getPreparedOptions} from '../prepare-options';
-import {createSeriesRegistry, findSeriesPlugin, getSeriesPlugin} from '../seriesRegistry';
 import {prepareLegendSymbol} from '../utils';
 
 interface SampleSeries<T extends string> {
@@ -41,12 +46,12 @@ const raw = {type: 'custom' as const, data: [point]};
 const registry = createSeriesRegistry([plugin]);
 
 it('keeps defaults and validation scoped to the owning chart', () => {
-    expect(findSeriesPlugin('custom')).toBeUndefined();
+    expect(findSeriesPlugin('custom', builtInSeriesRegistry)).toBeUndefined();
     expect(getPreparedOptions(undefined, registry)).toMatchObject({custom: {size: 5}});
-    expect(getPreparedOptions()).not.toHaveProperty('custom');
+    expect(getPreparedOptions(undefined, builtInSeriesRegistry)).not.toHaveProperty('custom');
     const data = {series: {data: [raw]}} as unknown as ChartData;
     expect(() => validateData(data, registry)).not.toThrow();
-    expect(() => validateData(data)).toThrow(
+    expect(() => validateData(data, builtInSeriesRegistry)).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
     );
 });
@@ -146,7 +151,7 @@ it('validates multiple external series alongside a built-in series', () => {
     );
     expect(getSeriesPlugin('custom', local)).toBe(plugins[0]);
     expect(getSeriesPlugin('sample', local)).toBe(plugins[1]);
-    expect(getSeriesPlugin('line', local)).toBe(findSeriesPlugin('line'));
+    expect(getSeriesPlugin('line', local)).toBe(findSeriesPlugin('line', builtInSeriesRegistry));
 });
 
 export function checkChartProps(data: ChartDataWithPlugins<readonly [typeof plugin]>) {

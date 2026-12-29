@@ -1,3 +1,4 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../libs';
@@ -45,7 +46,7 @@ describe('bar placement options', () => {
                 data: [{type, name: 'Orders', data: [{x: 1, y: 2}], dataLabels: {placement: []}}],
             },
         };
-        expect(() => validateData(config)).toThrow(
+        expect(() => validateData(config, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     });

@@ -7,7 +7,7 @@ import type {ChartData} from '../../types';
 import {getSeriesPlugin} from '../series/seriesRegistry';
 
 export function getDomainForContinuousColorScale(args: {
-    registry?: SeriesRegistry;
+    registry: SeriesRegistry;
     series: ChartData['series']['data'];
 }): number[] {
     const {series} = args;

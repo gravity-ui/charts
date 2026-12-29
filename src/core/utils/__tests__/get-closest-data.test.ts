@@ -4,6 +4,8 @@ import {group} from 'd3-array';
 import {scaleLinear, scaleOrdinal} from 'd3-scale';
 import get from 'es-toolkit/compat/get';
 
+import {builtInSeriesRegistry, registerSeriesPlugin} from '~core/series/seriesRegistry';
+
 import type {PreparedAreaData} from '../../../plugins/area/types';
 import type {PreparedAreaRangeData} from '../../../plugins/area-range/types';
 import {prepareBarXSeries} from '../../../plugins/bar-x/prepare-bar-x-series';
@@ -21,7 +23,6 @@ import {prepareScatterSeries} from '../../../plugins/scatter/prepare-scatter-ser
 import type {LineSeries, ScatterClusterData, ScatterSeries} from '../../../types';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
 import type {PreparedSplit} from '../../layout/split-types';
-import {registerSeriesPlugin} from '../../series/seriesRegistry';
 import type {PreparedLegend} from '../../series/types';
 import type {ShapesBySeriesType} from '../../shapes/types';
 import {getTooltipHeader} from '../../tooltip/header';
@@ -196,6 +197,7 @@ function getActive(
     layerIndexes = new Map<string, number>(),
 ) {
     const hovered = getClosestPoints({
+        registry: builtInSeriesRegistry,
         position,
         shapesBySeriesType: lookupData(data),
         layerIndexes,
@@ -277,6 +279,7 @@ describe('getClosestPoints with mixed series types', () => {
         ]);
         const scatter = await prepareScatter([{x: 150, y: 160, radius: 1}]);
         const hovered = getClosestPoints({
+            registry: builtInSeriesRegistry,
             position: [150, 150],
             shapesBySeriesType: lookupData([area, ...scatter, line]),
             layerIndexes: getLayers('area', scatter[0].point.series.id, line.series.id),
@@ -304,12 +307,13 @@ describe('getClosestPoints with mixed series types', () => {
             }
             const line = await prepareLine([[150, 190]]);
             const hovered = getClosestPoints({
+                registry: builtInSeriesRegistry,
                 position: [199, 100],
                 shapesBySeriesType: lookupData([...bars, ...line]),
                 ...BOUNDS,
             });
             expect(hovered.find((item) => item.closest)?.data).toBe(target.data);
-            expect(getTooltipHeader(hovered)?.item.data).toBe(target.data);
+            expect(getTooltipHeader(hovered, builtInSeriesRegistry)?.item.data).toBe(target.data);
         },
     );
 
@@ -330,6 +334,7 @@ describe('getClosestPoints with mixed series types', () => {
             );
             const lineOnTop = upper === 'line';
             const hovered = getClosestPoints({
+                registry: builtInSeriesRegistry,
                 ...BOUNDS,
                 position: [170, 100],
                 shapesBySeriesType: lookupData([bar, line]),
@@ -341,7 +346,7 @@ describe('getClosestPoints with mixed series types', () => {
             const active = hovered.filter((item) => item.closest);
             expect(active).toHaveLength(1);
             expect(active[0].data).toBe(expected);
-            expect(getTooltipHeader(hovered)?.item.data).toBe(expected);
+            expect(getTooltipHeader(hovered, builtInSeriesRegistry)?.item.data).toBe(expected);
         },
     );
 
@@ -491,6 +496,7 @@ describe('getClosestPoints with mixed series types', () => {
         const line = await prepareLine(linePoints);
         const scatter = await prepareScatter(scatterPoints);
         const hovered = getClosestPoints({
+            registry: builtInSeriesRegistry,
             position: [200, LINE_Y],
             shapesBySeriesType: lookupData([...line, ...scatter]),
             layerIndexes: new Map(),
@@ -687,8 +693,18 @@ describe('getClosestPoints with a single series type', () => {
                 shapesBySeriesType.set('line', [{}]);
             }
             try {
-                getClosestPoints({...BOUNDS, position: [20, 20], shapesBySeriesType});
-                getClosestPoints({...BOUNDS, position: [21, 21], shapesBySeriesType});
+                getClosestPoints({
+                    registry: builtInSeriesRegistry,
+                    ...BOUNDS,
+                    position: [20, 20],
+                    shapesBySeriesType,
+                });
+                getClosestPoints({
+                    registry: builtInSeriesRegistry,
+                    ...BOUNDS,
+                    position: [21, 21],
+                    shapesBySeriesType,
+                });
             } finally {
                 if (withExtraLayer) registerSeriesPlugin(linePlugin);
             }

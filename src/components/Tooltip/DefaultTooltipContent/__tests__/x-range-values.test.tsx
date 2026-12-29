@@ -4,6 +4,8 @@ import React from 'react';
 import {ThemeProvider} from '@gravity-ui/uikit';
 import {render, screen} from '@testing-library/react';
 
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import * as formatNumberModule from '../../../../libs/format-number';
 import type {
     ChartTooltipRowRendererArgs,
@@ -31,7 +33,7 @@ it.each([
     'uses interval duration for %j without changing point fields',
     (data, expected) => {
         const original = {...data};
-        expect(getHoveredValues({hovered: [makeChunk(data)]})).toEqual([expected]);
+        expect(getHoveredValues({registry, hovered: [makeChunk(data)]})).toEqual([expected]);
         expect(data).toEqual(original);
     },
 );
@@ -44,12 +46,12 @@ it.each([{categories: ['A', 'B', 'C']}, {categories: ['10', '20', '30']}])(
             makeChunk({x0: categories[0], x1: categories[2], y: 0}),
         ];
         const xAxis = {type: 'category' as const, categories};
-        const values = getHoveredValues({hovered, xAxis});
+        const values = getHoveredValues({registry, hovered, xAxis});
         expect(values).toEqual([undefined, undefined]);
         expect(getBuiltInAggregatedValue({aggregation: 'sum', values})).toBe(0);
-        expect(getPreparedHovered({hovered, xAxis, sorting: {key: 'value'}}).hovered).toEqual(
-            hovered,
-        );
+        expect(
+            getPreparedHovered({registry, hovered, xAxis, sorting: {key: 'value'}}).hovered,
+        ).toEqual(hovered);
     },
 );
 
@@ -59,12 +61,18 @@ it('sorts durations independently of Y positions and sums their widths', () => {
     const reverse = makeChunk({x0: 9, x1: 2, y: 1}, 'Reverse');
     const hovered = [long, short, reverse];
     const yAxes = [{type: 'category' as const, categories: ['A', 'Z', 'B']}];
-    const ascending = getPreparedHovered({hovered, yAxes, sorting: {key: 'value'}}).hovered;
+    const ascending = getPreparedHovered({
+        registry,
+        hovered,
+        yAxes,
+        sorting: {key: 'value'},
+    }).hovered;
     expect(ascending).toEqual([short, reverse, long]);
     expect(
-        getPreparedHovered({hovered, yAxes, sorting: {key: 'value', direction: 'desc'}}).hovered,
+        getPreparedHovered({registry, hovered, yAxes, sorting: {key: 'value', direction: 'desc'}})
+            .hovered,
     ).toEqual([long, reverse, short]);
-    const values = getHoveredValues({hovered: ascending, yAxes});
+    const values = getHoveredValues({registry, hovered: ascending, yAxes});
     expect(values).toEqual([2, 7, 10]);
     expect(getBuiltInAggregatedValue({aggregation: 'sum', values})).toBe(19);
     expect(hovered).toEqual([long, short, reverse]);

@@ -1,5 +1,7 @@
+import {getAxisDomainValues} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type {AreaSeries, BarXSeries, BarYSeries, ChartSeries} from '../../../types';
-import {getDomainDataXBySeries, getDomainDataYBySeries} from '../common';
 
 describe.each(['bar-x', 'bar-y'] as const)('%s duplicate category domain', (type) => {
     test.each([
@@ -17,7 +19,9 @@ describe.each(['bar-x', 'bar-y'] as const)('%s duplicate category domain', (type
             },
         ];
         const domain =
-            type === 'bar-y' ? getDomainDataXBySeries(series) : getDomainDataYBySeries(series);
+            type === 'bar-y'
+                ? getAxisDomainValues(series, 'x', {registry: registry})
+                : getAxisDomainValues(series, 'y', {registry: registry});
         expect(domain).toEqual(expected);
     });
 
@@ -37,7 +41,9 @@ describe.each(['bar-x', 'bar-y'] as const)('%s duplicate category domain', (type
         } as BarXSeries | BarYSeries;
         const original = JSON.stringify(series);
         expect(
-            type === 'bar-y' ? getDomainDataXBySeries([series]) : getDomainDataYBySeries([series]),
+            type === 'bar-y'
+                ? getAxisDomainValues([series], 'x', {registry: registry})
+                : getAxisDomainValues([series], 'y', {registry: registry}),
         ).toEqual(expected);
         expect(JSON.stringify(series)).toBe(original);
     });
@@ -55,7 +61,9 @@ describe.each(['bar-x', 'bar-y'] as const)('%s duplicate category domain', (type
             data: values.map((value) => (type === 'bar-y' ? {x: value, y: 1} : {x: 1, y: value})),
         }));
         expect(
-            type === 'bar-y' ? getDomainDataXBySeries(series) : getDomainDataYBySeries(series),
+            type === 'bar-y'
+                ? getAxisDomainValues(series, 'x', {registry: registry})
+                : getAxisDomainValues(series, 'y', {registry: registry}),
         ).toEqual([-205, 70]);
     });
 });
@@ -69,7 +77,7 @@ describe('area duplicate category domain', () => {
         const series: AreaSeries[] = [
             {type: 'area', name: 'Area', data: values.map((y) => ({x: 1, y}))},
         ];
-        expect(getDomainDataYBySeries(series)).toEqual(expected);
+        expect(getAxisDomainValues(series, 'y', {registry: registry})).toEqual(expected);
     });
 
     test('stacks only the last point of each series at each X', () => {
@@ -83,7 +91,7 @@ describe('area duplicate category domain', () => {
             stackId: 'shared',
             data: values.map((y) => ({x: 1, y})),
         }));
-        expect(getDomainDataYBySeries(series)).toEqual([30]);
+        expect(getAxisDomainValues(series, 'y', {registry: registry})).toEqual([30]);
     });
 });
 
@@ -125,6 +133,8 @@ test('merges mixed plugins without stacking across types or independent stacks',
         {type: 'area-range', name: 'Range', data: [{x: 0, y0: 40, y1: 300}]},
     ];
     const before = JSON.stringify(series);
-    expect(getDomainDataYBySeries(series)).toEqual([-15, 50, 0, 7, 100, -200, 40, 300]);
+    expect(getAxisDomainValues(series, 'y', {registry: registry})).toEqual([
+        -15, 50, 0, 7, 100, -200, 40, 300,
+    ]);
     expect(JSON.stringify(series)).toBe(before);
 });

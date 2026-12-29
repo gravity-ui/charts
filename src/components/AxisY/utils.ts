@@ -1,8 +1,6 @@
-import type {AxisDomainValue} from '~core/series/axis-contract';
+import type {AxisSeriesData} from '~core/series/axis-data';
 import {getSeriesAxisTicks} from '~core/series/axis-policies';
-import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {
-    getDomainDataYBySeries,
     getExplicitAxisTickValues,
     getMinSpaceBetween,
     getTicksCountByPixelInterval,
@@ -10,22 +8,18 @@ import {
     thinOut,
 } from '~core/utils';
 
-import type {ChartScale, PreparedAxis, PreparedSeries} from '../../hooks';
+import type {ChartScale, PreparedAxis} from '../../hooks';
 
 export function getAutomaticTickValues({
-    registry,
     scale,
     axis,
     labelLineHeight,
     series,
-    domainValues,
 }: {
     scale: ChartScale;
     axis: PreparedAxis;
     labelLineHeight: number;
-    registry?: SeriesRegistry;
-    series: PreparedSeries[];
-    domainValues?: AxisDomainValue[];
+    series: AxisSeriesData;
 }) {
     if ('ticks' in scale && typeof scale.ticks === 'function') {
         const range = scale.range();
@@ -36,10 +30,8 @@ export function getAutomaticTickValues({
 
         const getScaleTicks = () => {
             const count = getTicksCountByPixelInterval({axis, axisWidth: height});
-            const request = getSeriesAxisTicks(series, 'y', {
-                registry,
-                getValues: () =>
-                    domainValues ?? axis.domainValues ?? getDomainDataYBySeries(series, registry),
+            const request = getSeriesAxisTicks(series.groups, {
+                getValues: () => series.domainValues,
                 count,
             });
             return request.values ? [...request.values] : scale.ticks(request.count ?? count);

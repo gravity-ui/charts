@@ -1,5 +1,6 @@
 import {getErrorsTranslate} from '~core/i18n/__tests__/utils';
 import {translateChartError} from '~core/i18n/errors';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import {validateData} from '~core/validation';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -49,7 +50,7 @@ test.each([
     ];
     let error: unknown;
     try {
-        validateData({series: {data}});
+        validateData({series: {data}}, registry);
     } catch (e) {
         error = e;
     }
@@ -92,7 +93,7 @@ test.each(['normal', 'percent'] as const)(
             nullMode: 'connect',
             data: [10, null, 10, 10].map((y, x) => ({x, y})),
         };
-        expect(() => validateData({series: {data: [series]}})).toThrow(
+        expect(() => validateData({series: {data: [series]}}, registry)).toThrow(
             expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
         );
     },
@@ -104,7 +105,7 @@ test('public validation rejects negative percent contributions before geometry p
         stacking: 'percent',
         data: [value, value, value].map((y, x) => ({x, y})),
     }));
-    expect(() => validateData({series: {data}})).toThrow(
+    expect(() => validateData({series: {data}}, registry)).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
     );
 });

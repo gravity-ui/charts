@@ -58,8 +58,8 @@ function validateTooltip({tooltip}: {tooltip?: ChartTooltip}) {
 }
 
 export function validateData<TItem extends ChartInteractionItem>(
-    data?: ChartData<MeaningfulAny, TItem>,
-    plugins?: SeriesRegistry,
+    data: ChartData<MeaningfulAny, TItem> | undefined,
+    plugins: SeriesRegistry,
 ) {
     if (
         isEmpty(data) ||

@@ -1,3 +1,5 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import type * as LinePlugin from '../../../plugins/line';
 import type {ChartSeries, LineSeries} from '../../../types';
 import type * as Registry from '../../series/seriesRegistry';
@@ -141,6 +143,7 @@ it('selects each hovered header format without rescanning data', () => {
         ],
     };
     const getFormat = prepareTooltipHeaderFormat({
+        registry,
         seriesData: [series, horizontal],
         xAxis: {type: 'datetime'},
         yAxes: [{type: 'linear'}],
@@ -157,6 +160,7 @@ it('does not give headerless or explicitly formatted headers an implicit X forma
     const radar: ChartSeries = {type: 'radar', name: 'Radar', data: [{value: 10}]};
     const pie: ChartSeries = {type: 'pie', data: [{name: 'Pie', value: 20}]};
     const getFormat = prepareTooltipHeaderFormat({
+        registry,
         seriesData: [line, radar, pie],
         xAxis: {type: 'datetime'},
     });
@@ -171,7 +175,9 @@ it('resolves default formatting from an independently registered plugin', () => 
         const {linePlugin} = jest.requireActual<typeof LinePlugin>('../../../plugins/line');
         const {getDefaultTooltipHeaderFormat: getFormat} =
             jest.requireActual<typeof TooltipUtils>('../../utils/tooltip');
-        expect(isolatedRegistry.getRegisteredSeriesTypes()).toEqual([]);
+        expect(
+            isolatedRegistry.getRegisteredSeriesTypes(isolatedRegistry.builtInSeriesRegistry),
+        ).toEqual([]);
         isolatedRegistry.registerSeriesPlugin({
             ...linePlugin,
             tooltip: {
@@ -186,6 +192,8 @@ it('resolves default formatting from an independently registered plugin', () => 
                 yAxes: [{type: 'linear'}, {type: 'datetime'}],
             }),
         ).toEqual({type: 'date', format: 'DD.MM.YY HH:mm:ss.SSS'});
-        expect(isolatedRegistry.getRegisteredSeriesTypes()).toEqual(['line']);
+        expect(
+            isolatedRegistry.getRegisteredSeriesTypes(isolatedRegistry.builtInSeriesRegistry),
+        ).toEqual(['line']);
     });
 });

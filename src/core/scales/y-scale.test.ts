@@ -1,5 +1,9 @@
 import {scaleOrdinal} from 'd3-scale';
 
+import {withAxisData} from '~core/scales/__tests__/helpers';
+import {prepareAxisSeries} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {createScales} from '../../hooks/useAxisScales';
 import {prepareLineSeries} from '../../plugins/line/prepare-line-series';
 import {prepareWaterfallSeries} from '../../plugins/waterfall/prepare-waterfall-series';
@@ -57,7 +61,7 @@ function getDomain(options: AxisOptions) {
     return createYScale({
         axis: getAxis(options),
         boundsHeight: 100,
-        series: SERIES,
+        series: prepareAxisSeries(SERIES, 'y', registry),
     })?.domain();
 }
 
@@ -72,7 +76,7 @@ test('keeps a percentage-padded secondary axis finite when tick synchronization 
         primaryAxis: getAxis({padding: {max: 0}}),
         primaryTicksCount: 3,
         boundsHeight: 300,
-        series,
+        series: prepareAxisSeries(series, 'y', registry, axis),
     });
     if (!scale || !('invert' in scale)) throw new Error('Missing continuous secondary scale');
     expect(scale.domain().map(Number).every(Number.isFinite)).toBe(true);
@@ -124,7 +128,13 @@ test('waterfall Y domain includes running totals in the original point order', (
     const axis = {...getAxis({padding: {max: 0}}), startOnTick: false, endOnTick: false};
 
     expect(series.map((s) => s.data.map((d) => d.x))).toEqual([[2], [0, 4], [1, 3, 5]]);
-    expect(createYScale({axis, boundsHeight: 100, series})?.domain()).toEqual([-10, 5]);
+    expect(
+        createYScale({
+            axis,
+            boundsHeight: 100,
+            series: prepareAxisSeries(series, 'y', registry, axis),
+        })?.domain(),
+    ).toEqual([-10, 5]);
 });
 
 describe('createScales with a synchronized secondary Y axis', () => {
@@ -153,14 +163,16 @@ describe('createScales with a synchronized secondary Y axis', () => {
             plotIndex: 0,
             position: 'right',
         } as PreparedYAxis;
-        const {yScale} = createScales({
-            boundsWidth: 600,
-            boundsHeight: 350,
-            series,
-            xAxis: null,
-            yAxis: [primaryAxis, secondaryAxis],
-            split: {plots: [], gap: 0},
-        });
+        const {yScale} = createScales(
+            withAxisData({
+                boundsWidth: 600,
+                boundsHeight: 350,
+                series,
+                xAxis: null,
+                yAxis: [primaryAxis, secondaryAxis],
+                split: {plots: [], gap: 0},
+            }),
+        );
 
         return yScale.map((scale) => scale?.domain());
     }

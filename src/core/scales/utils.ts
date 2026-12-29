@@ -1,12 +1,9 @@
 import get from 'es-toolkit/compat/get';
 
-import type {SeriesRegistry} from '~core/series/seriesRegistry';
+import type {AxisSeriesData} from '~core/series/axis-data';
 
-import type {ChartAxis, ChartSeries} from '../../types';
+import type {ChartAxis} from '../../types';
 import type {PreparedAxis, PreparedYAxis} from '../axes/types';
-import type {PreparedSeries} from '../series';
-import {getAxisCoordinateValues} from '../series/axis-domain';
-import type {AxisDirection} from '../utils';
 
 type OptionalNumber = number | undefined;
 
@@ -103,16 +100,11 @@ export function validateArrayData(data: unknown[]) {
 }
 
 export function filterCategoriesByVisibleSeries(args: {
-    axisDirection: AxisDirection;
     categories: string[];
-    registry?: SeriesRegistry;
-    series: (PreparedSeries | ChartSeries)[];
+    series: AxisSeriesData;
 }) {
-    const {axisDirection, categories, series} = args;
-
-    const visibleCategories = new Set(
-        getAxisCoordinateValues(series, axisDirection, categories, args.registry),
-    );
+    const {categories, series} = args;
+    const visibleCategories = new Set(series.getCoordinates(categories));
     const filteredCategories = categories.filter((c) => visibleCategories.has(c));
 
     return filteredCategories.length > 0 ? filteredCategories : categories;

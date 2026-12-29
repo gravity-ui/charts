@@ -1,8 +1,10 @@
 import {scaleOrdinal} from 'd3-scale';
 
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {prepareLineSeries} from '../../../plugins/line/prepare-line-series';
 import type {PreparedLegend, PreparedSeries} from '../../series';
-import {getAxisDomainValues} from '../../series/axis-domain';
+import {getAxisDomainValues} from '../../series/axis-data';
 import type {AreaRangeSeriesData, ChartXAxis, ChartYAxis} from '../../types';
 import {getZoomedSeriesData} from '../zoom';
 
@@ -61,6 +63,7 @@ describe('zoom/getZoomedSeriesData', () => {
     test('returns input unchanged when zoomState is empty', () => {
         const series = [barX({data: [{x: 'A', y: 1}]})];
         const result = getZoomedSeriesData({
+            registry,
             seriesData: series as unknown as PreparedSeries[],
             zoomState: {},
         });
@@ -77,6 +80,7 @@ describe('zoom/getZoomedSeriesData', () => {
             ]),
         ];
         const result = getZoomedSeriesData({
+            registry,
             seriesData: series as unknown as PreparedSeries[],
             xAxis: linearXAxis(),
             zoomState: {x: [1, 2]},
@@ -94,6 +98,7 @@ describe('zoom/getZoomedSeriesData', () => {
         (type) => {
             const data = [0, 1, 2, 3].map((x) => ({x, y: 5, y0: 1, y1: 5}));
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: [{type, data}] as unknown as PreparedSeries[],
                 xAxis: linearXAxis(),
                 zoomState: {x: [0.5, 2.5]},
@@ -108,6 +113,7 @@ describe('zoom/getZoomedSeriesData', () => {
         (type) => {
             const data = [-5, 0, 10, 20].map((x) => ({x, y: 5, y0: 1, y1: 5}));
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: [{type, data}] as unknown as PreparedSeries[],
                 xAxis: linearXAxis(),
                 zoomState: {x: [2, 4]},
@@ -120,6 +126,7 @@ describe('zoom/getZoomedSeriesData', () => {
     test('retains descending numeric-string neighbors without duplicating crossing points', () => {
         const data = ['10', '0', '10'].map((x) => ({x, y: 5}));
         const result = getZoomedSeriesData({
+            registry,
             seriesData: [{type: 'line', data}] as unknown as PreparedSeries[],
             xAxis: linearXAxis(),
             zoomState: {x: [2, 4]},
@@ -129,6 +136,7 @@ describe('zoom/getZoomedSeriesData', () => {
 
     test('does not retain a segment entirely outside the X range', () => {
         const result = getZoomedSeriesData({
+            registry,
             seriesData: [
                 {
                     type: 'line',
@@ -150,6 +158,7 @@ describe('zoom/getZoomedSeriesData', () => {
             {x: 10, y: 80},
         ];
         const result = getZoomedSeriesData({
+            registry,
             seriesData: [{type: 'line', yAxis: yAxisIndex, data}] as PreparedSeries[],
             xAxis: linearXAxis(),
             yAxis: [linearYAxis(), linearYAxis()],
@@ -172,6 +181,7 @@ describe('zoom/getZoomedSeriesData', () => {
             legend: {enabled: false} as PreparedLegend,
         });
         const result = getZoomedSeriesData({
+            registry,
             seriesData: series,
             xAxis: linearXAxis(),
             zoomState: {x: [2, 4]},
@@ -193,6 +203,7 @@ describe('zoom/getZoomedSeriesData', () => {
             legend: {enabled: false} as PreparedLegend,
         });
         const result = getZoomedSeriesData({
+            registry,
             seriesData: prepared,
             xAxis: linearXAxis(),
             zoomState: {x: [2, 4]},
@@ -201,9 +212,13 @@ describe('zoom/getZoomedSeriesData', () => {
             x: {type: 'linear' as const, range: [2, 4] as const},
             y: {type: 'linear' as const},
         };
-        expect(getAxisDomainValues(result.preparedShapesSeries, 'x', {viewport})).toEqual([0, 10]);
-        expect(getAxisDomainValues(result.preparedShapesSeries, 'y', {viewport})).toEqual([20]);
-        expect(getAxisDomainValues(result.preparedShapesSeries, 'y')).toEqual([20, 80]);
+        expect(getAxisDomainValues(result.preparedShapesSeries, 'x', {registry, viewport})).toEqual(
+            [0, 10],
+        );
+        expect(getAxisDomainValues(result.preparedShapesSeries, 'y', {registry, viewport})).toEqual(
+            [20],
+        );
+        expect(getAxisDomainValues(result.preparedShapesSeries, 'y', {registry})).toEqual([20, 80]);
         expect(result.preparedShapesSeries[0].data).toEqual(data);
         expect(prepared[0].data).toBe(data);
     });
@@ -213,6 +228,7 @@ describe('zoom/getZoomedSeriesData', () => {
         (type) => {
             const data = ['A', 'B', 'C', 'D'].map((x) => ({x, y: 5, y0: 1, y1: 5}));
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: [{type, data}] as unknown as PreparedSeries[],
                 xAxis: categoryXAxis(['D', 'C', 'B', 'A']),
                 zoomState: {x: [1, 2]},
@@ -239,6 +255,7 @@ describe('zoom/getZoomedSeriesData', () => {
             ];
             for (const x of [undefined, [0.5, 2.5] as [number, number]]) {
                 const result = getZoomedSeriesData({
+                    registry,
                     seriesData: series as PreparedSeries[],
                     xAxis: linearXAxis(),
                     yAxis: [linearYAxis()],
@@ -261,6 +278,7 @@ describe('zoom/getZoomedSeriesData', () => {
             {x: 3, y0: 10, y1: null},
         ];
         const result = getZoomedSeriesData({
+            registry,
             seriesData: [{...areaRange(data), yAxis: 1}] as PreparedSeries[],
             yAxis: [linearYAxis(), linearYAxis()],
             zoomState: {
@@ -285,6 +303,7 @@ describe('zoom/getZoomedSeriesData', () => {
                 barX({stacking: 'normal', data: [{x: 'B', y: 100}]}),
             ];
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: series as unknown as PreparedSeries[],
                 xAxis,
                 yAxis,
@@ -308,6 +327,7 @@ describe('zoom/getZoomedSeriesData', () => {
                 }),
             ];
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: series as unknown as PreparedSeries[],
                 xAxis,
                 yAxis,
@@ -326,6 +346,7 @@ describe('zoom/getZoomedSeriesData', () => {
                 }),
             ];
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: series as unknown as PreparedSeries[],
                 xAxis,
                 yAxis,
@@ -347,6 +368,7 @@ describe('zoom/getZoomedSeriesData', () => {
                 barY({stacking: 'normal', data: [{x: 80, y: '2007'}]}),
             ];
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: series as unknown as PreparedSeries[],
                 xAxis,
                 yAxis,
@@ -371,6 +393,7 @@ describe('zoom/getZoomedSeriesData', () => {
                 }),
             ];
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: series as unknown as PreparedSeries[],
                 xAxis,
                 yAxis,
@@ -392,6 +415,7 @@ describe('zoom/getZoomedSeriesData', () => {
                 }),
             ];
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: series as unknown as PreparedSeries[],
                 xAxis,
                 yAxis,
@@ -413,6 +437,7 @@ describe('zoom/getZoomedSeriesData', () => {
                 }),
             ];
             const result = getZoomedSeriesData({
+                registry,
                 seriesData: series as unknown as PreparedSeries[],
                 xAxis: linearXAxis(),
                 yAxis: [linearYAxis()],

@@ -3,12 +3,18 @@
 import {color} from 'd3-color';
 import {scaleBand, scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 
+import {withAxisData} from '~core/scales/__tests__/helpers';
+import {
+    getSeriesPlugin,
+    registerSeriesPlugin,
+    builtInSeriesRegistry as registry,
+} from '~core/series/seriesRegistry';
+
 import {getShapes} from '..';
 import type {PreparedXAxis, PreparedYAxis} from '../../../core/axes/types';
 import type {PreparedSplit} from '../../../core/layout/split-types';
 import type {ChartScale} from '../../../core/scales/types';
 import {getPreparedOptions} from '../../../core/series/prepare-options';
-import {getSeriesPlugin, registerSeriesPlugin} from '../../../core/series/seriesRegistry';
 import type {PreparedLegend, PreparedSeries} from '../../../core/series/types';
 import {createGradientColorResolver} from '../../../core/utils/gradient';
 import type {ZoomState} from '../../../core/zoom/types';
@@ -63,9 +69,10 @@ function reference(
 }
 async function shapes(context: GradientLayoutReference, source = context) {
     return getShapes({
+        registry,
         ...context,
         gradientReference: source,
-        seriesOptions: getPreparedOptions(),
+        seriesOptions: getPreparedOptions(undefined, registry),
         clipPathId: 'test',
         htmlLayout: null,
     });
@@ -76,17 +83,20 @@ function zoom(
 ): GradientLayoutReference {
     const zoomState = view;
     const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({
+        registry,
         seriesData: source.series,
         xAxis: source.xAxis,
         yAxis: source.yAxis,
         zoomState,
     });
-    const scales = createScales({
-        ...source,
-        xAxis: required(source.xAxis),
-        series: preparedSeries,
-        zoomState,
-    });
+    const scales = createScales(
+        withAxisData({
+            ...source,
+            xAxis: required(source.xAxis),
+            series: preparedSeries,
+            zoomState,
+        }),
+    );
     return {...source, ...scales, series: preparedShapesSeries};
 }
 function required<T>(value: T | null | undefined): T {
@@ -594,12 +604,16 @@ test('an unzoomed main pass supplies the gradient reference without projecting p
         ],
     });
     const source = reference(series);
-    const geometry = jest.spyOn(getSeriesPlugin('line').layers, 'prepareGradientGeometry');
+    const geometry = jest.spyOn(
+        getSeriesPlugin('line', registry).layers,
+        'prepareGradientGeometry',
+    );
     try {
         const before = await getShapes({
+            registry,
             ...source,
             getGradientReference: () => source,
-            seriesOptions: getPreparedOptions(),
+            seriesOptions: getPreparedOptions(undefined, registry),
             clipPathId: 'test',
             htmlLayout: null,
         });

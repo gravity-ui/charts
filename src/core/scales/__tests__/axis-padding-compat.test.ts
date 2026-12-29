@@ -2,9 +2,12 @@
 
 import {scaleOrdinal} from 'd3-scale';
 
+import {withAxisData} from '~core/scales/__tests__/helpers';
+import {prepareAxisSeries} from '~core/series/axis-data';
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {getTickValues} from '../../../components/AxisY/utils';
 import type {PreparedAxis, PreparedXAxis, PreparedYAxis} from '../../../core/axes/types';
-import {getSeriesPlugin} from '../../../core/series/seriesRegistry';
 import type {PreparedLegend} from '../../../core/series/types';
 import type {ChartAxisPadding, ChartSeries} from '../../../core/types';
 import {getXAxisTickValues} from '../../../core/utils/axis/x-axis';
@@ -26,7 +29,7 @@ async function getGeometry(scenario: Scenario) {
         name: 'Revenue',
         data: values.map((value) => ({x: value, y: value})),
     };
-    const series = await getSeriesPlugin('line').series.prepare({
+    const series = await getSeriesPlugin('line', registry).series.prepare({
         series: [raw],
         colors: [],
         colorScale: scaleOrdinal<string, string>().range(['black']),
@@ -44,15 +47,17 @@ async function getGeometry(scenario: Scenario) {
     const other = {...axis, type: 'linear', padding: undefined};
     const xAxis = {...(direction === 'x' ? axis : other)} as PreparedXAxis;
     const yAxis = {...(direction === 'y' ? axis : other), plotIndex: 0} as PreparedYAxis;
-    const scales = createScales({
-        series,
-        xAxis,
-        yAxis: [yAxis],
-        boundsWidth: size,
-        boundsHeight: size,
-        split: {plots: [], gap: 0},
-        zoomState: direction === 'x' ? {x: scenario.zoom} : {y: [scenario.zoom]},
-    });
+    const scales = createScales(
+        withAxisData({
+            series,
+            xAxis,
+            yAxis: [yAxis],
+            boundsWidth: size,
+            boundsHeight: size,
+            split: {plots: [], gap: 0},
+            zoomState: direction === 'x' ? {x: scenario.zoom} : {y: [scenario.zoom]},
+        }),
+    );
     const scale = direction === 'x' ? scales.xScale : scales.yScale[0];
     if (!scale) throw new Error('Missing scale');
     return {
@@ -60,12 +65,18 @@ async function getGeometry(scenario: Scenario) {
         range: scale.range(),
         ticks:
             direction === 'y'
-                ? getTickValues({axis, scale, series, labelLineHeight: 12}).map((t) =>
-                      Number(t.value),
-                  )
-                : getXAxisTickValues({axis, scale, series, labelLineHeight: 12}).map((t) =>
-                      Number(t.value),
-                  ),
+                ? getTickValues({
+                      axis,
+                      scale,
+                      series: prepareAxisSeries(series, 'y', registry, axis),
+                      labelLineHeight: 12,
+                  }).map((t) => Number(t.value))
+                : getXAxisTickValues({
+                      axis,
+                      scale,
+                      series: prepareAxisSeries(series, 'x', registry, axis),
+                      labelLineHeight: 12,
+                  }).map((t) => Number(t.value)),
         positions: values.map((value) => (scale as (value: number) => number)(value)),
     };
 }
