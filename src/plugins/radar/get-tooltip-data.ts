@@ -1,9 +1,7 @@
-import {Delaunay} from 'd3-delaunay';
-
 import type {GetTooltipDataArgs, GetTooltipDataResult} from '~core/utils/tooltip-helpers';
 import {getRadius, isInsidePath} from '~core/utils/tooltip-helpers';
 
-import type {PreparedRadarData, RadarTooltipChunk} from './types';
+import type {PreparedRadarData, RadarMarkerData, RadarTooltipChunk} from './types';
 
 export function getTooltipData(
     args: GetTooltipDataArgs<PreparedRadarData>,
@@ -16,28 +14,36 @@ export function getTooltipData(
         return {chunks: []};
     }
 
-    const radius = getRadius({center: radarData.center, pointer: [pointerX, pointerY]});
-    if (radius > radarData.radius) {
+    const radius = getRadius({center: radarData.center, pointer: position});
+    // Projecting an outer vertex onto the plot can round its radius up.
+    const tolerance = Math.max(boundsWidth, boundsHeight) * Number.EPSILON;
+    if (radius > radarData.radius + tolerance) {
         return {chunks: []};
     }
 
-    const radarShapes = radarData.shapes.filter((shape) =>
-        isInsidePath({
+    let closestPoint: RadarMarkerData | undefined;
+    let minDistanceSquared = Infinity;
+    for (const shape of radarData.shapes) {
+        const hit = isInsidePath({
             path: shape.path,
-            point: [pointerX, pointerY],
+            point: position,
             width: boundsWidth,
             height: boundsHeight,
             strokeWidth: shape.borderWidth,
-        }),
-    );
+        });
+        if (!hit) continue;
 
-    const points = radarShapes.flatMap((shape) => shape.points);
-    const delaunay = Delaunay.from(
-        points,
-        (d) => d.position[0],
-        (d) => d.position[1],
-    );
-    const closestPoint = points[delaunay.find(pointerX, pointerY)];
+        for (const point of shape.points) {
+            const dx = point.position[0] - pointerX;
+            const dy = point.position[1] - pointerY;
+            const distanceSquared = dx * dx + dy * dy;
+            // Keep the first series and category on ties, including coincident markers.
+            if (distanceSquared < minDistanceSquared) {
+                minDistanceSquared = distanceSquared;
+                closestPoint = point;
+            }
+        }
+    }
 
     if (!closestPoint) {
         return {chunks: []};
