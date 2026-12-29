@@ -1,13 +1,13 @@
 import React from 'react';
 
-import {Divider, useLang} from '@gravity-ui/uikit';
+import {Divider} from '@gravity-ui/uikit';
 import get from 'es-toolkit/compat/get';
 import isEqual from 'es-toolkit/compat/isEqual';
 import toPath from 'es-toolkit/compat/toPath';
 import parse from 'html-react-parser';
 
 import {i18n} from '~core/i18n/tooltip';
-import type {PluginTooltipRowCell} from '~core/series/plugin';
+import type {PluginTooltipRowCell, TooltipRowDef} from '~core/series/plugin';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getFormattedValue, resolveValueFormatLang} from '~core/utils/format';
 
@@ -82,7 +82,6 @@ export const DefaultTooltipContent = ({
 }: Props) => {
     const numberFormat = formats?.number;
     const {t} = i18n.useTranslation();
-    const {lang} = useLang();
     const [visibleRows, setVisibleRows] = React.useState<number | undefined>();
     const [maxContentRowsHeight, setMaxContentRowsHeight] = React.useState<number | undefined>();
     const [scrollBarWidth, setScrollBarWidth] = React.useState<number>(0);
@@ -192,12 +191,10 @@ export const DefaultTooltipContent = ({
                 const valueFormatContext =
                     plugin?.tooltip?.getValueFormatContext?.(seriesItem) ?? {};
 
-                let tooltipRows = rows ?? plugin?.tooltip?.rows ?? [];
-                if (typeof tooltipRows === 'function') {
-                    tooltipRows = tooltipRows(seriesItem, lang);
-                }
-
-                return tooltipRows.map((row, rowIndex) => {
+                const renderRow = (
+                    row: TooltipRowDef | NonNullable<ChartTooltip['rows']>[number],
+                    rowIndex: number,
+                ) => {
                     const rowCells: ReadonlyArray<PluginTooltipRowCell<TooltipDataChunk>> =
                         row.cells ?? [];
                     const rowId = 'id' in row ? row.id : String(rowIndex);
@@ -288,7 +285,19 @@ export const DefaultTooltipContent = ({
                     return (
                         <Row key={key} active={active} striped={striped} cells={rowCellViewItems} />
                     );
-                });
+                };
+
+                const tooltipRows = rows ?? plugin?.tooltip?.rows ?? [];
+                if ('Rows' in tooltipRows) {
+                    return (
+                        <tooltipRows.Rows key={`${seriesId}_${chunkIndex}`} chunk={seriesItem}>
+                            {(items) => <React.Fragment>{items.map(renderRow)}</React.Fragment>}
+                        </tooltipRows.Rows>
+                    );
+                }
+                const items =
+                    typeof tooltipRows === 'function' ? tooltipRows(seriesItem) : tooltipRows;
+                return items.map(renderRow);
             })}
         </React.Fragment>
     );

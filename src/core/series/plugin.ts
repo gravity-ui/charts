@@ -21,6 +21,7 @@ import type {AxisPaddingPoint, MeasureBoundsArgs} from '../scales/axis-padding';
 import type {ChartScale} from '../scales/types';
 import type {HoverHandler} from '../shapes/hover-state';
 import type {SeriesShapeData, SeriesShapeGroup, ShapeLabels, SvgLabel} from '../shapes/types';
+import type {LocalizedTooltipRows} from '../tooltip/localized-rows';
 import type {InteractionElement, InteractionElementsArgs} from '../utils/chart-interaction';
 import type {FontResolver} from '../utils/font';
 import type {GradientGeometry} from '../utils/gradient-reference';
@@ -399,13 +400,15 @@ export interface SeriesPluginTooltip<
      * Default tooltip row definitions for each data chunk.
      *
      * - Static array: every chunk renders the same set of rows.
-     * - Function: receives the chunk and the UI language to build localized rows.
+     * - Function: builds rows from the chunk.
+     * - Use `localizedTooltipRows` for labels from a plugin keyset.
      *
      * Each entry maps to one rendered `<tr>`. Explicit `tooltip.rows` replaces this list.
      */
     rows:
         | ReadonlyArray<TooltipRowDef<TDisplayChunk>>
-        | ((chunk: TDisplayChunk, lang?: string) => ReadonlyArray<TooltipRowDef<TDisplayChunk>>);
+        | ((chunk: TDisplayChunk) => ReadonlyArray<TooltipRowDef<TDisplayChunk>>)
+        | LocalizedTooltipRows<TDisplayChunk>;
 }
 
 type DataPoint<TData> = TData extends readonly (infer TPoint)[] ? TPoint : TData;

@@ -4,6 +4,7 @@ import React from 'react';
 import {ChartTooltipContent} from '@gravity-ui/charts';
 import {CHART_ERROR_CODE} from '@gravity-ui/charts/core';
 import {LangProvider, ThemeProvider} from '@gravity-ui/uikit';
+import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
 import {render, screen} from '@testing-library/react';
 import {getAxisDomainValues} from '~core/series/axis-domain';
 import {bindSeriesPlugins} from '~core/series/seriesRegistry';
@@ -16,6 +17,7 @@ import type {
     BoxplotSeries,
     BoxplotSeriesData,
     BoxplotSeriesOptions,
+    PartialKeysets,
 } from '@gravity-ui/charts-boxplot';
 
 const xAxis = {type: 'category' as const, categories: ['A', 'B']};
@@ -136,12 +138,37 @@ it('renders public chunks with the chart language, category and per-series numbe
         </ThemeProvider>,
     );
     expect(screen.getByText('A')).toBeDefined();
-    expect(screen.getByRole('row', {name: 'Верхняя граница 4 ms'})).toBeDefined();
-    expect(screen.getByRole('row', {name: 'Нижняя граница -3 ms'})).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Макс. 4 ms'})).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Мин. -3 ms'})).toBeDefined();
     expect(screen.getByText('Медиана')).toBeDefined();
     expect(screen.getByText('0 ms')).toBeDefined();
     expect(screen.getByText('Выброс')).toBeDefined();
     expect(screen.getByText('9 ms')).toBeDefined();
+});
+
+it('uses external Boxplot translations and follows the provider fallback when switching languages', () => {
+    addLanguageKeysets<PartialKeysets>('es', {
+        ChartsBoxplot: {label_high: 'Superior', label_outlier: 'Atípico'},
+    });
+    const chunk = {
+        series: {type: 'boxplot' as const, id: 'b', name: 'Latency'},
+        data: point,
+        outlierIndex: 1,
+    };
+    const content = (lang: string) => (
+        <ThemeProvider>
+            <LangProvider lang={lang} fallbackLang="ru">
+                <ChartTooltipContent plugins={[boxplotPlugin]} xAxis={xAxis} hovered={[chunk]} />
+            </LangProvider>
+        </ThemeProvider>
+    );
+    const {rerender} = render(content('en'));
+    expect(screen.getByRole('row', {name: 'Max 4'})).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Min -3'})).toBeDefined();
+    rerender(content('es'));
+    expect(screen.getByRole('row', {name: 'Superior 4'})).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Atípico 9'})).toBeDefined();
+    expect(screen.getByRole('row', {name: 'Медиана 0'})).toBeDefined();
 });
 
 it('excludes boxplot medians from mixed-series tooltip totals', () => {

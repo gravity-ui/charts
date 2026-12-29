@@ -1,4 +1,7 @@
 /** Public core API for external series. No plugin registration side effects. */
+export {addKeysets} from './i18n';
+export type {ComponentKeyset} from './i18n';
+export {localizedTooltipRows} from './tooltip/localized-rows';
 export {defineSeriesPlugin} from './series/external';
 export type {DefinedPlugin} from './series/external';
 export type {

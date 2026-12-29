@@ -3,13 +3,15 @@ import {
     getDistanceToSymbol,
     getRectDistance,
     getTooltipColorSymbol,
+    localizedTooltipRows,
 } from '@gravity-ui/charts/core';
 import type {TooltipRowDef} from '@gravity-ui/charts/core';
 
+import {i18n} from './i18n.js';
 import type {BoxplotTooltipChunk} from './public-types.js';
 import {getTargetElements} from './renderer.js';
 import {statistics} from './types.js';
-import type {Box, BoxplotPlugin} from './types.js';
+import type {Box, BoxplotPlugin, Statistic} from './types.js';
 
 export const interaction: BoxplotPlugin['interaction'] = {
     getTargetElements,
@@ -67,27 +69,7 @@ function hitTest(box: Box, point: [number, number]) {
     return {distance, outlierIndex};
 }
 
-const names = {
-    en: {
-        high: 'Upper bound',
-        q3: 'Q3',
-        median: 'Median',
-        q1: 'Q1',
-        low: 'Lower bound',
-        outlier: 'Outlier',
-    },
-    ru: {
-        high: 'Верхняя граница',
-        q3: 'Q3',
-        median: 'Медиана',
-        q1: 'Q1',
-        low: 'Нижняя граница',
-        outlier: 'Выброс',
-    },
-};
-
-function rows(chunk: BoxplotTooltipChunk, lang?: string) {
-    const labels = lang?.startsWith('ru') ? names.ru : names.en;
+const rows = localizedTooltipRows(i18n, (chunk: BoxplotTooltipChunk, t) => {
     const result: TooltipRowDef<BoxplotTooltipChunk>[] = [
         {
             id: 'series',
@@ -109,12 +91,12 @@ function rows(chunk: BoxplotTooltipChunk, lang?: string) {
             ],
         },
     ];
-    const add = (id: keyof typeof labels, value: number) => {
+    const add = (id: Statistic | 'outlier', value: number) => {
         result.push({
             id,
             cells: [
                 {id: 'space', source: () => ''},
-                {id: 'name', source: () => labels[id]},
+                {id: 'name', source: () => t(`label_${id}`)},
                 {id: 'value', source: () => value, align: 'end'},
             ],
         });
@@ -124,7 +106,7 @@ function rows(chunk: BoxplotTooltipChunk, lang?: string) {
         chunk.outlierIndex === undefined ? undefined : chunk.data.outliers?.[chunk.outlierIndex];
     if (outlier !== undefined) add('outlier', outlier);
     return result;
-}
+});
 
 export const tooltip: BoxplotPlugin['tooltip'] = {
     prepareData: ({data, position, measureDistance}) => ({

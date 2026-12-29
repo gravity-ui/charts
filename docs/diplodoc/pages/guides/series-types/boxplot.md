@@ -81,6 +81,30 @@ The [tooltip](../tooltip.md) shows the five summary values for each series in th
 
 In tooltip chunks and [click targets](../chart-interactions.md), `outlierIndex` identifies the marker in the original `outliers` array. Coincident markers produce separate targets, topmost first.
 
+### Translate tooltip labels {#translate-tooltip-labels}
+
+`Min` and `Max` show the whisker endpoints (`low` and `high`). Outliers can fall outside this range. The plugin registers all six labels in the `ChartsBoxplot` keyset in English and Russian.
+
+To add a language, import the plugin before registering its translations. This example adds Spanish labels for charts wrapped in `<LangProvider lang="es">`.
+
+```ts
+import {addLanguageKeysets} from '@gravity-ui/uikit/i18n';
+import type {PartialKeysets} from '@gravity-ui/charts-boxplot';
+
+addLanguageKeysets<PartialKeysets>('es', {
+  ChartsBoxplot: {
+    label_high: 'Límite superior',
+    label_q3: 'Q3',
+    label_median: 'Mediana',
+    label_q1: 'Q1',
+    label_low: 'Límite inferior',
+    label_outlier: 'Valor atípico',
+  },
+});
+```
+
+Omitted labels use the provider’s [fallback language](../localization.md). To replace English or Russian labels, use `Keysets` from `@gravity-ui/charts-boxplot` and supply all six keys for that language.
+
 ## API reference
 
 The [plugin types](https://github.com/gravity-ui/charts/blob/main/packages/charts-boxplot/src/public-types.ts) define `BoxplotSeries`, `BoxplotSeriesData` and `BoxplotSeriesOptions`.

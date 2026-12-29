@@ -99,6 +99,10 @@ The call replaces the whole keyset for that language, so list every key, not onl
 
 {% endnote %}
 
+## Translate plugin labels
+
+External plugins can register their own keysets. For example, [Boxplot](./series-types/boxplot.md#translate-tooltip-labels) exports `Keysets` and `PartialKeysets` from `@gravity-ui/charts-boxplot` for its tooltip labels.
+
 ## Migrate from the `lang` prop
 
 The `lang` prop of `Chart` is deprecated and will be removed in the next major version. Wrap the chart in `LangProvider` instead:
