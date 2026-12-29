@@ -2,6 +2,7 @@ import {getUniqId} from '@gravity-ui/uikit';
 import type {AxisDomain, AxisScale} from 'd3-axis';
 import {select} from 'd3-selection';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {
     calculateNumericProperty,
     formatAxisTickLabel,
@@ -34,6 +35,7 @@ import type {
 } from './types';
 
 export async function prepareXAxisData({
+    registry,
     axis,
     boundsOffsetLeft,
     boundsOffsetRight,
@@ -54,6 +56,7 @@ export async function prepareXAxisData({
     chartMarginRight: number;
     height: number;
     scale: ChartScale;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
     split: PreparedSplit | undefined;
     yAxis: PreparedAxis[];
@@ -88,7 +91,7 @@ export async function prepareXAxisData({
         const getTextSize = getTextSizeFn({style: axis.labels.style});
         const labelLineHeight = (await getTextSize('Tmp')).height;
 
-        let values = getXAxisTickValues({scale, axis, labelLineHeight, series});
+        let values = getXAxisTickValues({registry, scale, axis, labelLineHeight, series});
         let tickStep = getMinSpaceBetween(values as {value: unknown}[], (d) => Number(d.value));
 
         if (
@@ -117,6 +120,7 @@ export async function prepareXAxisData({
 
             if (maxLabelWidth > currentSpacing) {
                 values = getXAxisTickValues({
+                    registry,
                     scale,
                     axis,
                     labelLineHeight: maxLabelWidth,

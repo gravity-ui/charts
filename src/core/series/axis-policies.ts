@@ -13,6 +13,7 @@ import type {
     SeriesAxis,
 } from './axis-contract';
 import {getSeriesPlugin} from './seriesRegistry';
+import type {SeriesRegistry} from './seriesRegistry';
 import type {PreparedSeries} from './types';
 
 export interface AxisSeriesGroup<TSeries> {
@@ -29,14 +30,19 @@ export interface AxisRequirements {
 }
 
 interface AxisTickOptions {
+    registry?: SeriesRegistry;
     getValues(): readonly AxisDomainValue[];
     count?: number;
 }
 
 const scalarAxis: SeriesAxis<ChartSeries | PreparedSeries> = {};
 
-export function getSeriesAxis(series: {type: string}, direction: 'x' | 'y') {
-    const axes = getSeriesPlugin(series).axes;
+export function getSeriesAxis(
+    series: {type: string},
+    direction: 'x' | 'y',
+    registry?: SeriesRegistry,
+) {
+    const axes = getSeriesPlugin(series.type, registry).axes;
     if (!axes) return undefined;
     return axes === true ? scalarAxis : (axes[direction] ?? scalarAxis);
 }
@@ -44,12 +50,13 @@ export function getSeriesAxis(series: {type: string}, direction: 'x' | 'y') {
 export function getAxisSeriesGroups(
     series: readonly {type: string}[],
     direction: 'x' | 'y',
+    registry?: SeriesRegistry,
 ): AxisSeriesGroup<ChartSeries | PreparedSeries>[] {
     return Array.from(
         group(series, (item) => item.type),
         ([, items]) => ({
             series: items as (ChartSeries | PreparedSeries)[],
-            axis: getSeriesAxis(items[0], direction),
+            axis: getSeriesAxis(items[0], direction, registry),
         }),
     );
 }
@@ -120,8 +127,13 @@ export function getSeriesAxisRequirements(
     series: readonly {type: string}[],
     direction: 'x' | 'y',
     axisType?: ChartAxisType,
+    registry?: SeriesRegistry,
 ) {
-    return mergeAxisRequirements(getAxisSeriesGroups(series, direction), direction, axisType);
+    return mergeAxisRequirements(
+        getAxisSeriesGroups(series, direction, registry),
+        direction,
+        axisType,
+    );
 }
 
 /** Resolve competing defaults in pixels, retaining the original syntax for scale padding. */
@@ -163,7 +175,7 @@ export function getSeriesAxisTicks(
     let values: Set<number> | undefined;
     let count: number | undefined;
     let args: GetAxisTicksArgs | undefined;
-    for (const {axis} of getAxisSeriesGroups(series, direction)) {
+    for (const {axis} of getAxisSeriesGroups(series, direction, options.registry)) {
         if (!axis?.getTicks) continue;
         args ??= {values: options.getValues(), count: options.count};
         const request = axis.getTicks(args);

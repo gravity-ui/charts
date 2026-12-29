@@ -8,7 +8,6 @@ import {merge} from '../utils/merge';
 import {getUniqId} from '../utils/misc';
 
 import {DEFAULT_LEGEND_SYMBOL_PADDING, DEFAULT_LEGEND_SYMBOL_SIZE} from './constants';
-import {deriveSeries} from './seriesRegistry';
 import type {
     BasePreparedSeries,
     PathLegendSymbol,
@@ -83,10 +82,10 @@ export const getVisibleSeries = ({
 }) => {
     return preparedSeries.map((singleSeries) => {
         if (singleSeries.legend.enabled) {
-            return deriveSeries(singleSeries, {
+            return {
                 ...singleSeries,
                 visible: activeLegendItems.includes(singleSeries.legend.groupId),
-            });
+            };
         }
 
         return singleSeries;

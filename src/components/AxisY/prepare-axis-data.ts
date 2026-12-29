@@ -3,6 +3,7 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import {select} from 'd3-selection';
 
 import {DASH_STYLE} from '~core/constants';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {
     calculateCos,
     calculateNumericProperty,
@@ -195,6 +196,7 @@ async function getSvgAxisLabel({
 }
 
 export async function prepareYAxisData({
+    registry,
     axis,
     xAxis,
     split,
@@ -211,6 +213,7 @@ export async function prepareYAxisData({
     top: number;
     width: number;
     height: number;
+    registry?: SeriesRegistry;
     series: PreparedSeries[];
 }): Promise<AxisYData> {
     const axisPlotTopPosition = split?.plots[axis.plotIndex]?.top || 0;
@@ -240,7 +243,7 @@ export async function prepareYAxisData({
     const getTextSize = getTextSizeFn({style: axis.labels.style});
     const labelLineHeight = (await getTextSize('Tmp')).height;
 
-    const values = getTickValues({scale, axis, labelLineHeight, series});
+    const values = getTickValues({registry, scale, axis, labelLineHeight, series});
     const tickStep = getMinSpaceBetween(values as {value: unknown}[], (d) => Number(d.value));
 
     for (let i = 0; i < values.length; i++) {

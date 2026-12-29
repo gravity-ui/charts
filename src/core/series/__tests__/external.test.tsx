@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {Chart, getDefaultTooltipHeaderFormat} from '@gravity-ui/charts';
+import {Chart, ChartTooltipContent, getDefaultTooltipHeaderFormat} from '@gravity-ui/charts';
 import type {ChartDataWithPlugins} from '@gravity-ui/charts';
 import {CHART_ERROR_CODE, defineSeriesPlugin} from '@gravity-ui/charts/core';
 import type {BasePreparedSeries, SeriesPlugin} from '@gravity-ui/charts/core';
@@ -9,13 +9,7 @@ import type {ChartData} from '../../types';
 import {getChartClosest} from '../../utils/get-closest-data';
 import {validateData} from '../../validation';
 import {getPreparedOptions} from '../prepare-options';
-import {
-    bindSeries,
-    createSeriesRegistry,
-    findSeriesPlugin,
-    getBoundPlugin,
-    getSeriesPlugin,
-} from '../seriesRegistry';
+import {createSeriesRegistry, findSeriesPlugin, getSeriesPlugin} from '../seriesRegistry';
 import {prepareLegendSymbol} from '../utils';
 
 interface SampleSeries<T extends string> {
@@ -46,30 +40,15 @@ const point = {value: 3};
 const raw = {type: 'custom' as const, data: [point]};
 const registry = createSeriesRegistry([plugin]);
 
-it('keeps bindings scoped to the owning chart and leaves input and built-ins unchanged', () => {
-    const alternative = samplePlugin('custom');
-    const other = createSeriesRegistry([alternative]);
-    const frozen = Object.freeze({...raw});
-    const bound = bindSeries(frozen, registry);
-    expect(getSeriesPlugin(bound)).toBe(plugin);
-    expect(getSeriesPlugin(bindSeries(frozen, other))).toBe(alternative);
-    expect(getBoundPlugin(frozen)).toBeUndefined();
+it('keeps defaults and validation scoped to the owning chart', () => {
     expect(findSeriesPlugin('custom')).toBeUndefined();
-    expect(bound.data[0]).toBe(point);
-    expect(getPreparedOptions(undefined, [bound])).toMatchObject({custom: {size: 5}});
+    expect(getPreparedOptions(undefined, registry)).toMatchObject({custom: {size: 5}});
     expect(getPreparedOptions()).not.toHaveProperty('custom');
-});
-
-it('requires a local descriptor for raw and reused series', () => {
-    const bound = bindSeries(raw, registry);
-    expect(getBoundPlugin({...bound})).toBeUndefined();
-    for (const series of [raw, bound, {...bound}]) {
-        const data = {series: {data: [series]}} as unknown as ChartData;
-        expect(() => validateData(data)).toThrow(
-            expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
-        );
-        expect(() => validateData(data, registry)).not.toThrow();
-    }
+    const data = {series: {data: [raw]}} as unknown as ChartData;
+    expect(() => validateData(data, registry)).not.toThrow();
+    expect(() => validateData(data)).toThrow(
+        expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+    );
 });
 
 it('resolves copied tooltip series against the registry of each chart', () => {
@@ -132,12 +111,18 @@ it('resolves copied tooltip series against the registry of each chart', () => {
     ).toEqual({type: 'number'});
 });
 
+it.each(['custom series', ' custom', 'custom\tseries'])('rejects whitespace in %j', (type) => {
+    expect(() => createSeriesRegistry([samplePlugin(type)])).toThrow(
+        expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
+    );
+});
+
 it('rejects duplicate and built-in plugin types', () => {
     expect(() => createSeriesRegistry([plugin, samplePlugin('custom')])).toThrow(/duplicate/);
     expect(() => createSeriesRegistry([samplePlugin('line')])).toThrow(/duplicate/);
 });
 
-it('binds multiple external series alongside a built-in series', () => {
+it('validates multiple external series alongside a built-in series', () => {
     const validate = jest.fn();
     const plugins = [plugin, samplePlugin('sample', {validate})] as const;
     const data: ChartDataWithPlugins<typeof plugins> = {
@@ -159,12 +144,9 @@ it('binds multiple external series alongside a built-in series', () => {
             seriesOptions: data.series.options,
         }),
     );
-    const [boundCustom, boundSample, line] = data.series.data.map((item) =>
-        bindSeries(item, local),
-    );
-    expect(getSeriesPlugin(boundCustom)).toBe(plugins[0]);
-    expect(getSeriesPlugin(boundSample)).toBe(plugins[1]);
-    expect(getSeriesPlugin(line)).toBe(findSeriesPlugin('line'));
+    expect(getSeriesPlugin('custom', local)).toBe(plugins[0]);
+    expect(getSeriesPlugin('sample', local)).toBe(plugins[1]);
+    expect(getSeriesPlugin('line', local)).toBe(findSeriesPlugin('line'));
 });
 
 export function checkChartProps(data: ChartDataWithPlugins<readonly [typeof plugin]>) {
@@ -172,4 +154,36 @@ export function checkChartProps(data: ChartDataWithPlugins<readonly [typeof plug
     // @ts-expect-error A different descriptor cannot enable this series.
     const wrongPlugin = <Chart data={data} plugins={[samplePlugin('sample')]} />;
     return {chart, wrongPlugin};
+}
+
+export function checkTooltipConversion(series: SampleTypes<'custom'>['prepared']) {
+    interface LabelTypes extends SampleTypes<'custom'> {
+        tooltipChunk: {series: typeof series; data: {label: string}};
+    }
+    const descriptor = {
+        type: 'custom',
+        series: {prepare: () => [series]},
+        layers: {prepareData: () => ({renderData: []}), render: () => {}},
+        tooltip: {
+            prepareData: () => ({chunks: [{series, data: {label: '3'}, closest: true}]}),
+            rows: [],
+        },
+    } satisfies SeriesPlugin<LabelTypes>;
+    const {type, layers, series: lifecycle} = descriptor;
+    // @ts-expect-error The type map must be supplied to keep the literal series type.
+    defineSeriesPlugin({type, layers, series: lifecycle});
+    const hovered = [{series, data: {value: 1}, closest: true}];
+    // @ts-expect-error Standalone plugin chunks require an explicit plugin list.
+    <ChartTooltipContent hovered={hovered} />;
+    <ChartTooltipContent hovered={hovered} plugins={[plugin]} />;
+    // @ts-expect-error A label cannot be returned as the raw point in tooltip mode.
+    defineSeriesPlugin<LabelTypes>(descriptor);
+    return defineSeriesPlugin<LabelTypes>({
+        ...descriptor,
+        interaction: {
+            getTargetElements: () => [],
+            prepareNearestData: () => [],
+            getClosestItem: ({data}) => ({series, point: {value: Number(data.label)}}),
+        },
+    });
 }

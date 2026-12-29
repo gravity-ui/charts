@@ -1,6 +1,8 @@
 import {select} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {BaseTextStyle, ChartSeries, ChartSeriesData} from '../../types';
 import {DEFAULT_AXIS_LABEL_FONT_SIZE} from '../constants';
 import {getAxisDomainValues} from '../series/axis-domain';
@@ -8,9 +10,11 @@ import {getAxisDomainValues} from '../series/axis-domain';
 import type {UnknownSeries} from './series-type-guards';
 import type {AxisDirection} from './types';
 
-export const getDomainDataXBySeries = (series: UnknownSeries[]) => getAxisDomainValues(series, 'x');
+export const getDomainDataXBySeries = (series: UnknownSeries[], registry?: SeriesRegistry) =>
+    getAxisDomainValues(series, 'x', {registry});
 
-export const getDomainDataYBySeries = (series: UnknownSeries[]) => getAxisDomainValues(series, 'y');
+export const getDomainDataYBySeries = (series: UnknownSeries[], registry?: SeriesRegistry) =>
+    getAxisDomainValues(series, 'y', {registry});
 
 // Uses to get all series names array (except `pie` charts)
 export const getSeriesNames = (series: ChartSeries[]) => {

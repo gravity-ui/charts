@@ -1,5 +1,5 @@
 import React from 'react';
 
-import type {SeriesRegistry} from '~core/series/seriesRegistry';
+import {createSeriesRegistry} from '~core/series/seriesRegistry';
 
-export const SeriesRegistryContext = React.createContext<SeriesRegistry>(new Map());
+export const SeriesRegistryContext = React.createContext(createSeriesRegistry());

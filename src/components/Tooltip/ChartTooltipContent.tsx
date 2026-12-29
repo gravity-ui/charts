@@ -2,7 +2,12 @@ import React from 'react';
 
 import isNil from 'es-toolkit/compat/isNil';
 
-import type {ChartDataWithPlugins, ChartPlugin, PluginChunk} from '~core/series/external';
+import type {
+    ChartDataWithPlugins,
+    ChartPlugin,
+    InheritedPlugins,
+    PluginChunk,
+} from '~core/series/external';
 import {resolveSeriesNumberFormats} from '~core/series/prepareSeries';
 import {createSeriesRegistry} from '~core/series/seriesRegistry';
 
@@ -143,9 +148,8 @@ type PluginTooltipProps<P extends readonly ChartPlugin[]> = Omit<
         NonNullable<ChartDataWithPlugins<NoInfer<P>>['tooltip']>,
         'renderer' | 'rows' | 'rowRenderer' | 'totals'
     > & {
-        plugins: P;
         hovered?: PluginChunk<NoInfer<P>>[];
-    };
+    } & ({plugins: P} | (InheritedPlugins<P> & {plugins?: never}));
 
 interface TooltipComponent extends React.NamedExoticComponent<ChartTooltipContentProps> {
     <const P extends readonly ChartPlugin[]>(props: PluginTooltipProps<P>): React.ReactNode;

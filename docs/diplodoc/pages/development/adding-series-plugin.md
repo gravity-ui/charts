@@ -155,9 +155,11 @@ Layer preparation and rendering receive options with the nested defaults merged 
 
 ### Connect an external plugin {#external-plugin}
 
-In your package, define a series with a unique literal `type` and a `data` array. Use the same preparation and rendering steps as above. Import `defineSeriesPlugin`, `BasePreparedSeries`, `prepareLegendSymbol`, and `getUniqId` from `@gravity-ui/charts/core`.
+In your package, define a series with a unique literal `type` without whitespace and a `data` array. Use the same preparation and rendering steps as above. Import `defineSeriesPlugin`, `BasePreparedSeries`, `prepareLegendSymbol`, and `getUniqId` from `@gravity-ui/charts/core`.
 
-Export the descriptor with `defineSeriesPlugin<SampleTypes>(descriptor)`, where `SampleTypes` maps `raw`, `prepared`, and `shape` to your types. Skip built-in registration and the changes to the shared series unions.
+Export the descriptor with `defineSeriesPlugin<SampleTypes>(descriptor)`, where `SampleTypes` maps `raw`, `prepared`, and `shape` to your types. Always supply this type argument. Skip built-in registration and the changes to the shared series unions.
+
+If your tooltip chunk uses different data from the interaction point, implement `interaction.getClosestItem` to return the public point and series for `chart.getClosest(position, {mode: 'tooltip'})`.
 
 In your application, pass the descriptor to each chart that uses it. The chart accepts the supplied series alongside the built-in types.
 
@@ -175,7 +177,7 @@ export function SampleChart() {
 }
 ```
 
-Pass the same list to standalone `ChartTooltipContent` and `getDefaultTooltipHeaderFormat`. Each type must be unique within the chart, including built-in types.
+Inside a tooltip renderer, `<ChartTooltipContent {...args} />` inherits the chart’s plugins. Pass the same list to standalone `ChartTooltipContent` and `getDefaultTooltipHeaderFormat`. Each type must be unique within the chart, including built-in types.
 
 When checking other series in `allSeries`, use `isSeriesOfType(item, 'sample')` from `@gravity-ui/charts/core` before reading type-specific fields. The list contains raw series in `series.validate` and visible prepared series in `layers.prepareData`.
 

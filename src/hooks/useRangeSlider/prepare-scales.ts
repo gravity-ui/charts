@@ -29,6 +29,7 @@ export async function prepareRangeSliderScales(args: Args) {
     );
     const {xAxis, yAxis} = await getAxes(args);
     const scales = await createScalesAfterFonts({
+        registry: args.registry,
         resolveFont: args.resolveFont,
         boundsHeight,
         boundsWidth,

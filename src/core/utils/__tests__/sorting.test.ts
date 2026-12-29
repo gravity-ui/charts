@@ -11,6 +11,7 @@ import type {
 import {getPreparedSeries} from '../../series/prepareSeries';
 import type {PreparedLegendOptions} from '../../series/types';
 import {getSortedSeriesData} from '../series/sorting';
+import {getSourcePoint} from '../source-point';
 
 const categories = ['a', 'b', 'c'];
 
@@ -69,6 +70,8 @@ describe('getSortedSeriesData', () => {
         ]);
         const area = prepared.find((series) => series.type === 'area');
         expect(area?.data[0]).toBe(normalized[0].data[1]);
+        expect(getSourcePoint(normalized[0].data[1])).toBe(source.data[1]);
+        expect(normalized[0].data[2]).toBe(source.data[2]);
         expect(source.data.map((point) => point.x)).toEqual([0, 2, 1]);
     });
     test.each<{title: string; xAxis: ChartXAxis; input: (number | string)[]; expected: unknown[]}>([

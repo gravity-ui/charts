@@ -11,6 +11,7 @@ import {isBandScale} from '~core/utils';
 import {createFontResolver} from '~core/utils/font';
 
 import {useAsyncState} from '../../components/ChartInner/utils';
+import {SeriesRegistryContext} from '../../components/SeriesRegistryContext';
 import {getShapes} from '../useShapes';
 
 import {EMPTY_PREPARED_SPLIT, prepareRangeSliderScales} from './prepare-scales';
@@ -39,6 +40,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         gradientReference,
         onError,
     } = props;
+    const registry = React.useContext(SeriesRegistryContext);
     const renderControllerRef = React.useRef<AbortController>();
     const prepare = React.useCallback(async () => {
         renderControllerRef.current?.abort();
@@ -47,6 +49,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         const resolveFont = createFontResolver({svg: svgContainer});
         const {preparedXAxis, preparedYAxis, series, xScale, yScale} =
             await prepareRangeSliderScales({
+                registry,
                 resolveFont,
                 activeLegendItems,
                 boundsHeight: preparedRangeSlider.height,
@@ -62,6 +65,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
                 yAxis,
             });
         const {shapes, rendering} = await getShapes({
+            registry,
             resolveFont,
             signal: controller.signal,
             gradientReference,
@@ -81,6 +85,7 @@ export function useRangeSlider(props: UseRangeSliderProps): PreparedRangeSliderP
         });
         return {preparedXAxis, preparedYAxis, xScale, shapes, rendering};
     }, [
+        registry,
         svgContainer,
         preparedRangeSlider.height,
         height,

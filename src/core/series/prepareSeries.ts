@@ -11,7 +11,8 @@ import type {
 import {getSeriesNames, resolveValueFormatLang} from '../utils';
 
 import {getSeriesLayers} from './layers';
-import {deriveSeries, getBoundPlugin, getSeriesPlugin} from './seriesRegistry';
+import {getSeriesPlugin} from './seriesRegistry';
+import type {SeriesRegistry} from './seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from './types';
 
 interface SeriesNumberFormats {
@@ -35,16 +36,17 @@ export function resolveSeriesNumberFormats<T extends SeriesNumberFormats>(
         return series;
     }
 
-    return deriveSeries(series, {
+    return {
         ...series,
         ...(format === dataLabels?.format ? undefined : {dataLabels: {...dataLabels, format}}),
         ...(valueFormat === tooltip?.valueFormat
             ? undefined
             : {tooltip: {...tooltip, valueFormat}}),
-    });
+    };
 }
 
 export const getPreparedSeries = async ({
+    registry,
     seriesData,
     seriesOptions,
     colors,
@@ -53,6 +55,7 @@ export const getPreparedSeries = async ({
     yAxis,
     chartNumberFormat,
 }: {
+    registry?: SeriesRegistry;
     seriesData: ChartData['series']['data'];
     seriesOptions: ChartData['series']['options'];
     colors: string[];
@@ -69,9 +72,9 @@ export const getPreparedSeries = async ({
         return acc;
     }
 
-    const layers = getSeriesLayers(seriesData, (item, index) => `${item.type}_${index}`);
+    const layers = getSeriesLayers(seriesData, (item, index) => `${item.type}_${index}`, registry);
     for (const layer of layers) {
-        const plugin = getSeriesPlugin(layer.series[0]);
+        const plugin = getSeriesPlugin(layer.series[0].type, registry);
         const prepared = await plugin.series.prepare({
             series: layer.series.map((series) =>
                 resolveSeriesNumberFormats(series, chartNumberFormat),
@@ -84,12 +87,7 @@ export const getPreparedSeries = async ({
             yAxis,
             chartNumberFormat,
         });
-        const source = layer.series[0];
-        if (getBoundPlugin(source)) {
-            acc.push(...prepared.map((item) => deriveSeries(source, {...item})));
-        } else {
-            acc.push(...prepared);
-        }
+        acc.push(...prepared);
     }
 
     return acc;

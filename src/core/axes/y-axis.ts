@@ -1,5 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import {getTickValues} from '../../components/AxisY/utils';
 import type {
     BaseTextStyle,
@@ -42,6 +44,7 @@ import {prepareAxisPlotLabel} from './utils';
 
 export const getYAxisLabelMaxWidth = async (args: {
     axis: PreparedYAxis;
+    registry?: SeriesRegistry;
     seriesData: PreparedSeries[];
     scale?: ChartScale;
     domainValues?: AxisDomainValue[];
@@ -55,6 +58,7 @@ export const getYAxisLabelMaxWidth = async (args: {
     const getTextSize = getTextSizeFn({style: axis.labels.style});
     const labelLineHeight = (await getTextSize('Tmp')).height;
     const tickValues = getTickValues({
+        registry: args.registry,
         axis,
         scale,
         labelLineHeight,
@@ -105,11 +109,13 @@ export const getPreparedYAxis = ({
     seriesData,
     yAxis,
     chartNumberFormat,
+    registry,
 }: {
     domainValues?: AxisDomainValue[][];
     height: number;
     boundsHeight: number;
     width: number;
+    registry?: SeriesRegistry;
     seriesData: PreparedSeries[];
     yAxis: ChartYAxis[] | undefined;
     chartNumberFormat?: ChartNumberFormat;
@@ -117,7 +123,7 @@ export const getPreparedYAxis = ({
     const axisByPlot: ChartYAxis[][] = [];
     const axisItems = yAxis || [{} as ChartYAxis];
 
-    const hasAxisRelatedSeries = seriesData.some(isAxisRelatedSeries);
+    const hasAxisRelatedSeries = seriesData.some((s) => isAxisRelatedSeries(s, registry));
     if (!hasAxisRelatedSeries) {
         return Promise.resolve([]);
     }
@@ -134,7 +140,12 @@ export const getPreparedYAxis = ({
             const axisPosition = get(axisItem, 'position', defaultAxisPosition);
 
             const axisSeriesData = seriesData.filter((s) => get(s, 'yAxis', 0) === axisIndex);
-            const requirements = getSeriesAxisRequirements(axisSeriesData, 'y');
+            const requirements = getSeriesAxisRequirements(
+                axisSeriesData,
+                'y',
+                undefined,
+                registry,
+            );
             const defaultPadding = getAxisPaddingDefaults(requirements, boundsHeight);
 
             const isAxisVisible = axisItem.visible ?? true;
@@ -200,6 +211,7 @@ export const getPreparedYAxis = ({
                 }
             }
             const preparedAxis: PreparedYAxis = {
+                hasFixedDomain: Boolean(requirements.fixedDomain),
                 domainValues: domainValues?.[axisIndex],
                 type: axisType,
                 labels: {
@@ -329,12 +341,14 @@ export const getPreparedYAxis = ({
 
             if (labelsEnabled) {
                 const scale = createYScale({
+                    registry,
                     domainValues: domainValues?.[axisIndex],
                     axis: preparedAxis,
                     boundsHeight,
                     series: axisSeriesData,
                 });
                 const {height: labelsHeight, width: labelsWidth} = await getYAxisLabelMaxWidth({
+                    registry,
                     domainValues: domainValues?.[axisIndex],
                     axis: preparedAxis,
                     seriesData: axisSeriesData,
