@@ -1,29 +1,22 @@
 import type {GetTooltipDataArgs, GetTooltipDataResult} from '~core/utils/tooltip-helpers';
-import {getRadius, isInsidePath} from '~core/utils/tooltip-helpers';
+import {getRadius, isInsidePath, isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 
 import type {PreparedRadarData, RadarMarkerData, RadarTooltipChunk} from './types';
 
-export function getTooltipData(
+function getClosestRadarPoint(
+    radar: PreparedRadarData,
     args: GetTooltipDataArgs<PreparedRadarData>,
-): GetTooltipDataResult<RadarTooltipChunk> {
-    const {data, position, boundsWidth, boundsHeight} = args;
-    const [pointerX, pointerY] = position;
-
-    const [radarData] = data;
-    if (!radarData) {
-        return {chunks: []};
-    }
-
-    const radius = getRadius({center: radarData.center, pointer: position});
-    // Projecting an outer vertex onto the plot can round its radius up.
-    const tolerance = Math.max(boundsWidth, boundsHeight) * Number.EPSILON;
-    if (radius > radarData.radius + tolerance) {
-        return {chunks: []};
+) {
+    const {position, boundsWidth, boundsHeight} = args;
+    // Both distances accumulate rounding from angle, projection and pixel subtraction.
+    const tolerance = 4 * Number.EPSILON * Math.max(boundsWidth, boundsHeight);
+    if (getRadius({center: radar.center, pointer: position}) > radar.radius + tolerance) {
+        return undefined;
     }
 
     let closestPoint: RadarMarkerData | undefined;
-    let minDistanceSquared = Infinity;
-    for (const shape of radarData.shapes) {
+    let minDistance = Infinity;
+    for (const shape of radar.shapes) {
         const hit = isInsidePath({
             path: shape.path,
             point: position,
@@ -34,29 +27,42 @@ export function getTooltipData(
         if (!hit) continue;
 
         for (const point of shape.points) {
-            const dx = point.position[0] - pointerX;
-            const dy = point.position[1] - pointerY;
-            const distanceSquared = dx * dx + dy * dy;
-            // Keep the first series and category on ties, including coincident markers.
-            if (distanceSquared < minDistanceSquared) {
-                minDistanceSquared = distanceSquared;
+            if (!isPointTooltipEnabled(point)) continue;
+
+            const distance = getRadius({center: point.position, pointer: position});
+            // Keep series and category order on ties.
+            if (distance < minDistance - tolerance) {
+                minDistance = distance;
                 closestPoint = point;
             }
         }
     }
+    return closestPoint;
+}
 
-    if (!closestPoint) {
+export function getTooltipData(
+    args: GetTooltipDataArgs<PreparedRadarData>,
+): GetTooltipDataResult<RadarTooltipChunk> {
+    const [radar] = args.data;
+    if (!radar) {
+        return {chunks: []};
+    }
+
+    const point = getClosestRadarPoint(radar, args);
+    if (!point) {
         return {chunks: []};
     }
 
     return {
-        chunks: radarData.shapes.map((shape) => ({
-            data: shape.points[closestPoint.index].data,
-            series: shape.series,
-            category: shape.series.categories[closestPoint.index],
-            closest: shape.series === closestPoint.series,
-            // The closest shape is one of those containing the pointer.
-            distance: shape.series === closestPoint.series ? 0 : undefined,
-        })),
+        chunks: radar.shapes.map((shape) => {
+            const closest = shape.series === point.series;
+            return {
+                data: shape.points[point.index].data,
+                series: shape.series,
+                category: shape.series.categories[point.index],
+                closest,
+                distance: closest ? 0 : undefined,
+            };
+        }),
     };
 }
