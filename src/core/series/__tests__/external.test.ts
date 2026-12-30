@@ -8,7 +8,7 @@ import {getChartClosest} from '../../utils/get-closest-data';
 import {validateData} from '../../validation';
 import {getPreparedOptions} from '../prepare-options';
 
-import {plugin, samplePlugin, sampleSeriesDefaults} from './fixtures/sample-plugin';
+import {emptyLayers, plugin, samplePlugin, sampleSeriesDefaults} from './fixtures/sample-plugin';
 import type {SampleTypes} from './fixtures/sample-plugin';
 
 const point = {value: 3};
@@ -31,12 +31,12 @@ it('resolves copied tooltip series against the registry of each chart', () => {
         return defineSeriesPlugin<SampleTypes<'custom'>>({
             type: 'custom',
             series: {prepare: () => [prepared]},
-            layers: {prepareData: () => ({renderData: []}), render: () => {}},
+            layers: emptyLayers,
             tooltip: {
                 prepareData: () => ({
                     chunks: [{series: {...prepared}, data: {value}, closest: true}],
                 }),
-                header: {axis: 'x', getValue: () => value},
+                header: {axis: 'x', getValue: ({item}) => item.data.value},
                 rows: [],
             },
             interaction: {
@@ -68,27 +68,28 @@ it('resolves copied tooltip series against the registry of each chart', () => {
     }
     expect(
         getDefaultTooltipHeaderFormat({
-            seriesData: [raw],
+            seriesData: [{...raw, data: [{value: 1000}, {value: 2000}]}],
             plugins: [descriptor],
-            xAxis: {type: 'linear'},
+            xAxis: {type: 'datetime'},
+            dateTimeLabelFormats: {second: 'ss'},
         }),
-    ).toEqual({type: 'number'});
+    ).toEqual({type: 'date', format: 'ss'});
 });
 
 it.each(['custom series', ' custom', 'custom\tseries'])('rejects whitespace in %j', (type) => {
-    expect(() => createSeriesRegistry([samplePlugin(type)])).toThrow(
+    expect(() => createSeriesRegistry([{...plugin, type}])).toThrow(
         expect.objectContaining({code: CHART_ERROR_CODE.INVALID_DATA}),
     );
 });
 
 it('rejects duplicate and built-in plugin types', () => {
-    expect(() => createSeriesRegistry([plugin, samplePlugin('custom')])).toThrow(/duplicate/);
-    expect(() => createSeriesRegistry([samplePlugin('line')])).toThrow(/duplicate/);
+    expect(() => createSeriesRegistry([plugin, plugin])).toThrow(/duplicate/);
+    expect(() => createSeriesRegistry([{...plugin, type: 'line'}])).toThrow(/duplicate/);
 });
 
 it('validates multiple external series alongside a built-in series', () => {
     const validate = jest.fn();
-    const plugins = [plugin, samplePlugin('sample', {validate})] as const;
+    const plugins = [plugin, samplePlugin({validate})] as const;
     const data: ChartDataWithPlugins<typeof plugins> = {
         series: {
             data: [

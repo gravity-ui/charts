@@ -1,5 +1,9 @@
 import type {ChartSeriesData, ChartXAxis} from '../../types';
-import {getTooltipAxisValue} from '../utils';
+import {getDefaultTooltipValue, getTooltipAxisValue} from '../utils';
+
+it.each([3, null])('uses scalar tooltip data %s directly', (data) => {
+    expect(getDefaultTooltipValue({item: {data}})).toBe(data);
+});
 
 const axis: ChartXAxis = {type: 'category', categories: ['First', 'Second']};
 

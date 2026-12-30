@@ -1,7 +1,8 @@
-import type {PreparedAxis, PreparedSeries} from '../../../../hooks';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {hasAtLeastOneSeriesDataPerPlot} from '../common';
 
-const axes = [{plotIndex: 0}, {plotIndex: 1}, {plotIndex: 0}] as PreparedAxis[];
+const axes = [{plotIndex: 0}, {plotIndex: 1}, {plotIndex: 0}];
 
 test.each([
     {
@@ -31,6 +32,14 @@ test.each([
         type: 'line',
         yAxis,
         data: Array.from({length: count}, () => ({x: 0, y: 1})),
-    })) as PreparedSeries[];
-    expect(hasAtLeastOneSeriesDataPerPlot(series, axes)).toBe(expected);
+    }));
+    expect(hasAtLeastOneSeriesDataPerPlot(series, axes, registry)).toBe(expected);
+});
+
+test('an axis-free layer cannot permit zoom into an empty selection', () => {
+    const series = [
+        {type: 'line', data: []},
+        {type: 'radar', data: [{value: 1}]},
+    ];
+    expect(hasAtLeastOneSeriesDataPerPlot(series, axes, registry)).toBe(false);
 });

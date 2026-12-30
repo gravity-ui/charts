@@ -110,7 +110,8 @@ export const radarPlugin = defineSeriesPlugin<{
         prepareData: getTooltipData,
         getValue: getTooltipScalarValue,
         header: {
-            getValue: ({item}) => item.category?.key ?? null,
+            getValue: ({item}: {item: Pick<RadarTooltipChunk, 'category'>}) =>
+                item.category?.key ?? null,
             priority: 2,
             requiresFormat: true,
         },

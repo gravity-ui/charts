@@ -25,7 +25,7 @@ export async function prepareRangeSliderScales(args: Args) {
     const visibleSeries = getOnlyVisibleSeries(preparedSeries).filter(
         (series) =>
             (!series.legend.enabled || activeLegendItems.includes(series.legend.groupId)) &&
-            (!('rangeSlider' in series) || series.rangeSlider.visible),
+            (!('rangeSlider' in series) || series.rangeSlider?.visible !== false),
     );
     const {xAxis, yAxis, axisData} = await getAxes({
         ...args,

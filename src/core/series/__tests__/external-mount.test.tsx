@@ -18,6 +18,7 @@ interface Raw {
 }
 interface Prepared extends Raw, BasePreparedSeries {
     size: number;
+    rangeSlider?: {visible?: boolean};
 }
 interface Types {
     raw: Raw;
@@ -36,7 +37,12 @@ function makePlugin(size: number, axes = true) {
             optionsDefaults: {size},
             validate,
             prepare: ({series}) =>
-                series.map((item) => ({...item, ...sampleSeriesDefaults(), size})),
+                series.map((item) => ({
+                    ...item,
+                    ...sampleSeriesDefaults(),
+                    size,
+                    rangeSlider: undefined,
+                })),
         },
         layers: {
             getKey: () => 'custom layer',

@@ -8,7 +8,7 @@ import {line} from 'd3-shape';
 import {getAxisPlotsPosition, getLineDashArray} from '~core/utils';
 
 import type {ChartScale, PreparedSplit, PreparedXAxis, PreparedYAxis} from '../../hooks';
-import type {PointPosition, TooltipDataChunk} from '../../types';
+import type {TooltipDataChunk} from '../../types';
 import type {useHoverResetKey} from '../useHoverResetKey';
 import {getXValue, getYValue} from '../useShapes/utils';
 
@@ -27,6 +27,10 @@ interface Props {
     dispatcher: Dispatch<object>;
     boundsOffsetLeft: number;
     boundsOffsetTop: number;
+}
+
+function isValidPosition(value: number | null): value is number {
+    return Number.isFinite(value);
 }
 
 export const useCrosshair = (props: Props) => {
@@ -70,12 +74,20 @@ export const useCrosshair = (props: Props) => {
         const lineGenerator = line();
 
         if (xAxis?.crosshair.enabled && hovered?.length) {
-            const xAxisScale = xScale;
             const crosshairDataAttr = 'data-crosshair-x-line';
+            const getLineValue = (item: TooltipDataChunk) => {
+                if (!xAxis.crosshair.snap) return pointerXPos - boundsOffsetLeft;
+                const displayX = 'displayPosition' in item ? item.displayPosition?.[0] : undefined;
+                if (displayX !== undefined) return displayX;
+                const {data} = item;
+                return data !== null && typeof data === 'object' && 'x' in data
+                    ? getXValue({point: data, xAxis, xScale})
+                    : null;
+            };
 
             const crosshairSelection = svgElement
                 .selectAll(`[${crosshairDataAttr}]`)
-                .data(hovered)
+                .data(hovered.map(getLineValue).filter(isValidPosition))
                 .join('g')
                 .attr('pointer-events', 'none')
                 .attr(plotCrosshairDataAttr, 1)
@@ -83,36 +95,12 @@ export const useCrosshair = (props: Props) => {
 
             crosshairSelection
                 .append('path')
-                .attr('d', (hoveredElement) => {
-                    let lineValue = 0;
-                    const displayX =
-                        'displayPosition' in hoveredElement
-                            ? hoveredElement.displayPosition?.[0]
-                            : undefined;
-                    if (xAxis.crosshair.snap && displayX !== undefined) {
-                        lineValue = displayX;
-                    } else if (
-                        xAxis.crosshair.snap &&
-                        typeof hoveredElement.data === 'object' &&
-                        'x' in hoveredElement.data
-                    ) {
-                        const xVal = getXValue({
-                            point: hoveredElement.data,
-                            xAxis,
-                            xScale: xAxisScale,
-                        });
-                        lineValue = xVal !== null && !Number.isNaN(xVal) ? xVal : lineValue;
-                    } else if (!xAxis.crosshair.snap) {
-                        lineValue = pointerXPos - boundsOffsetLeft;
-                    }
-
-                    const points: PointPosition[] = [
+                .attr('d', (lineValue) =>
+                    lineGenerator([
                         [lineValue, 0],
                         [lineValue, totalHeight],
-                    ];
-
-                    return lineGenerator(points);
-                })
+                    ]),
+                )
                 .attr('stroke', xAxis.crosshair.color)
                 .attr('stroke-width', xAxis.crosshair.width)
                 .attr(
@@ -158,9 +146,10 @@ export const useCrosshair = (props: Props) => {
                     if (displayY !== undefined) {
                         return displayY - crosshairPosition[1];
                     }
-                    return typeof hoveredElement.data === 'object' && 'y' in hoveredElement.data
+                    const {data} = hoveredElement;
+                    return data !== null && typeof data === 'object' && 'y' in data
                         ? getYValue({
-                              point: hoveredElement.data,
+                              point: data,
                               yAxis,
                               yScale: yAxisScale as ChartScale,
                           })
@@ -177,9 +166,7 @@ export const useCrosshair = (props: Props) => {
                             }
                             const lineValue = getLineValue(node);
                             // For example, zero has no position on a logarithmic axis.
-                            return lineValue !== null && Number.isFinite(lineValue)
-                                ? [lineValue]
-                                : [];
+                            return isValidPosition(lineValue) ? [lineValue] : [];
                         }),
                     )
                     .join('g')

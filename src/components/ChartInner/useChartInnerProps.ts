@@ -639,7 +639,7 @@ export function useChartInnerProps(props: Props) {
                 zoomState: nextZoomState,
             });
 
-            const hasData = hasAtLeastOneSeriesDataPerPlot(nextZoomedSeriesData, yAxis);
+            const hasData = hasAtLeastOneSeriesDataPerPlot(nextZoomedSeriesData, yAxis, registry);
 
             if (hasData) {
                 updateZoomState(nextZoomState);

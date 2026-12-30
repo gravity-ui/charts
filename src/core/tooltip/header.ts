@@ -13,7 +13,7 @@ import type {PreparedSeries} from '../series/types';
 import {getMinSpaceBetween} from '../utils/array';
 import {isPointTooltipEnabled} from '../utils/tooltip-helpers';
 
-import {getDefaultValueFormat, getTooltipAxisValue} from './utils';
+import {getDefaultValueFormat} from './utils';
 
 interface TooltipSeries {
     type: ChartSeries['type'];
@@ -109,8 +109,9 @@ export function prepareTooltipHeaderFormat({
         const group = groups.get(key) ?? {axis, values: new Set<number>()};
         groups.set(key, group);
         if (axis?.type !== 'datetime') continue;
+        const yAxis = getTooltipYAxis(series, yAxes);
         for (const point of points) {
-            const value = getTooltipAxisValue(point, header.axis, axis);
+            const value = header.getValue({item: {data: point, series}, xAxis, yAxis});
             if (typeof value === 'number' && Number.isFinite(value)) {
                 group.values.add(value);
             }

@@ -11,6 +11,7 @@ export interface SampleTypes<T extends string> {
     prepared: BasePreparedSeries & SampleSeries<T>;
     shape: object;
     options: Record<T, {size?: number}>;
+    interaction: {series: SampleTypes<T>['prepared']; point: {value: number}};
 }
 
 export function sampleSeriesDefaults(): BasePreparedSeries {
@@ -26,15 +27,18 @@ export function sampleSeriesDefaults(): BasePreparedSeries {
     };
 }
 
-export function samplePlugin<T extends string>(
-    type: T,
-    series: Partial<SeriesPlugin<SampleTypes<T>>['series']> = {},
-) {
-    return defineSeriesPlugin<SampleTypes<T>>({
-        type,
+export const emptyLayers = {prepareData: () => ({renderData: []}), render: () => {}};
+
+export function samplePlugin(series: Partial<SeriesPlugin<SampleTypes<'sample'>>['series']> = {}) {
+    return defineSeriesPlugin<SampleTypes<'sample'>>({
+        type: 'sample',
         series: {prepare: () => [], ...series},
-        layers: {prepareData: () => ({renderData: []}), render: () => {}},
+        layers: emptyLayers,
     });
 }
 
-export const plugin = samplePlugin('custom', {optionsDefaults: {size: 5}});
+export const plugin = defineSeriesPlugin<SampleTypes<'custom'>>({
+    type: 'custom',
+    series: {prepare: () => [], optionsDefaults: {size: 5}},
+    layers: emptyLayers,
+});

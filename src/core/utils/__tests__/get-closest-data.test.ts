@@ -366,6 +366,55 @@ describe('getClosestPoints with mixed series types', () => {
         expect(hovered.find((item) => item.series.type === 'line')?.data).toMatchObject({x: 100});
     });
 
+    test.each(['chunks', 'xLookupPoints'])(
+        'aligns custom %s to the winning scatter point',
+        async (strategy) => {
+            const data = [100, 110].map((at) => ({at, amount: 20, caption: 'Orders'}));
+            const [series] = samplePlugin.series.prepare({
+                ...seriesArgs,
+                series: [{type: samplePlugin.type, data}],
+            });
+            const points = data.map((point) => ({
+                series,
+                data: point,
+                caption: point.caption,
+                distance: 50,
+            }));
+            const getChunkAtX = (matches: (point: (typeof data)[number]) => boolean) =>
+                points.find((p) => matches(p.data));
+            const plugin = defineSeriesPlugin<SamplePluginTypes>({
+                ...samplePlugin,
+                tooltip: {
+                    ...samplePlugin.tooltip,
+                    prepareData: () => {
+                        if (strategy === 'chunks') {
+                            return {chunks: [{...points[1], closest: true, getChunkAtX}]};
+                        }
+                        return {
+                            xLookupPoints: points.map((p) => ({
+                                ...p,
+                                x: p.data.at,
+                                y0: 20,
+                                y1: 20,
+                            })),
+                        };
+                    },
+                },
+            });
+            const scatter = await prepareScatter([{x: 100, y: 100, radius: 25}]);
+            const hovered = getClosestPoints({
+                registry: createSeriesRegistry([plugin]),
+                ...BOUNDS,
+                position: [110, 100],
+                shapesBySeriesType: new Map<string, object[]>([
+                    [samplePlugin.type, [{}]],
+                    ['scatter', scatter],
+                ]),
+            });
+            expect(hovered.find((item) => getId(item) === series.id)?.data).toBe(data[0]);
+        },
+    );
+
     test('keeps the line and scatter rows aligned when the active series changes', async () => {
         const [line] = await prepareLine([
             [150, 300],

@@ -155,13 +155,13 @@ Layer preparation and rendering receive options with the nested defaults merged 
 
 ### Connect an external plugin {#external-plugin}
 
-In your package, define a series with a unique literal `type` without whitespace and a `data` array. Use the same preparation and rendering steps as above. Import `defineSeriesPlugin`, `BasePreparedSeries`, `prepareLegendSymbol`, and `getUniqId` from `@gravity-ui/charts/core`.
+An external package can add a series to individual charts. Each chart combines its own plugins with the built-in types, so two charts can use different implementations of the same external type.
 
-Export the descriptor with `defineSeriesPlugin<SampleTypes>(descriptor)`, where `SampleTypes` maps `raw`, `prepared`, and `shape` to your types. Always supply this type argument. Skip built-in registration and the changes to the shared series unions.
+Import `defineSeriesPlugin`, `BasePreparedSeries`, `prepareLegendSymbol`, and `getUniqId` from `@gravity-ui/charts/core`. Export the descriptor with `defineSeriesPlugin<SampleTypes>(descriptor)`. The type argument maps `raw`, `prepared`, and `shape` to your types. If the plugin has chart-level options, declare them under its own key, for example `options: {sample: SampleOptions}`.
 
-If your tooltip chunk uses different data from the interaction point, implement `interaction.getClosestItem` to return the public point and series for `chart.getClosest(position, {mode: 'tooltip'})`.
+Give the raw series a `data` array and a single string literal `type`. Choose a nonempty name without whitespace that is unique within the chart. Built-in types, `dataLabels`, `prototype`, and property names of `Object.prototype` are reserved.
 
-In your application, pass the descriptor to each chart that uses it. The chart accepts the supplied series alongside the built-in types.
+Pass the same descriptor to each chart that uses it. Reuse it across renders to preserve the chart’s selection.
 
 ```tsx
 import {Chart, type ChartDataWithPlugins} from '@gravity-ui/charts';
@@ -177,7 +177,13 @@ export function SampleChart() {
 }
 ```
 
-Inside a tooltip renderer, `<ChartTooltipContent {...args} />` inherits the chart’s plugins. Pass the same list to standalone `ChartTooltipContent` and `getDefaultTooltipHeaderFormat`. Each type must be unique within the chart, including built-in types.
+Inside a tooltip renderer, `<ChartTooltipContent {...args} />` inherits the chart’s plugins. Pass the same list to standalone `ChartTooltipContent` and `getDefaultTooltipHeaderFormat`.
+
+#### Work with external series data
+
+For an axis header, `tooltip.header.getValue` reads `item.data` and `item.series` from raw data, prepared data, and tooltip rows. Return the same coordinate in each case so the chart can align rows and choose a date format. Keep `distance`, `selectable`, and `getChunkAtX` on lookup candidates only. The chart removes these fields before calling display hooks.
+
+Keep a reference to the original point when preparing shapes. If the tooltip uses different data, return the original point and series from `interaction.getClosestItem` for `chart.getClosest(position, {mode: 'tooltip'})`. Public events expose only `type`, `id`, `name`, and `custom` on the series.
 
 When checking other series in `allSeries`, use `isSeriesOfType(item, 'sample')` from `@gravity-ui/charts/core` before reading type-specific fields. The list contains raw series in `series.validate` and visible prepared series in `layers.prepareData`.
 
@@ -185,7 +191,7 @@ When checking other series in `allSeries`, use `isSeriesOfType(item, 'sample')` 
 
 Use `renderDataLabels` for prepared SVG labels. It applies the hanging baseline and keeps labels from intercepting pointer events or being selected. Compute label `y` for that baseline, as `preparePointDataLabels` does.
 
-`series.prepare` receives each series with `dataLabels.format` and `tooltip.valueFormat` already resolved, so that number formats without their own `lang` follow `formats.number.lang`. Resolve the plugin's own extra number formats in `series.prepare` with `resolveValueFormatLang` and its `chartNumberFormat` argument; `prepareData` receives the same argument only for formats read at shape time, such as stack labels from `seriesOptions`.
+Core applies `formats.number.lang` to `dataLabels.format` and `tooltip.valueFormat` when they have no language of their own. For additional number formats, use `chartNumberFormat?.lang` as the fallback in `series.prepare`. For formats read at shape time, such as stack labels from `seriesOptions`, use the same fallback in `layers.prepareData`. Built-in plugins can use the internal `resolveValueFormatLang` helper.
 
 - Add `markers`, `annotations`, `htmlLabels`, and `getHoverMarkers` to each shape or to a shared `SeriesShapeGroup`. Lower layers receive these label layouts in `otherLayers`. Draw layer-wide `svgLabels` in `labelsPlot`.
 - To keep HTML labels in sync with inactive shapes, set each label’s `hoverKey` to the same series ID or point object as its shape and call `onHoverStateChange?.(state)` from the hover handler, passing `null` when hover ends.

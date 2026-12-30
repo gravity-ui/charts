@@ -84,31 +84,35 @@ function alignTooltipRows(
     if (headerX === null || headerX === undefined) {
         return;
     }
-    const matches = (data: ChartSeriesData) => getTooltipAxisValue(data, 'x', xAxis) === headerX;
-    // Lookup series with nothing drawn choose no column, so their rows can still be missing.
-    const hasLookupRows =
-        !pointsBySeries || chunks.some((chunk) => getSeriesId(chunk) in pointsBySeries);
-    if (hasLookupRows && chunks.every((chunk) => matches(chunk.data))) {
-        return;
-    }
+    const matchesX = (series: TooltipDataChunk['series']) => {
+        const header = getSeriesPlugin(series.type, registry).tooltip?.header;
+        if (header?.axis === 'x') {
+            return (data: ChartSeriesData) =>
+                header.getValue({item: {series, data}, xAxis}) === headerX;
+        }
+        return (data: ChartSeriesData) => getTooltipAxisValue(data, 'x', xAxis) === headerX;
+    };
 
-    const indexes = new Map<string, number>();
+    const indexes = pointsBySeries && new Map<string, number>();
     chunks.forEach((chunk, index) => {
-        indexes.set(getSeriesId(chunk), index);
-        if (chunk.getChunkAtX && !chunk.closest && !matches(chunk.data)) {
-            const match = chunk.getChunkAtX(matches);
-            if (match) {
-                chunks[index] = {...match, closest: false};
-            }
+        indexes?.set(getSeriesId(chunk), index);
+        if (!chunk.getChunkAtX || chunk.closest) return;
+        const matches = matchesX(chunk.series);
+        if (matches(chunk.data)) return;
+        const match = chunk.getChunkAtX(matches);
+        if (match) {
+            chunks[index] = {...match, closest: false};
         }
     });
 
+    if (!indexes) return;
     // A different column can also contain series missing at the pointer's X.
-    for (const [id, points] of Object.entries(pointsBySeries ?? {})) {
+    for (const [id, points] of Object.entries(pointsBySeries)) {
         const index = indexes.get(id);
-        if (index !== undefined && (chunks[index].closest || matches(chunks[index].data))) {
-            continue;
-        }
+        const current = index === undefined ? undefined : chunks[index];
+        if (current?.closest) continue;
+        const matches = matchesX(points[0].series);
+        if (current && matches(current.data)) continue;
         const atX = points.filter((point) => matches(point.data));
         if (atX.length) {
             const match = getClosestSeriesPoint(...position, atX);

@@ -3,28 +3,30 @@ import React from 'react';
 import debounce from 'es-toolkit/compat/debounce';
 import isEqual from 'es-toolkit/compat/isEqual';
 
-import type {PreparedAxis, PreparedSeries} from '../../../hooks';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+import {isAxisRelatedSeries} from '~core/utils/series-type-guards';
+import type {UnknownSeries} from '~core/utils/series-type-guards';
+
 import type {PreparedZoom} from '../../../hooks/types';
+
+interface ZoomSeries extends UnknownSeries {
+    yAxis?: number;
+}
 
 /** Check plots represented by the caller's visible series, including their empty selections. */
 export function hasAtLeastOneSeriesDataPerPlot(
-    seriesData: PreparedSeries[],
-    yAxes: PreparedAxis[] = [],
+    seriesData: readonly ZoomSeries[],
+    yAxes: readonly {plotIndex?: number}[],
+    registry: SeriesRegistry,
 ) {
     if (yAxes.length === 0) return false;
     const hasDataMap = new Map<number, boolean>();
-    seriesData.forEach((seriesDataChunk) => {
-        let yAxisIndex = 0;
-
-        if ('yAxis' in seriesDataChunk && typeof seriesDataChunk.yAxis === 'number') {
-            yAxisIndex = seriesDataChunk.yAxis;
-        }
-
-        const yAxis = yAxes[yAxisIndex];
-        const plotIndex = yAxis?.plotIndex ?? 0;
-        const hasData = Array.isArray(seriesDataChunk.data) && seriesDataChunk.data.length > 0;
+    for (const series of seriesData) {
+        if (!isAxisRelatedSeries(series, registry)) continue;
+        const plotIndex = yAxes[series.yAxis ?? 0]?.plotIndex ?? 0;
+        const hasData = Array.isArray(series.data) && series.data.length > 0;
         hasDataMap.set(plotIndex, hasDataMap.get(plotIndex) || hasData);
-    });
+    }
 
     return hasDataMap.size > 0 && [...hasDataMap.values()].every((hasData) => hasData);
 }

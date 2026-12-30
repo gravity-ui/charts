@@ -5,14 +5,23 @@ import type {ChartDataWithPlugins} from '@gravity-ui/charts';
 import {defineSeriesPlugin} from '@gravity-ui/charts/core';
 import type {SeriesPlugin} from '@gravity-ui/charts/core';
 
-import {plugin, samplePlugin} from './fixtures/sample-plugin';
+import {emptyLayers, plugin, samplePlugin} from './fixtures/sample-plugin';
 import type {SampleTypes} from './fixtures/sample-plugin';
 
 export function checkChartProps(data: ChartDataWithPlugins<readonly [typeof plugin]>) {
     const chart = <Chart data={data} plugins={[plugin]} />;
     // @ts-expect-error A different descriptor cannot enable this series.
-    const wrongPlugin = <Chart data={data} plugins={[samplePlugin('sample')]} />;
-    return {chart, wrongPlugin};
+    const wrongPlugin = <Chart data={data} plugins={[samplePlugin()]} />;
+    const events: NonNullable<typeof data.chart>['events'] = {
+        click: ({targets}) => {
+            const hit = targets?.[0];
+            if (hit?.series.type === 'custom') {
+                // @ts-expect-error Events expose only public series metadata.
+                return hit.series.color;
+            }
+        },
+    };
+    return {chart, wrongPlugin, events};
 }
 
 export function checkTooltipConversion(series: SampleTypes<'custom'>['prepared']) {
@@ -23,7 +32,7 @@ export function checkTooltipConversion(series: SampleTypes<'custom'>['prepared']
     const descriptor = {
         type: 'custom',
         series: {prepare: () => [series]},
-        layers: {prepareData: () => ({renderData: []}), render: () => {}},
+        layers: emptyLayers,
         tooltip: {
             prepareData: () => ({
                 chunks: [
@@ -52,6 +61,34 @@ export function checkTooltipConversion(series: SampleTypes<'custom'>['prepared']
             getTargetElements: () => [],
             prepareNearestData: () => [],
             getClosestItem: ({data}) => ({series, point: {value: Number(data.y.label)}}),
+        },
+    });
+}
+
+export function checkDescriptor() {
+    const descriptor = {
+        type: 'custom',
+        series: {prepare: () => []},
+        layers: emptyLayers,
+    } as const;
+    // @ts-expect-error A descriptor registers exactly one literal type.
+    defineSeriesPlugin<SampleTypes<string>>(descriptor);
+    // @ts-expect-error A union would also enable the unregistered type.
+    defineSeriesPlugin<SampleTypes<'custom' | 'other'>>(descriptor);
+    interface Types extends SampleTypes<'custom'> {
+        options: {custom: {size: number}; line: {size: number}};
+        tooltipChunk: {series: Types['prepared']; data: {value: number}; distance: number};
+    }
+    // @ts-expect-error Candidate distances are removed before callbacks.
+    defineSeriesPlugin<Types>(descriptor);
+    defineSeriesPlugin<Omit<Types, 'tooltipChunk'>>({
+        ...descriptor,
+        series: {
+            prepare: ({seriesOptions}) => {
+                // @ts-expect-error A plugin cannot declare options for another series.
+                seriesOptions?.line?.size.toFixed();
+                return [];
+            },
         },
     });
 }

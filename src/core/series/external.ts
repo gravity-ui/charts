@@ -11,7 +11,14 @@ import type {
     TooltipDataChunk,
 } from '../../types';
 
-import type {PluginSeries, PluginTooltipChunk, SeriesPlugin, SeriesPluginTypes} from './plugin';
+import type {
+    PluginOptions,
+    PluginSeries,
+    PluginTooltipChunk,
+    PublicPluginChunk,
+    SeriesPlugin,
+    SeriesPluginTypes,
+} from './plugin';
 
 // Both package builds must agree on this type-only key when a CommonJS plugin
 // is consumed by an ESM application (and vice versa).
@@ -30,17 +37,16 @@ export interface ChartPlugin {
         | undefined;
 }
 
+type PublicInteraction<I extends ChartInteractionItem> = I extends ChartInteractionItem
+    ? Omit<I, 'series'> & {series: ChartInteractionSeries<I['series']['type']>}
+    : never;
+
 interface PublicTypes<T extends SeriesPluginTypes> {
     raw: T['raw'];
-    options: T extends {options: infer O extends object} ? O : object;
-    tooltipChunk: T extends {tooltipChunk: infer C extends PluginTooltipChunk}
-        ? C
-        : {
-              data: T['raw']['data'][number];
-              series: T['prepared'];
-          };
+    options: PluginOptions<T>;
+    tooltipChunk: PublicPluginChunk<T>;
     interaction: T extends {interaction: infer I extends ChartInteractionItem}
-        ? I
+        ? PublicInteraction<I>
         : ChartInteractionItem<T['raw']['data'][number] & object, T['raw']['type']>;
 }
 
@@ -60,17 +66,26 @@ type TooltipInteraction<T extends SeriesPluginTypes> =
         ? unknown
         : {tooltip?: never} | {interaction: Required<NonNullable<SeriesPlugin<T>['interaction']>>};
 
+interface ExternalPluginTypes extends SeriesPluginTypes {
+    tooltipChunk?: PluginTooltipChunk & {
+        distance?: never;
+        selectable?: never;
+        getChunkAtX?: never;
+    };
+}
+
+type SingleSeriesType<K extends string> = string extends K ? never : UnionToIntersection<K>;
+
 /** Check a descriptor against the series lifecycle without registering it globally. */
-export function defineSeriesPlugin<T extends SeriesPluginTypes = never>(
-    plugin: NoInfer<SeriesPlugin<T> & TooltipInteraction<T>>,
+export function defineSeriesPlugin<T extends ExternalPluginTypes = never>(
+    plugin: NoInfer<
+        SeriesPlugin<T> & {type: SingleSeriesType<T['raw']['type']>} & TooltipInteraction<T>
+    >,
 ): DefinedPlugin<T> {
     return plugin as unknown as DefinedPlugin<T>;
 }
 
 type Types<P extends readonly ChartPlugin[]> = NonNullable<P[number][typeof pluginTypes]>;
-type Options<T> = T extends {raw: {type: infer K extends string}; options: infer O}
-    ? Partial<Pick<O, K & keyof O>>
-    : never;
 type UnionToIntersection<U> = (U extends unknown ? (value: U) => void : never) extends (
     value: infer I,
 ) => void
@@ -102,7 +117,7 @@ export type ChartDataWithPlugins<P extends readonly ChartPlugin[]> = Omit<
 > & {
     series: {
         data: (ChartSeries | Types<P>['raw'])[];
-        options?: ChartSeriesOptions & UnionToIntersection<Options<Types<P>>>;
+        options?: ChartSeriesOptions & UnionToIntersection<Types<P>['options']>;
     };
     tooltip?: PluginTooltip<P>;
     chart?: ChartOptions<

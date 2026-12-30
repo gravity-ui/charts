@@ -99,9 +99,8 @@ export interface PrepareSeriesArgs<T = PluginSeries, TOptions = object> {
     xAxis?: ChartXAxis | null;
     yAxis?: ChartYAxis[];
     /**
-     * The chart's number format. The `dataLabels.format` and `tooltip.valueFormat` of each series
-     * arrive already resolved with it; resolve the plugin's own extra number formats here with
-     * `resolveValueFormatLang`.
+     * Default language for additional number formats without their own `lang`.
+     * Core already applies it to `dataLabels.format` and `tooltip.valueFormat`.
      */
     chartNumberFormat?: ChartNumberFormat;
 }
@@ -137,9 +136,8 @@ export interface PrepareShapeDataArgs<
      */
     allSeries?: readonly (PreparedSeriesPeer | TSeries)[];
     /**
-     * The chart's number format, for formats read only at shape time, such as stack labels from
-     * `seriesOptions`: resolve them with `resolveValueFormatLang`. Formats of prepared series are
-     * already resolved.
+     * Default language for number formats read at shape time, such as stack labels from
+     * `seriesOptions`. Prepared series already have their formats resolved.
      */
     chartNumberFormat?: ChartNumberFormat;
 }
@@ -222,7 +220,7 @@ export interface SeriesPluginTypes {
     raw: PluginSeries;
     prepared: BasePreparedSeries & {type: string};
     shape: object;
-    /** The plugin's series.options namespace(s), without unrelated built-in options. */
+    /** The plugin's series.options namespace, keyed by its series type. */
     options?: object;
     /** Use a group when shapes share rendering metadata, labels or markers. */
     shapeGroup?: SeriesShapeGroup<object>;
@@ -234,24 +232,26 @@ export interface SeriesPluginTypes {
 type PluginTypeValue<T, K extends PropertyKey, Fallback> = T extends {[P in K]: infer V}
     ? V
     : Fallback;
-type PluginOptions<T> = Partial<PluginTypeValue<T, 'options', object> & object>;
+export type PluginOptions<T extends SeriesPluginTypes> = T extends {options: infer O extends object}
+    ? Partial<Pick<O, T['raw']['type'] & keyof O>>
+    : object;
 type PluginRenderData<T extends SeriesPluginTypes> = T extends {shapeGroup: infer TGroup}
     ? [] | (TGroup & SeriesShapeGroup<T['shape']>)
     : (SeriesShapeData & T['shape'])[];
-type PluginChunk<T extends SeriesPluginTypes> = PluginTypeValue<
-    T,
-    'tooltipChunk',
-    {data: T['raw']['data'][number]; series: T['prepared']}
-> &
+export type PublicPluginChunk<T extends SeriesPluginTypes> = T extends {
+    tooltipChunk: PluginTooltipChunk;
+}
+    ? T['tooltipChunk']
+    : {data: T['raw']['data'][number]; series: T['prepared']};
+type PluginChunk<T extends SeriesPluginTypes> = PublicPluginChunk<T> &
     PluginTooltipChunk<T['raw']['type']> & {series: T['prepared']};
 
 // ChartTooltipContent also accepts callers' chunks with minimal series metadata.
 type PluginDisplayChunk<T extends SeriesPluginTypes> =
     | PluginChunk<T>
-    | Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>
     | (T['raw']['type'] extends ChartSeries['type']
-          ? never
-          : PluginTypeValue<T, 'tooltipChunk', never>);
+          ? Extract<TooltipDataChunk, {series: {type: T['raw']['type']}}>
+          : PublicPluginChunk<T>);
 type PluginInteraction<T extends SeriesPluginTypes> = PluginTypeValue<
     T,
     'interaction',
@@ -365,7 +365,7 @@ export interface SeriesPluginInteraction<
 export interface SeriesPluginTooltip<
     TShape,
     TPreparedChunk extends {data: unknown; series: object},
-    TDisplayChunk,
+    TDisplayChunk extends {data: unknown; series: object},
     THeaderSeries,
     TFormatContext extends CustomFormatContext = CustomFormatContext,
 > {
@@ -414,21 +414,40 @@ export interface SeriesPluginTooltip<
 type DataPoint<TData> = TData extends readonly (infer TPoint)[] ? TPoint : TData;
 type SeriesDataPoint<TSeries> = TSeries extends {data: infer TData} ? DataPoint<TData> : undefined;
 
-export interface SeriesPluginTooltipHeader<TChunk = TooltipDataChunk, TSeries = unknown> {
-    /** Unformatted header value, resolved once before applying headerFormat. */
-    getValue: (args: GetTooltipValueArgs<TChunk>) => AxisDomainValue;
+interface TooltipHeaderOptions<TSeries> {
     /** Visibility override for a point's group, called with raw config or prepared data. */
     getPointGroupEnabled?: (args: {
         data: SeriesDataPoint<TSeries>;
         series: TSeries;
     }) => boolean | undefined;
-    /** Axis supplying this header's value and category formatting context. */
-    axis?: 'x' | 'y';
     /** Require an explicit headerFormat before displaying this header. Defaults to false. */
     requiresFormat?: boolean;
     /** Higher priorities win. Ties prefer the closest chunk, then the first. Defaults to 0. */
     priority?: number;
 }
+
+interface AxisHeaderItem<TChunk extends {data: unknown; series: object}, TSeries> {
+    series: TSeries | TChunk['series'];
+    data: SeriesDataPoint<TSeries> | TChunk['data'];
+}
+
+export type SeriesPluginTooltipHeader<
+    TChunk extends {data: unknown; series: object},
+    TSeries,
+> = TooltipHeaderOptions<TSeries> &
+    (
+        | {
+              axis: 'x' | 'y';
+              /** Resolve the same coordinate for raw points, prepared points and tooltip rows. */
+              getValue: (
+                  args: GetTooltipValueArgs<AxisHeaderItem<TChunk, TSeries>>,
+              ) => AxisDomainValue;
+          }
+        | {
+              axis?: never;
+              getValue: (args: GetTooltipValueArgs<TChunk>) => AxisDomainValue;
+          }
+    );
 
 export interface PluginTooltipRowCell<TTooltipChunk = TooltipDataChunk> extends Omit<
     TooltipRowCellItem,
