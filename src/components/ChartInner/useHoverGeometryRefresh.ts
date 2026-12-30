@@ -112,6 +112,7 @@ export function useHoverGeometryRefresh({
 
             const chunks = getClosestPoints({
                 position: [x, y],
+                xAxis,
                 layerIndexes,
                 shapesData,
                 boundsWidth,

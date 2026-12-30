@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import {scaleLinear, scaleOrdinal} from 'd3-scale';
+import {scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 import get from 'lodash/get';
 
 import {getCurveFactory} from '../../../plugins/interpolation';
@@ -625,5 +625,133 @@ describe('getClosestPoints with a single series type', () => {
             {x: 100, y: 50, width: 0, height: 20},
         ]);
         expect(getActive(bars, [150, 60]).data).toBe(bars[0].data);
+    });
+});
+
+describe('getClosestPoints with values that have no position on a logarithmic Y axis', () => {
+    /** Data x is the pixel x. */
+    async function prepareLogLine(name: string, points: PixelPoint[]) {
+        const series = prepareLineSeries({
+            ...seriesArgs,
+            series: [{type: 'line', name, data: points.map(([x, y]) => ({x, y}))}],
+        });
+        const [line] = await prepareLineData({
+            ...prepareArgs,
+            yAxis: [{type: 'logarithmic', plotIndex: 0}] as PreparedYAxis[],
+            yScale: [scaleLog().domain([1, 1000]).range([BOUNDS.boundsHeight, 0])],
+            series,
+            getCurveFactory,
+        });
+        return line;
+    }
+
+    function getRows(shapesData: TooltipItemData[], pointerX: number) {
+        return getClosestPoints({
+            position: [pointerX, 200],
+            shapesData,
+            ...BOUNDS,
+        }).map((item) => [get(item.series, 'name'), get(item.data, 'x'), Boolean(item.closest)]);
+    }
+
+    const zeros: PixelPoint[] = [
+        [0, 0],
+        [100, 0],
+        [200, 0],
+    ];
+
+    test.each([
+        {pointerX: 90, expected: [['drawn', 0, true]]},
+        {pointerX: 110, expected: [['drawn', 210, true]]},
+    ])(
+        'a series with nothing drawn does not choose the column: $pointerX',
+        async ({pointerX, expected}) => {
+            const drawn = await prepareLogLine('drawn', [
+                [0, 10],
+                [210, 10],
+            ]);
+            const undrawn = await prepareLogLine('undrawn', [
+                [90, 0],
+                [110, 0],
+            ]);
+
+            expect(getRows([undrawn, drawn], pointerX)).toEqual(expected);
+        },
+    );
+
+    test('a series with nothing drawn keeps a secondary row in the column of a drawn one', async () => {
+        const drawn = await prepareLogLine('drawn', [
+            [0, 10],
+            [200, 10],
+        ]);
+        const undrawn = await prepareLogLine('undrawn', zeros);
+
+        expect(getRows([undrawn, drawn], 110)).toEqual([
+            ['drawn', 200, true],
+            ['undrawn', 200, false],
+        ]);
+    });
+
+    test('a series with nothing drawn adds a row to a chunk of another series type', async () => {
+        const undrawn = await prepareLogLine('undrawn', zeros);
+        const scatter = await prepareScatter([{x: 200, y: 200}]);
+
+        expect(getRows([undrawn, ...scatter], 100)).toEqual([
+            ['scatter', 200, true],
+            ['undrawn', 200, false],
+        ]);
+    });
+
+    test('an added row matches a category given by its index', async () => {
+        const [undrawn] = await prepareLineData({
+            ...prepareArgs,
+            yAxis: [{type: 'logarithmic', plotIndex: 0}] as PreparedYAxis[],
+            yScale: [scaleLog().domain([1, 1000]).range([BOUNDS.boundsHeight, 0])],
+            series: prepareLineSeries({
+                ...seriesArgs,
+                series: [{type: 'line', name: 'undrawn', data: [{x: 200, y: 0}]}],
+            }),
+            getCurveFactory,
+        });
+        const scatter = await prepareScatter([{x: 200, y: 200}]);
+        const categories = Array.from({length: 201}, (_, index) => `Category ${index}`);
+        scatter[0].point.data = {...scatter[0].point.data, x: 'Category 200'};
+
+        const rows = getClosestPoints({
+            position: [200, 200],
+            shapesData: [undrawn, ...scatter],
+            xAxis: {type: 'category', categories},
+            ...BOUNDS,
+        });
+        expect(rows.map((item) => [get(item.series, 'name'), Boolean(item.closest)])).toEqual([
+            ['scatter', true],
+            ['undrawn', false],
+        ]);
+        expect(rows[1]).not.toHaveProperty('selectable');
+    });
+
+    test('there are no chunks when nothing is drawn', async () => {
+        const lines = [await prepareLogLine('a', zeros), await prepareLogLine('b', zeros)];
+
+        expect(getRows(lines, 100)).toEqual([]);
+        expect(getRows(lines.slice(0, 1), 100)).toEqual([]);
+    });
+
+    test('a zero of a partly drawn series is still active', async () => {
+        const partlyDrawn = await prepareLogLine('partly drawn', [
+            [0, 10],
+            [100, 0],
+            [200, 100],
+        ]);
+        const undrawn = await prepareLogLine('undrawn', zeros);
+        const other = await prepareLogLine('other', [
+            [0, 10],
+            [200, 10],
+        ]);
+
+        expect(getRows([partlyDrawn], 100)).toEqual([['partly drawn', 100, true]]);
+        expect(getRows([undrawn, partlyDrawn, other], 100)).toEqual([
+            ['undrawn', 100, false],
+            ['partly drawn', 100, true],
+        ]);
     });
 });

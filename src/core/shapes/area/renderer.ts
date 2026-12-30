@@ -18,7 +18,7 @@ import {renderDataLabels} from '../data-labels';
 import {setActiveState} from '../utils';
 
 import type {PointData, PreparedAreaData} from './types';
-import {getAreaBBox} from './utils';
+import {getAreaBBox, hasPosition} from './utils';
 
 const b = block('area');
 
@@ -38,7 +38,7 @@ export function renderArea(
 
     const line = lineGenerator<PointData>()
         .x((d) => d.x)
-        .defined((d) => d.y !== null && !d.hiddenInLine)
+        .defined((d) => hasPosition(d) && !d.hiddenInLine)
         .y((d) => d.y as number);
 
     plotSvgElement.selectAll('*').remove();
@@ -102,7 +102,7 @@ export function renderArea(
         .attr('stroke-linecap', 'round');
 
     const area = areaGenerator<PointData>()
-        .defined((d) => d.y !== null && !d.hiddenInLine)
+        .defined((d) => hasPosition(d) && !d.hiddenInLine)
         .x((d) => d.x)
         .y0((d) => d.y0)
         .y1((d) => d.y as number);

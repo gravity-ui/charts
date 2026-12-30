@@ -80,11 +80,13 @@ function getVisibleStackValues(series: readonly AreaDomainSeries[], viewport: Do
             positiveBase = minimum / 10;
         }
     }
-    const projectY =
-        viewport.y.type === 'logarithmic'
-            ? (value: number) => Math.log(value > 0 ? value : positiveBase)
-            : Number;
-    const invertY = viewport.y.type === 'logarithmic' ? Math.exp : Number;
+    const logarithmic = viewport.y.type === 'logarithmic';
+    const projectY = logarithmic
+        ? (value: number) => Math.log(value > 0 ? value : positiveBase)
+        : Number;
+    // As in rendering, a total <= 0 is a gap that still contributes to its stack.
+    const projectTotal = (value: number) => (logarithmic && value <= 0 ? NaN : projectY(value));
+    const invertY = logarithmic ? Math.exp : Number;
     const geometry: Parameters<typeof getAreaGeometryDomain>[0] = [];
     for (let index = series.length - 1; index >= 0; index--) {
         const item = series[index];
@@ -131,7 +133,7 @@ function getVisibleStackValues(series: readonly AreaDomainSeries[], viewport: Do
                 points: withAreaGeometryBreaks(
                     upper.map((point, i) => ({
                         x: projectX(point.x),
-                        y: point.y === null ? null : projectY(point.y),
+                        y: point.y === null ? null : projectTotal(point.y),
                         y0: projectY(lower[i].y ?? 0),
                         stackValue: point.stackValue,
                         data: point.data,
@@ -155,7 +157,7 @@ function getVisibleStackValues(series: readonly AreaDomainSeries[], viewport: Do
         for (const value of getAreaGeometryDomain(geometry, {
             projection: {project: projectY, invert: invertY},
             xRange: limits ? [0, width > 0 ? 1 : 0] : undefined,
-            logarithmic: viewport.y.type === 'logarithmic',
+            logarithmic,
         })) {
             values.push(value);
         }

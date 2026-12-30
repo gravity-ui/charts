@@ -126,6 +126,10 @@ function createAreaGeometryPreparer(
             }
             const options: AreaGeometryOptions = {
                 baseline,
+                // Percent stacks use a linear scale on logarithmic axes too.
+                logarithmic:
+                    axis.type === 'logarithmic' &&
+                    !Number.isFinite(getYValue({point: {y: 0}, yAxis: axis, yScale: scale})),
                 projection,
                 reversedX: xRange[0] > xRange[1],
                 xRange: [0, args.boundsWidth ?? Math.max(...xRange)],

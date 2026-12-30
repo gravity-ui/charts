@@ -248,7 +248,14 @@ export function buildHoverMarkerGetter(
         ) {
             continue;
         }
-        if (p.x !== null && p.y !== null && !p.hiddenInLine && !isOutsideBounds?.(p.x, p.y)) {
+        if (
+            p.x !== null &&
+            p.y !== null &&
+            Number.isFinite(p.x) &&
+            Number.isFinite(p.y) &&
+            !p.hiddenInLine &&
+            !isOutsideBounds?.(p.x, p.y)
+        ) {
             const dataPoints = pointsByData.get(p.data) ?? [];
             dataPoints.push(p);
             pointsByData.set(p.data, dataPoints);
