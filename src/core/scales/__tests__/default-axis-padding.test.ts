@@ -1,13 +1,13 @@
 /** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
-import {scaleOrdinal} from 'd3-scale';
+import {prepare} from '~core/series/__tests__/fixtures/axis';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 
 import {createScales} from '../../../hooks/useAxisScales';
 import {getPreparedXAxis} from '../../axes/x-axis';
 import {getPreparedYAxis} from '../../axes/y-axis';
 import type {PreparedSplit} from '../../layout/split-types';
-import {getSeriesPlugin} from '../../series/seriesRegistry';
-import type {PreparedLegend, PreparedSeries} from '../../series/types';
 import type {ChartAxisPadding, ChartSeries, HeatmapSeries, LineSeries} from '../../types';
 
 const data = [
@@ -51,17 +51,8 @@ const scenarios: Scenario[] = [
 
 test.each(scenarios)('preserves $name after removing maxPadding', async (scenario) => {
     const original = JSON.stringify(scenario.raw);
-    const series: PreparedSeries[] = [];
-    for (const type of new Set(scenario.raw.map((item) => item.type))) {
-        series.push(
-            ...(await getSeriesPlugin(type).series.prepare({
-                series: scenario.raw.filter((item) => item.type === type),
-                colors: [],
-                colorScale: scaleOrdinal<string, string>().range(['black']),
-                legend: {enabled: false} as PreparedLegend,
-            })),
-        );
-    }
+    const series = await prepare(scenario.raw);
+    const axisData = prepareAxisLayoutData({series, registry});
     const axis = {
         labels: {enabled: false},
         startOnTick: false,
@@ -69,20 +60,20 @@ test.each(scenarios)('preserves $name after removing maxPadding', async (scenari
         padding: scenario.padding,
     };
     const xAxis = await getPreparedXAxis({
-        seriesData: series,
+        seriesData: axisData.x,
         width: 600,
         boundsWidth: 600,
         xAxis: axis,
     });
     const yAxis = await getPreparedYAxis({
-        seriesData: series,
+        seriesData: axisData.y,
         width: 600,
         height: 300,
         boundsHeight: 300,
         yAxis: [axis],
     });
     const scales = createScales({
-        series,
+        axisData,
         xAxis,
         yAxis,
         boundsWidth: 600,

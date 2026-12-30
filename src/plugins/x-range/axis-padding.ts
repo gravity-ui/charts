@@ -4,8 +4,6 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import type {PreparedYAxis} from '~core/axes/types';
 import type {AxisPaddingPoint, MeasureBoundsArgs} from '~core/scales/axis-padding';
 import type {ChartScale, ChartScaleLinear, ChartScaleTime} from '~core/scales/types';
-import {getSeriesAxisRequirements} from '~core/series/axis-policies';
-import type {PreparedSeries} from '~core/series/types';
 import {getBandSize} from '~core/utils/band-size';
 
 import type {PreparedXRangeSeries} from './prepared-series';
@@ -32,7 +30,6 @@ export function getXRangeBandSize(
     series: PreparedXRangeSeries[],
     scale: ChartScale,
     axis: PreparedYAxis,
-    allSeries: readonly PreparedSeries[] = series,
 ) {
     if ('bandwidth' in scale) {
         return scale.bandwidth();
@@ -58,8 +55,7 @@ export function getXRangeBandSize(
         return size;
     }
 
-    const axisSeries = allSeries.filter((s) => ('yAxis' in s ? s.yAxis : 0) === 0);
-    return getSeriesAxisRequirements(axisSeries, 'y').fixedDomain ? size : available;
+    return axis.hasFixedDomain ? size : available;
 }
 
 export function measureXRangeBounds({

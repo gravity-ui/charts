@@ -5,7 +5,9 @@ import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import {createXScale} from '~core/scales/x-scale';
 import {createYScale} from '~core/scales/y-scale';
+import {prepareAxisSeries} from '~core/series/axis-data';
 import {getPreparedOptions} from '~core/series/prepare-options';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import {getVisibleSeries} from '~core/series/utils';
 import {getClosestPoints} from '~core/utils/get-closest-data';
@@ -59,9 +61,17 @@ async function prepareUnzoomedWaterfall(
         colors: [],
         legend: {enabled: false} as PreparedLegend,
     });
-    const xScale = createXScale({axis: xAxis, series, boundsWidth});
+    const xScale = createXScale({
+        axis: xAxis,
+        series: prepareAxisSeries(series, 'x', registry, xAxis),
+        boundsWidth,
+    });
     if (!xScale) throw new Error('X scale is unavailable');
-    const yScale = createYScale({axis: yAxis, series, boundsHeight: 200});
+    const yScale = createYScale({
+        axis: yAxis,
+        series: prepareAxisSeries(series, 'y', registry, yAxis),
+        boundsHeight: 200,
+    });
     const shapes = await prepareWaterfallData({
         series,
         intervals: getWaterfallIntervals(series),
@@ -359,12 +369,16 @@ test('a single column in a continuous X zoom uses its original Y interval for au
     });
     const xScale = createXScale({
         axis: xAxis,
-        series: preparedShapesSeries,
+        series: prepareAxisSeries(preparedShapesSeries, 'x', registry, xAxis),
         boundsWidth: 100,
         zoomStateX,
     });
     if (!xScale) throw new Error('X scale is unavailable');
-    const yScale = createYScale({axis: yAxis, series: preparedShapesSeries, boundsHeight: 200});
+    const yScale = createYScale({
+        axis: yAxis,
+        series: prepareAxisSeries(preparedShapesSeries, 'y', registry, yAxis),
+        boundsHeight: 200,
+    });
     expect(yScale?.domain()).toEqual([0, 100]);
 
     const waterfallSeries = preparedShapesSeries as PreparedWaterfallSeries[];

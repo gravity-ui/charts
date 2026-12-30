@@ -5,8 +5,6 @@ import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
 import type {CSSProperties} from '~core/types/css';
 import {
-    getDomainDataXBySeries,
-    getDomainDataYBySeries,
     getFormattedValue,
     getLabelsSize,
     getTextSizeFn,
@@ -40,11 +38,11 @@ export async function prepareHeatmapData({
     yAxis,
     yScale,
 }: PrepareHeatmapDataArgs) {
-    const yDomainData = getDomainDataYBySeries([series]) as AxisDomain[];
+    const yDomainData = series.data.map((point) => point.y);
     const bandHeight = getBandSize({domain: yDomainData, scale: yScale as AxisScale<AxisDomain>});
     const yAxisCategories = yAxis.categories ?? [];
 
-    const xDomainData = getDomainDataXBySeries([series]) as AxisDomain[];
+    const xDomainData = series.data.map((point) => point.x);
     const bandWidth = getBandSize({domain: xDomainData, scale: xScale as AxisScale<AxisDomain>});
     const xAxisCategories = xAxis.categories ?? [];
 

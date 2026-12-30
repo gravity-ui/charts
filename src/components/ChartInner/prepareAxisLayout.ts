@@ -3,7 +3,7 @@ import isEqual from 'es-toolkit/compat/isEqual';
 import {setXAxisLabelSettings} from '~core/axes/x-axis';
 import {getHorizontalAxisOffsets} from '~core/layout/chart-dimensions';
 import {getSplit} from '~core/layout/split';
-import {getChartDimensions, isAxisRelatedSeries} from '~core/utils';
+import {getChartDimensions} from '~core/utils';
 import type {FontResolver} from '~core/utils/font';
 
 import type {RangeSliderState, ZoomState} from '../../hooks';
@@ -24,7 +24,9 @@ interface Args extends AxisArgs {
 
 /** Use the same axis and plot layout for the visible chart and its full-series paint reference. */
 export async function prepareAxisLayout(args: Args) {
-    let {xAxis, yAxis} = await getAxes(args);
+    const axes = await getAxes(args);
+    const {axisData} = axes;
+    let {xAxis, yAxis} = axes;
 
     const calculate = async () => {
         const {boundsWidth, boundsHeight} = getChartDimensions({
@@ -32,7 +34,7 @@ export async function prepareAxisLayout(args: Args) {
             width: args.width,
             margin: args.preparedChart.margin,
             preparedLegend: args.preparedLegend,
-            preparedSeries: args.preparedSeries,
+            hasAxisRelatedSeries: axisData.hasAxisRelatedSeries,
             preparedYAxis: yAxis,
             preparedXAxis: xAxis,
             legendConfig: args.legendConfig,
@@ -42,13 +44,12 @@ export async function prepareAxisLayout(args: Args) {
             boundsHeight,
             chartWidth: args.width,
         });
-        const scales = args.preparedSeries.some(isAxisRelatedSeries)
+        const scales = axisData.hasAxisRelatedSeries
             ? await createScalesAfterFonts({
                   resolveFont: args.resolveFont,
-                  yDomainValues: args.yDomainValues,
+                  axisData,
                   boundsWidth,
                   boundsHeight,
-                  series: args.preparedSeries,
                   split,
                   xAxis,
                   yAxis,
@@ -62,13 +63,12 @@ export async function prepareAxisLayout(args: Args) {
                   xGeometryAdjusted: false,
                   changedYAxes: undefined,
               };
-        return {boundsWidth, boundsHeight, split, xAxis, yAxis, ...scales};
+        return {boundsWidth, boundsHeight, split, xAxis, yAxis, axisData, ...scales};
     };
 
     let layout = await calculate();
     const adjustedYAxis = await recalculateYAxisLabelsWidth({
-        yDomainValues: args.yDomainValues,
-        seriesData: args.preparedSeries,
+        seriesData: axisData.y,
         yAxis,
         yScale: layout.yScale,
         changedYAxes: layout.changedYAxes,
@@ -88,7 +88,7 @@ export async function prepareAxisLayout(args: Args) {
         await setXAxisLabelSettings({
             axis: adjustedXAxis,
             scale: layout.xScale,
-            seriesData: args.preparedSeries.filter((series) => series.visible),
+            seriesData: axisData.x,
             width: layout.boundsWidth,
             axisLabels: args.xAxis?.labels,
             labelBounds: {leftOverflow: offsets.left, rightOverflow: offsets.right},

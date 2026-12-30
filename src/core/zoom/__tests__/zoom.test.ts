@@ -2,7 +2,9 @@ import {scaleOrdinal} from 'd3-scale';
 
 import {prepareLineSeries} from '../../../plugins/line/prepare-line-series';
 import type {PreparedLegend, PreparedSeries} from '../../series';
-import {getAxisDomainValues} from '../../series/axis-domain';
+import {prepareAxisSeries} from '../../series/axis-data';
+import {collectAxisDomainValues} from '../../series/axis-domain';
+import {builtInSeriesRegistry as registry} from '../../series/seriesRegistry';
 import type {AreaRangeSeriesData, ChartXAxis, ChartYAxis} from '../../types';
 import {getZoomedSeriesData} from '../zoom';
 
@@ -201,9 +203,11 @@ describe('zoom/getZoomedSeriesData', () => {
             x: {type: 'linear' as const, range: [2, 4] as const},
             y: {type: 'linear' as const},
         };
-        expect(getAxisDomainValues(result.preparedShapesSeries, 'x', {viewport})).toEqual([0, 10]);
-        expect(getAxisDomainValues(result.preparedShapesSeries, 'y', {viewport})).toEqual([20]);
-        expect(getAxisDomainValues(result.preparedShapesSeries, 'y')).toEqual([20, 80]);
+        const x = prepareAxisSeries(result.preparedShapesSeries, 'x', registry);
+        const y = prepareAxisSeries(result.preparedShapesSeries, 'y', registry);
+        expect(collectAxisDomainValues(x.groups, 'x', {viewport})).toEqual([0, 10]);
+        expect(collectAxisDomainValues(y.groups, 'y', {viewport})).toEqual([20]);
+        expect(y.domainValues).toEqual([20, 80]);
         expect(result.preparedShapesSeries[0].data).toEqual(data);
         expect(prepared[0].data).toBe(data);
     });

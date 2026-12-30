@@ -1,29 +1,15 @@
-import type {AxisDomainValue} from '~core/series/axis-contract';
-import {getSeriesAxisTicks} from '~core/series/axis-policies';
 import {
-    getDomainDataYBySeries,
+    getContinuousTickPositions,
     getExplicitAxisTickValues,
     getMinSpaceBetween,
-    getTicksCountByPixelInterval,
     isBandScale,
     thinOut,
 } from '~core/utils';
+import {getAxisTickRequest} from '~core/utils/axis/tick-request';
+import type {TickArgs} from '~core/utils/axis/tick-request';
 
-import type {ChartScale, PreparedAxis, PreparedSeries} from '../../hooks';
-
-export function getAutomaticTickValues({
-    scale,
-    axis,
-    labelLineHeight,
-    series,
-    domainValues,
-}: {
-    scale: ChartScale;
-    axis: PreparedAxis;
-    labelLineHeight: number;
-    series: PreparedSeries[];
-    domainValues?: AxisDomainValue[];
-}) {
+export function getAutomaticTickValues(args: TickArgs) {
+    const {axis, scale, labelLineHeight} = args;
     if ('ticks' in scale && typeof scale.ticks === 'function') {
         const range = scale.range();
         const height = Math.abs(range[0] - range[1]);
@@ -31,22 +17,16 @@ export function getAutomaticTickValues({
             return [];
         }
 
-        const getScaleTicks = () => {
-            const count = getTicksCountByPixelInterval({axis, axisWidth: height});
-            const request = getSeriesAxisTicks(series, 'y', {
-                getValues: () =>
-                    domainValues ?? axis.domainValues ?? getDomainDataYBySeries(series),
-                count,
-            });
-            return request.values ? [...request.values] : scale.ticks(request.count ?? count);
-        };
-
-        const scaleTicks = getScaleTicks();
-
-        const originalTickValues = scaleTicks.map((t) => ({
-            y: scale(t),
-            value: t,
-        }));
+        const request =
+            'tickRequest' in args
+                ? args.tickRequest
+                : getAxisTickRequest('y', axis, scale, args.series);
+        const originalTickValues = request.values
+            ? getContinuousTickPositions(scale, request.values).map(({position, value}) => ({
+                  y: position,
+                  value,
+              }))
+            : scale.ticks(request.count).map((value) => ({y: scale(value), value}));
 
         if (originalTickValues.length <= 1) {
             return originalTickValues;
@@ -130,7 +110,7 @@ export function getAutomaticTickValues({
     return [];
 }
 
-export function getTickValues(args: Parameters<typeof getAutomaticTickValues>[0]) {
+export function getTickValues(args: TickArgs) {
     const explicitValues = getExplicitAxisTickValues({axis: args.axis, scale: args.scale});
 
     if (explicitValues !== undefined) {

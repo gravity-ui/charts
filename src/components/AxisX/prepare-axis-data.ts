@@ -2,6 +2,7 @@ import {getUniqId} from '@gravity-ui/uikit';
 import type {AxisDomain, AxisScale} from 'd3-axis';
 import {select} from 'd3-selection';
 
+import type {AxisTickRequest} from '~core/series/axis-contract';
 import {
     calculateNumericProperty,
     formatAxisTickLabel,
@@ -15,7 +16,7 @@ import {hideOverlappingTickLabels} from '~core/utils/axis/label-collision';
 import {getXAxisTickValues} from '~core/utils/axis/x-axis';
 import {getXAxisLabelGeometry} from '~core/utils/axis/x-axis-label';
 
-import type {ChartScale, PreparedAxis, PreparedSeries, PreparedSplit} from '../../hooks';
+import type {ChartScale, PreparedAxis, PreparedSplit} from '../../hooks';
 import type {HtmlItem} from '../../types';
 import type {TextRowData} from '../types';
 import {getMultilineTitleContentRows} from '../utils/axis-title';
@@ -42,7 +43,7 @@ export async function prepareXAxisData({
     chartMarginRight,
     height,
     scale,
-    series,
+    tickRequest,
     split,
     yAxis,
 }: {
@@ -54,7 +55,7 @@ export async function prepareXAxisData({
     chartMarginRight: number;
     height: number;
     scale: ChartScale;
-    series: PreparedSeries[];
+    tickRequest: AxisTickRequest;
     split: PreparedSplit | undefined;
     yAxis: PreparedAxis[];
 }): Promise<AxisXData[]> {
@@ -88,7 +89,7 @@ export async function prepareXAxisData({
         const getTextSize = getTextSizeFn({style: axis.labels.style});
         const labelLineHeight = (await getTextSize('Tmp')).height;
 
-        let values = getXAxisTickValues({scale, axis, labelLineHeight, series});
+        let values = getXAxisTickValues({scale, axis, labelLineHeight, tickRequest});
         let tickStep = getMinSpaceBetween(values as {value: unknown}[], (d) => Number(d.value));
 
         if (
@@ -120,7 +121,7 @@ export async function prepareXAxisData({
                     scale,
                     axis,
                     labelLineHeight: maxLabelWidth,
-                    series,
+                    tickRequest,
                 });
                 tickStep = getMinSpaceBetween(values as {value: unknown}[], (d) => Number(d.value));
             }

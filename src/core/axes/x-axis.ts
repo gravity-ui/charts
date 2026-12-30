@@ -1,5 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
+import type {AxisSeriesData} from '~core/series/axis-data';
+
 import type {BaseTextStyle, ChartAxisLabels, ChartNumberFormat, ChartXAxis} from '../../types';
 import {
     DASH_STYLE,
@@ -12,8 +14,7 @@ import {
     xAxisTitleDefaults,
 } from '../constants';
 import {createXScale} from '../scales/x-scale';
-import {getAxisPaddingDefaults, getSeriesAxisRequirements} from '../series/axis-policies';
-import type {PreparedSeries} from '../series/types';
+import {getAxisPaddingDefaults} from '../series/axis-policies';
 import {
     TIME_UNITS,
     calculateCos,
@@ -25,7 +26,6 @@ import {
     getLabelsSize,
     getMinSpaceBetween,
     getTextSizeFn,
-    isAxisRelatedSeries,
     resolveNumberFormatLang,
     wrapText,
 } from '../utils';
@@ -52,7 +52,7 @@ export async function setXAxisLabelSettings({
 }: {
     axis: PreparedXAxis;
     scale: ReturnType<typeof createXScale>;
-    seriesData: PreparedSeries[];
+    seriesData: AxisSeriesData;
     width: number;
     axisLabels?: ChartAxisLabels;
     labelBounds?: XAxisLabelBounds;
@@ -74,7 +74,12 @@ export async function setXAxisLabelSettings({
         return size;
     };
     const labelLineHeight = (await getTextSize('Tmp')).height;
-    const tickValues = getXAxisTickValues({axis, scale, labelLineHeight, series: seriesData});
+    const tickValues = getXAxisTickValues({
+        axis,
+        scale,
+        labelLineHeight,
+        series: seriesData,
+    });
     const tickStep = getMinSpaceBetween(tickValues as {value: unknown}[], (d) => Number(d.value));
     if (axis.type === 'datetime') {
         axis.labels.dateFormat =
@@ -181,23 +186,21 @@ export async function setXAxisLabelSettings({
 export const getPreparedXAxis = async ({
     xAxis,
     seriesData,
+    scaleSeries = seriesData,
     width,
     boundsWidth,
     labelBounds,
     chartNumberFormat,
 }: {
     xAxis?: ChartXAxis;
-    seriesData: PreparedSeries[];
+    seriesData: AxisSeriesData;
+    scaleSeries?: AxisSeriesData;
     width: number;
     boundsWidth: number;
     labelBounds?: XAxisLabelBounds;
     chartNumberFormat?: ChartNumberFormat;
-}): Promise<PreparedXAxis | null> => {
-    const hasAxisRelatedSeries = seriesData.some(isAxisRelatedSeries);
-    if (!hasAxisRelatedSeries) {
-        return Promise.resolve(null);
-    }
-    const requirements = getSeriesAxisRequirements(seriesData, 'x');
+}): Promise<PreparedXAxis> => {
+    const {requirements} = seriesData;
     const defaultPadding = getAxisPaddingDefaults(requirements, boundsWidth);
 
     const isAxisVisible = xAxis?.visible ?? true;
@@ -353,7 +356,7 @@ export const getPreparedXAxis = async ({
     if (isLabelsEnabled) {
         await setXAxisLabelSettings({
             axis: preparedXAxis,
-            scale: createXScale({axis: preparedXAxis, series: seriesData, boundsWidth}),
+            scale: createXScale({axis: preparedXAxis, series: scaleSeries, boundsWidth}),
             seriesData,
             width: boundsWidth,
             axisLabels: xAxis?.labels,

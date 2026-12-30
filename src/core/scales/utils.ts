@@ -1,10 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
-import type {ChartAxis, ChartSeries} from '../../types';
+import type {ChartAxis} from '../../types';
 import type {PreparedAxis, PreparedYAxis} from '../axes/types';
-import type {PreparedSeries} from '../series';
-import {getAxisCoordinateValues} from '../series/axis-domain';
-import type {AxisDirection} from '../utils';
 
 type OptionalNumber = number | undefined;
 
@@ -48,34 +45,16 @@ export function checkIsPointDomain(domain: [number, number]) {
     return domain[0] === domain[1];
 }
 
-export function clusterYAxes(yAxes: PreparedYAxis[]): [PreparedYAxis, PreparedYAxis?][] {
-    if (yAxes.length <= 1) {
-        return yAxes.map((axis) => [axis]);
-    }
-
-    const clusters: Record<number, PreparedYAxis[]> = {};
-    yAxes.forEach((axis) => {
-        const plotIndex = axis.plotIndex ?? 0;
-        if (!clusters[plotIndex]) {
-            clusters[plotIndex] = [];
-        }
-        clusters[plotIndex].push(axis);
+export function clusterYAxes(yAxes: PreparedYAxis[]): [number, number?][] {
+    const clusters: Record<number, number[]> = {};
+    yAxes.forEach((axis, index) => {
+        (clusters[axis.plotIndex ?? 0] ??= []).push(index);
     });
-
-    return Object.values(clusters).map((cluster) => {
-        if (cluster.length <= 1) {
-            return [cluster[0]];
-        }
-
-        const leftAxis = cluster.find((a) => a.position === 'left');
-        const secondaryAxis = cluster.find((a) => a !== leftAxis);
-
-        if (leftAxis) {
-            return [leftAxis, secondaryAxis];
-        }
-
-        return [cluster[0], cluster[1]];
-    });
+    return Object.values(clusters).map(([first, second]) =>
+        second !== undefined && yAxes[second].position === 'left'
+            ? [second, first]
+            : [first, second],
+    );
 }
 
 export function validateArrayData(data: unknown[]) {
@@ -98,17 +77,4 @@ export function validateArrayData(data: unknown[]) {
     }
 
     return {hasNumberAndNullValues, hasOnlyNullValues};
-}
-
-export function filterCategoriesByVisibleSeries(args: {
-    axisDirection: AxisDirection;
-    categories: string[];
-    series: (PreparedSeries | ChartSeries)[];
-}) {
-    const {axisDirection, categories, series} = args;
-
-    const visibleCategories = new Set(getAxisCoordinateValues(series, axisDirection, categories));
-    const filteredCategories = categories.filter((c) => visibleCategories.has(c));
-
-    return filteredCategories.length > 0 ? filteredCategories : categories;
 }

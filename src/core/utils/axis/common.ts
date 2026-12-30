@@ -66,12 +66,8 @@ export function getExplicitAxisTickValues({
     }
 
     const uniqueValues = [...new Set(values)];
-    const getPosition = getXTickPosition({
-        scale: scale as AxisScale<AxisDomain>,
-        offset: 0,
-    });
-
     if (isBandScale(scale)) {
+        const getPosition = center(scale, 0);
         const domain = scale.domain();
         const domainIndexes = new Map(domain.map((value, index) => [value, index]));
 
@@ -93,26 +89,33 @@ export function getExplicitAxisTickValues({
             );
     }
 
+    return getContinuousTickPositions(scale, uniqueValues).sort(
+        (left, right) => Number(left.value) - Number(right.value),
+    );
+}
+
+export function getContinuousTickPositions<T extends number | string>(
+    scale: Exclude<ChartScale, ScaleBand<string>>,
+    values: readonly T[],
+) {
     const domain = scale.domain().map(Number);
     const domainMin = Math.min(...domain);
     const domainMax = Math.max(...domain);
 
-    return uniqueValues
-        .flatMap((value) => {
-            const numericValue = Number(value);
+    return values.flatMap((value) => {
+        const numericValue = Number(value);
 
-            if (
-                !Number.isFinite(numericValue) ||
-                numericValue < domainMin ||
-                numericValue > domainMax
-            ) {
-                return [];
-            }
+        if (
+            !Number.isFinite(numericValue) ||
+            numericValue < domainMin ||
+            numericValue > domainMax
+        ) {
+            return [];
+        }
 
-            const position = getPosition(value);
-            return Number.isFinite(position) ? [{position, value}] : [];
-        })
-        .sort((left, right) => Number(left.value) - Number(right.value));
+        const position = scale(numericValue);
+        return Number.isFinite(position) ? [{position, value}] : [];
+    });
 }
 
 export function getXAxisOffset() {

@@ -5,8 +5,9 @@ import cloneDeep from 'es-toolkit/compat/cloneDeep';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
+import {prepareAxisSeries} from '~core/series/axis-data';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend, PreparedSeriesOptions} from '~core/series/types';
-import {getDomainDataXBySeries, getDomainDataYBySeries} from '~core/utils/common';
 import {getLabelRect} from '~core/utils/labels';
 import * as textUtils from '~core/utils/text';
 
@@ -272,7 +273,7 @@ describe('area-range plugin', () => {
                 {x: 2, y0: 5, y1: 10},
             ],
         };
-        expect(getDomainDataYBySeries([series])).toEqual([5, 10]);
+        expect(prepareAxisSeries([series], 'y', registry).domainValues).toEqual([5, 10]);
     });
 
     test('orders points by their effective category positions', async () => {
@@ -453,15 +454,20 @@ describe('area-range plugin', () => {
 
     test('x-range contributes both boundaries through the shared domain pipeline', () => {
         expect(
-            getDomainDataXBySeries([
-                {
-                    type: 'x-range',
-                    data: [
-                        {x0: 10, x1: 20, y: 'A'},
-                        {x0: 15, x1: 40, y: 'B'},
-                    ],
-                },
-            ]),
+            prepareAxisSeries(
+                [
+                    {
+                        type: 'x-range',
+                        name: 'Tasks',
+                        data: [
+                            {x0: 10, x1: 20, y: 'A'},
+                            {x0: 15, x1: 40, y: 'B'},
+                        ],
+                    },
+                ],
+                'x',
+                registry,
+            ).domainValues,
         ).toEqual([10, 20, 15, 40]);
     });
 });

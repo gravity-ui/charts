@@ -3,7 +3,7 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import {isBandScale} from '../utils';
 
 interface BandSizeArgs {
-    domain: AxisDomain[];
+    domain: readonly (AxisDomain | null | undefined)[];
     scale: AxisScale<AxisDomain> | undefined;
 }
 
@@ -19,7 +19,9 @@ export function getBandSize({domain, scale}: BandSizeArgs) {
     const distinct = new Set<number>();
     for (const value of domain) {
         const position = Number(value);
-        if (value !== null && Number.isFinite(position)) distinct.add(position);
+        if (value !== null && value !== undefined && Number.isFinite(position)) {
+            distinct.add(position);
+        }
     }
     if (!distinct.size) return 0;
 

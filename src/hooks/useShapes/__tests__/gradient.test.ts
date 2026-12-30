@@ -3,6 +3,8 @@
 import {color} from 'd3-color';
 import {scaleBand, scaleLinear, scaleLog, scaleOrdinal} from 'd3-scale';
 
+import {withAxisData} from '~core/scales/__tests__/helpers';
+
 import {getShapes} from '..';
 import type {PreparedXAxis, PreparedYAxis} from '../../../core/axes/types';
 import type {PreparedSplit} from '../../../core/layout/split-types';
@@ -81,12 +83,14 @@ function zoom(
         yAxis: source.yAxis,
         zoomState,
     });
-    const scales = createScales({
-        ...source,
-        xAxis: required(source.xAxis),
-        series: preparedSeries,
-        zoomState,
-    });
+    const scales = createScales(
+        withAxisData({
+            ...source,
+            xAxis: required(source.xAxis),
+            series: preparedSeries,
+            zoomState,
+        }),
+    );
     return {...source, ...scales, series: preparedShapesSeries};
 }
 function required<T>(value: T | null | undefined): T {

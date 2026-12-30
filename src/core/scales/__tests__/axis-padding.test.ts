@@ -1,6 +1,12 @@
 /** @jest-environment jsdom */ // eslint-disable-line jsdoc/check-tag-names
 
-import {scaleBand, scaleLinear, scaleLog, scaleOrdinal, scaleUtc} from 'd3-scale';
+import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
+
+import {withAxisData} from '~core/scales/__tests__/helpers';
+import {prepare as prepareSeries} from '~core/series/__tests__/fixtures/axis';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
+import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
+import {validateData} from '~core/validation';
 
 import {getAutomaticTickValues} from '../../../components/AxisY/utils';
 import {getNormalizedXAxis} from '../../../components/ChartInner/utils/normalized-original-data';
@@ -8,13 +14,11 @@ import {createScales} from '../../../hooks/useAxisScales';
 import * as areaPadding from '../../../plugins/area/axis-padding';
 import {xRangePlugin} from '../../../plugins/x-range';
 import type {PreparedXAxis, PreparedYAxis} from '../../axes/types';
+import {getPreparedYAxis} from '../../axes/y-axis';
 import type {PreparedSplit} from '../../layout/split-types';
 import {getPreparedOptions} from '../../series/prepare-options';
-import {getSeriesPlugin} from '../../series/seriesRegistry';
-import type {PreparedLegend, PreparedSeries} from '../../series/types';
 import type {ChartAxisPadding, ChartSeries, ChartSeriesOptions} from '../../types';
 import * as textUtils from '../../utils/text';
-import {validateData} from '../../validation';
 import {applyAxisPadding} from '../axis-padding';
 
 const allAuto: ChartAxisPadding = {min: 'auto', max: 'auto'};
@@ -28,20 +32,8 @@ const line: ChartSeries = {
     ],
 };
 async function prepare(raw: ChartSeries[] = [line], options?: ChartSeriesOptions) {
-    const series: PreparedSeries[] = [];
-    for (const type of new Set(raw.map((s) => s.type))) {
-        series.push(
-            ...(await getSeriesPlugin(type).series.prepare({
-                series: raw.filter((s) => s.type === type),
-                seriesOptions: options,
-                colors: [],
-                colorScale: scaleOrdinal<string, string>().range(['black']),
-                legend: {enabled: false} as PreparedLegend,
-            })),
-        );
-    }
     return {
-        series,
+        series: await prepareSeries(raw, options),
         seriesOptions: getPreparedOptions(options),
         xAxis: {
             type: 'linear',
@@ -70,14 +62,37 @@ async function prepare(raw: ChartSeries[] = [line], options?: ChartSeriesOptions
     };
 }
 
+function applyPaddingAndGetTicks(args: Awaited<ReturnType<typeof prepare>>) {
+    const layout = withAxisData(args);
+    applyAxisPadding(layout);
+    const axis = args.yAxis[0];
+    return getAutomaticTickValues({
+        axis,
+        scale: args.yScale[0],
+        labelLineHeight: axis.labels.lineHeight,
+        series: layout.axisData.y[0],
+    });
+}
+
 describe('axis padding', () => {
+    test('calls measureBounds on the plugin selected for layout', async () => {
+        const args = await prepare();
+        const registry = new Map(builtInSeriesRegistry);
+        const measureBounds = jest.fn(() => []);
+        const plugin = {...getSeriesPlugin('line', registry), measureBounds};
+        registry.set('line', plugin);
+        const axisData = prepareAxisLayoutData({...args, registry});
+        applyAxisPadding({...args, axisData});
+        expect(measureBounds.mock.contexts[0]).toBe(plugin);
+    });
+
     test.each([undefined, {}, {min: 0, max: 0}, {min: '0px', max: '0%'}])(
         'does not change scales for %j',
         async (padding) => {
             const args = await prepare();
             args.xAxis.padding = padding;
             args.yAxis[0].padding = padding;
-            applyAxisPadding(args);
+            applyAxisPadding(withAxisData(args));
             expect(args.xScale.domain()).toEqual([0, 2]);
             expect(args.yScale[0].domain()).toEqual([0, 100]);
         },
@@ -88,7 +103,7 @@ describe('axis padding', () => {
         args.xAxis.padding = allAuto;
         args.yAxis[0].padding = allAuto;
         const before = JSON.stringify(args.series);
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.xScale.range()).toEqual([0, 600]);
         expect(args.yScale[0].range()).toEqual([300, 0]);
         expect(args.xScale(0)).toBeCloseTo(13);
@@ -104,7 +119,7 @@ describe('axis padding', () => {
             const args = await prepare();
             args.xScale.range([600, 0]);
             args.xAxis.padding = {max};
-            applyAxisPadding(args);
+            applyAxisPadding(withAxisData(args));
             expect(args.xScale(2)).toBeCloseTo(30);
             expect(args.xScale.domain()[0]).toBe(0);
             expect(args.xScale.range()).toEqual([600, 0]);
@@ -117,7 +132,7 @@ describe('axis padding', () => {
             const args = await prepare();
             args.xAxis.padding = allAuto;
             args.xAxis[side] = side === 'min' ? 0 : 2;
-            applyAxisPadding(args);
+            applyAxisPadding(withAxisData(args));
             if (side === 'min') {
                 expect(args.xScale.domain()[0]).toBe(0);
                 expect(args.xScale(2)).toBeCloseTo(587);
@@ -137,7 +152,7 @@ describe('axis padding', () => {
             startOnTick: true,
             endOnTick: true,
         };
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.xScale.domain()[0]).toBe(0.3);
         expect(args.xScale(2)).toBeLessThanOrEqual(570);
     });
@@ -146,7 +161,7 @@ describe('axis padding', () => {
         const args = await prepare();
         args.xAxis.padding = allAuto;
         args.xScale.domain([-1, 3]);
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.xScale.domain()).toEqual([-1, 3]);
     });
 
@@ -155,7 +170,7 @@ describe('axis padding', () => {
             line: {states: {hover: {marker: {radius: 20, borderWidth: 4}}}},
         });
         args.xAxis.padding = allAuto;
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.xScale(0)).toBeCloseTo(26);
         expect(args.xScale(2)).toBeCloseTo(574);
     });
@@ -165,7 +180,7 @@ describe('axis padding', () => {
             line: {states: {hover: {marker: {enabled: false}}}},
         });
         args.xAxis.padding = allAuto;
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.xScale.domain()).toEqual([0, 2]);
     });
 
@@ -179,7 +194,7 @@ describe('axis padding', () => {
     ])('does not reserve halo space for $name', async ({marker}) => {
         const args = await prepare(undefined, {line: {states: {hover: {marker}}}});
         args.xAxis.padding = allAuto;
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.xScale(0)).toBeCloseTo(13);
         expect(args.xScale(2)).toBeCloseTo(587);
     });
@@ -196,7 +211,7 @@ describe('axis padding', () => {
             },
         ]);
         args.xAxis.padding = allAuto;
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.xScale(0)).toBeGreaterThanOrEqual(20);
         expect(args.xScale(2)).toBeLessThanOrEqual(592);
     });
@@ -216,7 +231,7 @@ describe('axis padding', () => {
                 : {type, name: 'Area', marker: {enabled: true, radius: 10}, data: line.data};
         const args = await prepare([raw]);
         args.yAxis[0].padding = allAuto;
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.yScale[0](0)).toBeLessThanOrEqual(290);
         expect(args.yScale[0](100)).toBeGreaterThanOrEqual(10);
     });
@@ -230,7 +245,7 @@ describe('axis padding', () => {
         args.yAxis.push({...args.yAxis[0], plotIndex: 1});
         args.split.plots.push({...args.split.plots[0], top: 320});
         args.yScale.push(args.yScale[0].copy());
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.yScale[0](100)).toBeCloseTo(13);
         expect(args.yScale[1](100)).toBeGreaterThanOrEqual(30);
     });
@@ -255,7 +270,7 @@ describe('axis padding', () => {
                           .domain([new Date(1), new Date(100)])
                           .range([0, 600])
                     : scaleLog().domain([1, 100]).range([0, 600]);
-            applyAxisPadding({...args, xScale});
+            applyAxisPadding(withAxisData({...args, xScale}));
             expect(Number(xScale.domain()[0])).toBeLessThan(1);
             expect(Number(xScale.domain()[1])).toBeGreaterThan(100);
             expect(xScale.range()).toEqual([0, 600]);
@@ -270,7 +285,7 @@ describe('axis padding', () => {
         args.xAxis.categories = ['A', 'B'];
         args.xAxis.padding = {min: 40, max: 40};
         const xScale = scaleBand().domain(['A', 'B']).range([0, 600]);
-        applyAxisPadding({...args, xScale});
+        applyAxisPadding(withAxisData({...args, xScale}));
         expect(xScale.domain()).toEqual(['A', 'B']);
         expect(xScale.range()).toEqual([0, 600]);
     });
@@ -285,7 +300,7 @@ describe('axis padding', () => {
                     ? scaleLog().domain([1, 100]).range([0, 600])
                     : scaleUtc().domain([-1e14, 1e14]).range([0, 600]);
             const domain = xScale.domain().map(Number);
-            applyAxisPadding({...args, xScale});
+            applyAxisPadding(withAxisData({...args, xScale}));
             expect(xScale.domain().map(Number).every(Number.isFinite)).toBe(true);
             expect(Number(xScale.domain()[0])).toBeLessThan(domain[0]);
             expect(Number(xScale.domain()[1])).toBe(domain[1]);
@@ -314,9 +329,9 @@ describe('axis padding', () => {
                 order,
             };
             const common = {...args, boundsWidth: 600, boundsHeight: 300};
-            const original = createScales(common).xScale;
+            const original = createScales(withAxisData(common)).xScale;
             args.xAxis.padding = {min: '25%', max: '50%'};
-            const padded = createScales(common).xScale;
+            const padded = createScales(withAxisData(common)).xScale;
             expect(padded?.domain()).toEqual(expected);
             expect(padded?.range()).toEqual(original?.range());
             expect(padded?.range()).toEqual([0, 600]);
@@ -342,7 +357,7 @@ describe('axis padding', () => {
             args.xScale.domain([0, 100]);
             args.xAxis.padding = {min: 40, max: 40};
             args.yAxis[0].padding = {min: 40, max: 40};
-            applyAxisPadding(args);
+            applyAxisPadding(withAxisData(args));
             expect((type === 'bar-y' ? args.xScale : args.yScale[0]).domain()).toEqual([0, 100]);
         },
     );
@@ -364,7 +379,9 @@ describe('axis padding', () => {
             ]);
             args.xAxis.padding = {min: 30, max: 30};
             args.yAxis[0].padding = {min: 30, max: 30};
-            const scales = createScales({...args, boundsWidth: 600, boundsHeight: 300});
+            const scales = createScales(
+                withAxisData({...args, boundsWidth: 600, boundsHeight: 300}),
+            );
             expect((type === 'bar-y' ? scales.xScale : scales.yScale[0])?.domain()).toEqual([
                 0, 100,
             ]);
@@ -386,11 +403,11 @@ describe('axis padding', () => {
         args.yAxis[0].padding = allAuto;
         const measurement = jest.spyOn(areaPadding, 'getAreaAxisPadding');
         try {
-            applyAxisPadding(args);
+            applyAxisPadding(withAxisData(args));
             expect(measurement).not.toHaveBeenCalled();
             // Padding the non-normalized X axis still needs marker geometry.
             args.xAxis.padding = allAuto;
-            applyAxisPadding(args);
+            applyAxisPadding(withAxisData(args));
             expect(measurement).toHaveBeenCalledTimes(1);
         } finally {
             measurement.mockRestore();
@@ -403,7 +420,7 @@ describe('axis padding', () => {
             const args = await prepare();
             args.xScale.range([0, width]);
             args.xAxis.padding = {min: Number.MAX_VALUE, max: '200%'};
-            applyAxisPadding(args);
+            applyAxisPadding(withAxisData(args));
             expect(args.xScale.domain().every(Number.isFinite)).toBe(true);
             expect(args.xScale.range()).toEqual([0, width]);
             expect(args.xScale.domain()[0]).toBeLessThan(args.xScale.domain()[1]);
@@ -413,7 +430,7 @@ describe('axis padding', () => {
     test('rounds expanded free limits to ticks while preserving the other explicit limit', async () => {
         const args = await prepare();
         args.yAxis[0] = {...args.yAxis[0], min: 0, padding: allAuto, endOnTick: true};
-        applyAxisPadding(args);
+        applyAxisPadding(withAxisData(args));
         expect(args.yScale[0].domain()).toEqual([0, 110]);
         expect(args.yScale[0].ticks()).toContain(110);
     });
@@ -422,13 +439,7 @@ describe('axis padding', () => {
         const args = await prepare();
         args.yScale[0].range([80, 0]);
         args.yAxis[0] = {...args.yAxis[0], min: 0, padding: {max: 'auto'}, endOnTick: true};
-        applyAxisPadding(args);
-        const ticks = getAutomaticTickValues({
-            axis: args.yAxis[0],
-            scale: args.yScale[0],
-            labelLineHeight: 12,
-            series: args.series,
-        });
+        const ticks = applyPaddingAndGetTicks(args);
         expect(ticks[ticks.length - 1].y).toBe(0);
         expect(args.yScale[0](100)).toBeGreaterThanOrEqual(13);
     });
@@ -437,13 +448,7 @@ describe('axis padding', () => {
         const args = await prepare();
         args.yScale[0].domain([0, 2]).range([100, 0]);
         args.yAxis[0] = {...args.yAxis[0], min: 0, padding: {max: 13}, endOnTick: true};
-        applyAxisPadding(args);
-        const ticks = getAutomaticTickValues({
-            axis: args.yAxis[0],
-            scale: args.yScale[0],
-            labelLineHeight: args.yAxis[0].labels.lineHeight,
-            series: args.series,
-        });
+        const ticks = applyPaddingAndGetTicks(args);
         expect(ticks[ticks.length - 1].y).toBe(0);
         expect(args.yScale[0](2)).toBeGreaterThanOrEqual(13);
         expect(args.yScale[0].domain()[0]).toBe(0);
@@ -458,13 +463,7 @@ describe('axis padding', () => {
             startOnTick: true,
             endOnTick: true,
         };
-        applyAxisPadding(args);
-        const ticks = getAutomaticTickValues({
-            axis: args.yAxis[0],
-            scale: args.yScale[0],
-            labelLineHeight: args.yAxis[0].labels.lineHeight,
-            series: args.series,
-        });
+        const ticks = applyPaddingAndGetTicks(args);
         expect(ticks[0].y).toBe(300);
         expect(ticks[ticks.length - 1].y).toBe(0);
         expect(args.yScale[0](1 / 3)).toBeLessThanOrEqual(287);
@@ -505,7 +504,9 @@ describe('axis padding', () => {
                 position: 'right',
                 padding: {max: 10},
             });
-            const scales = createScales({...args, boundsWidth: 600, boundsHeight: 300});
+            const scales = createScales(
+                withAxisData({...args, boundsWidth: 600, boundsHeight: 300}),
+            );
             const scale = scales.yScale[1];
             if (!scale || !('invert' in scale)) throw new Error('Expected a continuous scale');
             expect(
@@ -542,7 +543,8 @@ describe('axis padding', () => {
                 endOnTick: true,
             };
             args.yAxis.push({...args.yAxis[0], position: 'right', padding});
-            const scales = createScales({...args, boundsWidth: 600, boundsHeight: height});
+            const layout = withAxisData({...args, boundsWidth: 600, boundsHeight: height});
+            const scales = createScales(layout);
             const positions = args.yAxis.map((axis, index) => {
                 const scale = scales.yScale[index];
                 if (!scale) throw new Error('Expected a Y scale');
@@ -550,7 +552,7 @@ describe('axis padding', () => {
                     axis,
                     scale,
                     labelLineHeight: 12,
-                    series: args.series.filter((s) => 'yAxis' in s && s.yAxis === index),
+                    series: layout.axisData.y[index],
                 }).map((t) => Math.round(t.y));
             });
             expect(positions[1]).toEqual(positions[0]);
@@ -569,12 +571,19 @@ describe('axis padding', () => {
         args.xAxis.padding = allAuto;
         args.yAxis[0].padding = allAuto;
         const common = {...args, boundsWidth: 600, boundsHeight: 300};
-        const zoom = createScales({...common, zoomState: {x: [0, 1], y: [[0, 50]]}});
+        const zoom = createScales(
+            withAxisData({
+                ...common,
+                zoomState: {x: [0, 1] as [number, number], y: [[0, 50] as [number, number]]},
+            }),
+        );
         expect(zoom.xScale?.domain()).toEqual([0, 1]);
         expect(zoom.yScale[0]?.domain()).toEqual([0, 50]);
-        const selection = createScales({...common, rangeSliderState: {min: 0.5, max: 1.5}});
+        const selection = createScales(
+            withAxisData({...common, rangeSliderState: {min: 0.5, max: 1.5}}),
+        );
         expect(selection.xScale?.domain()).toEqual([0.5, 1.5]);
-        const preview = createScales({...common, isRangeSlider: true});
+        const preview = createScales(withAxisData({...common, sliderSeries: common.series}));
         expect(preview.xScale?.domain()).toEqual([0, 2]);
         expect(preview.yScale[0]?.domain()).toEqual([0, 100]);
     });
@@ -583,8 +592,22 @@ describe('axis padding', () => {
         raw: ChartSeries[],
         bounds: Pick<PreparedYAxis, 'min' | 'max'> = {},
     ) {
-        const args = await prepare(raw);
-        Object.assign(args.yAxis[0], bounds);
+        const args = withAxisData(await prepare(raw));
+        args.yAxis = await getPreparedYAxis({
+            height: 150,
+            boundsHeight: 150,
+            width: args.width,
+            seriesData: args.axisData.y,
+            yAxis: [
+                {
+                    ...bounds,
+                    visible: false,
+                    padding: {max: 0},
+                    startOnTick: false,
+                    endOnTick: false,
+                },
+            ],
+        });
         const layout = {...args, boundsWidth: args.width, boundsHeight: 150};
         const scales = createScales(layout);
         const scale = scales.yScale[0];
@@ -663,15 +686,17 @@ describe('axis padding', () => {
         ]);
         const size = {boundsWidth: args.width, boundsHeight: args.height};
         const common = {...args, ...size};
-        expect(createScales(common).yScale[0]?.domain()).toEqual([-0.5, 2]);
-        expect(createScales({...common, isRangeSlider: true}).yScale[0]?.domain()).toEqual([
-            -0.5, 2,
-        ]);
+        expect(createScales(withAxisData(common)).yScale[0]?.domain()).toEqual([-0.5, 2]);
+        expect(
+            createScales(
+                withAxisData({...common, sliderSeries: common.series}),
+            ).yScale[0]?.domain(),
+        ).toEqual([-0.5, 2]);
         args.yAxis[0].min = 0;
-        expect(createScales(common).yScale[0]?.domain()).toEqual([0, 2]);
-        expect(createScales({...(await prepare(ranges)), ...size}).yScale[0]?.domain()).toEqual([
-            0, 1,
-        ]);
+        expect(createScales(withAxisData(common)).yScale[0]?.domain()).toEqual([0, 2]);
+        expect(
+            createScales(withAxisData({...(await prepare(ranges)), ...size})).yScale[0]?.domain(),
+        ).toEqual([0, 1]);
     });
 
     test('fits outside bar-y labels in the slider overview and preserves the selected domain', async () => {
@@ -698,12 +723,16 @@ describe('axis padding', () => {
                 },
                 yAxis: [{...args.yAxis[0], type: 'category' as const, categories: ['A']}],
             };
-            const {xScale} = createScales({...common, isRangeSlider: true});
+            const {xScale} = createScales(withAxisData({...common, sliderSeries: common.series}));
             if (!xScale || !('invert' in xScale)) throw new Error('Expected a continuous scale');
             expect(xScale(100)).toBeCloseTo(560);
 
-            const selected = createScales({...common, rangeSliderState: {min: 0, max: 100}});
-            const explicit = createScales({...common, xAxis: {...common.xAxis, max: 100}});
+            const selected = createScales(
+                withAxisData({...common, rangeSliderState: {min: 0, max: 100}}),
+            );
+            const explicit = createScales(
+                withAxisData({...common, xAxis: {...common.xAxis, max: 100}}),
+            );
             expect(selected.xScale?.domain()).toEqual([0, 100]);
             expect(explicit.xScale?.domain()).toEqual([0, 100]);
         } finally {
@@ -716,12 +745,12 @@ describe('axis padding', () => {
         args.xAxis.padding = {max: '20%'};
         args.yAxis[0].padding = {max: '20%'};
         const common = {...args, boundsWidth: 600, boundsHeight: 300};
-        const initial = createScales(common);
+        const initial = createScales(withAxisData(common));
         expect(initial.xScale?.domain()).toEqual([0, 2.4]);
         expect(initial.yScale[0]?.domain()).toEqual([0, 120]);
         args.xAxis.padding = {max: 0};
         args.yAxis[0].padding = {min: 0, max: '20%'};
-        const override = createScales(common);
+        const override = createScales(withAxisData(common));
         expect(override.xScale?.domain()).toEqual([0, 2]);
         expect(override.yScale[0]?.domain()).toEqual([0, 120]);
     });
