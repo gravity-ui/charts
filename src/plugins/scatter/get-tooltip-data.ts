@@ -1,4 +1,3 @@
-import type {ChartSeriesData} from '~core/types';
 import {getDistanceToSymbol} from '~core/utils/symbol';
 import type {
     GetTooltipDataArgs,
@@ -24,7 +23,7 @@ function getDistanceToMarker(marker: PreparedScatterData, point: [number, number
 
 function getClosestMarker(
     args: GetTooltipDataArgs<PreparedScatterData>,
-    column?: {seriesId: string; matches: (data: ChartSeriesData) => boolean},
+    column?: {seriesId: string; matches: (data: ScatterTooltipChunk['data']) => boolean},
 ): TooltipCandidate<ScatterTooltipChunk> | undefined {
     const {data, position} = args;
     const [pointerX, pointerY] = position;

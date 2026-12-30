@@ -43,6 +43,7 @@ async function prepareLegend(
     }: PrepareLegendOptions = {},
 ) {
     const preparedLegend = await getPreparedLegend({
+        registry,
         legend,
         series: seriesData,
         chartWidth: width,
@@ -50,6 +51,7 @@ async function prepareLegend(
     });
     const resolvedWidthBeforeLayout = preparedLegend.resolvedWidth;
     const series = await getPreparedSeries({
+        registry,
         seriesData,
         seriesOptions: undefined,
         colors: ['red'],

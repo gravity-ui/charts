@@ -1,5 +1,7 @@
 import get from 'es-toolkit/compat/get';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {PreparedChart, PreparedTitle} from '../../../hooks/types';
 import type {ChartData, ChartSeries} from '../../../types';
 
@@ -25,6 +27,7 @@ const getMarginRight = (args: {chart: ChartData['chart']}) => {
 export const getPreparedChart = (args: {
     chart: ChartData['chart'];
     formats: ChartData['formats'];
+    registry: SeriesRegistry;
     seriesData: ChartSeries[];
     preparedTitle?: PreparedTitle;
 }): PreparedChart => {
@@ -33,7 +36,7 @@ export const getPreparedChart = (args: {
     const marginBottom = get(chart, 'margin.bottom', 0);
     const marginLeft = get(chart, 'margin.left', 0);
     const marginRight = getMarginRight({chart});
-    const zoom = getPreparedZoom({zoom: chart?.zoom, seriesData});
+    const zoom = getPreparedZoom({registry: args.registry, zoom: chart?.zoom, seriesData});
 
     return {
         margin: {

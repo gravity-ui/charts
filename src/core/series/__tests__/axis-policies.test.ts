@@ -236,10 +236,11 @@ test.each([0, -1, 1, 400])(
     },
 );
 
-test('single-coordinate policy requires every series to request centering', async () => {
+test('single-coordinate policy requires every axis series to request centering', async () => {
     const series = await prepare([
         {type: 'line', name: 'Line', data: [{x: 100, y: 1000}]},
         {type: 'scatter', name: 'Point', data: [{x: 100, y: 1000}]},
+        {type: 'pie', data: [{name: 'Slice', value: 1}]},
     ]);
     expect(
         createXScale({

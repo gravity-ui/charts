@@ -1,7 +1,8 @@
 import * as seriesRegistry from '~core/series/seriesRegistry';
 
 import type {ChartYAxis, TooltipDataChunk, TooltipDataChunkLine} from '../../../../types';
-import {getHoveredValues, getMeasureValue, getPreparedHovered} from '../utils';
+
+import {getHoveredValues, getMeasureValue, getPreparedHovered} from './built-in';
 
 function makeChunk(name: string, y: number, yAxis?: number): TooltipDataChunkLine {
     const series = {type: 'line' as const, id: name, name, ...(yAxis === undefined ? {} : {yAxis})};
@@ -131,8 +132,8 @@ it.each([
     ({sorting, order, values}) => {
         const getValue = jest.fn(({item}) => item.data.y);
         const original = seriesRegistry.getSeriesPlugin;
-        jest.spyOn(seriesRegistry, 'getSeriesPlugin').mockImplementation((type) => {
-            const plugin = original(type);
+        jest.spyOn(seriesRegistry, 'getSeriesPlugin').mockImplementation((type, registry) => {
+            const plugin = original(type, registry);
             return {...plugin, tooltip: plugin.tooltip ? {...plugin.tooltip, getValue} : undefined};
         });
         const hovered = [makeChunk('Primary', 10), makeChunk('Secondary', 1, 1)];

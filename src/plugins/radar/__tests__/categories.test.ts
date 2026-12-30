@@ -1,7 +1,8 @@
 /* @jest-environment jsdom */
 
 import {getPreparedLegend} from '~core/series/prepare-legend';
-import {validateData} from '~core/validation';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {CHART_ERROR_CODE} from '../../../libs';
 import type {ChartData, RadarSeries, RadarSeriesCategory} from '../../../types';
@@ -18,6 +19,7 @@ function createSeries(): RadarSeries[] {
 
 async function prepare(series: RadarSeries[]) {
     const legend = await getPreparedLegend({
+        registry,
         series,
         legend: {enabled: false},
         chartWidth: 400,

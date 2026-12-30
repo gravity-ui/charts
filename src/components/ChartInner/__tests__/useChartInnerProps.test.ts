@@ -492,6 +492,7 @@ describe('legend and domain updates', () => {
         'uses the visible line values for %s axis domains throughout an X zoom',
         async (type) => {
             const props = getProps({
+                chart: {zoom: {enabled: true, type: 'x'}},
                 legend: {enabled: false},
                 xAxis: {type, padding: {max: 0}},
                 yAxis: [{startOnTick: false, endOnTick: false, padding: {min: 0, max: 0}}],
@@ -533,10 +534,47 @@ describe('legend and domain updates', () => {
         },
     );
 
+    test('clears unavailable Y zoom and keeps the selected X range', async () => {
+        const props = getProps({
+            chart: {zoom: {enabled: true, type: 'y'}},
+            xAxis: {rangeSlider: {enabled: true}},
+            series: {
+                data: [
+                    {
+                        type: 'line',
+                        name: 'Line',
+                        data: [
+                            {x: 0, y: 1},
+                            {x: 1, y: 5},
+                            {x: 2, y: 9},
+                        ],
+                    },
+                ],
+            },
+        });
+        props.dispatcher = dispatch(EventType.HOVER_SHAPE);
+        const {result, rerender} = renderHook(
+            (data: ChartData) => {
+                const state = useChartInnerState({dispatcher: props.dispatcher});
+                return {...state, ...useChartInnerProps({...props, ...state, data})};
+            },
+            {initialProps: props.data},
+        );
+        const range = {min: 1, max: 2};
+        act(() => result.current.updateRangeSliderState(range));
+        act(() => result.current.updateZoomState({y: [[3, 6]]}));
+        await waitFor(() => expect(result.current.preparedSeries[0]?.data).toHaveLength(1));
+        rerender({...props.data, chart: {}});
+        await waitFor(() => expect(result.current.preparedSeries[0]?.data).toHaveLength(2));
+        expect(result.current.zoomState).toEqual({});
+        expect(result.current.rangeSliderState).toEqual(range);
+    });
+
     test.each(['zoom', 'slider'] as const)(
         'uses the rendered datetime X extent for Y bounds during %s updates',
         async (mode) => {
             const props = getProps({
+                chart: {zoom: {enabled: true, type: 'x'}},
                 legend: {enabled: false},
                 xAxis: {
                     type: 'datetime',
@@ -688,6 +726,7 @@ test('preserves legend selection references across view updates and invalidates 
         }),
     } as CanvasRenderingContext2D);
     const data: ChartData = {
+        chart: {zoom: {enabled: true, type: 'x'}},
         legend: {enabled: true},
         xAxis: {type: 'datetime'},
         series: {
@@ -773,6 +812,7 @@ test('skipping a hidden gradient avoids reference layout work until it becomes v
         {x: 2, y: 3},
     ];
     const data: ChartData = {
+        chart: {zoom: {enabled: true, type: 'x'}},
         series: {
             data: [
                 {

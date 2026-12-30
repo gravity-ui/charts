@@ -34,6 +34,7 @@ test('uses neighbours to scale a crossing segment but counts only samples in the
     const registry = builtInSeriesRegistry;
     const zoomState = {x: [4, 6] as [number, number]};
     const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({
+        registry,
         seriesData,
         zoomState,
     });
@@ -43,6 +44,7 @@ test('uses neighbours to scale a crossing segment but counts only samples in the
         viewport: {series: preparedShapesSeries, zoomState},
     });
 
+    expect(data.x.getCoordinates()).toEqual([5]);
     const scale = createXScale({
         axis,
         series: data.scaleX,
@@ -107,8 +109,12 @@ test('uses plugin coordinates from samples when shapes include neighbours', asyn
         },
     ]);
     const zoomState = {x: [4, 6] as [number, number]};
-    const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({seriesData, zoomState});
     const registry = new Map(builtInSeriesRegistry);
+    const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({
+        registry,
+        seriesData,
+        zoomState,
+    });
     registry.set('line', {
         ...getSeriesPlugin('line', registry),
         axes: {

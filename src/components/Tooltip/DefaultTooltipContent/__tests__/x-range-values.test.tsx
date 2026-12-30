@@ -11,7 +11,9 @@ import type {
     XRangeSeriesData,
 } from '../../../../types';
 import {DefaultTooltipContent} from '../index';
-import {getBuiltInAggregatedValue, getHoveredValues, getPreparedHovered} from '../utils';
+import {getBuiltInAggregatedValue} from '../utils';
+
+import {getHoveredValues, getPreparedHovered} from './built-in';
 
 function makeChunk(data: XRangeSeriesData, name = 'Interval'): TooltipDataChunkXRange {
     return {data, series: {type: 'x-range', name, data: []}};

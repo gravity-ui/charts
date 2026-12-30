@@ -2,9 +2,10 @@ import {scaleBand, scaleLinear, scaleOrdinal} from 'd3-scale';
 
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {ChartScale} from '~core/scales/types';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import {getOnlyVisibleSeries} from '~core/utils';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 import {getZoomedSeriesData} from '~core/zoom/zoom';
 
 import {CHART_ERROR_CODE} from '../../../libs';
@@ -156,6 +157,7 @@ function row({y, height}: PreparedXRangeData) {
 
 function zoom(chart: ReturnType<typeof prepareChart>, min: number) {
     const {preparedShapesSeries} = getZoomedSeriesData({
+        registry,
         seriesData: chart.series,
         zoomState: {x: [min, 8]},
     });

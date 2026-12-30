@@ -8,6 +8,7 @@ import type {
 } from '~core/types';
 
 import {findSeriesPlugin, getSeriesPlugin} from '../series/seriesRegistry';
+import type {SeriesRegistry} from '../series/seriesRegistry';
 import type {ShapesBySeriesType} from '../shapes/types';
 import {getTooltipHeader} from '../tooltip/header';
 import {getTooltipAxisValue} from '../tooltip/utils';
@@ -30,6 +31,7 @@ function getSeriesId(point: {series: object}): string {
 }
 
 interface GetClosestPointsArgs {
+    registry: SeriesRegistry;
     position: [number, number];
     shapesBySeriesType: ShapesBySeriesType;
     xAxis?: ChartXAxis | null;
@@ -72,41 +74,45 @@ function isCloser(contender: Contender, other: Contender) {
 function alignTooltipRows(
     chunks: TooltipCandidate[],
     pointsBySeries: Record<string, LookupPoint[]> | undefined,
-    {xAxis, position}: GetClosestPointsArgs,
+    {xAxis, position, registry}: GetClosestPointsArgs,
 ) {
-    const selected = getTooltipHeader(chunks);
+    const selected = getTooltipHeader(chunks, registry);
     if (selected?.header.axis !== 'x') {
         return;
     }
-    const headerX = getTooltipAxisValue(selected.item.data, 'x', xAxis);
+    const headerX = selected.header.getValue({item: selected.item, xAxis});
     if (headerX === null || headerX === undefined) {
         return;
     }
-    const matches = (data: ChartSeriesData) => getTooltipAxisValue(data, 'x', xAxis) === headerX;
-    // Lookup series with nothing drawn choose no column, so their rows can still be missing.
-    const hasLookupRows =
-        !pointsBySeries || chunks.some((chunk) => getSeriesId(chunk) in pointsBySeries);
-    if (hasLookupRows && chunks.every((chunk) => matches(chunk.data))) {
-        return;
-    }
+    const matchesX = (series: TooltipDataChunk['series']) => {
+        const header = getSeriesPlugin(series.type, registry).tooltip?.header;
+        if (header?.axis === 'x') {
+            return (data: ChartSeriesData) =>
+                header.getValue({item: {series, data}, xAxis}) === headerX;
+        }
+        return (data: ChartSeriesData) => getTooltipAxisValue(data, 'x', xAxis) === headerX;
+    };
 
-    const indexes = new Map<string, number>();
+    const indexes = pointsBySeries && new Map<string, number>();
     chunks.forEach((chunk, index) => {
-        indexes.set(getSeriesId(chunk), index);
-        if (chunk.getChunkAtX && !chunk.closest && !matches(chunk.data)) {
-            const match = chunk.getChunkAtX(matches);
-            if (match) {
-                chunks[index] = {...match, closest: false};
-            }
+        indexes?.set(getSeriesId(chunk), index);
+        if (!chunk.getChunkAtX || chunk.closest) return;
+        const matches = matchesX(chunk.series);
+        if (matches(chunk.data)) return;
+        const match = chunk.getChunkAtX(matches);
+        if (match) {
+            chunks[index] = {...match, closest: false};
         }
     });
 
+    if (!indexes) return;
     // A different column can also contain series missing at the pointer's X.
-    for (const [id, points] of Object.entries(pointsBySeries ?? {})) {
+    for (const [id, points] of Object.entries(pointsBySeries)) {
         const index = indexes.get(id);
-        if (index !== undefined && (chunks[index].closest || matches(chunks[index].data))) {
-            continue;
-        }
+        const current = index === undefined ? undefined : chunks[index];
+        if (current?.closest) continue;
+        const matches = matchesX(points[0].series);
+        if (current && matches(current.data)) continue;
         const atX = points.filter((point) => matches(point.data));
         if (atX.length) {
             const match = getClosestSeriesPoint(...position, atX);
@@ -149,7 +155,7 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
     const contenders: Contender[] = [];
     const xLookupPoints: LookupPoint[] = [];
     const groups = [...shapesBySeriesType].flatMap(([type, data]) => {
-        const tooltip = findSeriesPlugin(type)?.tooltip;
+        const tooltip = findSeriesPlugin(type, args.registry)?.tooltip;
         return tooltip ? [{tooltip, data}] : [];
     });
     // With a single series type there is nothing to arbitrate between.
@@ -243,7 +249,7 @@ interface GetChartClosestArgs extends GetClosestPointsArgs {
 export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem | null {
     if (args.mode === 'chart') {
         const candidates = [...args.shapesBySeriesType].flatMap(([type, data]) => {
-            const interaction = findSeriesPlugin(type)?.interaction;
+            const interaction = findSeriesPlugin(type, args.registry)?.interaction;
             return (
                 interaction?.prepareNearestData({
                     data,
@@ -259,7 +265,7 @@ export function getChartClosest(args: GetChartClosestArgs): ChartInteractionItem
     // Use the same candidate selection and eligibility as the tooltip in this mode.
     const selected = getClosestPoints(args).find((item) => item.closest);
     if (!selected) return null;
-    const plugin = getSeriesPlugin(selected.series.type);
+    const plugin = getSeriesPlugin(selected.series.type, args.registry);
     return toPublicInteractionItem(
         plugin.interaction?.getClosestItem?.(selected) ??
             ({

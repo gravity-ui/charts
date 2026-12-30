@@ -188,7 +188,7 @@ test('keeps stack domains separate across axes and honors visibility and the all
             name: 'Other axis',
             stacking: 'normal',
             stackId: 'shared',
-            yAxis: 1,
+            yAxis: 2,
             data: [{x: 0, y: -100}],
         },
     ]);
@@ -199,24 +199,15 @@ test('keeps stack domains separate across axes and honors visibility and the all
                 boundsHeight: 300,
                 series,
                 xAxis: null,
-                yAxis: [axis, {...axis, plotIndex: 1}],
+                yAxis: [axis, {...axis, position: 'right' as const}, {...axis, plotIndex: 1}],
                 split: {plots: [], gap: 0},
             }),
         ).yScale.map((scale) => scale?.domain());
-    expect(makeDomains()).toEqual([
-        [0, 50],
-        [-100, 0],
-    ]);
+    expect(makeDomains()).toEqual([[0, 50], undefined, [-100, 0]]);
     series[1].visible = false;
-    expect(makeDomains()).toEqual([
-        [0, 20],
-        [-100, 0],
-    ]);
+    expect(makeDomains()).toEqual([[0, 20], undefined, [-100, 0]]);
     series[0].visible = false;
-    expect(makeDomains()).toEqual([
-        [0, 50],
-        [-100, 0],
-    ]);
+    expect(makeDomains()).toEqual([[0, 50], undefined, [-100, 0]]);
 });
 
 test('preserves Y indices when a right axis precedes the primary and has no data', async () => {

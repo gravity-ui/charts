@@ -58,7 +58,8 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
         const valueScale = scaleLinear()
             .domain(inputs.some((s) => s.stacking === 'percent') ? [0, 100] : [-100, 100])
             .range(increases ? [0, valueSize] : [valueSize, 0]);
-        const seriesOptions = preparedSeriesOptions ?? getPreparedOptions({[type]: layoutOptions});
+        const seriesOptions =
+            preparedSeriesOptions ?? getPreparedOptions({[type]: layoutOptions}, registry);
         const common = {
             legend,
             seriesOptions,
@@ -143,6 +144,7 @@ describe.each(['bar-x', 'bar-y'] as const)('%s grouping', (type) => {
             expect(JSON.stringify(raw)).toBe(rawBefore);
         }
         const chunks = getClosestPoints({
+            registry,
             shapesBySeriesType: new Map([[type, shapesData]]),
             position: [100, 100],
             boundsWidth: 400,

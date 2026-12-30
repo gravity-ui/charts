@@ -109,6 +109,7 @@ test.each([
     const lower = area([low, high], {name: 'Lower', stacking, interpolation});
 
     const hovered = getClosestPoints({
+        registry,
         shapesBySeriesType: new Map([['area', project([upper, lower])]]),
         // The nearest observation is on the right, while the step still holds the left values.
         position: [160, 200],

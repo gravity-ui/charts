@@ -5,7 +5,7 @@ import {scaleLinear, scaleOrdinal} from 'd3-scale';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import {getPreparedOptions} from '~core/series/prepare-options';
-import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {RegisteredSeriesPlugin} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
 import * as textUtils from '~core/utils/text';
@@ -15,9 +15,9 @@ import type {PreparedAreaData} from '../area/types';
 import type {PreparedBarXData} from '../bar-x/types';
 import type {BarYShapesArgs} from '../bar-y/types';
 
-const areaPlugin = getSeriesPlugin('area');
-const barXPlugin = getSeriesPlugin('bar-x');
-const barYPlugin = getSeriesPlugin('bar-y');
+const areaPlugin = getSeriesPlugin('area', registry);
+const barXPlugin = getSeriesPlugin('bar-x', registry);
+const barYPlugin = getSeriesPlugin('bar-y', registry);
 
 beforeEach(() => {
     jest.spyOn(textUtils, 'getTextSizeFn').mockReturnValue(async (text) => ({
@@ -43,7 +43,7 @@ async function prepare(plugin: RegisteredSeriesPlugin, raw: ChartSeries[]) {
         .range(horizontal ? [0, 400] : [200, 0]);
     const args: Parameters<RegisteredSeriesPlugin['layers']['prepareData']>[0] = {
         series,
-        seriesOptions: getPreparedOptions(),
+        seriesOptions: getPreparedOptions(undefined, registry),
         xAxis: {type: 'linear'} as PreparedXAxis,
         xScale: horizontal ? valueScale : categoryScale,
         yAxis: [0, 1].map(() => ({type: 'linear', plotIndex: 0}) as PreparedYAxis),

@@ -1,8 +1,9 @@
 import {scaleOrdinal} from 'd3-scale';
 
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {DEFAULT_HALO_OPTIONS} from '../constants';
 import {getPreparedSeries} from '../prepareSeries';
-import {getSeriesPlugin} from '../seriesRegistry';
 import type {PreparedLegendOptions} from '../types';
 
 describe('marker halo defaults', () => {
@@ -15,14 +16,14 @@ describe('marker halo defaults', () => {
                 colors: ['red'],
                 legend: {enabled: false} as PreparedLegendOptions,
             };
-            await getSeriesPlugin(type).series.prepare({
+            await getSeriesPlugin(type, registry).series.prepare({
                 ...args,
                 series: [{type, name: 'Customized', data: []}],
                 seriesOptions: {
                     [type]: {states: {hover: {marker: {halo: {size: 20, opacity: 0.9}}}}},
                 },
             });
-            const [scatter] = await getSeriesPlugin('scatter').series.prepare({
+            const [scatter] = await getSeriesPlugin('scatter', registry).series.prepare({
                 ...args,
                 series: [{type: 'scatter', name: 'Default', data: []}],
             });
@@ -38,6 +39,7 @@ describe('normal marker defaults', () => {
         '%s inherits defaults for undefined options and empty colors',
         async (type) => {
             const prepared = await getPreparedSeries({
+                registry,
                 seriesData: [
                     {
                         type,

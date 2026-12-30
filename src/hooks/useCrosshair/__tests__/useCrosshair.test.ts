@@ -11,7 +11,7 @@ import {EventType} from '~core/utils';
 
 import {useCrosshair} from '..';
 
-test('the snapped horizontal crosshair is not drawn for zero on a logarithmic axis', () => {
+test('snapped crosshairs skip points without a valid axis position', () => {
     const plotElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     const dispatcher = dispatch(EventType.HOVER_SHAPE);
     const crosshair = {enabled: true, snap: true, dashStyle: 'Solid'};
@@ -30,12 +30,12 @@ test('the snapped horizontal crosshair is not drawn for zero on a logarithmic ax
         boundsOffsetTop: 0,
     };
     renderHook(() => useCrosshair(props));
-    const hover = (x: number, y: number) => {
+    const hover = (data: {x: number; y: number} | null) => {
         act(() => {
             dispatcher.call(
                 EventType.HOVER_SHAPE,
                 undefined,
-                [{data: {x, y}, series: {type: 'line'}, closest: true}],
+                [{data, series: {type: 'line'}, closest: true}],
                 [0, 0],
             );
         });
@@ -45,6 +45,7 @@ test('the snapped horizontal crosshair is not drawn for zero on a logarithmic ax
             .map((path) => path.getAttribute('d'));
     };
 
-    expect(hover(0, 10)).toEqual(['M0,0L0,300', 'M0,200L200,200']);
-    expect(hover(1, 0)).toEqual(['M100,0L100,300']);
+    expect(hover(null)).toEqual([]);
+    expect(hover({x: 0, y: 10})).toEqual(['M0,0L0,300', 'M0,200L200,200']);
+    expect(hover({x: 1, y: 0})).toEqual(['M100,0L100,300']);
 });

@@ -1,4 +1,5 @@
 import {SERIES_TYPE, ZOOM_TYPE} from '~core/constants';
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 
 import type {ChartSeries} from '../../../../types';
 import {getZoomType} from '../zoom';
@@ -82,7 +83,7 @@ describe('zoom/getZoomType', () => {
         {seriesData: [TREEMAP_SERIES], expected: undefined},
         {seriesData: [WATERFALL_SERIES], expected: ZOOM_TYPE.X},
     ])('should return default zoom type for single series type: %j', ({seriesData, expected}) => {
-        const result = getZoomType({seriesData});
+        const result = getZoomType({registry, seriesData});
         expect(result).toBe(expected);
     });
 
@@ -101,7 +102,7 @@ describe('zoom/getZoomType', () => {
         {seriesData: [TREEMAP_SERIES], zoomType: ZOOM_TYPE.X, expected: undefined},
         {seriesData: [WATERFALL_SERIES], zoomType: ZOOM_TYPE.Y, expected: ZOOM_TYPE.Y},
     ])('should return zoom type for single series type: %j', ({seriesData, zoomType, expected}) => {
-        const result = getZoomType({seriesData, zoomType});
+        const result = getZoomType({registry, seriesData, zoomType});
         expect(result).toBe(expected);
     });
 
@@ -111,7 +112,7 @@ describe('zoom/getZoomType', () => {
         {seriesData: [AREA_SERIES, PIE_SERIES], expected: undefined},
         {seriesData: [PIE_SERIES, TREEMAP_SERIES], expected: undefined},
     ])('should return default zoom type for multiple series type: %j', ({seriesData, expected}) => {
-        const result = getZoomType({seriesData});
+        const result = getZoomType({registry, seriesData});
         expect(result).toBe(expected);
     });
 
@@ -134,7 +135,7 @@ describe('zoom/getZoomType', () => {
     ])(
         'should return zoom type for multiple series type: %j',
         ({seriesData, zoomType, expected}) => {
-            const result = getZoomType({seriesData, zoomType});
+            const result = getZoomType({registry, seriesData, zoomType});
             expect(result).toBe(expected);
         },
     );

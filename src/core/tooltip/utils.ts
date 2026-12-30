@@ -2,16 +2,9 @@ import {create} from 'd3-selection';
 import get from 'es-toolkit/compat/get';
 
 import type {DashStyle} from '../constants';
-import type {GetTooltipValueArgs} from '../series/plugin';
+import type {AxisDomainValue, GetTooltipValueArgs} from '../series/plugin';
 import {getRectPath} from '../shapes/utils';
-import type {
-    ChartSeriesData,
-    ChartTooltip,
-    ChartXAxis,
-    ChartYAxis,
-    TooltipDataChunk,
-    ValueFormat,
-} from '../types';
+import type {ChartSeriesData, ChartTooltip, ChartXAxis, ChartYAxis, ValueFormat} from '../types';
 import {createLineSymbol, getDefaultDateFormat, tryGetDataCategoryValue} from '../utils';
 
 export function getTooltipAxisValue(
@@ -19,6 +12,7 @@ export function getTooltipAxisValue(
     axisDirection: 'x' | 'y',
     axis?: ChartXAxis | ChartYAxis | null,
 ): string | number | null | undefined {
+    if (data === null || typeof data !== 'object') return undefined;
     const value = get(data, axisDirection);
     if (axis?.type === 'category') {
         const categoryValue = tryGetDataCategoryValue({
@@ -49,10 +43,14 @@ export function getTooltipScalarValue({item}: ScalarTooltipValueArgs) {
     return item.data.value;
 }
 
-export function getDefaultTooltipValue(args: GetTooltipValueArgs<TooltipDataChunk>) {
-    return 'value' in args.item.data
-        ? getTooltipScalarValue({item: {data: args.item.data}})
-        : getTooltipYValue(args);
+export function getDefaultTooltipValue({
+    item: {data},
+    yAxis,
+}: GetTooltipValueArgs<{data: ChartSeriesData | AxisDomainValue}>): AxisDomainValue {
+    if (data === null || typeof data !== 'object') {
+        return data;
+    }
+    return 'value' in data ? data.value : getTooltipAxisValue(data, 'y', yAxis);
 }
 
 export function getDefaultValueFormat({

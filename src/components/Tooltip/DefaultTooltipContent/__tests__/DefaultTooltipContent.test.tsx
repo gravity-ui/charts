@@ -6,7 +6,11 @@ import React from 'react';
 import {ThemeProvider} from '@gravity-ui/uikit';
 import {render, screen} from '@testing-library/react';
 
-import {getSeriesPlugin, registerSeriesPlugin} from '~core/series/seriesRegistry';
+import {
+    getSeriesPlugin,
+    registerSeriesPlugin,
+    builtInSeriesRegistry as registry,
+} from '~core/series/seriesRegistry';
 import {getTooltipColorSymbol, getTooltipLineSymbol} from '~core/tooltip/utils';
 
 import {areaPlugin} from '../../../../plugins/area';
@@ -29,7 +33,8 @@ import type {
     WaterfallSeriesData,
 } from '../../../../types';
 import {DefaultTooltipContent} from '../index';
-import {getPreparedHovered} from '../utils';
+
+import {getPreparedHovered} from './built-in';
 
 registerSeriesPlugin(areaPlugin);
 registerSeriesPlugin(barXPlugin);
@@ -377,7 +382,7 @@ describe('DefaultTooltipContent — plugin aggregate values', () => {
         renderTooltip(<DefaultTooltipContent hovered={[chunk]} rowRenderer={rowRenderer} />);
 
         expect(rowRenderer).toHaveBeenCalledWith(expect.objectContaining({value}));
-        expect(getSeriesPlugin('sankey').tooltip?.getValue?.({item: chunk})).toBe(value);
+        expect(getSeriesPlugin('sankey', registry).tooltip?.getValue?.({item: chunk})).toBe(value);
     });
 });
 

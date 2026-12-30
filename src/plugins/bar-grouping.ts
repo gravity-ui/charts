@@ -1,13 +1,15 @@
 import {chartDataError} from '~core/i18n/errors';
+import type {RawSeriesPeer} from '~core/series/plugin';
+import {isSeriesOfType} from '~core/utils/series-type-guards';
 
 import {CHART_ERROR_CODE} from '../libs';
-import type {BarXSeries, BarYSeries, ChartSeries} from '../types';
+import type {BarXSeries, BarYSeries} from '../types';
 
 type BarSeries = BarXSeries | BarYSeries;
 
 export function validateBarGrouping(args: {
     series: BarSeries;
-    allSeries: readonly ChartSeries[];
+    allSeries: readonly RawSeriesPeer[];
     getStackKey: (series: BarSeries) => string;
 }) {
     const {series, allSeries, getStackKey} = args;
@@ -16,7 +18,9 @@ export function validateBarGrouping(args: {
 
     const stacks = new Map<string, BarSeries>();
     for (const bar of allSeries) {
-        if (bar.type !== series.type) continue;
+        if (!isSeriesOfType(bar, series.type)) {
+            continue;
+        }
         const grouping = bar.grouping ?? true;
         // Non-stacked overlays have independent layout keys even with an explicit stackId.
         if (!bar.stacking && (!bar.stackId || !grouping)) continue;

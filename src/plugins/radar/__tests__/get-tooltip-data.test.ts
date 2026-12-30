@@ -1,3 +1,4 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegendOptions} from '~core/series/types';
 import {getClosestPoints} from '~core/utils/get-closest-data';
 import * as tooltipHelpers from '~core/utils/tooltip-helpers';
@@ -86,6 +87,7 @@ test('a disabled series cannot take the active row from an enabled series', asyn
     const {series, radar} = await prepare([10, 10, 5, 5], [5, 5, 5, 5]);
     series[0].tooltip = {enabled: false};
     const chunks = getClosestPoints({
+        registry,
         ...bounds,
         position: radar.center,
         shapesBySeriesType: new Map([['radar', [radar]]]),

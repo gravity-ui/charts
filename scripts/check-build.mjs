@@ -4,6 +4,7 @@
 // or a CommonJS file with ESM syntax fails here. CSS and JSON keysets are handled the way
 // bundlers handle them: Node cannot import CSS, and imports JSON only with an import attribute.
 // Both builds must export the same names.
+import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createRequire, registerHooks} from 'node:module';
@@ -66,6 +67,31 @@ if (onlyCjs.length || onlyEsm.length || !esm.includes('Chart')) {
     exit(1);
 }
 stdout.write('Both builds load and export the same names.\n');
+
+const coreCjs = require('@gravity-ui/charts/core');
+const coreEsm = await import('@gravity-ui/charts/core');
+assert.deepEqual(exportNames(coreCjs), exportNames(coreEsm));
+assert.equal(typeof coreEsm.defineSeriesPlugin, 'function');
+assert(!esm.includes('defineSeriesPlugin'));
+stdout.write('The core entry point exposes the same plugin API in ESM and CommonJS.\n');
+
+// Check cross-format descriptor identity against the published declarations.
+execFileSync(
+    process.execPath,
+    [
+        require.resolve('typescript/bin/tsc'),
+        '--noEmit',
+        '--strict',
+        '--module',
+        'nodenext',
+        '--target',
+        'es2022',
+        '--types',
+        'react',
+        'scripts/fixtures/plugin-interop.mts',
+    ],
+    {cwd: ROOT, stdio: 'inherit'},
+);
 
 // Use a fresh process without the CSS/JSON hooks above. The migration entry point must
 // resolve through package exports and work without loading React or chart plugins.

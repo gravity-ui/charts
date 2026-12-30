@@ -1,9 +1,10 @@
+import {registerSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {linePlugin} from '../../../plugins/line';
 import type {PreparedLineData} from '../../../plugins/line/types';
 import {scatterPlugin} from '../../../plugins/scatter';
 import type {PreparedScatterData} from '../../../plugins/scatter/types';
 import type {ChartInteractionItem} from '../../../types';
-import {registerSeriesPlugin} from '../../series/seriesRegistry';
 import {getChartClosest} from '../get-closest-data';
 import {getNearestItem} from '../nearest-point';
 
@@ -43,11 +44,11 @@ test('chart lookup compares both axes before discarding any line vertices', () =
         shapesBySeriesType: new Map([line]),
         seriesOrder: ['line'],
     };
-    expect(getChartClosest({...args, mode: 'chart'})).toEqual({
+    expect(getChartClosest({registry, ...args, mode: 'chart'})).toEqual({
         point: near.point,
         series: {type: 'line', id: 'line', name: 'Line'},
     });
-    expect(getChartClosest({...args, mode: 'tooltip'})?.point).toEqual({x: 4.9, y: 9});
+    expect(getChartClosest({registry, ...args, mode: 'tooltip'})?.point).toEqual({x: 4.9, y: 9});
 });
 
 test.each([false, true])(
@@ -68,11 +69,11 @@ test.each([false, true])(
             shapesBySeriesType,
             seriesOrder: reverse ? ['scatter', 'line'] : ['line', 'scatter'],
         };
-        expect(getChartClosest({...args, mode: 'chart'})).toEqual({
+        expect(getChartClosest({registry, ...args, mode: 'chart'})).toEqual({
             point: near.point,
             series: {type: 'line', id: 'line', name: 'Line'},
         });
-        expect(getChartClosest({...args, mode: 'tooltip'})).toEqual({
+        expect(getChartClosest({registry, ...args, mode: 'tooltip'})).toEqual({
             point: near.point,
             series: {type: 'line', id: 'line', name: 'Line'},
         });
@@ -126,8 +127,8 @@ test('chart lookup works when a plugin omits its tooltip adapter', () => {
             shapesBySeriesType: new Map([line]),
             seriesOrder: ['line'],
         };
-        expect(getChartClosest({...args, mode: 'chart'})?.point).toBe(near.point);
-        expect(getChartClosest({...args, mode: 'tooltip'})).toBeNull();
+        expect(getChartClosest({registry, ...args, mode: 'chart'})?.point).toBe(near.point);
+        expect(getChartClosest({registry, ...args, mode: 'tooltip'})).toBeNull();
     } finally {
         registerSeriesPlugin(linePlugin);
     }
@@ -142,11 +143,12 @@ test.each(['chart', 'tooltip'] as const)('ignores unregistered shapes in %s quer
         seriesOrder: ['line'],
     };
     const unknown = ['unregistered', [{}]] as const;
-    expect(getChartClosest({...args, shapesBySeriesType: new Map([unknown])})).toBeNull();
+    expect(getChartClosest({registry, ...args, shapesBySeriesType: new Map([unknown])})).toBeNull();
     expect(
         getChartClosest({
+            registry,
             ...args,
             shapesBySeriesType: new Map<string, readonly object[]>([unknown, line]),
         }),
-    ).toEqual(getChartClosest({...args, shapesBySeriesType: new Map([line])}));
+    ).toEqual(getChartClosest({registry, ...args, shapesBySeriesType: new Map([line])}));
 });

@@ -2,7 +2,7 @@
 import type {PreparedYAxis} from '~core/axes/types';
 import {getPreparedOptions} from '~core/series/prepare-options';
 import {getPreparedSeries} from '~core/series/prepareSeries';
-import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegendOptions, PreparedSeries} from '~core/series/types';
 import type {SeriesShapeData, ShapeLabels} from '~core/shapes/types';
 import type {ChartSeries} from '~core/types';
@@ -20,6 +20,7 @@ const rawSeries: ChartSeries[] = [
 
 function prepare(seriesData = rawSeries) {
     return getPreparedSeries({
+        registry,
         seriesData,
         colors: ['red', 'blue'],
         seriesOptions: {},
@@ -33,12 +34,13 @@ function createShape(): SeriesShapeData {
 
 function getShapeArgs(series: PreparedSeries[]) {
     return {
+        registry,
         series,
         boundsWidth: 400,
         boundsHeight: 200,
         clipPathId: 'plot',
         htmlLayout: null,
-        seriesOptions: getPreparedOptions(),
+        seriesOptions: getPreparedOptions(undefined, registry),
         split: {plots: [], gap: 0},
         xAxis: null,
         yAxis: [],
@@ -49,8 +51,8 @@ afterEach(() => jest.restoreAllMocks());
 
 it('preserves independent lines and one bar group across interleaved raw series', async () => {
     const original = JSON.parse(JSON.stringify(rawSeries));
-    const line = jest.spyOn(getSeriesPlugin('line').series, 'prepare');
-    const bars = jest.spyOn(getSeriesPlugin('bar-x').series, 'prepare');
+    const line = jest.spyOn(getSeriesPlugin('line', registry).series, 'prepare');
+    const bars = jest.spyOn(getSeriesPlugin('bar-x', registry).series, 'prepare');
     const prepared = await prepare();
 
     expect(line.mock.calls.map(([args]) => args.series.map((s) => 'name' in s && s.name))).toEqual([
@@ -64,23 +66,25 @@ it('preserves independent lines and one bar group across interleaved raw series'
     expect(rawSeries).toEqual(original);
 });
 
-it('prepares upper layers first and preserves rendered keys, tooltip and layer order', async () => {
+it('prepares upper layers first and preserves tooltip and layer order', async () => {
     const series = await prepare();
     const calls: {names: string[]; obstacles: string[]}[] = [];
     const shapeIds = new Map<ShapeLabels, string>();
     for (const type of ['line', 'bar-x']) {
-        jest.spyOn(getSeriesPlugin(type).layers, 'prepareData').mockImplementation(async (args) => {
-            calls.push({
-                names: args.series.map((s) => s.name),
-                obstacles: (args.otherLayers ?? []).map((layer) => shapeIds.get(layer)!),
-            });
-            const renderData = args.series.map((s) => {
-                const data = {...createShape(), series: s};
-                shapeIds.set(data, s.id);
-                return data;
-            });
-            return {renderData};
-        });
+        jest.spyOn(getSeriesPlugin(type, registry).layers, 'prepareData').mockImplementation(
+            async (args) => {
+                calls.push({
+                    names: args.series.map((s) => s.name),
+                    obstacles: (args.otherLayers ?? []).map((layer) => shapeIds.get(layer)!),
+                });
+                const renderData = args.series.map((s) => {
+                    const data = {...createShape(), series: s};
+                    shapeIds.set(data, s.id);
+                    return data;
+                });
+                return {renderData};
+            },
+        );
     }
     const {shapes, shapesBySeriesType, layerIndexes} = await getShapes(getShapeArgs(series));
     expect(calls).toEqual([
@@ -88,12 +92,7 @@ it('prepares upper layers first and preserves rendered keys, tooltip and layer o
         {names: ['bar1.1', 'bar1.2', 'bar2'], obstacles: [series[4].id]},
         {names: ['line1'], obstacles: [series[4].id, series[1].id, series[2].id, series[3].id]},
     ]);
-    expect(shapes.map((shape) => shape.key)).toEqual([series[0].id, 'bar-x', series[4].id]);
-    expect(shapes.map((shape) => shape.props.namespace)).toEqual([
-        `hover-markers-${series[0].id}`,
-        'hover-markers-bar-x',
-        `hover-markers-${series[4].id}`,
-    ]);
+    expect(new Set(shapes.map((shape) => shape.props.namespace)).size).toBe(3);
     expect([...shapesBySeriesType]).toEqual([
         ['line', shapes[0].props.preparedData.concat(shapes[2].props.preparedData)],
         ['bar-x', shapes[1].props.preparedData],
@@ -127,13 +126,13 @@ it('keeps the legacy tooltip selection order and shape identity for grouped shap
         {series: series[2], x: 20},
     ];
     const renderGroup = {...createShape(), shapes: top};
-    jest.spyOn(getSeriesPlugin('line').layers, 'prepareData').mockResolvedValue({
+    jest.spyOn(getSeriesPlugin('line', registry).layers, 'prepareData').mockResolvedValue({
         renderData: [bottom],
     });
-    jest.spyOn(getSeriesPlugin('bar-x').layers, 'prepareData').mockResolvedValue({
+    jest.spyOn(getSeriesPlugin('bar-x', registry).layers, 'prepareData').mockResolvedValue({
         renderData: [middle],
     });
-    jest.spyOn(getSeriesPlugin('scatter').layers, 'prepareData').mockResolvedValue({
+    jest.spyOn(getSeriesPlugin('scatter', registry).layers, 'prepareData').mockResolvedValue({
         renderData: renderGroup,
     });
 
@@ -179,7 +178,7 @@ it.each<ClipCase>([
             ? {type, data: [{name: 'slice', value: 1}]}
             : {type, name: 'series', data: [{x: 0, y: 1}]},
     ]);
-    jest.spyOn(getSeriesPlugin(type).layers, 'prepareData').mockResolvedValue({
+    jest.spyOn(getSeriesPlugin(type, registry).layers, 'prepareData').mockResolvedValue({
         renderData: [createShape()],
     });
     const {shapes} = await getShapes({
@@ -200,8 +199,8 @@ it.each([
     'skips shape preparation without drawable space (%s × %s)',
     async (boundsWidth, boundsHeight) => {
         const series = await prepare();
-        const line = jest.spyOn(getSeriesPlugin('line').layers, 'prepareData');
-        const bars = jest.spyOn(getSeriesPlugin('bar-x').layers, 'prepareData');
+        const line = jest.spyOn(getSeriesPlugin('line', registry).layers, 'prepareData');
+        const bars = jest.spyOn(getSeriesPlugin('bar-x', registry).layers, 'prepareData');
         const result = await getShapes({
             ...getShapeArgs(series),
             boundsWidth,

@@ -16,6 +16,7 @@ afterEach(() => jest.restoreAllMocks());
 
 async function getLineYDomain(seriesData: LineSeries[], xRange?: [number, number]) {
     const series = await getPreparedSeries({
+        registry,
         seriesData,
         colors: ['black'],
         seriesOptions: undefined,
@@ -23,6 +24,7 @@ async function getLineYDomain(seriesData: LineSeries[], xRange?: [number, number
     });
     const zoomState = xRange ? {x: xRange} : {};
     const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({
+        registry,
         seriesData: series,
         zoomState,
     });

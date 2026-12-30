@@ -5,9 +5,9 @@ import {scaleLinear, scaleOrdinal} from 'd3-scale';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import {getPreparedOptions} from '~core/series/prepare-options';
-import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import type {PreparedLegend} from '~core/series/types';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import type {ChartSeries} from '../../types';
 import type {PreparedBarXData} from '../bar-x/types';
@@ -36,7 +36,7 @@ const cases: {horizontal: boolean; raw: ChartSeries}[] = [
 ];
 
 describe.each(cases)('$raw.type thickness', ({horizontal, raw}) => {
-    const plugin = getSeriesPlugin(raw.type);
+    const plugin = getSeriesPlugin(raw.type, registry);
     const isWaterfall = raw.type === 'waterfall';
     test.each([
         {spacing: 40, options: {}, expected: isWaterfall ? 32 : 28.8},
@@ -70,7 +70,7 @@ describe.each(cases)('$raw.type thickness', ({horizontal, raw}) => {
             const valueScale = scaleLinear().domain([0, 10]).range([0, 200]);
             const result = await plugin.layers.prepareData({
                 series,
-                seriesOptions: getPreparedOptions(seriesOptions),
+                seriesOptions: getPreparedOptions(seriesOptions, registry),
                 xAxis: {type: 'linear'} as PreparedXAxis,
                 yAxis: [{type: 'linear', plotIndex: 0}] as PreparedYAxis[],
                 xScale: horizontal ? valueScale : positionScale,

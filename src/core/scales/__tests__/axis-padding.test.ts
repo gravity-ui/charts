@@ -6,7 +6,7 @@ import {withAxisData} from '~core/scales/__tests__/helpers';
 import {prepare as prepareSeries} from '~core/series/__tests__/fixtures/axis';
 import {prepareAxisLayoutData} from '~core/series/axis-data';
 import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {getAutomaticTickValues} from '../../../components/AxisY/utils';
 import {getNormalizedXAxis} from '../../../components/ChartInner/utils/normalized-original-data';
@@ -34,7 +34,7 @@ const line: ChartSeries = {
 async function prepare(raw: ChartSeries[] = [line], options?: ChartSeriesOptions) {
     return {
         series: await prepareSeries(raw, options),
-        seriesOptions: getPreparedOptions(options),
+        seriesOptions: getPreparedOptions(options, builtInSeriesRegistry),
         xAxis: {
             type: 'linear',
             padding: {max: 0},

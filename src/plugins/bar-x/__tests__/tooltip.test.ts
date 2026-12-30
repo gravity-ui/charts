@@ -1,3 +1,4 @@
+import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
 import {getClosestPoints} from '~core/utils/get-closest-data';
 
 import type {PreparedLineSeries} from '../../line/prepared-series';
@@ -39,6 +40,7 @@ test('unequal grouped stacks keep bar and line rows in the same tooltip category
         linecap: 'round',
     } as unknown as PreparedLineData;
     const chunks = getClosestPoints({
+        registry,
         shapesBySeriesType: new Map<string, readonly object[]>([
             ['bar-x', bars],
             ['line', [line]],

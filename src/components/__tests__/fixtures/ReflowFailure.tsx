@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
 
 import type {ChartData} from '../../../types';
 import {Chart} from '../../index';
@@ -33,7 +33,7 @@ export function ReflowFailure({mode}: {mode: 'awaited' | 'ignored' | 'no-reflow'
     const onReady = React.useCallback(() => setStatus('ready'), []);
 
     React.useEffect(() => {
-        const plugin = getSeriesPlugin('line');
+        const plugin = getSeriesPlugin('line', builtInSeriesRegistry);
         const original = plugin.layers.prepareData;
         plugin.layers.prepareData = async (args) => {
             await Promise.resolve();

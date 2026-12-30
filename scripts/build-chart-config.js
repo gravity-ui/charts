@@ -585,6 +585,28 @@ function addEnumValueDescriptions(schema) {
     walk(schema, []);
 }
 
+// A plugin-only type parameter defaults to never for built-in charts. Keep their
+// published definition names and references stable when a type becomes generic.
+function normalizeEmptyTypeArguments(schema) {
+    const names = new Map();
+    for (const key of Object.keys(schema.definitions ?? {})) {
+        const name = key.replace(/<never>$/, '');
+        if (key !== name && !schema.definitions[name]) {
+            names.set(key, name);
+            schema.definitions[name] = schema.definitions[key];
+            delete schema.definitions[key];
+        }
+    }
+    if (names.size) {
+        visitSchema(schema, (node) => {
+            const name = names.get(getDefinitionName(node.$ref));
+            if (name) {
+                node.$ref = `#/definitions/${encodeURIComponent(name)}`;
+            }
+        });
+    }
+}
+
 function normalizeSchema(schema) {
     // Run normalizeSchemaNodes to a fixpoint: a definition that only becomes callback-only after
     // its own normalization wouldn't be detected by a single pass over its referencing nodes.
@@ -595,6 +617,7 @@ function normalizeSchema(schema) {
         normalizeSchemaNodes(schema, schema, state);
         removeUnusedDefinitions(schema);
     } while (state.changed);
+    normalizeEmptyTypeArguments(schema);
     removeInvalidDefaults(schema);
     addEnumValueDescriptions(schema);
 

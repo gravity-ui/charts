@@ -3,7 +3,7 @@ import {getPreparedYAxis} from '~core/axes/y-axis';
 import {getHorizontalAxisOffsets} from '~core/layout/chart-dimensions';
 import {prepareAxisLayoutData} from '~core/series/axis-data';
 import type {AxisViewport} from '~core/series/axis-data';
-import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import type {PreparedLegend, PreparedSeries, PreparedSeriesOptions} from '~core/series/types';
 import {getWidthOccupiedByYAxis} from '~core/utils';
 
@@ -11,6 +11,7 @@ import type {ChartXAxis, ChartYAxis, LegendConfig} from '../../types';
 import type {PreparedChart} from '../types';
 
 interface UseAxesProps {
+    registry: SeriesRegistry;
     sliderSeries?: PreparedSeries[];
     viewport?: AxisViewport;
     height: number;
@@ -27,6 +28,7 @@ interface UseAxesProps {
 
 export async function getAxes(props: UseAxesProps) {
     const {
+        registry,
         boundsHeight,
         viewport,
         height,

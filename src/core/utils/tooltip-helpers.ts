@@ -40,12 +40,12 @@ export interface ShapePoint<TData = ChartSeriesData, TSeries = PreparedSeries> {
  * to pick a single active chunk across series types and is stripped before the chunks reach
  * public callbacks.
  */
-export type TooltipCandidate<TChunk = TooltipDataChunk> = TChunk & {
+export type TooltipCandidate<TChunk extends {data: unknown} = TooltipDataChunk> = TChunk & {
     distance?: number;
     closest?: boolean;
     selectable?: boolean;
     /** Resolves this row at another series' X without changing the active point. */
-    getChunkAtX?: (matches: (data: ChartSeriesData) => boolean) => TChunk | undefined;
+    getChunkAtX?: (matches: (data: TChunk['data']) => boolean) => TChunk | undefined;
 };
 
 export interface GetTooltipDataArgs<TShapeData = unknown> {

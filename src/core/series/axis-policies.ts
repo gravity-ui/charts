@@ -39,13 +39,13 @@ export function mergeAxisRequirements<TSeries>(
 ): AxisRequirements {
     const result: AxisRequirements = {
         bandPadding: 0,
-        centerSingleValue: groups.length > 0,
+        centerSingleValue: groups.some(({axis}) => Boolean(axis)),
         hideGrid: false,
         padding: [],
     };
     for (const {series, axis} of groups) {
-        result.centerSingleValue &&= axis?.singleValueDomain === 'center';
         if (!axis) continue;
+        result.centerSingleValue &&= axis.singleValueDomain === 'center';
         if (
             axis.bandPadding !== undefined &&
             (!Number.isFinite(axis.bandPadding) || axis.bandPadding < 0)

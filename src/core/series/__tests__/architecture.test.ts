@@ -3,8 +3,9 @@ import path from 'node:path';
 
 import ts from 'typescript';
 
+import {getSeriesPlugin, builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+
 import {SERIES_TYPE} from '../../constants/chart-types';
-import {getSeriesPlugin} from '../seriesRegistry';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const seriesNames = new Set<string>(Object.values(SERIES_TYPE));
@@ -85,7 +86,7 @@ const publicTypeAggregates = [
     [
         'core/types/chart/tooltip.ts',
         '../../../plugins',
-        [...seriesNames].filter((type) => getSeriesPlugin(type).tooltip),
+        [...seriesNames].filter((type) => getSeriesPlugin(type, registry).tooltip),
     ],
 ] as const;
 

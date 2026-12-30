@@ -1,4 +1,4 @@
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {CHART_ERROR_CODE} from '../../libs';
 import type {LineSeries, ValueFormat, WaterfallSeries} from '../../types';

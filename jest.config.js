@@ -23,6 +23,8 @@ module.exports = {
     testMatch: ['**/*.test.[jt]s?(x)'],
     testPathIgnorePatterns: ['.visual.'],
     moduleNameMapper: {
+        '^@gravity-ui/charts/core$': '<rootDir>/src/core/public.ts',
+        '^@gravity-ui/charts$': '<rootDir>/src/index.ts',
         '\\.(css|scss)$': '<rootDir>/src/__mocks__/styleMock.js',
         '^~core/(.*)$': '<rootDir>/src/core/$1',
     },

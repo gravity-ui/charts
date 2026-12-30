@@ -1,4 +1,5 @@
 import type {TooltipTranslate} from '~core/i18n/tooltip';
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
 import {getSeriesPlugin} from '~core/series/seriesRegistry';
 import {getTooltipHeader, getTooltipYAxis} from '~core/tooltip/header';
 import {getDefaultTooltipValue} from '~core/tooltip/utils';
@@ -18,6 +19,7 @@ import type {
 export type HoveredValue = string | number | null | undefined;
 
 interface PrepareHoveredArgs {
+    registry: SeriesRegistry;
     hovered: TooltipDataChunk[];
     sorting?: ChartTooltip['sorting'];
     xAxis?: ChartXAxis | null;
@@ -30,19 +32,21 @@ export interface PreparedHovered {
 }
 
 export const getMeasureValue = ({
+    registry,
     data,
     xAxis,
     yAxes,
     headerFormat,
     numberFormat,
 }: {
+    registry: SeriesRegistry;
     data: TooltipDataChunk[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
     headerFormat?: ChartTooltip['headerFormat'];
     numberFormat?: ChartNumberFormat;
 }) => {
-    const selected = getTooltipHeader(data);
+    const selected = getTooltipHeader(data, registry);
     if (!selected) {
         return null;
     }
@@ -62,6 +66,7 @@ export const getMeasureValue = ({
 };
 
 export function getHoveredValues(args: {
+    registry: SeriesRegistry;
     hovered: TooltipDataChunk[];
     xAxis?: ChartXAxis | null;
     yAxes?: ChartYAxis[];
@@ -70,7 +75,8 @@ export function getHoveredValues(args: {
 
     return hovered.map((item) => {
         const getValue =
-            getSeriesPlugin(item.series.type).tooltip?.getValue ?? getDefaultTooltipValue;
+            getSeriesPlugin(item.series.type, args.registry).tooltip?.getValue ??
+            getDefaultTooltipValue;
         return getValue({item, xAxis, yAxis: getTooltipYAxis(item.series, yAxes)});
     });
 }
@@ -140,8 +146,8 @@ export function getPreparedAggregation(args: {
 }
 
 export function getPreparedHovered(args: PrepareHoveredArgs): PreparedHovered {
-    const {hovered, sorting, xAxis, yAxes} = args;
-    const values = getHoveredValues({hovered, xAxis, yAxes});
+    const {hovered, sorting} = args;
+    const values = getHoveredValues(args);
     const indices = hovered.map((_, i) => i);
     const getResult = (): PreparedHovered => ({
         hovered: indices.map((i) => hovered[i]),

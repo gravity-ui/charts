@@ -1,5 +1,5 @@
 import type * as SeriesRegistry from '~core/series/seriesRegistry';
-import {getSeriesPlugin} from '~core/series/seriesRegistry';
+import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
 
 import type * as LinePlugin from '../../../../plugins/line';
 import type {
@@ -21,13 +21,10 @@ import type {
     TooltipDataChunkWaterfall,
     TooltipDataChunkXRange,
 } from '../../../../types';
-import {
-    getBuiltInAggregatedValue,
-    getHoveredValues,
-    getMeasureValue,
-    getPreparedHovered,
-} from '../utils';
+import {getBuiltInAggregatedValue} from '../utils';
 import type * as TooltipUtils from '../utils';
+
+import {getHoveredValues, getMeasureValue, getPreparedHovered} from './built-in';
 
 const createLineChunk = (
     name: string,
@@ -237,7 +234,7 @@ describe('getHoveredValues', () => {
         (item) => {
             const xAxis: ChartXAxis = {type: 'linear'};
             const yAxis: ChartYAxis = {type: 'linear'};
-            const tooltip = getSeriesPlugin(item.series.type).tooltip;
+            const tooltip = getSeriesPlugin(item.series.type, builtInSeriesRegistry).tooltip;
             if (!tooltip) throw new Error('Expected a tooltip adapter');
             const getValue = jest.spyOn(tooltip, 'getValue').mockReturnValue(42);
             try {
@@ -259,7 +256,7 @@ describe('getHoveredValues', () => {
                 '~core/series/seriesRegistry',
             );
             const utils = jest.requireActual<typeof TooltipUtils>('../utils');
-            expect(registry.getRegisteredSeriesTypes()).toEqual([]);
+            expect(registry.getRegisteredSeriesTypes(registry.builtInSeriesRegistry)).toEqual([]);
             const {linePlugin} = jest.requireActual<typeof LinePlugin>('../../../../plugins/line');
             const getValue = jest.fn(() => 42);
             const getHeaderValue = jest.fn(() => 'Independent header');
@@ -272,9 +269,13 @@ describe('getHoveredValues', () => {
                 },
             });
             const item = createLineChunk('Line', 10);
-            expect(utils.getHoveredValues({hovered: [item]})).toEqual([42]);
+            expect(
+                utils.getHoveredValues({registry: registry.builtInSeriesRegistry, hovered: [item]}),
+            ).toEqual([42]);
             expect(getValue).toHaveBeenCalledWith({item, xAxis: undefined, yAxis: undefined});
-            expect(utils.getMeasureValue({data: [item]})).toEqual({
+            expect(
+                utils.getMeasureValue({registry: registry.builtInSeriesRegistry, data: [item]}),
+            ).toEqual({
                 value: 'Independent header',
                 formattedValue: 'Independent header',
             });
@@ -283,7 +284,9 @@ describe('getHoveredValues', () => {
                 xAxis: undefined,
                 yAxis: undefined,
             });
-            expect(registry.getRegisteredSeriesTypes()).toEqual(['line']);
+            expect(registry.getRegisteredSeriesTypes(registry.builtInSeriesRegistry)).toEqual([
+                'line',
+            ]);
         });
     });
 
@@ -410,11 +413,7 @@ describe('getPreparedHovered', () => {
             createBarYChunk('Low', 10),
             createBarYChunk('Mid', 50),
         ];
-        const result = getPreparedHovered({
-            hovered,
-            sorting: ASC,
-            xAxis: {type: 'linear'},
-        }).hovered;
+        const result = getPreparedHovered({hovered, sorting: ASC, xAxis: {type: 'linear'}}).hovered;
         expect(getHoveredValues({hovered: result, xAxis: {type: 'linear'}})).toEqual([10, 50, 100]);
     });
 
@@ -473,7 +472,7 @@ describe('plugin tooltip headers', () => {
 
     it('resolves the header once and formats it once', () => {
         const item = createLineChunk('Line', 10);
-        const header = getSeriesPlugin('line').tooltip?.header;
+        const header = getSeriesPlugin('line', builtInSeriesRegistry).tooltip?.header;
         if (!header) {
             throw new Error('Line plugin must declare a tooltip header');
         }
@@ -527,7 +526,7 @@ describe('prepared tooltip values', () => {
             (a.series.name ?? '').localeCompare(b.series.name ?? ''),
     ])('keeps cached values aligned with chunks for sorting %s', (sorting) => {
         const hovered = [createLineChunk('B', 20), createLineChunk('A', 10)];
-        const tooltip = getSeriesPlugin('line').tooltip;
+        const tooltip = getSeriesPlugin('line', builtInSeriesRegistry).tooltip;
         if (!tooltip) throw new Error('Expected a tooltip adapter');
         const getValue = jest.spyOn(tooltip, 'getValue');
         const result = getPreparedHovered({hovered, sorting});
@@ -539,7 +538,7 @@ describe('prepared tooltip values', () => {
     });
 
     it('supports plugins that omit the optional getValue hook', () => {
-        const tooltip = getSeriesPlugin('line').tooltip;
+        const tooltip = getSeriesPlugin('line', builtInSeriesRegistry).tooltip;
         if (!tooltip) throw new Error('Expected a tooltip adapter');
         const original = tooltip.getValue;
         delete tooltip.getValue;

@@ -22,6 +22,7 @@ import {Legend} from '../Legend';
 import {LegendTooltip} from '../LegendTooltip';
 import {PlotTitle} from '../PlotTitle';
 import {RangeSlider} from '../RangeSlider';
+import {SeriesRegistryContext} from '../SeriesRegistryContext';
 import {Title} from '../Title';
 import {Tooltip} from '../Tooltip';
 
@@ -48,6 +49,7 @@ function ChartInnerComponent(
     props: ChartInnerProps,
     forwardedRef: React.ForwardedRef<ChartInnerRef>,
 ) {
+    const registry = React.useContext(SeriesRegistryContext);
     const {width, height, data, onReady, onCommitted, chartApi} = props;
     const readyRef = React.useRef(false);
     const resetZoomButtonRef = React.useRef<HTMLButtonElement | null>(null);
@@ -124,6 +126,7 @@ function ChartInnerComponent(
             !preparedTooltip.enabled || preparedTooltip.headerFormat
                 ? undefined
                 : prepareTooltipHeaderFormat({
+                      registry,
                       seriesData: getVisibleSeries({
                           preparedSeries: allPreparedSeries ?? [],
                           activeLegendItems,
@@ -133,6 +136,7 @@ function ChartInnerComponent(
                       dateTimeLabelFormats: preparedTooltip.dateTimeLabelFormats,
                   }),
         [
+            registry,
             allPreparedSeries,
             activeLegendItems,
             data.xAxis,
@@ -152,8 +156,14 @@ function ChartInnerComponent(
     const prevHeight = usePrevious(height);
     const hasPlotArea = boundsWidth > 0 && boundsHeight > 0;
     const rangeSliderData = React.useMemo(
-        () => ({series: allPreparedSeries, gradientReference, boundsWidth, boundsOffsetLeft}),
-        [allPreparedSeries, gradientReference, boundsWidth, boundsOffsetLeft],
+        () => ({
+            registry,
+            series: allPreparedSeries,
+            gradientReference,
+            boundsWidth,
+            boundsOffsetLeft,
+        }),
+        [registry, allPreparedSeries, gradientReference, boundsWidth, boundsOffsetLeft],
     );
     const debouncedRangeSliderData = useDebouncedValue({
         value: rangeSliderData,
@@ -211,6 +221,7 @@ function ChartInnerComponent(
                     return null;
                 }
                 return getChartClosest({
+                    registry,
                     position,
                     xAxis,
                     shapesBySeriesType,
@@ -223,6 +234,7 @@ function ChartInnerComponent(
             },
         }),
         [
+            registry,
             hasFailed,
             shapesReady,
             hasPlotArea,
@@ -541,6 +553,7 @@ function ChartInnerComponent(
                 xAxis?.rangeSlider?.enabled &&
                 preparedChart &&
                 preparedLegend &&
+                debouncedRangeSliderData.registry === registry &&
                 debouncedRangeSliderData.series &&
                 preparedSeriesOptions && (
                     <RangeSlider
@@ -612,7 +625,7 @@ function ChartInnerComponent(
             {hasPlotArea && Object.keys(zoomState).length > 0 && preparedChart?.zoom && (
                 <Button
                     className={b('reset-zoom-button')}
-                    onClick={() => updateZoomState({})}
+                    onClick={() => updateZoomState({}, {resetRangeSlider: true})}
                     ref={resetZoomButtonRef}
                     style={getResetZoomButtonStyle({
                         boundsHeight,

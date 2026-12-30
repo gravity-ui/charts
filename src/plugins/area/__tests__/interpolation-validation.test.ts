@@ -1,6 +1,6 @@
 import {getErrorsTranslate} from '~core/i18n/__tests__/utils';
 import {translateChartError} from '~core/i18n/errors';
-import {validateData} from '~core/validation';
+import {validateData} from '~core/validation/__tests__/built-in';
 
 import {CHART_ERROR_CODE} from '../../../libs';
 import type {AreaSeries, SeriesInterpolation} from '../../../types';

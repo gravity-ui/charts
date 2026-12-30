@@ -3,8 +3,8 @@ import type {CurveFactory} from 'd3-shape';
 import type {PreparedXAxis, PreparedYAxis} from '~core/axes/types';
 import type {PreparedSplit} from '~core/layout/split-types';
 import type {ChartScale} from '~core/scales/types';
+import type {PreparedSeriesPeer} from '~core/series/plugin';
 import {prepareAnnotation} from '~core/series/prepare-annotation';
-import type {PreparedSeries} from '~core/series/types';
 import {buildHoverMarkerGetter, getMarkerFill} from '~core/shapes/marker';
 import type {ShapeLabels} from '~core/shapes/types';
 import {getXValue, getYValue, markHiddenPointsOutOfYRange} from '~core/shapes/utils';
@@ -60,7 +60,7 @@ function buildSegmentGetter(
 // getShapes shares one visible series list across layers for a single preparation.
 // Line can place preceding layers' labels again, so reuse sizes only within that pass.
 const labelMeasurersByPass = new WeakMap<
-    readonly PreparedSeries[],
+    readonly PreparedSeriesPeer[],
     ReturnType<typeof createLabelMeasurer>
 >();
 
@@ -76,7 +76,7 @@ interface Args {
     isOutsideBounds: (x: number, y: number) => boolean;
     isRangeSlider?: boolean;
     otherLayers?: ShapeLabels[];
-    allSeries?: readonly PreparedSeries[];
+    allSeries?: readonly PreparedSeriesPeer[];
     getCurveFactory?: (interpolation?: PreparedLineSeries['interpolation']) => CurveFactory;
 }
 

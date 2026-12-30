@@ -1,10 +1,11 @@
-import {validateData} from '../';
 import type {ChartError} from '../../../libs';
 import {CHART_ERROR_CODE} from '../../../libs';
 import {getErrorsTranslate} from '../../i18n/__tests__/utils';
 import {translateChartError} from '../../i18n/errors';
 import type {ChartData, ChartLegend} from '../../types';
 import {PIE_SERIES, XY_SERIES} from '../__mocks__';
+
+import {validateData} from './built-in';
 
 function getValidGradient() {
     return {
@@ -171,6 +172,8 @@ describe('validation/validateData', () => {
 
     test.each<any>([
         {series: {data: [{data: [{x: 1, y: 1}]}]}},
+        {series: {data: [{type: null, data: [{x: 1, y: 1}]}]}},
+        {series: {data: [{type: {type: 'line'}, data: [{x: 1, y: 1}]}]}},
         {series: {data: [{type: 'invalid-type', data: [{x: 1, y: 1}]}]}},
     ])('validateData should throw an error in case of incorrect series type (data: %j)', (data) => {
         let error: ChartError | null = null;

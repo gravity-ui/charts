@@ -42,7 +42,7 @@ function domains(
     yAxis: ChartYAxis[] = [{}],
 ) {
     const zoomState = {x: range};
-    const selection = getZoomedSeriesData({seriesData: series, zoomState, xAxis, yAxis});
+    const selection = getZoomedSeriesData({registry, seriesData: series, zoomState, xAxis, yAxis});
     const data = prepareAxisLayoutData({
         registry,
         viewport: {series: selection.preparedShapesSeries, zoomState},

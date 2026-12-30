@@ -1,8 +1,11 @@
 import get from 'es-toolkit/compat/get';
 import isEmpty from 'es-toolkit/compat/isEmpty';
 
+import type {SeriesRegistry} from '~core/series/seriesRegistry';
+
 import type {ChartAxis, ChartSeries, ChartSeriesData} from '../../../types';
 import {getAxisCategories} from '../../utils';
+import {isAxisRelatedSeries} from '../series-type-guards';
 import {withSourcePoint} from '../source-point';
 
 function applyAxisCategoriesOrder<T extends ChartSeries>({
@@ -61,15 +64,20 @@ function applyAxisCategoriesOrder<T extends ChartSeries>({
 }
 
 export function getSortedSeriesData({
+    registry,
     seriesData,
     xAxis,
     yAxis,
 }: {
+    registry: SeriesRegistry;
     seriesData: ChartSeries[];
     xAxis?: ChartAxis;
     yAxis?: ChartAxis[];
 }) {
     return seriesData.map((s) => {
+        if (!isAxisRelatedSeries(s, registry)) {
+            return s;
+        }
         const yAxisIndex: number = get(s, 'yAxis', 0);
         const yAxisItem = yAxis?.[yAxisIndex];
 
