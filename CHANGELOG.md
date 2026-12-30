@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.76.1](https://github.com/gravity-ui/charts/compare/v1.76.0...v1.76.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep drawing line and area after zero values on a logarithmic axis ([#921](https://github.com/gravity-ui/charts/issues/921)) ([57dae43](https://github.com/gravity-ui/charts/commit/57dae43e9347ed6cefb7dc9a7688f841c929d593))
+
 ## [1.76.0](https://github.com/gravity-ui/charts/compare/v1.75.0...v1.76.0) (2026-12-17)
 
 
