@@ -247,6 +247,9 @@ export const projectAreaData = (args: {
                 }
                 const project = (y: number) =>
                     getYValue({point: {y}, yAxis: seriesYAxis, yScale: seriesYScale});
+                // Percent stacks use a linear scale on logarithmic axes too.
+                const isLogScale =
+                    seriesYAxis.type === 'logarithmic' && !Number.isFinite(project(0));
                 // Stack data values before projecting them. Pixel-height sums depend
                 // on the axis minimum on log scales and on its direction when reversed.
                 const getStackY = (value: number | null, offset: number) => {
@@ -309,9 +312,16 @@ export const projectAreaData = (args: {
                         nullMode: s.nullMode,
                     });
                     // Collapse section steps that project to the same rounded coordinate.
+                    // On a log scale the tops can differ above equal lower boundaries: offsets
+                    // up to the axis minimum lie on the baseline, and a total <= 0 is a gap.
                     const hasStep =
                         roundCoordinate(getStackY(null, offsets.prev)) !==
-                        roundCoordinate(getStackY(null, offsets.next));
+                            roundCoordinate(getStackY(null, offsets.next)) ||
+                        (isLogScale &&
+                            !Object.is(
+                                roundCoordinate(getStackY(yDataValue, offsets.prev)),
+                                roundCoordinate(getStackY(yDataValue, offsets.next)),
+                            ));
                     const equalizeTop = hasStep && isPercentStacking && yDataValue >= 0;
                     const topOffset = equalizeTop
                         ? Math.max(offsets.prev, offsets.next)

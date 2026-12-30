@@ -24,7 +24,7 @@ Across a sign change, the outer extent comes from the signed contributions rathe
 
 ### Gaps on a logarithmic axis
 
-A cumulative total at or below zero has no position on a logarithmic axis. Such a point keeps its contribution, so the boundaries of the layers above do not move, but the intervals next to it are not drawn for its own layer. The outer contour breaks only where the whole stack has no positive total. The fitted domain counts the tops of drawn layers only, because a lower boundary above a gap falls towards minus infinity.
+A cumulative total at or below zero has no position on a logarithmic axis. Such a point keeps its contribution, so the boundaries of the layers above do not move, but the intervals next to it are not drawn for its own layer. Where a gap in a layer below gives the two sides of a point different totals, each side is judged by its own total. The outer contour breaks only where the whole stack has no positive total. The fitted domain counts the tops of drawn layers only, because a lower boundary above a gap falls towards minus infinity.
 
 ### Why the result is a shared mesh
 

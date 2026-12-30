@@ -16,7 +16,7 @@ import {renderArea} from '../renderer';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-function prepare(seriesValues: number[][], extra: Partial<AreaSeries> = {}) {
+function prepare(seriesValues: (number | null)[][], extra: Partial<AreaSeries> = {}) {
     return prepareAreaData(
         getAreaProjectionArgs({
             series: prepareAreaSeries({
@@ -122,6 +122,84 @@ describe('area on a logarithmic Y axis', () => {
             expect(getPaths([upper])[0]).toMatch(/^M0,100L([^M]*L)?100,104\.58L([^M]*L)?200,100$/);
         },
     );
+
+    describe.each(['linear', 'monotone'] as const)('a layer below with a gap (%s)', (type) => {
+        // Offsets up to the axis minimum share the baseline, so only the tops tell the sides apart.
+        test.each([
+            {
+                side: 'left',
+                values: [
+                    [10, 0, 10],
+                    [null, 1, 1],
+                ],
+                tops: [
+                    [0, 200],
+                    [100, NaN],
+                    [100, 300],
+                    [200, 195.86],
+                ],
+                line: /^(M0,200Z)?M100,300L([^M]*L)?200,195\.86(M0,200Z)?$/,
+            },
+            {
+                side: 'right',
+                values: [
+                    [10, 0, 10],
+                    [1, 1, null],
+                ],
+                tops: [
+                    [0, 195.86],
+                    [100, 300],
+                    [100, NaN],
+                    [200, 200],
+                ],
+                line: /^M0,195\.86L([^M]*L)?100,300M200,200Z$/,
+            },
+        ])('only the $side side of a step is a gap', async ({values, tops, line}) => {
+            const [, upper] = await prepare(values, {
+                stacking: 'normal',
+                interpolation: {type},
+                dataLabels: {enabled: true},
+            });
+
+            expect(upper.points.map(({x, y}) => [x, y])).toEqual(tops);
+            expect(getPaths([upper])[0]).toMatch(line);
+            expect(upper.markers.map(({cx}) => cx)).toEqual([0, 100, 200]);
+            expect(upper.svgLabels.map(({text}) => text)).toEqual(['10', '0', '10']);
+            expect(upper.annotations.map(({x}) => x)).toEqual([0, 100, 200]);
+            expect(
+                upper.getHoverMarkers([{data: upper.series.data[1], series: {id: upper.id}}]),
+            ).toMatchObject([{cx: 100, cy: 300}]);
+        });
+
+        test('each side of a step starts at its own total', async () => {
+            const [, upper] = await prepare(
+                [
+                    [10, 1, 10],
+                    [null, 1, 1],
+                ],
+                {stacking: 'normal', interpolation: {type}},
+            );
+
+            expect(upper.points.map(({x, y}) => [x, y])).toEqual([
+                [0, 200],
+                [100, 300],
+                [100, 269.9],
+                [200, 195.86],
+            ]);
+        });
+
+        test('a gap on both sides is not doubled', async () => {
+            const [, upper] = await prepare(
+                [
+                    [10, 0, 10],
+                    [null, 1, null],
+                ],
+                {stacking: 'normal', interpolation: {type}},
+            );
+
+            expect(upper.points.map(({y}) => y)).toEqual([200, NaN, 200]);
+        });
+    });
 
     test('a zero in a stack keeps the offset of the series below it', async () => {
         const [, upper] = await prepare(
