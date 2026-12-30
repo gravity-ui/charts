@@ -10,6 +10,7 @@ import {resolveStackLabelsOptions} from '../stack-labels-options';
 
 import type {AreaSeriesData} from './public-types';
 import type {AreaPluginOptions, PreparedAreaData} from './types';
+import {hasPosition} from './utils';
 
 const DEFAULT_POSITIVE_EXTENDS_UP = true;
 
@@ -180,7 +181,7 @@ export function getAreaStackLabelAnchors(
                 const neighborPoints = pointsByX[index + (side === 'prev' ? -1 : 1)];
                 const neighbor = neighborPoints?.[side === 'prev' ? neighborPoints.length - 1 : 0];
                 const boundaryPoint = side === 'prev' ? point : points[points.length - 1];
-                if (boundaryPoint.y === null) continue;
+                if (!hasPosition(boundaryPoint)) continue;
 
                 if (allSignsPoints && !neighbor) {
                     stack.seriesEnd = {

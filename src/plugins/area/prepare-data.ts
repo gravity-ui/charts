@@ -22,7 +22,7 @@ import type {PreparedAreaSeries} from './prepared-series';
 import type {AreaSeriesData} from './public-types';
 import {createAreaStackAccumulator, getAreaNeighborPoint, getAreaStackContext} from './stack';
 import type {AreaPluginOptions, PointData, PreparedAreaData} from './types';
-import {getAreaBBox} from './utils';
+import {getAreaBBox, hasPosition} from './utils';
 
 // Round after projecting cumulative values so small errors cannot push the
 // top of a percent stack outside the plot.
@@ -252,9 +252,10 @@ export const projectAreaData = (args: {
                 const getStackY = (value: number | null, offset: number) => {
                     const total = value === null ? offset || base : value + offset;
                     let y = project(total);
-                    // A total <= 0 has no position on a log scale: it lies on the baseline.
-                    if (seriesYAxis.type === 'logarithmic' && !Number.isFinite(y)) {
-                        y = project(base);
+                    // On a log scale a total <= 0 is a gap, while a lower boundary <= 0
+                    // lies on the baseline.
+                    if (value === null && !Number.isFinite(y)) {
+                        y = yMin;
                     }
                     return yAxisTop + (y ?? yMin);
                 };
@@ -411,18 +412,18 @@ export async function prepareAreaData(
         const annotated = new Set<AreaSeriesData>();
         for (const point of points) {
             if (point.data.annotation && !isRangeSlider && !annotated.has(point.data)) {
-                annotated.add(point.data);
                 point.annotation = await prepareAnnotation({
                     annotation: point.data.annotation,
                     optionsLabel: annotationOpts?.label,
                     optionsPopup: annotationOpts?.popup,
                 });
-                if (point.y !== null) {
+                if (hasPosition(point)) {
+                    annotated.add(point.data);
                     item.annotations.push({annotation: point.annotation, x: point.x, y: point.y});
                 }
             }
             if (
-                point.y === null ||
+                !hasPosition(point) ||
                 point.hiddenInLine ||
                 !(normal.enabled || point.data.marker?.states?.normal?.enabled)
             ) {
@@ -448,7 +449,7 @@ export async function prepareAreaData(
             const labels = await preparePointDataLabels({
                 resolveFont: args.resolveFont,
                 series: s,
-                points,
+                points: points.filter(hasPosition),
                 xMax,
                 yAxisTop,
                 isOutsideBounds,

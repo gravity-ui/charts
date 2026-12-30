@@ -22,6 +22,10 @@ A linear zero crossing would disagree with a smooth outline. Signed intervals in
 
 Across a sign change, the outer extent comes from the signed contributions rather than a separately rescaled contour. This preserves the curve's zero crossings and avoids discontinuous rescaling, at the cost of changing the outer contour there.
 
+### Gaps on a logarithmic axis
+
+A cumulative total at or below zero has no position on a logarithmic axis. Such a point keeps its contribution, so the boundaries of the layers above do not move, but the intervals next to it are not drawn for its own layer. The outer contour breaks only where the whole stack has no positive total. The fitted domain counts the tops of drawn layers only, because a lower boundary above a gap falls towards minus infinity.
+
 ### Why the result is a shared mesh
 
 Clamping and redistributing thickness does not generally produce another cubic Bézier curve. The constrained geometry is therefore sampled adaptively, and every layer uses the same X samples. Fill, outline and hit testing consume that same mesh, avoiding discrepancies between independently approximated boundaries.

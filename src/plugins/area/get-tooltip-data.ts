@@ -10,6 +10,7 @@ import type {
 } from '~core/utils/tooltip-helpers';
 
 import type {AreaTooltipChunk, PreparedAreaData} from './types';
+import {hasPosition} from './utils';
 
 interface AreaHitGeometry {
     columns: BandColumn[];
@@ -25,7 +26,7 @@ function getAreaHitGeometry(item: PreparedAreaData): AreaHitGeometry {
         const columns =
             item.geometry?.columns ??
             item.points.map<BandColumn>((p) =>
-                p.y === null || p.hiddenInLine ? null : {x: p.x, y0: p.y0, y1: p.y},
+                hasPosition(p) && !p.hiddenInLine ? {x: p.x, y0: p.y0, y1: p.y} : null,
             );
         geometry = {columns, upper: getBandBoundaries(columns).upper};
         geometryCache.set(item, geometry);
