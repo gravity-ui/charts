@@ -44,7 +44,7 @@ Numeric values must be strictly positive. Use `null` for missing points.
 
 {% note info %}
 
-In line and area series, a zero or negative value has no position on a logarithmic Y axis: the series has a gap there with any `nullMode`, while the tooltip still shows the value. In areas with `stacking: 'normal'`, the cumulative value counts. `null` follows `nullMode`; with `nullMode: 'zero'` it becomes zero and leaves a gap too.
+In line and area series, a zero or negative value has no position on a logarithmic Y axis: the series has a gap there with any `nullMode`, while the tooltip still shows the value. `null` follows `nullMode`. With `nullMode: 'zero'`, it contributes zero. In a normal stack, a gap appears only if the resulting cumulative value is zero or negative.
 
 {% endnote %}
 
