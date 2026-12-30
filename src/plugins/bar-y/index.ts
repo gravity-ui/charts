@@ -149,7 +149,7 @@ export const barYPlugin = defineSeriesPlugin<{
             bandPadding: 0.5,
             getTicks: ({values, count}) =>
                 values.length < 3
-                    ? {values: values as readonly number[]}
+                    ? {values: values.filter((value) => typeof value === 'number')}
                     : {count: Math.min(count ?? values.length, values.length)},
         },
     },

@@ -4,7 +4,7 @@ import {scaleLinear} from 'd3-scale';
 
 import {prepareAxisLayoutData, prepareAxisSeries} from '~core/series/axis-data';
 import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
-import type {ChartSeries, LineSeries} from '~core/types';
+import type {ChartSeries, ChartYAxis, LineSeries} from '~core/types';
 
 import {getTickValues} from '../../../components/AxisY/utils';
 import {getPreparedXAxis} from '../../axes/x-axis';
@@ -292,6 +292,22 @@ test('heatmap grid constraints are local to its Y axis and explicit padding stil
     expect(xAxis.padding?.max).toBe('10%');
     expect(yAxes.map((item) => item.grid.enabled)).toEqual([false, true]);
     expect(yAxes.map((item) => item.padding?.max)).toEqual(['10%', '5%']);
+
+    const yAxis: ChartYAxis[] = [{grid: {enabled: true}}, {}];
+    const hidden = prepareAxisLayoutData({
+        series: series.map((item) => ({...item, visible: item.type !== 'heatmap'})),
+        registry: builtInSeriesRegistry,
+        yAxis,
+    });
+    const [primary] = await getPreparedYAxis({
+        seriesData: hidden.y,
+        width: 400,
+        height: 300,
+        boundsHeight: 250,
+        yAxis,
+    });
+    expect(primary.grid.enabled).toBe(true);
+    expect(primary.padding?.max).toBe('5%');
 });
 
 test('x-range ticks use complete interval endpoints instead of scalar X', async () => {
@@ -314,6 +330,19 @@ test('x-range ticks use complete interval endpoints instead of scalar X', async 
     expect(ticks.map((tick) => tick.value)).toEqual([0, 10, 20, 30]);
 });
 
+test('bar-y ticks ignore missing values from other series on the same axis', () => {
+    const series = prepareAxisSeries(
+        [
+            {type: 'bar-y', name: 'Bar', data: [{x: 1, y: 1}]},
+            {type: 'line', name: 'Line', data: [{x: 0, y: null}]},
+        ],
+        'y',
+        builtInSeriesRegistry,
+    );
+    const scale = scaleLinear().domain([-1, 1]).range([300, 0]);
+    expect(getTickValues({axis, scale, series, labelLineHeight: 12})).toEqual([{value: 1, y: 0}]);
+});
+
 test('bar-y ticks stay on their Y axis when the series is hidden', async () => {
     const data = [
         {x: 10, y: 1},
@@ -331,6 +360,8 @@ test('bar-y ticks stay on their Y axis when the series is hidden', async () => {
         labelLineHeight: 12,
     };
     expect(getTickValues(args).map((tick) => tick.value)).toEqual([1, 4]);
+    const limited = args.scale.copy().domain([2, 4]);
+    expect(getTickValues({...args, scale: limited}).map((tick) => tick.value)).toEqual([4]);
     expect(getTickValues({...args, series: y[1]}).map((tick) => tick.value)).toEqual(
         args.scale.ticks(),
     );

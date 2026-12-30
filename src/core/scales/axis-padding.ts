@@ -349,12 +349,12 @@ export function applyAxisPadding({
         x: fitX ? getExpandableEdges(xAxis) : undefined,
         y: yAxis.map((axis, index) => (fitY[index] ? getExpandableEdges(axis) : undefined)),
     };
-    for (const {series, measureBounds} of axisData.measurements) {
+    for (const {series, plugin} of axisData.measurements) {
         const items = fitX ? series : series.filter((s) => fitY['yAxis' in s ? s.yAxis : 0]);
         if (!items.length) {
             continue;
         }
-        const contribution = measureBounds({
+        const contribution = plugin.measureBounds?.({
             ...args,
             series: items,
             expandableAxes,

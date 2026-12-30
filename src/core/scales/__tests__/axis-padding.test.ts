@@ -4,6 +4,8 @@ import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 
 import {withAxisData} from '~core/scales/__tests__/helpers';
 import {prepare as prepareSeries} from '~core/series/__tests__/fixtures/axis';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
+import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
 import {validateData} from '~core/validation';
 
 import {getAutomaticTickValues} from '../../../components/AxisY/utils';
@@ -73,6 +75,17 @@ function applyPaddingAndGetTicks(args: Awaited<ReturnType<typeof prepare>>) {
 }
 
 describe('axis padding', () => {
+    test('calls measureBounds on the plugin selected for layout', async () => {
+        const args = await prepare();
+        const registry = new Map(builtInSeriesRegistry);
+        const measureBounds = jest.fn(() => []);
+        const plugin = {...getSeriesPlugin('line', registry), measureBounds};
+        registry.set('line', plugin);
+        const axisData = prepareAxisLayoutData({...args, registry});
+        applyAxisPadding({...args, axisData});
+        expect(measureBounds.mock.contexts[0]).toBe(plugin);
+    });
+
     test.each([undefined, {}, {min: 0, max: 0}, {min: '0px', max: '0%'}])(
         'does not change scales for %j',
         async (padding) => {

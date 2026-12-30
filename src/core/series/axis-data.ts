@@ -2,6 +2,7 @@ import {group} from 'd3-array';
 
 import {DEFAULT_X_TICKS_COUNT} from '../constants';
 import type {ChartAxis, ChartSeries, ChartXAxis, ChartYAxis} from '../types';
+import {haveSameItems} from '../utils/array';
 import {isAxisRelatedSeries} from '../utils/series-type-guards';
 import type {ZoomState} from '../zoom/types';
 
@@ -106,7 +107,7 @@ function prepareAxisGroups(
 
 interface BoundsGroup {
     series: PreparedSeries[];
-    measureBounds: NonNullable<RegisteredSeriesPlugin['measureBounds']>;
+    plugin: RegisteredSeriesPlugin;
 }
 
 export interface AxisLayoutData {
@@ -174,10 +175,7 @@ export function prepareAxisLayoutData(args: {
             ? x
             : prepareAxisSeries(scaleSeries, 'x', registry, xAxis ?? undefined);
     const assigned = groupByYAxis(series);
-    const slider =
-        args.sliderSeries && args.sliderSeries.length !== visible.length
-            ? groupByYAxis(args.sliderSeries)
-            : undefined;
+    const slider = args.sliderSeries && groupByYAxis(args.sliderSeries);
     const shapes =
         viewport && (viewport.series === series ? assigned : groupByYAxis(viewport.series));
     const xRange = viewport && getViewportXRange(scaleX, xAxis, viewport.zoomState);
@@ -217,19 +215,23 @@ export function prepareAxisLayoutData(args: {
             });
         }
         const data = prepareAxisGroups(scaleGroups, 'y', axis, domain);
+        if (!selected.length) {
+            data.requirements.hideGrid = false;
+            data.requirements.padding = [];
+        }
         scaleY.push(data);
         const rendered = slider?.get(index) ?? [];
         y.push(
-            slider && rendered.length !== axisSeries.length
+            slider && !haveSameItems(rendered, axisSeries)
                 ? prepareAxisSeries(rendered, 'y', registry, axis)
                 : data,
         );
     }
     const measurements: BoundsGroup[] = [];
     for (const [type, items] of group(args.sliderSeries ?? visible, (item) => item.type)) {
-        const {measureBounds} = getSeriesPlugin(type, registry);
-        if (measureBounds) {
-            measurements.push({series: items, measureBounds});
+        const plugin = getSeriesPlugin(type, registry);
+        if (plugin.measureBounds) {
+            measurements.push({series: items, plugin});
         }
     }
     return {

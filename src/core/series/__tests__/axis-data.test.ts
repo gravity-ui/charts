@@ -2,6 +2,7 @@ import {createXScale} from '~core/scales/x-scale';
 import {createYScale} from '~core/scales/y-scale';
 import {prepareAxisLayoutData} from '~core/series/axis-data';
 import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
+import {getXAxisTickValues} from '~core/utils/axis/x-axis';
 import {getZoomedSeriesData} from '~core/zoom/zoom';
 
 import {getTickValues} from '../../../components/AxisY/utils';
@@ -42,14 +43,16 @@ test('uses neighbours to scale a crossing segment but counts only samples in the
         viewport: {series: preparedShapesSeries, zoomState},
     });
 
-    expect(data.x.getCoordinates()).toEqual([5]);
     const scale = createXScale({
         axis,
         series: data.scaleX,
         boundsWidth: 600,
         zoomStateX: zoomState.x,
     });
-    expect(scale?.domain()).toEqual([4, 6]);
+    if (!scale) throw new Error('Missing X scale');
+    expect(scale.domain()).toEqual([4, 6]);
+    const ticks = getXAxisTickValues({axis, scale, series: data.x, labelLineHeight: 12});
+    expect(ticks.map((tick) => tick.value)).toEqual([4, 6]);
 });
 
 test('reuses plugin policies across scale and tick passes and isolates the next selection', async () => {
@@ -67,7 +70,12 @@ test('reuses plugin policies across scale and tick passes and isolates the next 
     const registry = new Map(builtInSeriesRegistry);
     const getData = jest.fn(({viewport}) => ({values: viewport ? [0, 40] : [1, 2]}));
     registry.set('line', {...line, axes: {y: {getData, getTicks: () => ({values: [10, 30]})}}});
-    const viewport = {series: series.map((item) => ({...item})), zoomState: {}};
+    const viewport = {
+        series: series.map((item) =>
+            item.type === 'line' ? {...item, data: item.data.slice()} : item,
+        ),
+        zoomState: {},
+    };
     const first = prepareAxisLayoutData({series, registry, viewport});
     registry.set('line', line);
     const next = prepareAxisLayoutData({series, registry});
@@ -80,6 +88,41 @@ test('reuses plugin policies across scale and tick passes and isolates the next 
     }
     expect(getData).toHaveBeenCalledTimes(1);
     expect(next.scaleY[0].domainValues).toEqual([1, 2]);
+});
+
+test('uses plugin coordinates from samples when shapes include neighbours', async () => {
+    const seriesData = await prepare([
+        {
+            type: 'line',
+            name: 'Line',
+            data: [
+                {x: 0, y: 100},
+                {x: 5, y: 1},
+                {x: 10, y: 100},
+            ],
+        },
+    ]);
+    const zoomState = {x: [4, 6] as [number, number]};
+    const {preparedSeries, preparedShapesSeries} = getZoomedSeriesData({seriesData, zoomState});
+    const registry = new Map(builtInSeriesRegistry);
+    registry.set('line', {
+        ...getSeriesPlugin('line', registry),
+        axes: {
+            y: {
+                getData: ({series}) => ({
+                    values: series.flatMap((item) =>
+                        item.type === 'line' ? item.data.map((point) => Number(point.y) * 2) : [],
+                    ),
+                }),
+            },
+        },
+    });
+    const {scaleY} = prepareAxisLayoutData({
+        registry,
+        series: preparedSeries,
+        viewport: {series: preparedShapesSeries, zoomState},
+    });
+    expect(scaleY[0].domainValues).toEqual([2]);
 });
 
 test('keeps the overview domain independent of the series selected for measurement', async () => {

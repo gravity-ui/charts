@@ -3,6 +3,7 @@ import get from 'es-toolkit/compat/get';
 
 import {getDatetimeDomain} from '../scales/datetime-domain';
 import type {ChartSeries, ChartXAxis} from '../types';
+import {haveSameItems} from '../utils/array';
 import type {ZoomState} from '../zoom/types';
 
 import type {AxisDomainValue, DomainViewport} from './axis-contract';
@@ -78,6 +79,21 @@ export function* axisCoordinates<TSeries>(
     }
 }
 
+function samePoints(
+    a: readonly (ChartSeries | PreparedSeries)[],
+    b: readonly (ChartSeries | PreparedSeries)[],
+) {
+    return (
+        a.length === b.length &&
+        a.every(({data}, i) => {
+            const other = b[i].data;
+            return Array.isArray(data) && Array.isArray(other)
+                ? haveSameItems(data, other)
+                : data === other;
+        })
+    );
+}
+
 export function collectAxisDomainValues(
     groups: readonly AxisSeriesGroup<ChartSeries | PreparedSeries>[],
     axis: 'x' | 'y',
@@ -95,18 +111,20 @@ export function collectAxisDomainValues(
             continue;
         }
         const axisData = getAxisData(group, axis, options?.viewport);
-        let contribution: Iterable<AxisDomainValue> | undefined = axisData?.domainValues;
-        if (!contribution && fallbackByType) {
-            const samples = fallbackByType.get(items[0].type);
-            if (!samples) continue;
-            if (
-                items.length !== samples.series.length ||
-                items.some((item, index) => item.data !== samples.series[index].data)
-            ) {
-                contribution = axisCoordinates([samples], axis);
-            }
+        const samples = fallbackByType?.get(items[0].type);
+        let coordinates = axisData?.values;
+        if (
+            !axisData?.domainValues &&
+            coordinates &&
+            samples &&
+            !samePoints(items, samples.series)
+        ) {
+            coordinates = getAxisData(samples, axis, options?.viewport)?.values;
         }
-        contribution ??= axisData?.values ?? scalarCoordinates(items, axis);
+        const contribution =
+            axisData?.domainValues ??
+            coordinates ??
+            scalarCoordinates(samples?.series ?? items, axis);
         for (const value of contribution) {
             if (axis !== 'x' || value !== null) values.add(value);
         }
