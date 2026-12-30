@@ -10,6 +10,7 @@ import {getDistanceToMarkers} from '../marker';
 import {getBandBoundaries, getDistanceToBand} from './band';
 import type {BandColumn} from './band';
 import type {PreparedAreaData} from './types';
+import {hasPosition} from './utils';
 
 interface AreaHitGeometry {
     columns: BandColumn[];
@@ -25,7 +26,7 @@ function getAreaHitGeometry(item: PreparedAreaData): AreaHitGeometry {
         const columns =
             item.geometry?.columns ??
             item.points.map<BandColumn>((p) =>
-                p.y === null || p.hiddenInLine ? null : {x: p.x, y0: p.y0, y1: p.y},
+                hasPosition(p) && !p.hiddenInLine ? {x: p.x, y0: p.y0, y1: p.y} : null,
             );
         geometry = {columns, upper: getBandBoundaries(columns).upper};
         geometryCache.set(item, geometry);
@@ -56,6 +57,7 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedAreaData>): GetT
 
     const xLookupPoints = data.reduce<ShapePoint[]>((acc, d) => {
         const distance = measureDistance ? getDistanceToArea(d, position) : undefined;
+        const selectable = d.points.some((p) => hasPosition(p) && !p.hiddenInLine);
         for (const p of d.points) {
             if (p.y === null || p.hiddenInLine) {
                 continue;
@@ -70,6 +72,7 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedAreaData>): GetT
                 x: p.x,
                 y0: p.y0,
                 y1: p.y,
+                selectable,
             });
         }
         return acc;

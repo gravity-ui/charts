@@ -4,6 +4,7 @@ import {area, line} from 'd3-shape';
 import type {PreparedAreaSeries} from '~core/series/types';
 import type {BandColumn} from '~core/shapes/area/band';
 import type {AreaGeometry, PointData, PreparedAreaData} from '~core/shapes/area/types';
+import {hasPosition} from '~core/shapes/area/utils';
 import {getGradientBBox} from '~core/utils/gradient';
 
 import type {AreaSeries, SeriesInterpolation} from '../../types';
@@ -35,6 +36,8 @@ interface ValueProjection {
 export interface AreaGeometryOptions {
     baseline: number;
     projection: ValueProjection;
+    /** Totals <= 0 have no position: they break the drawn layers and the stack envelope. */
+    logarithmic?: boolean;
     reversedX?: boolean;
     xRange?: readonly [number, number];
     yRange?: readonly [number, number];
@@ -183,6 +186,7 @@ function getEnvelope(
     interpolation: SeriesInterpolation,
     project: (value: number) => number,
     percent: boolean,
+    logarithmic: boolean,
 ) {
     const points: CurvePoint[] = [];
     for (let i = 0; i < grid.length; i++) {
@@ -195,7 +199,8 @@ function getEnvelope(
             }, 0);
         const left = total(before, 'to');
         const right = total(after, 'from');
-        const coordinate = (amount: number) => project(sign * (percent && amount ? 100 : amount));
+        const coordinate = (amount: number) =>
+            logarithmic && !amount ? null : project(sign * (percent && amount ? 100 : amount));
         if (before) {
             points.push({x: grid[i], y: coordinate(left)});
         }
@@ -299,7 +304,14 @@ function getBoundaryParameters(curve: CurveSection, range: readonly [number, num
     );
 }
 
-function prepareCurves(data: GeometryInput[], projection: ValueProjection) {
+function getCurveValue(point: GeometryInput['points'][number], stacked: boolean) {
+    if (stacked && point.y !== null) {
+        return point.stackValue ?? null;
+    }
+    return hasPosition(point) ? point.y : null;
+}
+
+function prepareCurves(data: GeometryInput[], projection: ValueProjection, logarithmic = false) {
     const interpolation = data[0]?.series.interpolation ?? {type: 'linear'};
     const stacked = data.some((item) => item.series.stacking);
     const percent = data.some((item) => item.series.stacking === 'percent');
@@ -314,26 +326,37 @@ function prepareCurves(data: GeometryInput[], projection: ValueProjection) {
         collectSections(
             list.map((point) => ({
                 x: point.x,
-                y: stacked && point.y !== null ? (point.stackValue ?? null) : point.y,
+                // A stacked gap still contributes to the layers above it.
+                y: getCurveValue(point, stacked),
             })),
             interpolation,
             stacked,
         ),
     );
+    const drawn =
+        stacked && logarithmic
+            ? points.map((list) =>
+                  collectSections(
+                      list.map((point) => ({x: point.x, y: getCurveValue(point, false)})),
+                      {type: 'linear'},
+                  ),
+              )
+            : upper;
     const lower = stacked
         ? []
         : points.map((list) =>
               collectSections(
-                  list.map((point) => ({x: point.x, y: point.y === null ? null : point.y0})),
+                  list.map((point) => ({x: point.x, y: hasPosition(point) ? point.y0 : null})),
                   interpolation,
               ),
           );
     const positive = stacked
-        ? getEnvelope(grid, upper, 1, interpolation, projection.project, percent)
+        ? getEnvelope(grid, upper, 1, interpolation, projection.project, percent, logarithmic)
         : undefined;
-    const negative = stacked
-        ? getEnvelope(grid, upper, -1, interpolation, projection.project, percent)
-        : undefined;
+    const negative =
+        stacked && !logarithmic
+            ? getEnvelope(grid, upper, -1, interpolation, projection.project, percent, false)
+            : undefined;
     return {
         interpolation,
         stacked,
@@ -341,6 +364,7 @@ function prepareCurves(data: GeometryInput[], projection: ValueProjection) {
         points,
         grid,
         upper,
+        drawn,
         lower,
         positive,
         negative,
@@ -353,7 +377,7 @@ export function getAreaGeometryDomain(
     options: Pick<AreaGeometryOptions, 'projection' | 'xRange'> & {logarithmic?: boolean},
 ) {
     const {projection, xRange, logarithmic} = options;
-    const {grid, upper, positive, negative} = prepareCurves(data, projection);
+    const {grid, upper, positive, negative} = prepareCurves(data, projection, logarithmic);
     const signed = upper.some((sections) =>
         [...sections.values()].some((curve) => curve.from.y * curve.to.y < 0),
     );
@@ -361,12 +385,18 @@ export function getAreaGeometryDomain(
         const baseline = projection.project(0);
         let min = Infinity;
         let max = -Infinity;
-        for (const columns of buildColumns(data, {baseline, projection, xRange}, sampleExtrema)) {
+        for (const columns of buildColumns(
+            data,
+            {baseline, projection, logarithmic, xRange},
+            sampleExtrema,
+        )) {
             for (const column of columns) {
                 if (!column) {
                     continue;
                 }
-                for (const y of [column.y0, column.y1]) {
+                // On a log scale a lower boundary falls towards minus infinity above a gap.
+                // It is the top of another layer, which counts when that layer is drawn.
+                for (const y of logarithmic ? [column.y1] : [column.y0, column.y1]) {
                     if (logarithmic && y === baseline) {
                         continue;
                     }
@@ -423,11 +453,11 @@ export function buildAreaGeometry(
 
 function buildColumns(
     data: GeometryInput[],
-    {baseline, projection, reversedX, xRange}: AreaGeometryOptions,
+    {baseline, projection, logarithmic, reversedX, xRange}: AreaGeometryOptions,
     sample = sampleInterval,
 ): BandColumn[][] {
-    const {interpolation, stacked, percent, points, grid, upper, lower, positive, negative} =
-        prepareCurves(data, projection);
+    const {interpolation, stacked, percent, points, grid, upper, drawn, lower, positive, negative} =
+        prepareCurves(data, projection, logarithmic);
     const output: BandColumn[][] = data.map(() => []);
     for (let i = 1; i < grid.length; i++) {
         const from = grid[i - 1];
@@ -569,7 +599,7 @@ function buildColumns(
             }
         }
         output.forEach((columns, index) => {
-            if (!curves[index] || samples.length === 0) {
+            if (!drawn[index].has(key) || samples.length === 0) {
                 if (columns[columns.length - 1]) {
                     columns.push(null);
                 }
@@ -588,7 +618,7 @@ function buildColumns(
         );
         for (const point of points[index]) {
             if (
-                point.y === null ||
+                !hasPosition(point) ||
                 point.hiddenInLine ||
                 (xRange && (point.x < xRange[0] || point.x > xRange[1]))
             ) {

@@ -74,6 +74,7 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedLineData>): GetT
 
     const xLookupPoints = data.reduce<ShapePoint[]>((acc, d) => {
         const distance = measureDistance ? getDistanceToLine(d, position) : undefined;
+        const selectable = d.points.some(getLinePathPointFilter(d));
         for (const p of d.points) {
             if (p.y !== null && p.x !== null && !p.hiddenInLine) {
                 acc.push({
@@ -84,6 +85,7 @@ export function getTooltipData(args: GetTooltipDataArgs<PreparedLineData>): GetT
                     x: p.x,
                     y0: p.y,
                     y1: p.y,
+                    selectable,
                 });
             }
         }

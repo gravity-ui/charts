@@ -16,7 +16,7 @@ import type {SymbolBounds} from '../../utils/symbol';
 import type {ShapeLabels} from '../types';
 
 import {hasNormalMarker} from './normal-marker';
-import {getLinePathPointFilter} from './path';
+import {getLinePathPointFilter, isFinitePathPoint} from './path';
 import type {LinePathPoint} from './path';
 import type {PointData} from './types';
 
@@ -491,7 +491,7 @@ export async function placeLineDataLabels(args: {
             : undefined;
 
     for (const point of points) {
-        if (point.x === null || point.y === null || isOutsideBounds(point.x, point.y)) {
+        if (!isFinitePathPoint(point) || isOutsideBounds(point.x, point.y)) {
             continue;
         }
 

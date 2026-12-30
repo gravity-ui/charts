@@ -1,19 +1,27 @@
 import get from 'lodash/get';
 import groupBy from 'lodash/groupBy';
 
-import type {ChartInteractionItem, TooltipDataChunk} from '~core/types';
+import type {ChartInteractionItem, ChartXAxis, TooltipDataChunk} from '~core/types';
 
 import {getSeriesPlugin, hasSeriesPlugin} from '../series/seriesRegistry';
 import type {TooltipItemData} from '../shapes/types';
+import {getTooltipHeader} from '../tooltip/header';
+import {getTooltipAxisValue} from '../tooltip/utils';
 
 import {toPublicInteractionItem} from './chart-interaction';
 import {getNearestItem} from './nearest-point';
-import {getClosestPointsByXValue, getSeriesLayer, isPointTooltipEnabled} from './tooltip-helpers';
+import {
+    getClosestPointsByXValue,
+    getClosestSeriesPoint,
+    getSeriesLayer,
+    isPointTooltipEnabled,
+} from './tooltip-helpers';
 import type {LayerIndexes, ShapePoint, TooltipCandidate} from './tooltip-helpers';
 
 interface GetClosestPointsArgs {
     position: [number, number];
     shapesData: TooltipItemData[];
+    xAxis?: ChartXAxis | null;
     boundsHeight: number;
     boundsWidth: number;
     /** Render layer of each series; without it the ties are resolved by the first candidate. */
@@ -70,10 +78,44 @@ function resolveClosest(candidates: TooltipCandidate[], contenders: Contender[])
     }
 
     return candidates.map((candidate): TooltipDataChunk => {
-        const {distance: _distance, ...chunk} = candidate;
+        const {distance: _distance, selectable: _selectable, ...chunk} = candidate;
         return candidate.closest && candidate !== winner?.chunk
             ? {...chunk, closest: false}
             : chunk;
+    });
+}
+
+/**
+ * A lookup series with nothing drawn never chooses the X column, so its row can be missing
+ * when the tooltip header comes from another column or series type. Adds it at the header's X.
+ */
+function getUndrawnSeriesRows(
+    chunks: TooltipDataChunk[],
+    points: ShapePoint[],
+    {position, xAxis}: GetClosestPointsArgs,
+): TooltipDataChunk[] {
+    const selected = getTooltipHeader(chunks);
+    if (selected?.header.axis !== 'x') {
+        return [];
+    }
+    const headerX = getTooltipAxisValue(selected.item.data, 'x', xAxis);
+    if (headerX === null || headerX === undefined) {
+        return [];
+    }
+    const presentSeries = new Set(chunks.map((chunk) => get(chunk.series, 'id', '')));
+    const missing = points.filter(
+        (p) =>
+            p.selectable === false &&
+            !presentSeries.has(p.series.id) &&
+            getTooltipAxisValue(p.data, 'x', xAxis) === headerX,
+    );
+    return Object.values(groupBy(missing, (p) => p.series.id)).map((seriesPoints) => {
+        const {
+            selectable: _selectable,
+            distance: _distance,
+            ...row
+        } = getClosestSeriesPoint(...position, seriesPoints);
+        return {...row, closest: false} as TooltipDataChunk;
     });
 }
 
@@ -164,7 +206,10 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
         }
     }
 
-    return resolveClosest(result, contenders);
+    const chunks = resolveClosest(result, contenders);
+    return measureDistance
+        ? [...chunks, ...getUndrawnSeriesRows(chunks, xLookupPoints, args)]
+        : chunks;
 }
 
 interface GetChartClosestArgs extends GetClosestPointsArgs {

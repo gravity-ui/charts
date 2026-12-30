@@ -147,15 +147,39 @@ export const useCrosshair = (props: Props) => {
                 const crosshairDataAttr = `data-crosshair-y-line-${index}`;
 
                 const crosshairPosition = getAxisPlotsPosition(yAxis, split);
+                const getLineValue = (hoveredElement: TooltipDataChunk) => {
+                    if (!yAxis.crosshair.snap) {
+                        return pointerYPos - boundsOffsetTop;
+                    }
+                    const displayY =
+                        'displayPosition' in hoveredElement
+                            ? hoveredElement.displayPosition?.[1]
+                            : undefined;
+                    if (displayY !== undefined) {
+                        return displayY - crosshairPosition[1];
+                    }
+                    return typeof hoveredElement.data === 'object' && 'y' in hoveredElement.data
+                        ? getYValue({
+                              point: hoveredElement.data,
+                              yAxis,
+                              yScale: yAxisScale as ChartScale,
+                          })
+                        : null;
+                };
                 const crosshairSelection = svgElement
                     .selectAll(`[${crosshairDataAttr}]`)
                     .data(
-                        hovered.filter((node) => {
+                        hovered.flatMap((node) => {
                             const n = node as TooltipDataChunk & {series: {yAxis?: number}};
                             const yAxisIndex = n.series.yAxis ?? 0;
-                            return yAxis.crosshair.snap
-                                ? yAxisIndex === index && node.closest
-                                : true;
+                            if (yAxis.crosshair.snap && !(yAxisIndex === index && node.closest)) {
+                                return [];
+                            }
+                            const lineValue = getLineValue(node);
+                            // For example, zero has no position on a logarithmic axis.
+                            return lineValue !== null && Number.isFinite(lineValue)
+                                ? [lineValue]
+                                : [];
                         }),
                     )
                     .join('g')
@@ -171,28 +195,7 @@ export const useCrosshair = (props: Props) => {
 
                 crosshairSelection
                     .append('path')
-                    .attr('d', (hoveredElement) => {
-                        let lineValue = 0;
-                        const displayY =
-                            'displayPosition' in hoveredElement
-                                ? hoveredElement.displayPosition?.[1]
-                                : undefined;
-                        if (yAxis.crosshair.snap && displayY !== undefined) {
-                            lineValue = displayY - crosshairPosition[1];
-                        } else if (
-                            yAxis.crosshair.snap &&
-                            typeof hoveredElement.data === 'object' &&
-                            'y' in hoveredElement.data
-                        ) {
-                            const yVal = getYValue({
-                                point: hoveredElement.data,
-                                yAxis,
-                                yScale: yAxisScale as ChartScale,
-                            });
-                            lineValue = yVal !== null && !Number.isNaN(yVal) ? yVal : lineValue;
-                        } else if (!yAxis.crosshair.snap) {
-                            lineValue = pointerYPos - boundsOffsetTop;
-                        }
+                    .attr('d', (lineValue) => {
                         const points: [number, number][] = [
                             [0, lineValue],
                             [width, lineValue],

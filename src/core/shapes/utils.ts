@@ -132,6 +132,10 @@ export function createIsOutsideBounds(args: {boundsWidth: number; boundsHeight: 
  * phantom hover targets. Pass `axisMin`/`axisMax` + `getDataY` to also reject
  * points whose raw value is outside the user's intended range.
  *
+ * A `NaN` coordinate (a value <= 0 on a logarithmic scale) has no position in the
+ * plot, so there is no phantom target to reject: such a point is never hidden and
+ * stays available for the tooltip. The path generators skip it themselves.
+ *
  * Stacked shapes must NOT pass the data check — `point.data.y` is the unstacked
  * value and doesn't reflect where the point actually lands on the plot.
  */
@@ -185,6 +189,9 @@ export function markHiddenPointsOutOfYRange<
         return (a.y < yMinPx && b.y > yMaxPx) || (b.y < yMinPx && a.y > yMaxPx);
     };
     for (let idx = 0; idx < points.length; idx++) {
+        if (Number.isNaN(points[idx].y)) {
+            continue;
+        }
         if (
             !inRange[idx] &&
             !inRange[idx - 1] &&

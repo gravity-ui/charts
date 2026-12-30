@@ -21,7 +21,7 @@ import {getPositiveShare} from '../../utils/percentage';
 
 import {createAreaStackAccumulator, getAreaNeighborPoint, getAreaStackContext} from './stack';
 import type {PointData, PreparedAreaData} from './types';
-import {getAreaBBox} from './utils';
+import {getAreaBBox, hasPosition} from './utils';
 
 // Round after projecting cumulative values so small errors cannot push the
 // top of a percent stack outside the plot.
@@ -243,18 +243,22 @@ export const projectAreaData = (args: {
                 if (!seriesData) {
                     continue;
                 }
+                const project = (y: number) =>
+                    getYValue({point: {y}, yAxis: seriesYAxis, yScale: seriesYScale});
+                // Percent stacks use a linear scale on logarithmic axes too.
+                const isLogScale =
+                    seriesYAxis.type === 'logarithmic' && !Number.isFinite(project(0));
                 // Stack data values before projecting them. Pixel-height sums depend
                 // on the axis minimum on log scales and on its direction when reversed.
                 const getStackY = (value: number | null, offset: number) => {
                     const total = value === null ? offset || base : value + offset;
-                    return (
-                        yAxisTop +
-                        (getYValue({
-                            point: {y: total},
-                            yAxis: seriesYAxis,
-                            yScale: seriesYScale,
-                        }) ?? yMin)
-                    );
+                    let y = project(total);
+                    // On a log scale a total <= 0 is a gap, while a lower boundary <= 0
+                    // lies on the baseline.
+                    if (value === null && !Number.isFinite(y)) {
+                        y = yMin;
+                    }
+                    return yAxisTop + (y ?? yMin);
                 };
                 const points: PointData[] = [];
 
@@ -306,9 +310,16 @@ export const projectAreaData = (args: {
                         nullMode: s.nullMode,
                     });
                     // Collapse section steps that project to the same rounded coordinate.
+                    // On a log scale the tops can differ above equal lower boundaries: offsets
+                    // up to the axis minimum lie on the baseline, and a total <= 0 is a gap.
                     const hasStep =
                         roundCoordinate(getStackY(null, offsets.prev)) !==
-                        roundCoordinate(getStackY(null, offsets.next));
+                            roundCoordinate(getStackY(null, offsets.next)) ||
+                        (isLogScale &&
+                            !Object.is(
+                                roundCoordinate(getStackY(yDataValue, offsets.prev)),
+                                roundCoordinate(getStackY(yDataValue, offsets.next)),
+                            ));
                     const equalizeTop = hasStep && isPercentStacking && yDataValue >= 0;
                     const topOffset = equalizeTop
                         ? Math.max(offsets.prev, offsets.next)
@@ -409,18 +420,18 @@ export async function prepareAreaData(
         const annotated = new Set<AreaSeriesData>();
         for (const point of points) {
             if (point.data.annotation && !isRangeSlider && !annotated.has(point.data)) {
-                annotated.add(point.data);
                 point.annotation = await prepareAnnotation({
                     annotation: point.data.annotation,
                     optionsLabel: annotationOpts?.label,
                     optionsPopup: annotationOpts?.popup,
                 });
-                if (point.y !== null) {
+                if (hasPosition(point)) {
+                    annotated.add(point.data);
                     item.annotations.push({annotation: point.annotation, x: point.x, y: point.y});
                 }
             }
             if (
-                point.y === null ||
+                !hasPosition(point) ||
                 point.hiddenInLine ||
                 !(normal.enabled || point.data.marker?.states?.normal?.enabled)
             ) {
@@ -445,7 +456,7 @@ export async function prepareAreaData(
         if (!isRangeSlider && shouldPrepareSeriesDataLabels(s)) {
             const labels = await preparePointDataLabels({
                 series: s,
-                points,
+                points: points.filter(hasPosition),
                 xMax,
                 yAxisTop,
                 isOutsideBounds,

@@ -11,14 +11,17 @@ export function hasSmoothInterpolation({interpolation}: Pick<LineSeries, 'interp
     return interpolation?.type === 'cardinal' || interpolation?.type === 'monotone';
 }
 
+/** Zero and negative values have no position on a logarithmic axis: their coordinate is `NaN`. */
+export function isFinitePathPoint<T extends LinePathPoint>(
+    point: T,
+): point is T & {x: number; y: number} {
+    return Number.isFinite(point.x) && Number.isFinite(point.y);
+}
+
 export function isVisibleLinePoint<T extends LinePathPoint>(
     point: T,
 ): point is T & {x: number; y: number} {
-    return point.x !== null && point.y !== null && !point.hiddenInLine;
-}
-
-function isFinitePathPoint<T extends LinePathPoint>(point: T): point is T & {x: number; y: number} {
-    return Number.isFinite(point.x) && Number.isFinite(point.y);
+    return isFinitePathPoint(point) && !point.hiddenInLine;
 }
 
 /** Smooth paths use retained observations even when their markers are outside Y bounds. */

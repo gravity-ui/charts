@@ -2,6 +2,7 @@ import {group} from 'd3-array';
 
 import type {PrepareShapeDataArgs} from '~core/series/plugin';
 import type {PreparedAreaData} from '~core/shapes/area/types';
+import {hasPosition} from '~core/shapes/area/utils';
 import {sumDecimals} from '~core/utils/math';
 import {getSymbolBounds} from '~core/utils/symbol';
 
@@ -175,7 +176,7 @@ export function getAreaStackLabelAnchors(data: PreparedAreaData[], args: Prepare
                 const neighborPoints = pointsByX[index + (side === 'prev' ? -1 : 1)];
                 const neighbor = neighborPoints?.[side === 'prev' ? neighborPoints.length - 1 : 0];
                 const boundaryPoint = side === 'prev' ? point : points[points.length - 1];
-                if (boundaryPoint.y === null) continue;
+                if (!hasPosition(boundaryPoint)) continue;
 
                 if (allSignsPoints && !neighbor) {
                     stack.seriesEnd = {
