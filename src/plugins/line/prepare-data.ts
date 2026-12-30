@@ -22,7 +22,7 @@ import {
     placeLineDataLabels,
 } from './auto-placement';
 import {hasNormalMarker} from './normal-marker';
-import {hasSmoothInterpolation} from './path';
+import {hasSmoothInterpolation, isFinitePathPoint} from './path';
 import type {PreparedLineSeries} from './prepared-series';
 import type {LinePluginOptions, PointData, PreparedLineData} from './types';
 
@@ -219,11 +219,11 @@ export const prepareLineData = async (args: Args): Promise<PreparedLineData[]> =
                     optionsLabel: annotationOpts?.label,
                     optionsPopup: annotationOpts?.popup,
                 });
-                if (point.x !== null && point.y !== null) {
+                if (isFinitePathPoint(point)) {
                     item.annotations.push({annotation: point.annotation, x: point.x, y: point.y});
                 }
             }
-            if (point.x === null || point.y === null || !hasNormalMarker(point)) {
+            if (!isFinitePathPoint(point) || !hasNormalMarker(point)) {
                 continue;
             }
             item.markers.push({

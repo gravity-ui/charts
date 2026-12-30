@@ -852,6 +852,7 @@ test('skipping a hidden gradient avoids reference layout work until it becomes v
     try {
         const {result, rerender} = renderHook(useChartInnerProps, {initialProps: props});
         await waitFor(() => expect(result.current.gradientReference).toBeDefined());
+        expect(result.current.gradientReference).not.toHaveProperty('axisData');
         expect(result.current.boundsHeight).toBeGreaterThan(0);
         expect(prepareReference).toHaveBeenCalledTimes(1);
         prepareReference.mockClear();

@@ -1,32 +1,20 @@
-import type {AxisSeriesData} from '~core/series/axis-data';
+import {getAxisTickRequest} from '~core/utils/axis/tick-request';
+import type {TickArgs} from '~core/utils/axis/tick-request';
 
-import type {ChartScale, PreparedAxis} from '../../../hooks';
-import {getSeriesAxisTicks} from '../../series/axis-policies';
 import {getMinSpaceBetween} from '../array';
 import {getScaleTicks} from '../ticks';
 
 import {
+    getContinuousTickPositions,
     getExplicitAxisTickValues,
-    getTicksCountByPixelInterval,
     isBandScale,
     thinOut,
 } from './common';
 
-const DEFAULT_TICKS_COUNT = 10;
-
 type TickValue = {x: number; value: number | string | Date};
 
-export function getAutomaticXAxisTickValues({
-    axis,
-    labelLineHeight,
-    scale,
-    series,
-}: {
-    axis: PreparedAxis;
-    labelLineHeight: number;
-    scale: ChartScale;
-    series?: AxisSeriesData;
-}): TickValue[] {
+export function getAutomaticXAxisTickValues(args: TickArgs): TickValue[] {
+    const {axis, scale, labelLineHeight} = args;
     if ('ticks' in scale && typeof scale.ticks === 'function') {
         const range = scale.range();
         const axisWidth = Math.abs(range[0] - range[1]);
@@ -34,29 +22,21 @@ export function getAutomaticXAxisTickValues({
             return [];
         }
 
-        const count = getTicksCountByPixelInterval({axis, axisWidth});
-        const scaleTicksCount =
-            count ??
-            (series
-                ? Math.min(new Set(series.getCoordinates()).size, DEFAULT_TICKS_COUNT)
-                : DEFAULT_TICKS_COUNT);
-        const request = series
-            ? getSeriesAxisTicks(series.groups, {getValues: () => series.getCoordinates(), count})
-            : undefined;
+        const request =
+            'tickRequest' in args
+                ? args.tickRequest
+                : getAxisTickRequest('x', axis, scale, args.series);
         const dateTimeLabelFormats =
             axis.type === 'datetime' ? axis.labels.dateTimeLabelFormats : undefined;
-        const scaleTicks =
-            request?.values ??
-            getScaleTicks({
-                scale,
-                ticksCount: request?.count ?? scaleTicksCount,
-                dateTimeLabelFormats,
-            });
-
-        const originalTickValues = scaleTicks.map((t) => ({
-            x: scale(t as number | Date),
-            value: t,
-        }));
+        const originalTickValues: TickValue[] = request.values
+            ? getContinuousTickPositions(scale, request.values).map(({position, value}) => ({
+                  x: position,
+                  value,
+              }))
+            : getScaleTicks({scale, ticksCount: request.count, dateTimeLabelFormats}).map((t) => ({
+                  x: scale(t as number | Date),
+                  value: t,
+              }));
 
         if (originalTickValues.length <= 1) {
             return originalTickValues;
@@ -141,7 +121,7 @@ export function getAutomaticXAxisTickValues({
     return [];
 }
 
-export function getXAxisTickValues(args: Parameters<typeof getAutomaticXAxisTickValues>[0]) {
+export function getXAxisTickValues(args: TickArgs) {
     const explicitValues = getExplicitAxisTickValues({axis: args.axis, scale: args.scale});
 
     if (explicitValues !== undefined) {

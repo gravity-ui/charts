@@ -219,6 +219,39 @@ test.describe('X-Range series', () => {
     });
 
     test.describe('Range slider', () => {
+        test('fits a grouped interval when the percent stack is excluded from the slider', async ({
+            mount,
+        }) => {
+            const data: ChartData = {
+                xAxis: {rangeSlider: {enabled: true, height: 40}},
+                series: {
+                    data: [
+                        {
+                            type: 'x-range',
+                            name: 'Task',
+                            grouping: true,
+                            data: [{x0: 1, x1: 4, y: 5}],
+                        },
+                        {
+                            type: 'bar-x',
+                            name: 'Share',
+                            stacking: 'percent',
+                            rangeSlider: {visible: false},
+                            data: [{x: 2, y: 10}],
+                        },
+                    ],
+                },
+            };
+            const component = await mount(<ChartTestStory data={data} />);
+            const bar = component.locator('.gcharts-range-slider .gcharts-x-range__segment');
+            const {y, height} = await bar.evaluate((node) => {
+                const box = (node as SVGGraphicsElement).getBBox();
+                return {y: box.y, height: box.height};
+            });
+            expect(y + height / 2).toBeCloseTo(38);
+            expect(y + height).toBeLessThanOrEqual(40);
+        });
+
         test('Basic', async ({mount}) => {
             const data = getRangeSliderData();
             const component = await mount(<ChartTestStory data={data} />);

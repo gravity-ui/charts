@@ -3,7 +3,7 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import {select} from 'd3-selection';
 
 import {DASH_STYLE} from '~core/constants';
-import type {AxisSeriesData} from '~core/series/axis-data';
+import type {AxisTickRequest} from '~core/series/axis-contract';
 import {
     calculateCos,
     calculateNumericProperty,
@@ -197,7 +197,7 @@ export async function prepareYAxisData({
     top: topOffset,
     width,
     height,
-    series,
+    tickRequest,
 }: {
     axis: PreparedAxis;
     xAxis: PreparedXAxis | null;
@@ -206,7 +206,7 @@ export async function prepareYAxisData({
     top: number;
     width: number;
     height: number;
-    series: AxisSeriesData;
+    tickRequest: AxisTickRequest;
 }): Promise<AxisYData> {
     const axisPlotTopPosition = split?.plots[axis.plotIndex]?.top || 0;
     const axisHeight = split?.plots[axis.plotIndex]?.height || height;
@@ -235,7 +235,7 @@ export async function prepareYAxisData({
     const getTextSize = getTextSizeFn({style: axis.labels.style});
     const labelLineHeight = (await getTextSize('Tmp')).height;
 
-    const values = getTickValues({scale, axis, labelLineHeight, series});
+    const values = getTickValues({scale, axis, labelLineHeight, tickRequest});
     const tickStep = getMinSpaceBetween(values as {value: unknown}[], (d) => Number(d.value));
 
     for (let i = 0; i < values.length; i++) {

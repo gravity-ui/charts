@@ -1,7 +1,4 @@
-import {group} from 'd3-array';
 import get from 'es-toolkit/compat/get';
-
-import type {AxisSeriesData} from '~core/series/axis-data';
 
 import type {ChartAxis} from '../../types';
 import type {PreparedAxis, PreparedYAxis} from '../axes/types';
@@ -49,11 +46,15 @@ export function checkIsPointDomain(domain: [number, number]) {
 }
 
 export function clusterYAxes(yAxes: PreparedYAxis[]): [number, number?][] {
-    const plots = group(yAxes.keys(), (index) => yAxes[index].plotIndex ?? 0);
-    return Array.from(plots.values(), (indices) => {
-        const primary = indices.find((index) => yAxes[index].position === 'left') ?? indices[0];
-        return [primary, indices.find((index) => index !== primary)];
+    const clusters: Record<number, number[]> = {};
+    yAxes.forEach((axis, index) => {
+        (clusters[axis.plotIndex ?? 0] ??= []).push(index);
     });
+    return Object.values(clusters).map(([first, second]) =>
+        second !== undefined && yAxes[second].position === 'left'
+            ? [second, first]
+            : [first, second],
+    );
 }
 
 export function validateArrayData(data: unknown[]) {
@@ -76,15 +77,4 @@ export function validateArrayData(data: unknown[]) {
     }
 
     return {hasNumberAndNullValues, hasOnlyNullValues};
-}
-
-export function filterCategoriesByVisibleSeries(args: {
-    categories: string[];
-    series: AxisSeriesData;
-}) {
-    const {categories, series} = args;
-    const visibleCategories = new Set(series.getCoordinates(categories));
-    const filteredCategories = categories.filter((c) => visibleCategories.has(c));
-
-    return filteredCategories.length > 0 ? filteredCategories : categories;
 }

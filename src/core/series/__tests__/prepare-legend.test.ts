@@ -115,7 +115,7 @@ describe.each(['left', 'right', 'top', 'bottom'] as const)(
                         width: chartWidth,
                         margin: chartMargin,
                         preparedLegend,
-                        hasAxisRelatedSeries: prepareAxisLayoutData({series: series, registry})
+                        hasAxisRelatedSeries: prepareAxisLayoutData({series, registry})
                             .hasAxisRelatedSeries,
                         preparedXAxis: null,
                         preparedYAxis: null,
@@ -176,7 +176,7 @@ describe.each(['left', 'right', 'top', 'bottom'] as const)(
                     width: chartWidth,
                     margin: chartMargin,
                     preparedLegend,
-                    hasAxisRelatedSeries: prepareAxisLayoutData({series: series, registry})
+                    hasAxisRelatedSeries: prepareAxisLayoutData({series, registry})
                         .hasAxisRelatedSeries,
                     preparedXAxis: null,
                     preparedYAxis: null,
@@ -970,7 +970,7 @@ describe('discrete legend row spacing', () => {
                     width: chartWidth,
                     margin: chartMargin,
                     preparedLegend,
-                    hasAxisRelatedSeries: prepareAxisLayoutData({series: series, registry})
+                    hasAxisRelatedSeries: prepareAxisLayoutData({series, registry})
                         .hasAxisRelatedSeries,
                     preparedXAxis: null,
                     preparedYAxis: null,

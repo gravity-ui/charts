@@ -29,7 +29,6 @@ interface Args {
     xAxis: PreparedXAxis | null;
     yAxis: PreparedYAxis[];
     split: PreparedSplit;
-    isRangeSlider?: boolean;
     rangeSliderState?: RangeSliderState;
     zoomState?: Partial<ZoomState>;
 }
@@ -40,43 +39,44 @@ export const createScales = (args: Args) => {
         axisData,
         boundsWidth,
         boundsHeight,
-        isRangeSlider,
         rangeSliderState,
         split,
         xAxis,
         yAxis,
         zoomState,
     } = args;
+    const {isRangeSlider} = axisData;
     const axisHeight = getAxisHeight({boundsHeight, split});
-    const yScale: (ChartScale | undefined)[] = new Array(yAxis.length);
-    for (const [primary, secondary] of clusterYAxes(yAxis)) {
-        const primaryAxis = yAxis[primary];
-        const primaryScale = createYScale({
+    const yScale: (ChartScale | undefined)[] = [];
+    for (const [primaryIndex, secondaryIndex] of clusterYAxes(yAxis)) {
+        const primaryAxis = yAxis[primaryIndex];
+        const series = axisData.scaleY[primaryIndex];
+        const scale = createYScale({
             axis: primaryAxis,
             boundsHeight: axisHeight,
-            series: axisData.scaleY[primary],
-            zoomStateY: zoomState?.y?.[primary],
+            series,
+            zoomStateY: zoomState?.y?.[primaryIndex],
         });
-        yScale[primary] = primaryScale;
-        if (secondary === undefined) {
+        yScale[primaryIndex] = scale;
+        if (secondaryIndex === undefined) {
             continue;
         }
         const primaryTicksCount =
-            primaryScale && !isRangeSlider
+            scale && !isRangeSlider
                 ? getAutomaticTickValues({
                       axis: primaryAxis,
-                      scale: primaryScale,
+                      scale,
                       labelLineHeight: primaryAxis.labels.lineHeight,
-                      series: axisData.scaleY[primary],
+                      series,
                   }).length
                 : undefined;
-        yScale[secondary] = createYScale({
-            axis: yAxis[secondary],
+        yScale[secondaryIndex] = createYScale({
+            axis: yAxis[secondaryIndex],
             boundsHeight: axisHeight,
             primaryAxis,
             primaryTicksCount,
-            series: axisData.scaleY[secondary],
-            zoomStateY: zoomState?.y?.[secondary],
+            series: axisData.scaleY[secondaryIndex],
+            zoomStateY: zoomState?.y?.[secondaryIndex],
         });
     }
 

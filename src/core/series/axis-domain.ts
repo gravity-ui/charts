@@ -3,6 +3,7 @@ import get from 'es-toolkit/compat/get';
 
 import {getDatetimeDomain} from '../scales/datetime-domain';
 import type {ChartSeries, ChartXAxis} from '../types';
+import {haveSameItems} from '../utils/array';
 import type {ZoomState} from '../zoom/types';
 
 import type {AxisDomainValue, DomainViewport} from './axis-contract';
@@ -37,49 +38,64 @@ function getAxisData<TSeries>(
     return unfilteredData[axis];
 }
 
-/** Coordinates for category selection and tick counts, independent of stacks and geometry extents. */
-export function collectAxisCoordinateValues<TSeries>(
+function* scalarCoordinates<TSeries>(
+    series: readonly TSeries[],
+    direction: 'x' | 'y',
+    useCategory = false,
+) {
+    for (const item of series) {
+        const data: unknown = get(item, 'data');
+        if (!Array.isArray(data)) {
+            continue;
+        }
+        for (const point of data as readonly (ScalarAxisPoint | undefined)[]) {
+            const value = point?.[direction];
+            yield useCategory && typeof value !== 'number' && typeof value !== 'string'
+                ? point?.category || undefined
+                : value;
+        }
+    }
+}
+
+export function* axisCoordinates<TSeries>(
     groups: readonly AxisSeriesGroup<TSeries>[],
     direction: 'x' | 'y',
     categories?: readonly string[],
-): AxisDomainValue[] {
-    const values: AxisDomainValue[] = [];
+) {
     for (const group of groups) {
         if (!group.axis) {
             continue;
         }
-        const contribution = getAxisData(group, direction)?.values;
-        if (contribution) {
-            for (const value of contribution) {
-                values.push(value);
+        const values =
+            getAxisData(group, direction)?.values ??
+            scalarCoordinates(group.series, direction, Boolean(categories));
+        if (!categories) {
+            yield* values;
+            continue;
+        }
+        for (const value of values) {
+            const category = typeof value === 'number' ? categories[value] : value;
+            if (category === undefined || category === null) {
+                throw new Error('It seems you are trying to get non-existing category value');
             }
-        } else {
-            for (const item of group.series) {
-                const data: unknown = get(item, 'data');
-                if (!Array.isArray(data)) {
-                    continue;
-                }
-                for (const point of data as readonly (ScalarAxisPoint | undefined)[]) {
-                    const value = point?.[direction];
-                    values.push(
-                        categories && typeof value !== 'number' && typeof value !== 'string'
-                            ? point?.category || undefined
-                            : value,
-                    );
-                }
-            }
+            yield category;
         }
     }
-    if (!categories) {
-        return values;
-    }
-    return values.map((value) => {
-        const category = typeof value === 'number' ? categories[value] : value;
-        if (category === undefined || category === null) {
-            throw new Error('It seems you are trying to get non-existing category value');
-        }
-        return category;
-    });
+}
+
+function samePoints(
+    a: readonly (ChartSeries | PreparedSeries)[],
+    b: readonly (ChartSeries | PreparedSeries)[],
+) {
+    return (
+        a.length === b.length &&
+        a.every(({data}, i) => {
+            const other = b[i].data;
+            return Array.isArray(data) && Array.isArray(other)
+                ? haveSameItems(data, other)
+                : data === other;
+        })
+    );
 }
 
 export function collectAxisDomainValues(
@@ -87,7 +103,7 @@ export function collectAxisDomainValues(
     axis: 'x' | 'y',
     options?: DomainOptions,
 ): AxisDomainValue[] {
-    const values: AxisDomainValue[] = [];
+    const values = new Set<AxisDomainValue>();
     const fallbackGroups = options?.fallbackGroups;
     const fallbackByType =
         fallbackGroups && fallbackGroups !== groups
@@ -99,20 +115,28 @@ export function collectAxisDomainValues(
             continue;
         }
         const axisData = getAxisData(group, axis, options?.viewport);
-        let contribution =
-            axisData?.domainValues ?? (fallbackGroups ? undefined : axisData?.values);
-        if (contribution === undefined) {
-            const fallback = fallbackByType
-                ? (fallbackByType.get(items[0].type) ?? {series: [], axis: seriesAxis})
-                : group;
-            contribution = collectAxisCoordinateValues([fallback], axis);
+        const samples = fallbackByType?.get(items[0].type);
+        let coordinates = axisData?.values;
+        if (
+            !axisData?.domainValues &&
+            coordinates &&
+            samples &&
+            !samePoints(items, samples.series)
+        ) {
+            coordinates = getAxisData(samples, axis, options?.viewport)?.values;
         }
+        const contribution =
+            axisData?.domainValues ??
+            coordinates ??
+            scalarCoordinates(samples?.series ?? items, axis);
         for (const value of contribution) {
-            values.push(value);
+            if (axis !== 'x' || value !== null) {
+                values.add(value);
+            }
         }
     }
 
-    return [...new Set(axis === 'x' ? values.filter((value) => value !== null) : values)];
+    return [...values];
 }
 
 /** Match the effective X window used to project the visible Y domain. */

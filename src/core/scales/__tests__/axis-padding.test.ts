@@ -4,7 +4,8 @@ import {scaleBand, scaleLinear, scaleLog, scaleUtc} from 'd3-scale';
 
 import {withAxisData} from '~core/scales/__tests__/helpers';
 import {prepare as prepareSeries} from '~core/series/__tests__/fixtures/axis';
-import {builtInSeriesRegistry as registry} from '~core/series/seriesRegistry';
+import {prepareAxisLayoutData} from '~core/series/axis-data';
+import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
 import {validateData} from '~core/validation/__tests__/built-in';
 
 import {getAutomaticTickValues} from '../../../components/AxisY/utils';
@@ -33,7 +34,7 @@ const line: ChartSeries = {
 async function prepare(raw: ChartSeries[] = [line], options?: ChartSeriesOptions) {
     return {
         series: await prepareSeries(raw, options),
-        seriesOptions: getPreparedOptions(options, registry),
+        seriesOptions: getPreparedOptions(options, builtInSeriesRegistry),
         xAxis: {
             type: 'linear',
             padding: {max: 0},
@@ -74,6 +75,17 @@ function applyPaddingAndGetTicks(args: Awaited<ReturnType<typeof prepare>>) {
 }
 
 describe('axis padding', () => {
+    test('calls measureBounds on the plugin selected for layout', async () => {
+        const args = await prepare();
+        const registry = new Map(builtInSeriesRegistry);
+        const measureBounds = jest.fn(() => []);
+        const plugin = {...getSeriesPlugin('line', registry), measureBounds};
+        registry.set('line', plugin);
+        const axisData = prepareAxisLayoutData({...args, registry});
+        applyAxisPadding({...args, axisData});
+        expect(measureBounds.mock.contexts[0]).toBe(plugin);
+    });
+
     test.each([undefined, {}, {min: 0, max: 0}, {min: '0px', max: '0%'}])(
         'does not change scales for %j',
         async (padding) => {
@@ -571,7 +583,7 @@ describe('axis padding', () => {
             withAxisData({...common, rangeSliderState: {min: 0.5, max: 1.5}}),
         );
         expect(selection.xScale?.domain()).toEqual([0.5, 1.5]);
-        const preview = createScales(withAxisData({...common, isRangeSlider: true}));
+        const preview = createScales(withAxisData({...common, sliderSeries: common.series}));
         expect(preview.xScale?.domain()).toEqual([0, 2]);
         expect(preview.yScale[0]?.domain()).toEqual([0, 100]);
     });
@@ -676,7 +688,9 @@ describe('axis padding', () => {
         const common = {...args, ...size};
         expect(createScales(withAxisData(common)).yScale[0]?.domain()).toEqual([-0.5, 2]);
         expect(
-            createScales(withAxisData({...common, isRangeSlider: true})).yScale[0]?.domain(),
+            createScales(
+                withAxisData({...common, sliderSeries: common.series}),
+            ).yScale[0]?.domain(),
         ).toEqual([-0.5, 2]);
         args.yAxis[0].min = 0;
         expect(createScales(withAxisData(common)).yScale[0]?.domain()).toEqual([0, 2]);
@@ -709,7 +723,7 @@ describe('axis padding', () => {
                 },
                 yAxis: [{...args.yAxis[0], type: 'category' as const, categories: ['A']}],
             };
-            const {xScale} = createScales(withAxisData({...common, isRangeSlider: true}));
+            const {xScale} = createScales(withAxisData({...common, sliderSeries: common.series}));
             if (!xScale || !('invert' in xScale)) throw new Error('Expected a continuous scale');
             expect(xScale(100)).toBeCloseTo(560);
 

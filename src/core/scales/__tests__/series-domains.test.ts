@@ -35,7 +35,7 @@ test.each([
     const scale = createYScale({
         axis: {...axis, type: 'datetime'},
         boundsHeight: 300,
-        series: prepareAxisSeries(series, 'y', registry, axis, values),
+        series: {...prepareAxisSeries(series, 'y', registry, axis), domainValues: values},
     });
     expect(scale?.domain().map(Number)).toEqual(expected);
 });
@@ -55,7 +55,10 @@ test('datetime Y keeps explicit bounds when interpolated values are fractional',
         createYScale({
             axis: {...axis, type: 'datetime', min: 1001, max: 1002},
             boundsHeight: 300,
-            series: prepareAxisSeries(series, 'y', registry, axis, [1000.2, 1002.8]),
+            series: {
+                ...prepareAxisSeries(series, 'y', registry, axis),
+                domainValues: [1000.2, 1002.8],
+            },
         })
             ?.domain()
             .map(Number),
@@ -207,6 +210,29 @@ test('keeps stack domains separate across axes and honors visibility and the all
     expect(makeDomains()).toEqual([[0, 50], undefined, [-100, 0]]);
 });
 
+test('preserves Y indices when a right axis precedes the primary and has no data', async () => {
+    const series = await prepare([
+        {type: 'line', name: 'First', yAxis: 1, data: [{x: 0, y: 5}]},
+        {type: 'line', name: 'Second', yAxis: 2, data: [{x: 0, y: 20}]},
+    ]);
+    const yAxis: PreparedYAxis[] = [
+        {...axis, position: 'right', min: 100, max: 200},
+        {...axis, position: 'left', min: 0, max: 10},
+        {...axis, plotIndex: 1},
+    ];
+    const {yScale} = createScales(
+        withAxisData({
+            series,
+            yAxis,
+            xAxis: null,
+            boundsWidth: 600,
+            boundsHeight: 300,
+            split: {plots: [], gap: 0},
+        }),
+    );
+    expect(yScale.map((scale) => scale?.domain())).toEqual([undefined, [0, 10], [20, 20]]);
+});
+
 test('keeps the range-slider X domain stable across visibility and range changes', async () => {
     const series = await prepare([
         {
@@ -241,9 +267,9 @@ test('keeps the range-slider X domain stable across visibility and range changes
             withAxisData({...options, rangeSliderState: {min: 10, max: 20}}),
         ).xScale?.domain(),
     ).toEqual([10, 20]);
-    expect(createScales(withAxisData({...options, isRangeSlider: true})).xScale?.domain()).toEqual([
-        0, 200,
-    ]);
+    expect(
+        createScales(withAxisData({...options, sliderSeries: [series[0]]})).xScale?.domain(),
+    ).toEqual([0, 200]);
 });
 
 test.each(['bar-x', 'area', 'waterfall'] as const)(

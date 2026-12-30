@@ -458,6 +458,7 @@ describe('area-range plugin', () => {
                 [
                     {
                         type: 'x-range',
+                        name: 'Tasks',
                         data: [
                             {x0: 10, x1: 20, y: 'A'},
                             {x0: 15, x1: 40, y: 'B'},

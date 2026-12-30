@@ -42,6 +42,12 @@ A logarithmic axis uses a logarithmic scale where each interval represents a mul
 
 Numeric values must be strictly positive. Use `null` for missing points.
 
+{% note info %}
+
+In line and area series, a zero or negative value has no position on a logarithmic Y axis: the series has a gap there with any `nullMode`, while the tooltip still shows the value. `null` follows `nullMode`. With `nullMode: 'zero'`, it contributes zero. In a normal stack, a gap appears only if the resulting cumulative value is zero or negative.
+
+{% endnote %}
+
 Logarithmic X and Y axes now reject nonnumeric point types with an `INVALID_DATA` error. If your data previously used numeric strings, convert them to numbers before passing them to the chart: `'10'` → `10`. Apply this migration to `x` or `y` according to the logarithmic axis. Strings remain supported on category axes.
 
 ## DateTime Axis

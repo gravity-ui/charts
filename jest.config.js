@@ -4,8 +4,6 @@ const esModules = [
     'd3',
     'd3-array',
     'internmap',
-    'delaunator',
-    'robust-predicates',
     // ES modules loaded by the CommonJS entry point of html-react-parser.
     'domhandler',
     'domelementtype',

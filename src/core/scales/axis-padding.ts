@@ -349,12 +349,12 @@ export function applyAxisPadding({
         x: fitX ? getExpandableEdges(xAxis) : undefined,
         y: yAxis.map((axis, index) => (fitY[index] ? getExpandableEdges(axis) : undefined)),
     };
-    for (const {series, measureBounds} of axisData.measurements) {
+    for (const {series, plugin} of axisData.measurements) {
         const items = fitX ? series : series.filter((s) => fitY['yAxis' in s ? s.yAxis : 0]);
         if (!items.length) {
             continue;
         }
-        const contribution = measureBounds({
+        const contribution = plugin.measureBounds?.({
             ...args,
             series: items,
             expandableAxes,
@@ -377,24 +377,21 @@ export function applyAxisPadding({
             xScale.domain().some((value, index) => Number(value) !== previousDomain[index]);
     }
     const changedAxes = new Set<PreparedYAxis>();
-    function fitYAxis(index: number, primaryIndex = index) {
-        const scale = yScale[index];
-        if (!scale || fixedY[index]) {
-            return;
-        }
+    function fitYAxis(index: number, primaryIndex?: number) {
         const axis = yAxis[index];
-        const primary = yAxis[primaryIndex];
-        const primaryScale = yScale[primaryIndex];
+        const scale = yScale[index];
+        if (!scale || fixedY[index]) return;
+        const primary = primaryIndex === undefined ? undefined : yAxis[primaryIndex];
+        const primaryScale = primaryIndex === undefined ? undefined : yScale[primaryIndex];
         const syncWithPrimary =
-            index !== primaryIndex &&
+            primaryIndex !== undefined &&
+            primary &&
             primaryScale &&
             axis.min === undefined &&
             axis.max === undefined &&
             shouldSyncAxisWithPrimary(axis, primary);
         const syncTicks = Boolean(syncWithPrimary && changedAxes.has(primary));
-        if (!fitY[index] && !syncTicks) {
-            return;
-        }
+        if (!fitY[index] && !syncTicks) return;
         const primaryTicksCount = syncWithPrimary
             ? getAutomaticTickValues({
                   axis: primary,
@@ -413,9 +410,8 @@ export function applyAxisPadding({
             primaryTicksCount,
             syncTicks,
         });
-        if (scale.domain().some((value, i) => Number(value) !== previousDomain[i])) {
+        if (scale.domain().some((value, i) => Number(value) !== previousDomain[i]))
             changedAxes.add(axis);
-        }
     }
     for (const [primary, secondary] of clusterYAxes(yAxis)) {
         fitYAxis(primary);

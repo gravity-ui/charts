@@ -4,7 +4,7 @@ import {scaleLinear} from 'd3-scale';
 
 import {prepareAxisLayoutData, prepareAxisSeries} from '~core/series/axis-data';
 import {builtInSeriesRegistry, getSeriesPlugin} from '~core/series/seriesRegistry';
-import type {ChartSeries, LineSeries} from '~core/types';
+import type {ChartSeries, ChartYAxis, LineSeries} from '~core/types';
 
 import {getTickValues} from '../../../components/AxisY/utils';
 import {getPreparedXAxis} from '../../axes/x-axis';
@@ -13,7 +13,7 @@ import {createXScale} from '../../scales/x-scale';
 import {createYScale} from '../../scales/y-scale';
 import {getXAxisTickValues} from '../../utils/axis/x-axis';
 import type {SeriesAxes} from '../axis-contract';
-import {collectAxisCoordinateValues} from '../axis-domain';
+import {axisCoordinates} from '../axis-domain';
 import {getAxisPaddingDefaults, mergeAxisRequirements} from '../axis-policies';
 
 import {axis, prepare} from './fixtures/axis';
@@ -40,8 +40,8 @@ test('accepts a standalone axis contract with custom data and no built-in series
     };
     const series: CustomSeries[] = [{samples: [{start: 2, end: 8, lane: 'Ready'}]}];
     const groups = [{series, axis: axes.x}];
-    expect(collectAxisCoordinateValues(groups, 'x')).toEqual([2, 8]);
-    expect(collectAxisCoordinateValues([{series, axis: axes.y}], 'y', ['Ready', 'Done'])).toEqual([
+    expect([...axisCoordinates(groups, 'x')]).toEqual([2, 8]);
+    expect([...axisCoordinates([{series, axis: axes.y}], 'y', ['Ready', 'Done'])]).toEqual([
         'Ready',
     ]);
     expect(mergeAxisRequirements(groups, 'x').fixedDomain).toBeUndefined();
@@ -159,6 +159,8 @@ test('axis opt-in and tick hooks respect the chart registry and explicit ticks',
         labelLineHeight: 12,
     };
     expect(getXAxisTickValues(args).map((tick) => tick.value)).toEqual([2, 8]);
+    const limitedXScale = args.scale.copy().domain([6, 10]);
+    expect(getXAxisTickValues({...args, scale: limitedXScale})).toEqual([{value: 8, x: 200}]);
     expect(
         getXAxisTickValues({...args, axis: {...axis, ticks: {values: [4]}}}).map(
             (tick) => tick.value,
@@ -292,6 +294,22 @@ test('heatmap grid constraints are local to its Y axis and explicit padding stil
     expect(xAxis.padding?.max).toBe('10%');
     expect(yAxes.map((item) => item.grid.enabled)).toEqual([false, true]);
     expect(yAxes.map((item) => item.padding?.max)).toEqual(['10%', '5%']);
+
+    const yAxis: ChartYAxis[] = [{grid: {enabled: true}}, {}];
+    const hidden = prepareAxisLayoutData({
+        series: series.map((item) => ({...item, visible: item.type !== 'heatmap'})),
+        registry: builtInSeriesRegistry,
+        yAxis,
+    });
+    const [primary] = await getPreparedYAxis({
+        seriesData: hidden.y,
+        width: 400,
+        height: 300,
+        boundsHeight: 250,
+        yAxis,
+    });
+    expect(primary.grid.enabled).toBe(true);
+    expect(primary.padding?.max).toBe('5%');
 });
 
 test('x-range ticks use complete interval endpoints instead of scalar X', async () => {
@@ -314,30 +332,41 @@ test('x-range ticks use complete interval endpoints instead of scalar X', async 
     expect(ticks.map((tick) => tick.value)).toEqual([0, 10, 20, 30]);
 });
 
-test('bar-y tick candidates preserve data positions and explicit ticks override them', async () => {
+test('bar-y ticks ignore missing values from other series on the same axis', () => {
+    const series = prepareAxisSeries(
+        [
+            {type: 'bar-y', name: 'Bar', data: [{x: 1, y: 1}]},
+            {type: 'line', name: 'Line', data: [{x: 0, y: null}]},
+        ],
+        'y',
+        builtInSeriesRegistry,
+    );
+    const scale = scaleLinear().domain([-1, 1]).range([300, 0]);
+    expect(getTickValues({axis, scale, series, labelLineHeight: 12})).toEqual([{value: 1, y: 0}]);
+});
+
+test('bar-y ticks stay on their Y axis when the series is hidden', async () => {
+    const data = [
+        {x: 10, y: 1},
+        {x: 20, y: 4},
+    ];
     const series = await prepare([
-        {
-            type: 'bar-y',
-            name: 'Bars',
-            data: [
-                {x: 10, y: 1},
-                {x: 20, y: 4},
-            ],
-        },
+        {type: 'bar-y', name: 'Bars', visible: false, data},
+        {type: 'line', name: 'Line', yAxis: 1, data},
     ]);
+    const {y} = prepareAxisLayoutData({series, registry: builtInSeriesRegistry, yAxis: [{}, {}]});
     const args = {
         axis,
         scale: scaleLinear().domain([0, 5]).range([300, 0]),
-        series: prepareAxisSeries(series, 'y', builtInSeriesRegistry),
+        series: y[0],
         labelLineHeight: 12,
     };
     expect(getTickValues(args).map((tick) => tick.value)).toEqual([1, 4]);
-    expect(
-        getTickValues({
-            ...args,
-            series: prepareAxisSeries(series, 'y', builtInSeriesRegistry, axis, [2, 4]),
-        }).map((tick) => tick.value),
-    ).toEqual([2, 4]);
+    const limited = args.scale.copy().domain([2, 4]);
+    expect(getTickValues({...args, scale: limited}).map((tick) => tick.value)).toEqual([4]);
+    expect(getTickValues({...args, series: y[1]}).map((tick) => tick.value)).toEqual(
+        args.scale.ticks(),
+    );
     expect(
         getTickValues({...args, axis: {...axis, ticks: {values: [2]}}}).map((tick) => tick.value),
     ).toEqual([2]);
