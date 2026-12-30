@@ -86,6 +86,22 @@ describe('area on a logarithmic Y axis', () => {
         },
     );
 
+    test('only an area with a drawn point can choose the tooltip column', async () => {
+        const getSelectable = async (values: number[]) => {
+            const {xLookupPoints} = getTooltipData({
+                data: await prepare([values]),
+                position: [100, 0],
+                boundsWidth: 200,
+                boundsHeight: 300,
+                measureDistance: false,
+            });
+            return xLookupPoints?.map(({selectable}) => selectable);
+        };
+
+        expect(await getSelectable([0, -5, 0])).toEqual([false, false, false]);
+        expect(await getSelectable([10, 0, 100])).toEqual([true, true, true]);
+    });
+
     test.each(['linear', 'monotone'] as const)(
         'a gap in the bottom layer does not move the layer above it (%s)',
         async (type) => {

@@ -16,7 +16,12 @@ import {groupBy} from './array';
 import {toPublicInteractionItem} from './chart-interaction';
 import {getNearestItem} from './nearest-point';
 import type {GetTooltipDataResult, LayerIndexes, TooltipCandidate} from './tooltip-helpers';
-import {getClosestPointsByXValue, getSeriesLayer, isPointTooltipEnabled} from './tooltip-helpers';
+import {
+    getClosestPointsByXValue,
+    getClosestSeriesPoint,
+    getSeriesLayer,
+    isPointTooltipEnabled,
+} from './tooltip-helpers';
 
 type LookupPoint = NonNullable<GetTooltipDataResult['xLookupPoints']>[number];
 
@@ -78,7 +83,10 @@ function alignTooltipRows(
         return;
     }
     const matches = (data: ChartSeriesData) => getTooltipAxisValue(data, 'x', xAxis) === headerX;
-    if (chunks.every((chunk) => matches(chunk.data))) {
+    // Lookup series with nothing drawn choose no column, so their rows can still be missing.
+    const hasLookupRows =
+        !pointsBySeries || chunks.some((chunk) => getSeriesId(chunk) in pointsBySeries);
+    if (hasLookupRows && chunks.every((chunk) => matches(chunk.data))) {
         return;
     }
 
@@ -101,7 +109,7 @@ function alignTooltipRows(
         }
         const atX = points.filter((point) => matches(point.data));
         if (atX.length) {
-            const [match] = getClosestPointsByXValue(...position, atX);
+            const match = getClosestSeriesPoint(...position, atX);
             chunks[index ?? chunks.length] = {...match, closest: false};
         }
     }
@@ -218,10 +226,13 @@ export function getClosestPoints(args: GetClosestPointsArgs): TooltipDataChunk[]
     }
 
     const chunks = resolveClosest(result, contenders);
-    if (measureDistance && chunks.length > 1) {
+    if (measureDistance && chunks.length > 0) {
         alignTooltipRows(chunks, pointsBySeries, args);
     }
-    return chunks.map(({distance: _distance, getChunkAtX: _getChunkAtX, ...chunk}) => chunk);
+    return chunks.map(
+        ({distance: _distance, getChunkAtX: _getChunkAtX, selectable: _selectable, ...chunk}) =>
+            chunk,
+    );
 }
 
 interface GetChartClosestArgs extends GetClosestPointsArgs {

@@ -26,6 +26,11 @@ export interface ShapePoint<TData = ChartSeriesData, TSeries = PreparedSeries> {
      * selects its X column even when the shape extends into a neighboring column.
      */
     hitTest?: {distance: number; priority: number};
+    /**
+     * `false` when nothing of the point's series is drawn. Such a point only adds a row to
+     * a column chosen by another series: it never chooses the column or becomes active.
+     */
+    selectable?: boolean;
 }
 
 /**
@@ -38,6 +43,7 @@ export interface ShapePoint<TData = ChartSeriesData, TSeries = PreparedSeries> {
 export type TooltipCandidate<TChunk = TooltipDataChunk> = TChunk & {
     distance?: number;
     closest?: boolean;
+    selectable?: boolean;
     /** Resolves this row at another series' X without changing the active point. */
     getChunkAtX?: (matches: (data: ChartSeriesData) => boolean) => TChunk | undefined;
 };
@@ -186,11 +192,31 @@ function getClosestHitTestPoint<TPoint extends ShapePoint<unknown, object>>(
 
 /**
  * Points that can be chosen as active: a point without a position on the axis (for example,
- * zero on a logarithmic scale) is not drawn, so it is eligible only when no point is.
+ * zero on a logarithmic scale) is not drawn, so it is eligible only when no point is. Points
+ * of a series with nothing drawn come last.
  */
 function getSelectablePoints<TPoint extends ShapePoint<unknown, object>>(points: TPoint[]) {
     const positioned = points.filter((p) => Number.isFinite(p.y0) && Number.isFinite(p.y1));
-    return positioned.length > 0 ? positioned : points;
+    if (positioned.length > 0) {
+        return positioned;
+    }
+    const selectable = points.filter((p) => p.selectable !== false);
+    return selectable.length > 0 ? selectable : points;
+}
+
+/** Picks the row of one series among its points in the same X column. */
+export function getClosestSeriesPoint<TPoint extends ShapePoint<unknown, object>>(
+    x: number,
+    y: number,
+    points: TPoint[],
+): TPoint {
+    const items = getSelectablePoints(points);
+    if (items.some((point) => point.hitTest)) {
+        return getClosestHitTestPoint(items, x, y);
+    }
+    const sortedByY = sort(items, (p) => p.y0);
+    const index = getClosestYIndex(sortedByY, y);
+    return sortedByY[index === -1 ? 0 : index];
 }
 
 function getClosestColumnX<TPoint extends ShapePoint<unknown, object>>(
@@ -203,6 +229,9 @@ function getClosestColumnX<TPoint extends ShapePoint<unknown, object>>(
     let nearestDistance = Infinity;
     const hits: TPoint[] = [];
     for (const point of points) {
+        if (point.selectable === false) {
+            continue;
+        }
         const distance = Math.abs(point.x - x);
         // Match bisector.center: at the midpoint prefer the larger X.
         if (
@@ -254,15 +283,7 @@ export function getClosestPointsByXValue<TPoint extends ShapePoint<unknown, obje
     }
 
     const groupedBySeries = Object.values(groupBy(filtered, (p) => get(p.series, 'id'))).map(
-        (seriesPoints) => {
-            const items = getSelectablePoints(seriesPoints);
-            if (items.some((point) => point.hitTest)) {
-                return getClosestHitTestPoint(items, x, y);
-            }
-            const sortedByY = sort(items, (p) => p.y0);
-            const index = getClosestYIndex(sortedByY, y);
-            return sortedByY[index === -1 ? 0 : index];
-        },
+        (seriesPoints) => getClosestSeriesPoint(x, y, seriesPoints),
     );
 
     const closestPoints = sort(groupedBySeries, (p) => p.y0);

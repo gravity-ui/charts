@@ -59,6 +59,7 @@ export function getTooltipData(
 
     const xLookupPoints = data.reduce<XLookupPoint<AreaTooltipChunk>[]>((acc, d) => {
         const distance = measureDistance ? getDistanceToArea(d, position) : undefined;
+        const selectable = d.points.some((p) => hasPosition(p) && !p.hiddenInLine);
         for (const p of d.points) {
             if (p.y === null || p.hiddenInLine) {
                 continue;
@@ -73,6 +74,7 @@ export function getTooltipData(
                 x: p.x,
                 y0: p.y0,
                 y1: p.y,
+                selectable,
             });
         }
         return acc;
