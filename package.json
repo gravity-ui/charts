@@ -114,7 +114,6 @@
     "d3-axis": "^3.0.0",
     "d3-brush": "^3.0.0",
     "d3-color": "^3.1.0",
-    "d3-delaunay": "^6.0.4",
     "d3-dispatch": "^3.0.1",
     "d3-hierarchy": "^3.1.2",
     "d3-interpolate": "^3.0.1",

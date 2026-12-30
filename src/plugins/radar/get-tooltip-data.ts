@@ -1,56 +1,68 @@
-import {Delaunay} from 'd3-delaunay';
-
 import type {GetTooltipDataArgs, GetTooltipDataResult} from '~core/utils/tooltip-helpers';
-import {getRadius, isInsidePath} from '~core/utils/tooltip-helpers';
+import {getRadius, isInsidePath, isPointTooltipEnabled} from '~core/utils/tooltip-helpers';
 
-import type {PreparedRadarData, RadarTooltipChunk} from './types';
+import type {PreparedRadarData, RadarMarkerData, RadarTooltipChunk} from './types';
+
+function getClosestRadarPoint(
+    radar: PreparedRadarData,
+    args: GetTooltipDataArgs<PreparedRadarData>,
+) {
+    const {position, boundsWidth, boundsHeight} = args;
+    // Both distances accumulate rounding from angle, projection and pixel subtraction.
+    const tolerance = 4 * Number.EPSILON * Math.max(boundsWidth, boundsHeight);
+    if (getRadius({center: radar.center, pointer: position}) > radar.radius + tolerance) {
+        return undefined;
+    }
+
+    let closestPoint: RadarMarkerData | undefined;
+    let minDistance = Infinity;
+    for (const shape of radar.shapes) {
+        const hit = isInsidePath({
+            path: shape.path,
+            point: position,
+            width: boundsWidth,
+            height: boundsHeight,
+            strokeWidth: shape.borderWidth,
+        });
+        if (!hit) continue;
+
+        for (const point of shape.points) {
+            if (!isPointTooltipEnabled(point)) continue;
+
+            const distance = getRadius({center: point.position, pointer: position});
+            // Keep series and category order on ties.
+            if (distance < minDistance - tolerance) {
+                minDistance = distance;
+                closestPoint = point;
+            }
+        }
+    }
+    return closestPoint;
+}
 
 export function getTooltipData(
     args: GetTooltipDataArgs<PreparedRadarData>,
 ): GetTooltipDataResult<RadarTooltipChunk> {
-    const {data, position, boundsWidth, boundsHeight} = args;
-    const [pointerX, pointerY] = position;
-
-    const [radarData] = data;
-    if (!radarData) {
+    const [radar] = args.data;
+    if (!radar) {
         return {chunks: []};
     }
 
-    const radius = getRadius({center: radarData.center, pointer: [pointerX, pointerY]});
-    if (radius > radarData.radius) {
-        return {chunks: []};
-    }
-
-    const radarShapes = radarData.shapes.filter((shape) =>
-        isInsidePath({
-            path: shape.path,
-            point: [pointerX, pointerY],
-            width: boundsWidth,
-            height: boundsHeight,
-            strokeWidth: shape.borderWidth,
-        }),
-    );
-
-    const points = radarShapes.flatMap((shape) => shape.points);
-    const delaunay = Delaunay.from(
-        points,
-        (d) => d.position[0],
-        (d) => d.position[1],
-    );
-    const closestPoint = points[delaunay.find(pointerX, pointerY)];
-
-    if (!closestPoint) {
+    const point = getClosestRadarPoint(radar, args);
+    if (!point) {
         return {chunks: []};
     }
 
     return {
-        chunks: radarData.shapes.map((shape) => ({
-            data: shape.points[closestPoint.index].data,
-            series: shape.series,
-            category: shape.series.categories[closestPoint.index],
-            closest: shape.series === closestPoint.series,
-            // The closest shape is one of those containing the pointer.
-            distance: shape.series === closestPoint.series ? 0 : undefined,
-        })),
+        chunks: radar.shapes.map((shape) => {
+            const closest = shape.series === point.series;
+            return {
+                data: shape.points[point.index].data,
+                series: shape.series,
+                category: shape.series.categories[point.index],
+                closest,
+                distance: closest ? 0 : undefined,
+            };
+        }),
     };
 }
