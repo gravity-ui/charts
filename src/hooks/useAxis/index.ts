@@ -11,8 +11,7 @@ import type {ChartXAxis, ChartYAxis, LegendConfig} from '../../types';
 import type {PreparedChart} from '../types';
 
 interface UseAxesProps {
-    isRangeSlider?: boolean;
-    seriesToMeasure?: PreparedSeries[];
+    sliderSeries?: PreparedSeries[];
     viewport?: AxisViewport;
     height: number;
     preparedChart: PreparedChart;
@@ -45,8 +44,7 @@ export async function getAxes(props: UseAxesProps) {
         xAxis,
         yAxis,
         viewport,
-        isRangeSlider: props.isRangeSlider,
-        seriesToMeasure: props.seriesToMeasure,
+        sliderSeries: props.sliderSeries,
     });
     if (!axisData.x.groups.some((group) => group.axis)) {
         return {xAxis: null, yAxis: [], axisData};

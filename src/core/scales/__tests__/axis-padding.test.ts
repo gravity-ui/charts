@@ -570,7 +570,7 @@ describe('axis padding', () => {
             withAxisData({...common, rangeSliderState: {min: 0.5, max: 1.5}}),
         );
         expect(selection.xScale?.domain()).toEqual([0.5, 1.5]);
-        const preview = createScales(withAxisData({...common, isRangeSlider: true}));
+        const preview = createScales(withAxisData({...common, sliderSeries: common.series}));
         expect(preview.xScale?.domain()).toEqual([0, 2]);
         expect(preview.yScale[0]?.domain()).toEqual([0, 100]);
     });
@@ -675,7 +675,9 @@ describe('axis padding', () => {
         const common = {...args, ...size};
         expect(createScales(withAxisData(common)).yScale[0]?.domain()).toEqual([-0.5, 2]);
         expect(
-            createScales(withAxisData({...common, isRangeSlider: true})).yScale[0]?.domain(),
+            createScales(
+                withAxisData({...common, sliderSeries: common.series}),
+            ).yScale[0]?.domain(),
         ).toEqual([-0.5, 2]);
         args.yAxis[0].min = 0;
         expect(createScales(withAxisData(common)).yScale[0]?.domain()).toEqual([0, 2]);
@@ -708,7 +710,7 @@ describe('axis padding', () => {
                 },
                 yAxis: [{...args.yAxis[0], type: 'category' as const, categories: ['A']}],
             };
-            const {xScale} = createScales(withAxisData({...common, isRangeSlider: true}));
+            const {xScale} = createScales(withAxisData({...common, sliderSeries: common.series}));
             if (!xScale || !('invert' in xScale)) throw new Error('Expected a continuous scale');
             expect(xScale(100)).toBeCloseTo(560);
 

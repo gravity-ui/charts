@@ -13,12 +13,7 @@ import {sumDecimals} from '../utils/math';
 
 import {getDomainPadding, getPaddedDomain} from './axis-padding-options';
 import type {ChartScaleLinear} from './types';
-import {
-    checkIsPointDomain,
-    filterCategoriesByVisibleSeries,
-    getMinMaxPropsOrState,
-    validateArrayData,
-} from './utils';
+import {checkIsPointDomain, getMinMaxPropsOrState, validateArrayData} from './utils';
 
 // axis is validated in `validation/index.ts`, so the value of `axis.type` is definitely valid.
 // eslint-disable-next-line consistent-return
@@ -414,11 +409,7 @@ export function createYScale(args: {
         }
         case 'category': {
             if (yCategories) {
-                const filteredCategories = filterCategoriesByVisibleSeries({
-                    categories: yCategories,
-                    series,
-                });
-                return scaleBand().domain(filteredCategories).range(range);
+                return scaleBand().domain(series.getCategories(yCategories)).range(range);
             }
 
             break;

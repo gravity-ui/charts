@@ -29,15 +29,13 @@ export async function prepareRangeSliderScales(args: Args) {
     );
     const {xAxis, yAxis, axisData} = await getAxes({
         ...args,
-        isRangeSlider: true,
-        seriesToMeasure: visibleSeries,
+        sliderSeries: visibleSeries,
     });
     const scales = await createScalesAfterFonts({
         axisData,
         resolveFont: args.resolveFont,
         boundsHeight,
         boundsWidth,
-        isRangeSlider: true,
         seriesOptions: preparedSeriesOptions,
         split: EMPTY_PREPARED_SPLIT,
         xAxis,

@@ -104,7 +104,7 @@ function isRangeSliderChanged(previous: RangeSliderConfig | undefined, next: Ran
 }
 
 interface ChartState {
-    axisData: AxisLayoutData;
+    axisData: Pick<AxisLayoutData, 'x' | 'y'>;
     preparation: ChartPreparation;
     gradientReference?: GradientLayoutReference;
     allPreparedSeries: PreparedSeries[];
@@ -480,7 +480,7 @@ export function useChartInnerProps(props: Props) {
                 ? await getGradientReference()
                 : undefined;
             const newStateValue = {
-                axisData,
+                axisData: {x: axisData.x, y: axisData.y},
                 preparation,
                 gradientReference: activeGradientReference,
                 allPreparedSeries,

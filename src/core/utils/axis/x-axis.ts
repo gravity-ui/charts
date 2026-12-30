@@ -1,3 +1,4 @@
+import {DEFAULT_X_TICKS_COUNT} from '~core/constants';
 import type {AxisSeriesData} from '~core/series/axis-data';
 
 import type {ChartScale, PreparedAxis} from '../../../hooks';
@@ -11,8 +12,6 @@ import {
     isBandScale,
     thinOut,
 } from './common';
-
-const DEFAULT_TICKS_COUNT = 10;
 
 type TickValue = {x: number; value: number | string | Date};
 
@@ -35,11 +34,6 @@ export function getAutomaticXAxisTickValues({
         }
 
         const count = getTicksCountByPixelInterval({axis, axisWidth});
-        const scaleTicksCount =
-            count ??
-            (series
-                ? Math.min(new Set(series.getCoordinates()).size, DEFAULT_TICKS_COUNT)
-                : DEFAULT_TICKS_COUNT);
         const request = series
             ? getSeriesAxisTicks(series.groups, {getValues: () => series.getCoordinates(), count})
             : undefined;
@@ -49,7 +43,11 @@ export function getAutomaticXAxisTickValues({
             request?.values ??
             getScaleTicks({
                 scale,
-                ticksCount: request?.count ?? scaleTicksCount,
+                ticksCount:
+                    request?.count ??
+                    count ??
+                    series?.getDefaultTickCount() ??
+                    DEFAULT_X_TICKS_COUNT,
                 dateTimeLabelFormats,
             });
 

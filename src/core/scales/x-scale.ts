@@ -14,12 +14,7 @@ import {getBandSize} from '../utils/band-size';
 
 import {getDomainPadding, getPaddedDomain} from './axis-padding-options';
 import {getDatetimeDomain} from './datetime-domain';
-import {
-    checkIsPointDomain,
-    filterCategoriesByVisibleSeries,
-    getMinMaxPropsOrState,
-    validateArrayData,
-} from './utils';
+import {checkIsPointDomain, getMinMaxPropsOrState, validateArrayData} from './utils';
 
 const X_AXIS_ZOOM_PADDING = 0.02;
 
@@ -173,11 +168,9 @@ export function createXScale(args: {
         }
         case 'category': {
             if (xCategories) {
-                const filteredCategories = filterCategoriesByVisibleSeries({
-                    categories: xCategories,
-                    series,
-                });
-                return scaleBand().domain(filteredCategories).range([0, boundsWidth]);
+                return scaleBand()
+                    .domain(series.getCategories(xCategories))
+                    .range([0, boundsWidth]);
             }
 
             break;

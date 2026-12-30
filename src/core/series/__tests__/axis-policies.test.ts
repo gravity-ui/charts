@@ -13,7 +13,7 @@ import {createXScale} from '../../scales/x-scale';
 import {createYScale} from '../../scales/y-scale';
 import {getXAxisTickValues} from '../../utils/axis/x-axis';
 import type {SeriesAxes} from '../axis-contract';
-import {collectAxisCoordinateValues} from '../axis-domain';
+import {axisCoordinates} from '../axis-domain';
 import {getAxisPaddingDefaults, mergeAxisRequirements} from '../axis-policies';
 
 import {axis, prepare} from './fixtures/axis';
@@ -40,8 +40,8 @@ test('accepts a standalone axis contract with custom data and no built-in series
     };
     const series: CustomSeries[] = [{samples: [{start: 2, end: 8, lane: 'Ready'}]}];
     const groups = [{series, axis: axes.x}];
-    expect(collectAxisCoordinateValues(groups, 'x')).toEqual([2, 8]);
-    expect(collectAxisCoordinateValues([{series, axis: axes.y}], 'y', ['Ready', 'Done'])).toEqual([
+    expect([...axisCoordinates(groups, 'x')]).toEqual([2, 8]);
+    expect([...axisCoordinates([{series, axis: axes.y}], 'y', ['Ready', 'Done'])]).toEqual([
         'Ready',
     ]);
     expect(mergeAxisRequirements(groups, 'x').fixedDomain).toBeUndefined();
@@ -314,30 +314,26 @@ test('x-range ticks use complete interval endpoints instead of scalar X', async 
     expect(ticks.map((tick) => tick.value)).toEqual([0, 10, 20, 30]);
 });
 
-test('bar-y tick candidates preserve data positions and explicit ticks override them', async () => {
+test('bar-y ticks stay on their Y axis when the series is hidden', async () => {
+    const data = [
+        {x: 10, y: 1},
+        {x: 20, y: 4},
+    ];
     const series = await prepare([
-        {
-            type: 'bar-y',
-            name: 'Bars',
-            data: [
-                {x: 10, y: 1},
-                {x: 20, y: 4},
-            ],
-        },
+        {type: 'bar-y', name: 'Bars', visible: false, data},
+        {type: 'line', name: 'Line', yAxis: 1, data},
     ]);
+    const {y} = prepareAxisLayoutData({series, registry: builtInSeriesRegistry, yAxis: [{}, {}]});
     const args = {
         axis,
         scale: scaleLinear().domain([0, 5]).range([300, 0]),
-        series: prepareAxisSeries(series, 'y', builtInSeriesRegistry),
+        series: y[0],
         labelLineHeight: 12,
     };
     expect(getTickValues(args).map((tick) => tick.value)).toEqual([1, 4]);
-    expect(
-        getTickValues({
-            ...args,
-            series: prepareAxisSeries(series, 'y', builtInSeriesRegistry, axis, [2, 4]),
-        }).map((tick) => tick.value),
-    ).toEqual([2, 4]);
+    expect(getTickValues({...args, series: y[1]}).map((tick) => tick.value)).toEqual(
+        args.scale.ticks(),
+    );
     expect(
         getTickValues({...args, axis: {...axis, ticks: {values: [2]}}}).map((tick) => tick.value),
     ).toEqual([2]);

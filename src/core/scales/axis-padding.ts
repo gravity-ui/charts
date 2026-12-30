@@ -376,18 +376,15 @@ export function applyAxisPadding({
             previousDomain !== undefined &&
             xScale.domain().some((value, index) => Number(value) !== previousDomain[index]);
     }
-    const primaryAxes = new Map<PreparedYAxis, PreparedYAxis>();
-    for (const [primary, secondary] of clusterYAxes(yAxis)) {
-        if (secondary) primaryAxes.set(secondary, primary);
-    }
     const changedAxes = new Set<PreparedYAxis>();
-    yAxis.forEach((axis, index) => {
+    function fitYAxis(index: number, primaryIndex?: number) {
+        const axis = yAxis[index];
         const scale = yScale[index];
         if (!scale || fixedY[index]) return;
-        const primary = primaryAxes.get(axis);
-        const primaryIndex = primary ? yAxis.indexOf(primary) : -1;
-        const primaryScale = yScale[primaryIndex];
+        const primary = primaryIndex === undefined ? undefined : yAxis[primaryIndex];
+        const primaryScale = primaryIndex === undefined ? undefined : yScale[primaryIndex];
         const syncWithPrimary =
+            primaryIndex !== undefined &&
             primary &&
             primaryScale &&
             axis.min === undefined &&
@@ -415,6 +412,10 @@ export function applyAxisPadding({
         });
         if (scale.domain().some((value, i) => Number(value) !== previousDomain[i]))
             changedAxes.add(axis);
-    });
+    }
+    for (const [primary, secondary] of clusterYAxes(yAxis)) {
+        fitYAxis(primary);
+        if (secondary !== undefined) fitYAxis(secondary, primary);
+    }
     return {xGeometryAdjusted, changedYAxes: changedAxes};
 }

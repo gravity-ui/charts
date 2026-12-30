@@ -49,6 +49,7 @@ export const axisTickMarksDefaults = {
     length: 6,
 };
 
+export const DEFAULT_X_TICKS_COUNT = 10;
 export const DEFAULT_X_AXIS_MAX_PADDING = '1%';
 export const DEFAULT_Y_AXIS_MAX_PADDING = '5%';
 

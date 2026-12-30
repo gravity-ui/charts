@@ -65,9 +65,10 @@ test('reuses plugin policies across scale and tick passes and isolates the next 
     ]);
     const line = getSeriesPlugin('line', builtInSeriesRegistry);
     const registry = new Map(builtInSeriesRegistry);
-    const getData = jest.fn(() => ({domainValues: [0, 40]}));
+    const getData = jest.fn(({viewport}) => ({values: viewport ? [0, 40] : [1, 2]}));
     registry.set('line', {...line, axes: {y: {getData, getTicks: () => ({values: [10, 30]})}}});
-    const first = prepareAxisLayoutData({series, registry});
+    const viewport = {series: series.map((item) => ({...item})), zoomState: {}};
+    const first = prepareAxisLayoutData({series, registry, viewport});
     registry.set('line', line);
     const next = prepareAxisLayoutData({series, registry});
     for (const boundsHeight of [200, 400]) {
@@ -89,7 +90,7 @@ test('keeps the overview domain independent of the series selected for measureme
     const series = [first, {...second, visible: false}];
     const args = {series, registry: builtInSeriesRegistry};
     const chart = prepareAxisLayoutData(args);
-    const slider = prepareAxisLayoutData({...args, isRangeSlider: true, seriesToMeasure: [first]});
+    const slider = prepareAxisLayoutData({...args, sliderSeries: [first]});
     expect(chart.scaleX.domainValues).toEqual([0]);
     expect(slider.scaleX.domainValues).toEqual([0, 20]);
     expect(slider.measurements.flatMap((group) => group.series)).toEqual([first]);

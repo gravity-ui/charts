@@ -1,16 +1,12 @@
 import {group} from 'd3-array';
 
+import {DEFAULT_X_TICKS_COUNT} from '../constants';
 import type {ChartAxis, ChartSeries, ChartXAxis, ChartYAxis} from '../types';
 import {isAxisRelatedSeries} from '../utils/series-type-guards';
-import type {UnknownSeries} from '../utils/series-type-guards';
 import type {ZoomState} from '../zoom/types';
 
 import type {AxisDomainValue, SeriesAxis} from './axis-contract';
-import {
-    collectAxisCoordinateValues,
-    collectAxisDomainValues,
-    getViewportXRange,
-} from './axis-domain';
+import {axisCoordinates, collectAxisDomainValues, getViewportXRange} from './axis-domain';
 import {mergeAxisRequirements} from './axis-policies';
 import type {AxisRequirements, AxisSeriesGroup} from './axis-policies';
 import {getSeriesPlugin} from './seriesRegistry';
@@ -28,14 +24,14 @@ function getSeriesAxis(type: string, direction: 'x' | 'y', registry: SeriesRegis
 }
 
 function getAxisSeriesGroups(
-    series: readonly UnknownSeries[],
+    series: readonly (ChartSeries | PreparedSeries)[],
     direction: 'x' | 'y',
     registry: SeriesRegistry,
 ): AxisSeriesGroup<ChartSeries | PreparedSeries>[] {
     return Array.from(
         group(series, (item) => item.type),
         ([type, items]) => ({
-            series: items as (ChartSeries | PreparedSeries)[],
+            series: items,
             axis: getSeriesAxis(type, direction, registry),
             unfilteredData: {},
         }),
@@ -47,23 +43,19 @@ export interface AxisSeriesData {
     requirements: AxisRequirements;
     hasBaseline: boolean;
     readonly domainValues: AxisDomainValue[];
-    getCoordinates(categories?: readonly string[]): AxisDomainValue[];
+    getCoordinates(): AxisDomainValue[];
+    getCategories(categories: string[]): string[];
+    getDefaultTickCount(): number;
 }
 
 /** Resolve the policies once per selection. Tick counts and pixel padding still depend on layout. */
 export function prepareAxisSeries(
-    series: readonly UnknownSeries[],
+    series: readonly (ChartSeries | PreparedSeries)[],
     direction: 'x' | 'y',
     registry: SeriesRegistry,
     axis?: Pick<ChartAxis, 'type'>,
-    domainValues?: AxisDomainValue[],
 ): AxisSeriesData {
-    return prepareAxisGroups(
-        getAxisSeriesGroups(series, direction, registry),
-        direction,
-        axis,
-        domainValues,
-    );
+    return prepareAxisGroups(getAxisSeriesGroups(series, direction, registry), direction, axis);
 }
 
 function prepareAxisGroups(
@@ -73,6 +65,8 @@ function prepareAxisGroups(
     domainValues?: AxisDomainValue[],
 ): AxisSeriesData {
     let coordinates: AxisDomainValue[] | undefined;
+    let categoryDomain: {source: string[]; values: string[]} | undefined;
+    let tickCount: number | undefined;
     return {
         groups,
         requirements: mergeAxisRequirements(groups, direction, axis?.type),
@@ -81,12 +75,31 @@ function prepareAxisGroups(
             domainValues ??= collectAxisDomainValues(groups, direction);
             return domainValues;
         },
-        getCoordinates(categories) {
-            if (categories) {
-                return collectAxisCoordinateValues(groups, direction, categories);
-            }
-            coordinates ??= collectAxisCoordinateValues(groups, direction);
+        getCoordinates() {
+            coordinates ??= [...axisCoordinates(groups, direction)];
             return coordinates;
+        },
+        getCategories(categories) {
+            if (categoryDomain?.source !== categories) {
+                const visible = new Set(axisCoordinates(groups, direction, categories));
+                const filtered = categories.filter((category) => visible.has(category));
+                categoryDomain = {
+                    source: categories,
+                    values: filtered.length ? filtered : categories,
+                };
+            }
+            return categoryDomain.values;
+        },
+        getDefaultTickCount() {
+            if (tickCount === undefined) {
+                const distinct = new Set<AxisDomainValue>();
+                for (const value of coordinates ?? axisCoordinates(groups, direction)) {
+                    distinct.add(value);
+                    if (distinct.size === DEFAULT_X_TICKS_COUNT) break;
+                }
+                tickCount = distinct.size;
+            }
+            return tickCount;
         },
     };
 }
@@ -103,6 +116,7 @@ export interface AxisLayoutData {
     scaleX: AxisSeriesData;
     scaleY: AxisSeriesData[];
     measurements: BoundsGroup[];
+    isRangeSlider: boolean;
     hasAxisRelatedSeries: boolean;
 }
 
@@ -144,24 +158,26 @@ export function prepareAxisLayoutData(args: {
     xAxis?: Pick<ChartXAxis, 'type' | 'categories' | 'timestamps'> | null;
     yAxis?: Pick<ChartYAxis, 'type' | 'categories'>[];
     viewport?: AxisViewport;
-    isRangeSlider?: boolean;
-    seriesToMeasure?: PreparedSeries[];
+    sliderSeries?: PreparedSeries[];
 }): AxisLayoutData {
     const {series: samples, registry, xAxis, yAxis = [{}], viewport} = args;
+    const isRangeSlider = args.sliderSeries !== undefined;
     const series = getDomainSeries(samples, viewport);
     const visible = series.filter((item) => item.visible);
     const tickSeries = samples === series ? visible : samples.filter((item) => item.visible);
     const x = prepareAxisSeries(tickSeries, 'x', registry, xAxis ?? undefined);
     // The overview keeps its full X domain when legend items are hidden.
     const scaleSeries =
-        (!visible.length || args.isRangeSlider) && visible.length !== series.length
-            ? series
-            : visible;
+        (!visible.length || isRangeSlider) && visible.length !== series.length ? series : visible;
     const scaleX =
         scaleSeries === tickSeries
             ? x
             : prepareAxisSeries(scaleSeries, 'x', registry, xAxis ?? undefined);
     const assigned = groupByYAxis(series);
+    const slider =
+        args.sliderSeries && args.sliderSeries.length !== visible.length
+            ? groupByYAxis(args.sliderSeries)
+            : undefined;
     const shapes =
         viewport && (viewport.series === series ? assigned : groupByYAxis(viewport.series));
     const xRange = viewport && getViewportXRange(scaleX, xAxis, viewport.zoomState);
@@ -170,10 +186,8 @@ export function prepareAxisLayoutData(args: {
     for (const [index, axis] of yAxis.entries()) {
         const items = assigned.get(index) ?? [];
         const selected = items.filter((item) => item.visible);
-        const groups = getAxisSeriesGroups(selected, 'y', registry);
-        // An axis with no visible series still needs a grid when another axis is visible.
-        const scaleGroups =
-            !selected.length && items.length ? getAxisSeriesGroups(items, 'y', registry) : groups;
+        const axisSeries = selected.length ? selected : items;
+        const scaleGroups = getAxisSeriesGroups(axisSeries, 'y', registry);
         let domain: AxisDomainValue[] | undefined;
         if (shapes && viewport) {
             const shapeSeries = shapes.get(index) ?? [];
@@ -202,14 +216,17 @@ export function prepareAxisLayoutData(args: {
                 },
             });
         }
-        const data = prepareAxisGroups(groups, 'y', axis, domain);
-        y.push(data);
-        scaleY.push(
-            scaleGroups === groups ? data : prepareAxisGroups(scaleGroups, 'y', axis, domain),
+        const data = prepareAxisGroups(scaleGroups, 'y', axis, domain);
+        scaleY.push(data);
+        const rendered = slider?.get(index) ?? [];
+        y.push(
+            slider && rendered.length !== axisSeries.length
+                ? prepareAxisSeries(rendered, 'y', registry, axis)
+                : data,
         );
     }
     const measurements: BoundsGroup[] = [];
-    for (const [type, items] of group(args.seriesToMeasure ?? visible, (item) => item.type)) {
+    for (const [type, items] of group(args.sliderSeries ?? visible, (item) => item.type)) {
         const {measureBounds} = getSeriesPlugin(type, registry);
         if (measureBounds) {
             measurements.push({series: items, measureBounds});
@@ -221,6 +238,7 @@ export function prepareAxisLayoutData(args: {
         scaleX,
         scaleY,
         measurements,
+        isRangeSlider,
         hasAxisRelatedSeries: series.some((item) => isAxisRelatedSeries(item, registry)),
     };
 }
