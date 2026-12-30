@@ -185,7 +185,7 @@ export function prepareGradientCoords(args: {
     const dx = x2 - x1;
     const dy = y2 - y1;
     if (dx === 0 && dy === 0) {
-        const point = points.find((p) => p.x !== null && p.y !== null);
+        const point = points.find((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
         if (!point || point.x === null || point.y === null) {
             return null;
         }

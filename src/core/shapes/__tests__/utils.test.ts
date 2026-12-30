@@ -1,4 +1,4 @@
-import {scaleLinear} from 'd3-scale';
+import {scaleLinear, scaleLog} from 'd3-scale';
 
 import {createIsOutsideBounds, markHiddenPointsOutOfYRange} from '../utils';
 
@@ -41,4 +41,25 @@ describe('markHiddenPointsOutOfYRange', () => {
         });
         expect(points.map((point) => !point.hiddenInLine)).toEqual(drawn);
     });
+
+    test.each([
+        {axisMin: undefined, hidden: [false, false, false, false, false, false]},
+        {axisMin: 20, hidden: [false, false, false, false, true, true]},
+    ])(
+        'hides finite points below the axis minimum but not points without a position: $axisMin',
+        ({axisMin, hidden}) => {
+            const yScale = scaleLog().domain([1, 100]).range([100, 0]);
+            const points: {value: number; y: number; hiddenInLine?: boolean}[] = [
+                50, 0, 0, -5, 5, 5,
+            ].map((value) => ({value, y: yScale(value)}));
+            markHiddenPointsOutOfYRange({
+                points,
+                yScale,
+                yAxisTop: 0,
+                axisMin,
+                getDataY: (point) => point.value,
+            });
+            expect(points.map((point) => Boolean(point.hiddenInLine))).toEqual(hidden);
+        },
+    );
 });
