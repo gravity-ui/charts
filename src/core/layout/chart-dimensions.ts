@@ -1,8 +1,7 @@
 import type {ChartMargin, LegendConfig} from '../../types';
 import type {PreparedXAxis, PreparedYAxis} from '../axes/types';
 import type {PreparedChart} from '../chart/types';
-import type {PreparedLegend, PreparedSeries} from '../series';
-import {isAxisRelatedSeries} from '../utils/series-type-guards';
+import type {PreparedLegend} from '../series';
 
 export const getBoundsWidth = (args: {
     chartWidth: number;
@@ -168,7 +167,7 @@ export function getChartDimensions({
     height,
     margin,
     preparedLegend,
-    preparedSeries,
+    hasAxisRelatedSeries,
     preparedXAxis,
     preparedYAxis,
     width,
@@ -177,13 +176,12 @@ export function getChartDimensions({
     height: number;
     margin: ChartMargin;
     preparedLegend: PreparedLegend | null;
-    preparedSeries: PreparedSeries[];
+    hasAxisRelatedSeries: boolean;
     preparedXAxis: PreparedXAxis | null;
     preparedYAxis: PreparedYAxis[] | null;
     width: number;
     legendConfig: LegendConfig | undefined;
 }) {
-    const hasAxisRelatedSeries = preparedSeries.some(isAxisRelatedSeries);
     const boundsWidth = getBoundsWidth({chartWidth: width, chartMargin: margin, preparedYAxis});
     const bottomOffset = getBottomOffset({
         hasAxisRelatedSeries,

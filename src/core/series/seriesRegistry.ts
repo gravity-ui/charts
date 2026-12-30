@@ -87,12 +87,18 @@ export function registerSeriesPlugin<TTypes extends SeriesPluginTypes>(
     registry.set(plugin.type, plugin as unknown as RegisteredSeriesPlugin);
 }
 
-export function findSeriesPlugin(type: string): RegisteredSeriesPlugin | undefined {
-    return registry.get(type);
+export type SeriesRegistry = ReadonlyMap<string, RegisteredSeriesPlugin>;
+export const builtInSeriesRegistry: SeriesRegistry = registry;
+
+export function findSeriesPlugin(type: string, plugins: SeriesRegistry = registry) {
+    return plugins.get(type);
 }
 
-export function getSeriesPlugin(type: string): RegisteredSeriesPlugin {
-    const plugin = findSeriesPlugin(type);
+export function getSeriesPlugin(
+    type: string,
+    plugins: SeriesRegistry = registry,
+): RegisteredSeriesPlugin {
+    const plugin = findSeriesPlugin(type, plugins);
     if (!plugin) {
         throw new ChartError({message: `Unknown series type: "${type}"`});
     }

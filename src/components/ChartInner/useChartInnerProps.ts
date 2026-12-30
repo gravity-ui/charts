@@ -7,7 +7,7 @@ import {getPreparedRangeSlider} from '~core/axes/range-slider';
 import {DEFAULT_AXIS_TYPE, DEFAULT_PALETTE} from '~core/constants';
 import {getHorizontalAxisOffsets} from '~core/layout/chart-dimensions';
 import {getPreparedSeries} from '~core/series';
-import {collectYAxisDomainValues} from '~core/series/axis-domain';
+import type {AxisLayoutData} from '~core/series/axis-data';
 import {finalizePreparedLegend, getPreparedLegend} from '~core/series/prepare-legend';
 import {getPreparedOptions} from '~core/series/prepare-options';
 import {getActiveLegendItems, getAllLegendItems} from '~core/series/utils';
@@ -103,7 +103,8 @@ function isRangeSliderChanged(previous: RangeSliderConfig | undefined, next: Ran
     );
 }
 
-type ChartState = {
+interface ChartState {
+    axisData: AxisLayoutData;
     preparation: ChartPreparation;
     gradientReference?: GradientLayoutReference;
     allPreparedSeries: PreparedSeries[];
@@ -128,7 +129,7 @@ type ChartState = {
     activeLegendItems: string[];
     preparedChart: PreparedChart | undefined;
     preparedTitle: PreparedTitle | undefined;
-};
+}
 
 export function useChartInnerProps(props: Props) {
     const {
@@ -339,11 +340,6 @@ export function useChartInnerProps(props: Props) {
                 yAxis: normalizedYAxis,
                 zoomState: effectiveZoomState,
             });
-            const axisSeries = preparedSeries.map((series, index) =>
-                Array.isArray(series.data) && series.data.length === 0
-                    ? preparedShapesSeries[index]
-                    : series,
-            );
 
             const {preparedLegend, legendConfig, legendItems} = await finalizePreparedLegend({
                 chartWidth: width,
@@ -357,6 +353,7 @@ export function useChartInnerProps(props: Props) {
                 xAxis,
                 yAxis,
                 split: preparedSplit,
+                axisData,
                 xScale,
                 yScale,
                 boundsWidth,
@@ -367,14 +364,8 @@ export function useChartInnerProps(props: Props) {
                 preparedChart,
                 legendConfig,
                 preparedLegend,
-                preparedSeries: axisSeries,
-                yDomainValues: collectYAxisDomainValues({
-                    series: preparedShapesSeries,
-                    fallbackSeries: axisSeries,
-                    xAxis: normalizedXAxis,
-                    yAxis: normalizedYAxis,
-                    zoomState: effectiveZoomState,
-                }),
+                preparedSeries,
+                viewport: {series: preparedShapesSeries, zoomState: effectiveZoomState},
                 preparedSeriesOptions,
                 width,
                 xAxis: normalizedXAxis,
@@ -489,6 +480,7 @@ export function useChartInnerProps(props: Props) {
                 ? await getGradientReference()
                 : undefined;
             const newStateValue = {
+                axisData,
                 preparation,
                 gradientReference: activeGradientReference,
                 allPreparedSeries,

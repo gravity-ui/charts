@@ -1,19 +1,18 @@
-import {extent, group} from 'd3-array';
+import {extent} from 'd3-array';
 import get from 'es-toolkit/compat/get';
 
 import {getDatetimeDomain} from '../scales/datetime-domain';
-import type {ChartSeries, ChartXAxis, ChartYAxis} from '../types';
-import type {UnknownSeries} from '../utils/series-type-guards';
+import type {ChartSeries, ChartXAxis} from '../types';
 import type {ZoomState} from '../zoom/types';
 
 import type {AxisDomainValue, DomainViewport} from './axis-contract';
-import {getAxisSeriesGroups, getSeriesAxis, getSeriesAxisRequirements} from './axis-policies';
+import type {AxisSeriesData} from './axis-data';
 import type {AxisSeriesGroup} from './axis-policies';
 import type {PreparedSeries} from './types';
 
 interface DomainOptions {
     viewport?: DomainViewport;
-    fallbackSeries?: readonly UnknownSeries[];
+    fallbackGroups?: readonly AxisSeriesGroup<ChartSeries | PreparedSeries>[];
 }
 
 interface ScalarAxisPoint {
@@ -22,34 +21,44 @@ interface ScalarAxisPoint {
     category?: string;
 }
 
-/** Coordinates for category selection and tick counts, independent of stacks and geometry extents. */
-export function getAxisCoordinateValues(
-    series: readonly UnknownSeries[],
-    direction: 'x' | 'y',
-    categories?: readonly string[],
-): AxisDomainValue[] {
-    return collectAxisCoordinateValues(
-        getAxisSeriesGroups(series, direction),
-        direction,
-        categories,
-    );
+function getAxisData<TSeries>(
+    group: AxisSeriesGroup<TSeries>,
+    axis: 'x' | 'y',
+    viewport?: DomainViewport,
+) {
+    const {series, axis: policy, unfilteredData} = group;
+    if (!policy?.getData) {
+        return undefined;
+    }
+    if (viewport || !unfilteredData) {
+        return policy.getData({series, axis, viewport});
+    }
+    unfilteredData[axis] ??= policy.getData({series, axis}) ?? {};
+    return unfilteredData[axis];
 }
 
+/** Coordinates for category selection and tick counts, independent of stacks and geometry extents. */
 export function collectAxisCoordinateValues<TSeries>(
     groups: readonly AxisSeriesGroup<TSeries>[],
     direction: 'x' | 'y',
     categories?: readonly string[],
 ): AxisDomainValue[] {
     const values: AxisDomainValue[] = [];
-    for (const {series: items, axis} of groups) {
-        if (!axis) continue;
-        const contribution = axis.getData?.({series: items, axis: direction})?.values;
+    for (const group of groups) {
+        if (!group.axis) {
+            continue;
+        }
+        const contribution = getAxisData(group, direction)?.values;
         if (contribution) {
-            for (const value of contribution) values.push(value);
+            for (const value of contribution) {
+                values.push(value);
+            }
         } else {
-            for (const item of items) {
+            for (const item of group.series) {
                 const data: unknown = get(item, 'data');
-                if (!Array.isArray(data)) continue;
+                if (!Array.isArray(data)) {
+                    continue;
+                }
                 for (const point of data as readonly (ScalarAxisPoint | undefined)[]) {
                     const value = point?.[direction];
                     values.push(
@@ -61,7 +70,9 @@ export function collectAxisCoordinateValues<TSeries>(
             }
         }
     }
-    if (!categories) return values;
+    if (!categories) {
+        return values;
+    }
     return values.map((value) => {
         const category = typeof value === 'number' ? categories[value] : value;
         if (category === undefined || category === null) {
@@ -71,59 +82,54 @@ export function collectAxisCoordinateValues<TSeries>(
     });
 }
 
-/** Merge plugin contributions without changing group order or point values. */
-export function getAxisDomainValues(
-    series: readonly UnknownSeries[],
+export function collectAxisDomainValues(
+    groups: readonly AxisSeriesGroup<ChartSeries | PreparedSeries>[],
     axis: 'x' | 'y',
     options?: DomainOptions,
 ): AxisDomainValue[] {
     const values: AxisDomainValue[] = [];
-    const fallbackGroups = options?.fallbackSeries
-        ? group(options.fallbackSeries, (item) => item.type)
-        : undefined;
-    for (const [type, items] of group(series, (item) => item.type)) {
-        const seriesAxis = getSeriesAxis(items[0], axis);
-        if (!seriesAxis) continue;
-        const axisData = seriesAxis.getData?.({
-            series: items as (ChartSeries | PreparedSeries)[],
-            axis,
-            viewport: options?.viewport,
-        });
-        const contribution =
+    const fallbackGroups = options?.fallbackGroups;
+    const fallbackByType =
+        fallbackGroups && fallbackGroups !== groups
+            ? new Map(fallbackGroups.map((group) => [group.series[0]?.type, group]))
+            : undefined;
+    for (const group of groups) {
+        const {series: items, axis: seriesAxis} = group;
+        if (!seriesAxis || !items.length) {
+            continue;
+        }
+        const axisData = getAxisData(group, axis, options?.viewport);
+        let contribution =
             axisData?.domainValues ?? (fallbackGroups ? undefined : axisData?.values);
         if (contribution === undefined) {
-            const fallback = fallbackGroups ? (fallbackGroups.get(type) ?? []) : items;
-            for (const value of getAxisCoordinateValues(fallback, axis)) values.push(value);
-        } else {
-            for (const value of contribution) values.push(value);
+            const fallback = fallbackByType
+                ? (fallbackByType.get(items[0].type) ?? {series: [], axis: seriesAxis})
+                : group;
+            contribution = collectAxisCoordinateValues([fallback], axis);
+        }
+        for (const value of contribution) {
+            values.push(value);
         }
     }
 
-    // Preserve the existing asymmetry: only X contributions exclude null values.
     return [...new Set(axis === 'x' ? values.filter((value) => value !== null) : values)];
 }
 
-/** Collect each Y axis once; layout and label measurement reuse these values. */
-export function collectYAxisDomainValues(args: {
-    series: PreparedSeries[];
-    fallbackSeries: PreparedSeries[];
-    xAxis?: ChartXAxis | null;
-    yAxis?: ChartYAxis[];
-    zoomState: Partial<ZoomState>;
-}): AxisDomainValue[][] {
-    const {series, fallbackSeries, xAxis, yAxis, zoomState} = args;
+/** Match the effective X window used to project the visible Y domain. */
+export function getViewportXRange(
+    data: AxisSeriesData,
+    xAxis: Pick<ChartXAxis, 'type' | 'timestamps'> | null | undefined,
+    zoomState: Partial<ZoomState>,
+) {
     let xRange = zoomState.x;
     if (xRange && xAxis?.type !== 'category') {
-        const visible = fallbackSeries.filter((item) => item.visible);
-        const axisSeries = visible.length ? visible : fallbackSeries;
-        const requirements = getSeriesAxisRequirements(axisSeries, 'x');
+        const {requirements} = data;
         if (
             xAxis?.type === 'datetime' ||
             (requirements.centerSingleValue && !requirements.fixedDomain)
         ) {
             const values =
-                (xAxis?.type === 'datetime' ? xAxis.timestamps : undefined) ??
-                getAxisDomainValues(axisSeries, 'x');
+                (xAxis?.type === 'datetime' ? xAxis.timestamps : undefined) ?? data.domainValues;
             if (values.length) {
                 const domain = extent(values as number[]) as [number, number];
                 if (xAxis?.type === 'datetime') {
@@ -136,33 +142,5 @@ export function collectYAxisDomainValues(args: {
         }
     }
 
-    const select = (items: PreparedSeries[], index: number) => {
-        const assigned = items.filter(
-            (item) => ('yAxis' in item ? (item.yAxis ?? 0) : 0) === index,
-        );
-        const visible = assigned.filter((item) => item.visible);
-        return visible.length ? visible : assigned;
-    };
-
-    return (yAxis ?? [{}]).map((axis, index) =>
-        getAxisDomainValues(select(series, index), 'y', {
-            fallbackSeries: select(fallbackSeries, index),
-            viewport: {
-                x: {
-                    type: xAxis?.type ?? 'linear',
-                    range: xRange,
-                    categories: xAxis?.categories,
-                },
-                y: {
-                    type: axis.type ?? 'linear',
-                    range: zoomState.y?.[index],
-                    categories: axis.categories,
-                },
-            },
-        }),
-    );
-}
-
-export function hasAxisBaseline(series: UnknownSeries[], axis: 'x' | 'y'): boolean {
-    return series.some((item) => getSeriesAxis(item, axis)?.baseline === 0);
+    return xRange;
 }

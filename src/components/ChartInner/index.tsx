@@ -78,6 +78,7 @@ function ChartInnerComponent(
     const {
         preparation,
         activeLegendItems,
+        axisData: layoutAxisData,
         allPreparedSeries,
         boundsHeight,
         boundsOffsetLeft,
@@ -326,7 +327,7 @@ function ChartInnerComponent(
         for (let i = 0; i < yAxis.length; i++) {
             const axis = yAxis[i];
             const scale = yScale?.[i];
-            if (scale) {
+            if (scale && layoutAxisData) {
                 const axisData = await prepareYAxisData({
                     axis,
                     xAxis,
@@ -335,7 +336,7 @@ function ChartInnerComponent(
                     width: boundsWidth,
                     height: boundsHeight,
                     split: preparedSplit,
-                    series: preparedSeries.filter((s) => s.visible),
+                    series: layoutAxisData.y[i],
                 });
                 axisData.plotShapes.forEach((shapeData, j) => {
                     if (axis.plotShapes[j]) {
@@ -352,7 +353,7 @@ function ChartInnerComponent(
         boundsHeight,
         boundsOffsetTop,
         boundsWidth,
-        preparedSeries,
+        layoutAxisData,
         preparedSplit,
         xAxis,
         yAxis,
@@ -376,7 +377,7 @@ function ChartInnerComponent(
         }
         const axis = xAxis;
         const scale = xScale;
-        if (axis && scale) {
+        if (axis && scale && layoutAxisData) {
             const axisData = await prepareXAxisData({
                 axis,
                 boundsOffsetLeft: boundsOffsetLeft,
@@ -386,7 +387,7 @@ function ChartInnerComponent(
                 chartMarginRight: preparedChart?.margin.right ?? 0,
                 height: boundsHeight,
                 scale,
-                series: preparedSeries.filter((s) => s.visible),
+                series: layoutAxisData.x,
                 split: preparedSplit,
                 yAxis,
             });
@@ -407,7 +408,7 @@ function ChartInnerComponent(
         boundsOffsetLeft,
         boundsWidth,
         preparedChart,
-        preparedSeries,
+        layoutAxisData,
         preparedSplit,
         width,
         xAxis,

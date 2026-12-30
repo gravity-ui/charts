@@ -1,4 +1,5 @@
 import {getSeriesPlugin} from '../series/seriesRegistry';
+import type {SeriesRegistry} from '../series/seriesRegistry';
 
 export interface UnknownSeries {
     type: string;
@@ -10,6 +11,6 @@ export interface UnknownSeries {
  * @param series - The series object to check.
  * @returns `true` if the series should be drawn with axes, `false` otherwise.
  */
-export function isAxisRelatedSeries(series: UnknownSeries) {
-    return Boolean(getSeriesPlugin(series.type).axes);
+export function isAxisRelatedSeries(series: UnknownSeries, registry: SeriesRegistry) {
+    return Boolean(getSeriesPlugin(series.type, registry).axes);
 }

@@ -3,6 +3,7 @@ import type {AxisDomain, AxisScale} from 'd3-axis';
 import {select} from 'd3-selection';
 
 import {DASH_STYLE} from '~core/constants';
+import type {AxisSeriesData} from '~core/series/axis-data';
 import {
     calculateCos,
     calculateNumericProperty,
@@ -17,13 +18,7 @@ import {
 } from '~core/utils';
 import {hideOverlappingTickLabels} from '~core/utils/axis/label-collision';
 
-import type {
-    ChartScale,
-    PreparedAxis,
-    PreparedSeries,
-    PreparedSplit,
-    PreparedXAxis,
-} from '../../hooks';
+import type {ChartScale, PreparedAxis, PreparedSplit, PreparedXAxis} from '../../hooks';
 import type {HtmlItem} from '../../types';
 
 import {prepareHtmlYAxisTitle, prepareSvgYAxisTitle} from './prepare-axis-title';
@@ -211,7 +206,7 @@ export async function prepareYAxisData({
     top: number;
     width: number;
     height: number;
-    series: PreparedSeries[];
+    series: AxisSeriesData;
 }): Promise<AxisYData> {
     const axisPlotTopPosition = split?.plots[axis.plotIndex]?.top || 0;
     const axisHeight = split?.plots[axis.plotIndex]?.height || height;
