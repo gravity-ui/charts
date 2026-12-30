@@ -96,7 +96,9 @@ function prepareAxisGroups(
                 const distinct = new Set<AxisDomainValue>();
                 for (const value of coordinates ?? axisCoordinates(groups, direction)) {
                     distinct.add(value);
-                    if (distinct.size === DEFAULT_X_TICKS_COUNT) break;
+                    if (distinct.size === DEFAULT_X_TICKS_COUNT) {
+                        break;
+                    }
                 }
                 tickCount = distinct.size;
             }

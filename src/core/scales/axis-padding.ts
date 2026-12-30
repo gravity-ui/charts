@@ -415,7 +415,9 @@ export function applyAxisPadding({
     }
     for (const [primary, secondary] of clusterYAxes(yAxis)) {
         fitYAxis(primary);
-        if (secondary !== undefined) fitYAxis(secondary, primary);
+        if (secondary !== undefined) {
+            fitYAxis(secondary, primary);
+        }
     }
     return {xGeometryAdjusted, changedYAxes: changedAxes};
 }

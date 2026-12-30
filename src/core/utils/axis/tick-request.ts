@@ -18,15 +18,21 @@ export function getAxisTickRequest(
     scale: ChartScale,
     series: AxisSeriesData,
 ): AxisTickRequest {
-    if (isBandScale(scale)) return {};
+    if (isBandScale(scale)) {
+        return {};
+    }
     const [start, end] = scale.range();
     const axisWidth = Math.abs(end - start);
-    if (!axisWidth) return {};
+    if (!axisWidth) {
+        return {};
+    }
     const count = getTicksCountByPixelInterval({axis, axisWidth});
     const request = getSeriesAxisTicks(series.groups, {
         getValues: () => (direction === 'x' ? series.getCoordinates() : series.domainValues),
         count,
     });
-    if (request.values || request.count !== undefined) return request;
+    if (request.values || request.count !== undefined) {
+        return request;
+    }
     return {count: count ?? (direction === 'x' ? series.getDefaultTickCount() : undefined)};
 }

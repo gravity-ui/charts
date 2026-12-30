@@ -49,7 +49,9 @@ test('uses neighbours to scale a crossing segment but counts only samples in the
         boundsWidth: 600,
         zoomStateX: zoomState.x,
     });
-    if (!scale) throw new Error('Missing X scale');
+    if (!scale) {
+        throw new Error('Missing X scale');
+    }
     expect(scale.domain()).toEqual([4, 6]);
     const ticks = getXAxisTickValues({axis, scale, series: data.x, labelLineHeight: 12});
     expect(ticks.map((tick) => tick.value)).toEqual([4, 6]);
@@ -81,7 +83,9 @@ test('reuses plugin policies across scale and tick passes and isolates the next 
     const next = prepareAxisLayoutData({series, registry});
     for (const boundsHeight of [200, 400]) {
         const scale = createYScale({axis, series: first.scaleY[0], boundsHeight});
-        if (!scale) throw new Error('Missing Y scale');
+        if (!scale) {
+            throw new Error('Missing Y scale');
+        }
         expect(scale.domain()).toEqual([0, 40]);
         const ticks = getTickValues({scale, axis, series: first.y[0], labelLineHeight: 12});
         expect(ticks.map((tick) => tick.value)).toEqual([10, 30]);

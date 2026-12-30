@@ -45,7 +45,9 @@ function* scalarCoordinates<TSeries>(
 ) {
     for (const item of series) {
         const data: unknown = get(item, 'data');
-        if (!Array.isArray(data)) continue;
+        if (!Array.isArray(data)) {
+            continue;
+        }
         for (const point of data as readonly (ScalarAxisPoint | undefined)[]) {
             const value = point?.[direction];
             yield useCategory && typeof value !== 'number' && typeof value !== 'string'
@@ -61,7 +63,9 @@ export function* axisCoordinates<TSeries>(
     categories?: readonly string[],
 ) {
     for (const group of groups) {
-        if (!group.axis) continue;
+        if (!group.axis) {
+            continue;
+        }
         const values =
             getAxisData(group, direction)?.values ??
             scalarCoordinates(group.series, direction, Boolean(categories));
@@ -126,7 +130,9 @@ export function collectAxisDomainValues(
             coordinates ??
             scalarCoordinates(samples?.series ?? items, axis);
         for (const value of contribution) {
-            if (axis !== 'x' || value !== null) values.add(value);
+            if (axis !== 'x' || value !== null) {
+                values.add(value);
+            }
         }
     }
 
