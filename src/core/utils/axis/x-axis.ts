@@ -4,7 +4,12 @@ import type {TickArgs} from '~core/utils/axis/tick-request';
 import {getMinSpaceBetween} from '../array';
 import {getScaleTicks} from '../ticks';
 
-import {getExplicitAxisTickValues, isBandScale, thinOut} from './common';
+import {
+    getContinuousTickPositions,
+    getExplicitAxisTickValues,
+    isBandScale,
+    thinOut,
+} from './common';
 
 type TickValue = {x: number; value: number | string | Date};
 
@@ -23,18 +28,15 @@ export function getAutomaticXAxisTickValues(args: TickArgs): TickValue[] {
                 : getAxisTickRequest('x', axis, scale, args.series);
         const dateTimeLabelFormats =
             axis.type === 'datetime' ? axis.labels.dateTimeLabelFormats : undefined;
-        const scaleTicks =
-            request.values ??
-            getScaleTicks({
-                scale,
-                ticksCount: request.count,
-                dateTimeLabelFormats,
-            });
-
-        const originalTickValues = scaleTicks.map((t) => ({
-            x: scale(t as number | Date),
-            value: t,
-        }));
+        const originalTickValues: TickValue[] = request.values
+            ? getContinuousTickPositions(scale, request.values).map(({position, value}) => ({
+                  x: position,
+                  value,
+              }))
+            : getScaleTicks({scale, ticksCount: request.count, dateTimeLabelFormats}).map((t) => ({
+                  x: scale(t as number | Date),
+                  value: t,
+              }));
 
         if (originalTickValues.length <= 1) {
             return originalTickValues;

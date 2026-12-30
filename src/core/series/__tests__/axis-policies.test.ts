@@ -159,6 +159,8 @@ test('axis opt-in and tick hooks respect the chart registry and explicit ticks',
         labelLineHeight: 12,
     };
     expect(getXAxisTickValues(args).map((tick) => tick.value)).toEqual([2, 8]);
+    const limitedXScale = args.scale.copy().domain([6, 10]);
+    expect(getXAxisTickValues({...args, scale: limitedXScale})).toEqual([{value: 8, x: 200}]);
     expect(
         getXAxisTickValues({...args, axis: {...axis, ticks: {values: [4]}}}).map(
             (tick) => tick.value,
